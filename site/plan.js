@@ -62,6 +62,7 @@ export const milestones = [
           ["Compare the mesh to known geometry", [
             ["2.6", "Test mesh topology and synthetic road profiles"],
             ["2.7", "Measure held-out error and flag uncertain sections"],
+            ["2.8", "Verify every shared collision edge and check for tile steps"],
           ]],
         ],
       },

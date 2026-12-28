@@ -224,7 +224,7 @@ async function loadPreview() {
 
 async function showResults(id, panel) {
   try {
-    const result = measurements(id, await json("generated/summary.json"));
+    const result = measurements(id, await json("generated/summary.json").catch(() => json("reports/summary.json")));
     if (!result || !panel.isConnected) return;
     panel.innerHTML = `<dl>${result.rows.map(([label,value]) =>
       `<div><dt class="mono">${escape(label)}</dt><dd>${escape(value)}</dd></div>`

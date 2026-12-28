@@ -21,7 +21,9 @@ def prepare(source: Path, target: Path):
     start, finish = (stage["timing"][i]["distance"] for i in (0, -1))
     notes = make_pacenotes(plan, s, start, finish, 0.0, z=line[:, 1], gentle=True)
     stage["pacenotes"] = notes
-    stage["sources"]["credit"] = "Pace notes made with ACR Map Generator, awaiting driver review"
+    stage["sources"]["credit"] = (
+        "Pace notes made with ACR Map Generator, awaiting driver review"
+    )
     stage["sources"]["url"] = "https://github.com/icq4ever/ACRMapGenerator"
     target.mkdir(parents=True, exist_ok=False)
     shutil.copyfile(source / "collision.glb", target / "collision.glb")

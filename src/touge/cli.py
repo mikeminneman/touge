@@ -14,7 +14,7 @@ import numpy as np
 import psutil
 import shapely as sh
 
-from . import acr, road, scenery, survey
+from . import acr, road, scenery, seams, survey
 from .survey import write_json
 
 
@@ -83,6 +83,21 @@ def solve(line, section, folder, photos):
     return r
 
 
+def reverse_mesh(mesh):
+    """Reverse station and lateral indexing together, preserving upward winding."""
+    reverse = dict(mesh)
+    rows = len(mesh["station"])
+    reverse["vertices"] = (
+        mesh["vertices"].reshape(rows, -1, 3)[::-1, ::-1].reshape(-1, 3).copy()
+    )
+    for field in ("widths", "centerline", "crown"):
+        reverse[field] = mesh[field][::-1].copy()
+    for field in ("grade", "bank", "curvature"):
+        reverse[field] = -mesh[field][::-1]
+    reverse["station"] = mesh["station"][-1] - mesh["station"][::-1]
+    return reverse
+
+
 def job(args):
     path = args.route or Path("routes") / (args.project + ".geojson")
     name = path.stem
@@ -92,7 +107,12 @@ def job(args):
     section = config["section"]
     folder = Path("data/processed") / name
     folder.mkdir(parents=True, exist_ok=True)
-    dest = Path("build") / name / "stage"
+    reverse = args.reverse or config.get("stage", {}).get("reverse", False)
+    if reverse and args.command not in ("export", "build"):
+        raise ValueError(
+            "Use reverse only for export or build on a verified two-way section"
+        )
+    dest = Path("build") / name / ("reverse" if reverse else "stage")
     if args.command == "build":
         subprocess.run(
             [
@@ -102,6 +122,8 @@ def job(args):
                 "scripts/build-stage.ps1",
                 "-Ir",
                 str(dest),
+                "-Id",
+                "TougeHakoneReverse" if reverse else "TougeHakonePilot",
             ],
             check=True,
         )
@@ -126,9 +148,13 @@ def job(args):
     m = road.mesh(r, section["spacing"], section["across"])
     np.savez(folder / "mesh.npz", **m)
     metrics, error = road.check(r, m)
+    metrics["smoothness"] = seams.grid_steps(m)
+    metrics["sheet_crossings"] = seams.borders(r, m)
     if args.command in ("mesh", "validate"):
         print(json.dumps(metrics, indent=2))
         return
+    if reverse:
+        m = reverse_mesh(m)
     acr.export_stage(
         dest,
         m["vertices"],
@@ -136,8 +162,9 @@ def job(args):
         m["centerline"],
         m["widths"],
         origin=m["origin"],
-        stage_id=name,
-        name=config.get("stage", {}).get("name", name.title()),
+        stage_id=name + ("Reverse" if reverse else ""),
+        name=config.get("stage", {}).get("name", name.title())
+        + (" Reverse" if reverse else ""),
     )
     metrics["ir"] = acr.validate(dest)
     metrics["bytes"] = sum(p.stat().st_size for p in dest.iterdir() if p.is_file())
@@ -152,7 +179,7 @@ def job(args):
         "horizontal": "EPSG:6676",
         "z": "original FY2019 LAS Z",
     }
-    write_json(folder / "report.json", metrics)
+    write_json(folder / ("reverse.json" if reverse else "report.json"), metrics)
     print(json.dumps(metrics, indent=2))
     if args.command == "generate":
         from .diagnostics import produce
@@ -170,7 +197,17 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
         "command",
-        choices="fetch inspect reconstruct mesh validate export generate build scenery".split(),
+        choices=[
+            "fetch",
+            "inspect",
+            "reconstruct",
+            "mesh",
+            "validate",
+            "export",
+            "generate",
+            "build",
+            "scenery",
+        ],
     )
     p.add_argument("--project", default="hakone")
     p.add_argument(
@@ -180,6 +217,11 @@ def main():
         "--provider", choices=["virtual-shizuoka"], default="virtual-shizuoka"
     )
     p.add_argument("--target", choices=["acr"], default="acr")
+    p.add_argument(
+        "--reverse",
+        action="store_true",
+        help="Export or check the same two-way pavement in reverse",
+    )
     p.add_argument(
         "--site",
         action="store_true",

@@ -49,7 +49,7 @@ def coverage(out, line, index, r):
         2,
         8,
     )
-    for key, entry in index.items():
+    for entry in index.values():
         x, y, _, _ = entry["bounds"]
         mms = any("/MMS/" in obj["key"] for obj in entry["sources"])
         lp = any("/LP/" in obj["key"] for obj in entry["sources"])
@@ -87,8 +87,8 @@ def coverage(out, line, index, r):
         b.add_patch(
             Rectangle((x, y), 400, 300, facecolor="#d8e6de", edgecolor=PAPER, lw=2)
         )
-        b.text(x + 16, y + 270, k, color=INK, fontsize=10, weight="bold")
-        b.text(x + 16, y + 240, f"{v['points'] / 1e6:.2f} M returns")
+        b.text(x + 380, y + 270, k, color=INK, fontsize=10, weight="bold", ha="right")
+        b.text(x + 380, y + 240, f"{v['points'] / 1e6:.2f} M returns", ha="right")
     b.plot(*r["xy"].T, color=RED, lw=2)
     b.scatter(*r["xy"][[0, -1]].T, c=INK, s=20)
     b.axis("equal")
@@ -177,7 +177,13 @@ def plots(out, r, m, error):
     a.fill_between(s, r["z"].min() - 5, r["z"], color="#cde4d8")
     a.set(xlim=(0, s[-1]), ylabel="Elevation  /  m", xlabel="Station  /  m")
     for col, idx in enumerate(
-        [np.argmin(r["bank"]), np.argmin(abs(s - 0.52 * s[-1])), np.argmax(r["bank"])]
+        sorted(
+            [
+                np.argmin(r["bank"]),
+                np.argmin(abs(s - 0.52 * s[-1])),
+                np.argmax(r["bank"]),
+            ]
+        )
     ):
         ax = fig.add_subplot(axes[1, col])
         d = s[idx]
@@ -294,10 +300,57 @@ def preview(out, folder, r, m, metrics):
     )
 
 
+def seam_plot(out, road, mesh, checks):
+    if not checks:
+        return
+    fig, axes = chart(
+        "Where survey tiles meet",
+        "Dots show ground returns within 30 cm of the centre, adjusted for crossfall. The dark line follows the fitted surface.",
+        1,
+        len(checks),
+        6,
+    )
+    s = mesh["station"]
+    z = mesh["centerline"][:, 2] + mesh["origin"][2]
+    for ax, edge in zip(np.atleast_1d(axes), checks):
+        at = edge["station_m"]
+        level = np.interp(at, s, z)
+        d = road["distance"]
+        near = (abs(d - at) < 2.5) & (abs(road["offset"]) < 0.3)
+        offset = road["offset"][near]
+        corrected = (
+            road["ground"][near, 2]
+            - np.interp(d[near], s, mesh["bank"]) * offset
+            - np.interp(d[near], s, mesh["crown"]) * offset**2
+        )
+        for side, color, title in ((-1, GREEN, "Approach"), (1, RED, "Exit")):
+            select = (d[near] - at) * side >= 0
+            ax.scatter(
+                (d[near] - at)[select],
+                (corrected[select] - level) * 100,
+                s=20,
+                color=color,
+                alpha=0.65,
+                label=title,
+            )
+        select = abs(s - at) < 2.8
+        ax.plot(s[select] - at, (z[select] - level) * 100, color=INK, lw=2.4)
+        ax.axvline(0, color=INK, ls=":", lw=1)
+        ax.set(
+            xlim=(-2.5, 2.5),
+            title=f"Tile boundary at {at:.2f} m",
+            xlabel="Distance from crossing  /  m",
+            ylabel="Relative height  /  cm",
+        )
+        ax.legend(frameon=False)
+    save(fig, out / "seams.png")
+
+
 def produce(folder, photos, line, index, r, m, error, metrics, collection, dest):
     out = folder / "demo"
     out.mkdir(exist_ok=True)
     plots(out, r, m, error)
+    seam_plot(out, r, m, metrics["sheet_crossings"])
     coverage(out, line, index, r)
     plan(out, photos, m)
     preview(out, folder, r, m, metrics)

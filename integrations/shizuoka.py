@@ -47,32 +47,53 @@ class CachedShizuoka:
 
     def tiles(self, bbox, cache):
         codes = survey.tiles(shapely.box(*bbox))
-        return [{"name": path.stem, "url": url} for url, path in self.catalog.items() if path.stem in codes]
+        return [
+            {"name": path.stem, "url": url}
+            for url, path in self.catalog.items()
+            if path.stem in codes
+        ]
 
     def covers(self, area):
-        return area.crs == self.info.crs and bool(self.tiles(area.projected_bbox(), None))
+        return area.crs == self.info.crs and bool(
+            self.tiles(area.projected_bbox(), None)
+        )
 
     def state(self, area):
-        return [f"{url} {p.stat().st_size} {p.stat().st_mtime_ns}" for url, p in self.catalog.items()]
+        return [
+            f"{url} {p.stat().st_size} {p.stat().st_mtime_ns}"
+            for url, p in self.catalog.items()
+        ]
 
     def fetch(self, area, out_dir):
-        raise NotImplementedError("Use fetch_pointcloud(stage) to read only the road corridor")
+        raise NotImplementedError(
+            "Use fetch_pointcloud(stage) to read only the road corridor"
+        )
 
     def read_near(self, tile_url, pts, band, cache):
         path = self.catalog[tile_url]
         tree = cKDTree(pts)
         parts = []
         chunks = 0
-        with zipfile.ZipFile(path) as z, z.open(path.stem + ".las") as raw, laspy.open(raw) as las:
+        with (
+            zipfile.ZipFile(path) as z,
+            z.open(path.stem + ".las") as raw,
+            laspy.open(raw) as las,
+        ):
             for batch in las.chunk_iterator(250000):
                 chunks += 1
                 xy = np.column_stack((batch.x, batch.y))
-                within = ((xy >= tree.mins - band) & (xy <= tree.maxes + band)).all(axis=1)
+                within = ((xy >= tree.mins - band) & (xy <= tree.maxes + band)).all(
+                    axis=1
+                )
                 idx = np.flatnonzero(within)
-                keep = idx[np.isfinite(tree.query(xy[idx], distance_upper_bound=band)[0])]
+                keep = idx[
+                    np.isfinite(tree.query(xy[idx], distance_upper_bound=band)[0])
+                ]
                 if len(keep):
                     p = batch[keep]
-                    last = (p.number_of_returns > 0) & (p.return_number == p.number_of_returns)
+                    last = (p.number_of_returns > 0) & (
+                        p.return_number == p.number_of_returns
+                    )
                     parts.append(
                         Points(
                             xy[keep, 0],
@@ -83,12 +104,19 @@ class CachedShizuoka:
                             last,
                         )
                     )
-        return Points.concat(parts), {"requests": 0, "bytes": 0, "chunks": chunks, "cached": chunks}
+        return Points.concat(parts), {
+            "requests": 0,
+            "bytes": 0,
+            "chunks": chunks,
+            "cached": chunks,
+        }
 
 
 def benchmark(route: Path, out: Path):
     """Exercise the real registry, Stage model, fetcher, GeoTIFF writer and manifest."""
-    cfg = tomllib.loads(route.with_suffix(".toml").read_text(encoding="utf-8"))["section"]
+    cfg = tomllib.loads(route.with_suffix(".toml").read_text(encoding="utf-8"))[
+        "section"
+    ]
     line = substring(survey.route(route), cfg["start"], cfg["start"] + cfg["length"])
     provider = registry.register(CachedShizuoka())
     area = Area(
@@ -117,7 +145,13 @@ def benchmark(route: Path, out: Path):
         guide,
         {
             "type": "FeatureCollection",
-            "features": [{"type": "Feature", "geometry": shapely.geometry.mapping(line), "properties": {}}],
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": shapely.geometry.mapping(line),
+                    "properties": {},
+                }
+            ],
         },
     )
     manifest.record_derived(area, "reach", guide, inputs=[], osm_derived=True)

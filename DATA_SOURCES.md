@@ -1,0 +1,25 @@
+# Data and attribution
+
+## Sources used
+
+| Input | What Touge uses | Credit and conditions |
+| --- | --- | --- |
+| [Virtual Shizuoka on AWS](https://registry.opendata.aws/virtual_shizuoka/) | FY2019 LP Ground LAS, 20 cm Ortho TIFF with world files, MMS Ground at Kojiri. Clipped, resampled, fitted and plotted. | 出典：静岡県 VIRTUAL SHIZUOKA（静岡県3次元点群データ）. Shizuoka Prefecture via AIGID, accessed 2026-12-28. [Provider documentation](https://github.com/aigidjp/opendata_virtualshizuoka) lists dual licensing. This project credits the survey under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | Route geometry, tags and nearby mapped features. | © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived [GeoJSON](routes/hakone.geojson) and [GPX](routes/hakone.gpx) are available under ODbL. Snapshot, adjustments and scripts are in the [route notes](docs/ROUTE.md). |
+| [GSI experimental road lines](https://github.com/gsi-cyberjapan/experimental_rdcl) | Independent guide check across 23 tiles. Only summary distances are included. | 国土地理院, processed by Touge under [GSI terms](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html). |
+| [Japanese vegetation map](https://www.biodic.go.jp/ikimonomap.html) | Clipped 48 geographic zones to the route corridor. All 48 source polygons date to 2004. | 現存植生図2024 (環境省生物多様性センター), accessed 2026-12-28, [PDL 1.0 terms](https://www.biodic.go.jp/copyright/terms_of_service.html). |
+| [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Small-scale shaded relief for the overview map only. | US Geological Survey SRTM via Mapzen, accessed 2026-12-28. [Source attributions](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). |
+
+Virtual Shizuoka, 3D Point Cloud Data was accessed on 2026-12-28 from [the AWS registry](https://registry.opendata.aws/virtual_shizuoka/). The [full route sheet inventory](docs/tiles.json) records object keys, lengths and ETags. All 34 centreline sheets list airborne data. The FY2020 entries often have the same byte lengths as FY2019. We do not count them as independent repeat surveys. Four sheets list MMS. Only 08MF8048 has a mobile bounding box intersecting the road. See [coverage](site/reports/coverage.png), [pilot headers](docs/cloud.json) and the [mobile audit](docs/MMS.md).
+
+## Datum and measurement limits
+
+[The provider](https://github.com/aigidjp/opendata_virtualshizuoka) specifies JGD2011 Japan Plane Rectangular CS VIII, EPSG:6676. Measured XY bounds and TIFF world files match that grid. The downloaded LAS 1.2 headers contain no embedded CRS. The prefecture [describes the LP product as elevation data](https://www.pref.shizuoka.jp/_res/projects/default_project/_page_/001/029/078/kannseihuroku1.pdf) and [GSI describes national heights relative to Tokyo Bay mean sea level](https://www.gsi.go.jp/sokuchikijun/datum-main.html). We retain the original Z as survey metres. The precise vertical realization and absolute accuracy of these particular sheets remain unverified against control points. No geoid adjustment, JGD2024 conversion or global mobile offset is applied. A 1 mm LAS scale describes encoding precision.
+
+## Inputs kept separate
+
+[Scenery source notes](docs/SCENERY_SOURCES.md) record actual extent, access terms and unresolved constraints for GSI seamless photographs, Mapillary, Wikimedia Commons, and potential owner-supplied driving video. No Google Maps, Earth or Street View imagery enters this project.
+
+The [original Assetto Corsa release](https://www.overtake.gg/downloads/hakone-skyline-ashinoko-skyline-10-1km-lidar-scanned-alpha.89202/) credits Virtual Shizuoka airborne scanning and aerial photos, OpenStreetMap, Copernicus WorldDEM-30 and some Poly Haven textures. We used its route description for comparison. Touge independently processes public geographic data and includes none of that track's files. The distant DEM and textures from its credits have not been integrated.
+
+[ACR Map Generator](https://github.com/icq4ever/ACRMapGenerator) provides builder compatibility checks. See [tool credits and terms](docs/ACR.md) before sharing any downstream work. No game assets, scanned archives, user video, game packages or third-party stage definitions belong in Git. Data licences are independent of any future source-code licence.

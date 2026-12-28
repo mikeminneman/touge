@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import itertools
 import json
 from pathlib import Path
@@ -45,6 +46,75 @@ def _check_faces(v, f):
             raise ValueError("Collision faces must be nondegenerate and wound upward")
 
 
+def _position_digest(vertices):
+    """Compare the actual float32 glTF coordinates, including rows between gates."""
+    return hashlib.sha256(np.ascontiguousarray(vertices, dtype="<f4")).hexdigest()
+
+
+def _check_grid(grid, faces):
+    """Pair directed edges from the GLB, with one slot per grid side or cell diagonal."""
+    rows, cols = grid.shape[:2]
+    vertices = grid.reshape(-1, 3)
+    _require(
+        len(np.unique(vertices, axis=0)) == len(vertices),
+        "Duplicate collision vertices",
+    )
+    across = rows * (cols - 1)
+    along = (rows - 1) * cols
+    cells = (rows - 1) * (cols - 1)
+    _require(len(faces) == 2 * cells, "Expected two collision triangles per grid cell")
+    # Each edge has exactly one incident triangle in each direction, except on
+    # the outer boundary. Store its sorted vertex indices as one integer per side.
+    count = len(vertices)
+    sides = np.zeros((across + along + cells, 2), dtype=np.int64)
+    for start in range(0, len(faces), 65536):
+        chunk = np.asarray(faces[start : start + 65536], dtype=np.int64)
+        for k in range(3):
+            a, b = chunk[:, k], chunk[:, (k + 1) % 3]
+            ra, ca = np.divmod(a, cols)
+            rb, cb = np.divmod(b, cols)
+            _require(
+                np.all((abs(ra - rb) <= 1) & (abs(ca - cb) <= 1)),
+                "Collision edge skips a grid cell",
+            )
+            lo, hi = np.minimum(a, b), np.maximum(a, b)
+            cell = np.minimum(ra, rb) * (cols - 1) + np.minimum(ca, cb)
+            slot = np.where(
+                ra == rb, cell, np.where(ca == cb, across + lo, across + along + cell)
+            )
+            sides[slot, (a < b).astype(int)] = lo * count + hi
+
+    # A repeated edge in the same direction overwrites a slot. Check that the
+    # occupied slot count equals the full number of triangle sides supplied.
+    incidence = np.count_nonzero(sides, axis=1)
+    _require(incidence.sum() == 3 * len(faces), "Duplicate directed collision edge")
+    outer = np.zeros(len(sides), dtype=bool)
+    outer[:across].reshape(rows, cols - 1)[[0, -1]] = True
+    outer[across : across + along].reshape(rows - 1, cols)[:, [0, -1]] = True
+    _require(np.all(incidence[outer] == 1), "Broken outer boundary of collision grid")
+    opened = int(np.count_nonzero(incidence[~outer] != 2))
+    _require(not opened, f"{opened} open interior collision edges")
+
+    # Compare both endpoints of every pair in 3D. Two halves that use opposite
+    # diagonals can occupy the same cell slot but have different endpoint IDs.
+    shared = np.flatnonzero(~outer)
+    gap = 0.0
+    for start in range(0, len(shared), 65536):
+        pair = sides[shared[start : start + 65536]]
+        for endpoint in np.divmod(pair, count):
+            delta = vertices[endpoint[:, 0]] - vertices[endpoint[:, 1]]
+            gap = max(gap, float(np.linalg.norm(delta, axis=1).max()))
+        _require(
+            np.array_equal(pair[:, 0], pair[:, 1]),
+            f"Shared collision edge endpoint mismatch, gap {gap:.6g} m",
+        )
+    return {
+        "shared_edges": len(shared),
+        "open_interior_edges": opened,
+        "max_shared_gap_m": gap,
+    }
+
+
 def _gate_rows(s, line, widths):
     """Snap every gate to a mesh row. Prefer a wide, straight, level launch."""
     total = s[-1]
@@ -72,7 +142,9 @@ def _gate_rows(s, line, widths):
     def penalty(i):
         c = check(i)
         return (
-            max(c["sag_m"] / 0.75 - 1, 0) + max(c["grade"] / 0.05 - 1, 0) + max(4.5 - c["width_m"], 0),
+            max(c["sag_m"] / 0.75 - 1, 0)
+            + max(c["grade"] / 0.05 - 1, 0)
+            + max(4.5 - c["width_m"], 0),
             abs(s[i] - approach),
         )
 
@@ -139,7 +211,9 @@ def export_stage(
     mesh_xyz = _ir(v, z0).astype(np.float32)
     _check_faces(mesh_xyz, f)
     mesh = trimesh.Trimesh(vertices=mesh_xyz, faces=f, process=False)
-    mesh.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(name=CODE))
+    mesh.visual = trimesh.visual.TextureVisuals(
+        material=trimesh.visual.material.PBRMaterial(name=CODE)
+    )
     scene = trimesh.Scene()
     scene.add_geometry(mesh, node_name="collision", geom_name="collision")
     gate_ids = {row: i for i, row in enumerate(rows)}
@@ -187,7 +261,9 @@ def export_stage(
         )
         coords["start_geo"] = {"lat": lat, "lon": lon}
     if attribution is None:
-        attribution = HAKONE_CREDITS if origin is not None and location == "Hakone" else ()
+        attribution = (
+            HAKONE_CREDITS if origin is not None and location == "Hakone" else ()
+        )
     uv_rows = np.unique(np.r_[np.searchsorted(s, np.arange(0, s[-1], 1)), len(s) - 1])
     stage = {
         "schema": "acrxs/stage-ir",
@@ -216,7 +292,10 @@ def export_stage(
                 "distance_from_finish": float(s[stop] - s[finish]),
             }
         ],
-        "respawn": {"method": "gates", "median_gate_spacing_m": float(np.median(np.diff(s[rows])))},
+        "respawn": {
+            "method": "gates",
+            "median_gate_spacing_m": float(np.median(np.diff(s[rows]))),
+        },
         "collision": {
             "file": "collision.glb",
             "source": "Touge fitted pavement",
@@ -232,19 +311,33 @@ def export_stage(
                 }
             ],
         },
-        "surfaces": [{"code": CODE, "acr_physical_material": MATERIAL, "triangles": len(f)}],
-        "surface_segments": [{"from": 0.0, "to": float(s[-1]), "surface": "TarmacSmooth", "code": CODE}],
+        "surfaces": [
+            {"code": CODE, "acr_physical_material": MATERIAL, "triangles": len(f)}
+        ],
+        "surface_segments": [
+            {"from": 0.0, "to": float(s[-1]), "surface": "TarmacSmooth", "code": CODE}
+        ],
         "pacenotes": {"tokens": []},
         "objects": None,
         "render": [],
         "sources": {"producer": "Touge", "attribution": list(attribution)},
-        "validation": {"start_line": start_check, "gate_rows": rows.tolist(), "columns": grid.shape[1]},
+        "validation": {
+            "start_line": start_check,
+            "gate_rows": rows.tolist(),
+            "columns": grid.shape[1],
+            "position_sha256": _position_digest(mesh_xyz),
+        },
     }
     dest = Path(output_dir)
     dest.mkdir(parents=True, exist_ok=True)
     path = dest / "stage.json"
-    (dest / "collision.glb").write_bytes(scene.export(file_type="glb", include_normals=False))
-    path.write_text(json.dumps(stage, ensure_ascii=False, allow_nan=False, indent=2), encoding="utf-8")
+    (dest / "collision.glb").write_bytes(
+        scene.export(file_type="glb", include_normals=False)
+    )
+    path.write_text(
+        json.dumps(stage, ensure_ascii=False, allow_nan=False, indent=2),
+        encoding="utf-8",
+    )
     validate(dest)
     return path
 
@@ -281,20 +374,49 @@ def _check_stage(root: Path, j: dict) -> dict:
     _check_faces(mesh.vertices, mesh.faces)
     (mat,) = col["meshes"]
     _require(
-        mat["gltf_material"] == mesh.visual.material.name == j["surfaces"][0]["code"] == CODE
+        mat["gltf_material"]
+        == mesh.visual.material.name
+        == j["surfaces"][0]["code"]
+        == CODE
         and mat["acr_asset_path"] == ASSET
-        and mat["acr_physical_material"] == j["surfaces"][0]["acr_physical_material"] == MATERIAL,
+        and mat["acr_physical_material"]
+        == j["surfaces"][0]["acr_physical_material"]
+        == MATERIAL,
         "Collision material mismatch",
     )
     _require(
         type(col["triangles"]) is int
-        and col["triangles"] == mat["triangles"] == j["surfaces"][0]["triangles"] == len(mesh.faces)
-        and np.allclose(mesh.bounds, [col["bounds"]["min"], col["bounds"]["max"]], rtol=0, atol=0.001),
+        and col["triangles"]
+        == mat["triangles"]
+        == j["surfaces"][0]["triangles"]
+        == len(mesh.faces)
+        and np.allclose(
+            mesh.bounds,
+            [col["bounds"]["min"], col["bounds"]["max"]],
+            rtol=0,
+            atol=0.001,
+        ),
         "Collision counts or bounds mismatch",
     )
     meta, gates = j["validation"], j["gates"]
-    grid = mesh.vertices.view(np.ndarray).reshape(-1, meta["columns"], 3)
     idx = np.array(meta["gate_rows"])
+    cols = meta["columns"]
+    _require(
+        type(cols) is int
+        and cols >= 2
+        and idx.ndim == 1
+        and idx.dtype.kind in "iu"
+        and len(idx) >= 6
+        and len(mesh.vertices) == (int(idx[-1]) + 1) * cols,
+        "Gate rows and columns do not span the collision vertex grid",
+    )
+    grid = mesh.vertices.view(np.ndarray).reshape(-1, cols, 3)
+    seams = _check_grid(grid, mesh.faces)
+    if "position_sha256" in meta:
+        _require(
+            _position_digest(mesh.vertices) == meta["position_sha256"],
+            "Collision positions differ from the exported road grid",
+        )
     c = np.asarray(j["centreline"], dtype=float)
     _require(
         c.shape == (len(gates), 3)
@@ -311,7 +433,7 @@ def _check_stage(root: Path, j: dict) -> dict:
         and d[-1] == j["total_distance_m"]
         and np.all(np.diff(d) > 0)
         and idx[0] == 0
-        and idx[-1] == len(grid) - 1
+        and all(g["id"] == i for i, g in enumerate(gates))
         and np.all(np.diff(idx) > 0),
         "Invalid gate order",
     )
@@ -320,12 +442,19 @@ def _check_stage(root: Path, j: dict) -> dict:
     _require(
         left.shape == right.shape == c.shape
         and np.allclose(right, grid[idx, 0], atol=0.001, rtol=0)
-        and np.allclose(left, grid[idx, -1], atol=0.001, rtol=0),
+        and np.allclose(left, grid[idx, -1], atol=0.001, rtol=0)
+        and np.allclose(
+            np.linalg.norm((left - right)[:, [0, 2]], axis=1),
+            [g["width"] for g in gates],
+            atol=0.001,
+            rtol=0,
+        ),
         "Gate edges do not match collision rows",
     )
     rightward = np.cross(np.gradient(c, axis=0), [0, 1, 0])
     _require(
-        np.all(np.sum((right - left) * rightward, axis=1) > 0), "Gate handedness must match forward cross up"
+        np.all(np.sum((right - left) * rightward, axis=1) > 0),
+        "Gate handedness must match forward cross up",
     )
     # Interpolate the exact row's pavement height at the crossing. This also works
     # with an even number of columns where no vertex lies on the centreline.
@@ -336,14 +465,18 @@ def _check_stage(root: Path, j: dict) -> dict:
     offset = np.sum(delta * across[:, None, :], axis=2)
     err = max(abs(np.interp(0.0, x, z)) for x, z in zip(offset, delta[:, :, 1]))
     _require(
-        err < 0.05 and np.all(np.linalg.norm(delta[:, :, [0, 2]].mean(axis=1), axis=1) < 0.05),
-        "Crossings miss the pavement centre by over 5 cm",
+        err <= 0.001
+        and np.all(np.linalg.norm(delta[:, :, [0, 2]].mean(axis=1), axis=1) <= 0.001),
+        "Crossings miss the pavement centre by over 1 mm",
     )
     t = j["timing"]
     _require(
         [m["type"] for m in t] == ["start", "time", "time", "finish"]
         and all(
-            type(m["gate"]) is int and 0 <= m["gate"] < len(d) and d[m["gate"]] == m["distance"] for m in t
+            type(m["gate"]) is int
+            and 0 <= m["gate"] < len(d)
+            and d[m["gate"]] == m["distance"]
+            for m in t
         )
         and np.all(np.diff([m["distance"] for m in t]) > 0)
         and np.isclose(t[-1]["distance"] - t[0]["distance"], j["length_m"]),
@@ -354,7 +487,10 @@ def _check_stage(root: Path, j: dict) -> dict:
         stop["type"] == "VehicleBox"
         and stop["name"] == "EndSequenceTriggerBox"
         and t[-1]["distance"] < stop["distance"] < d[-1]
-        and any(g["distance"] == stop["distance"] and g["crossing"] == stop["position"] for g in gates),
+        and any(
+            g["distance"] == stop["distance"] and g["crossing"] == stop["position"]
+            for g in gates
+        ),
         "Stop must be on a gate beyond finish",
     )
     for note in j["pacenotes"]["tokens"]:
@@ -368,10 +504,13 @@ def _check_stage(root: Path, j: dict) -> dict:
     warnings = []
     check = meta["start_line"]
     if check["sag_m"] > 0.75 or check["grade"] > 0.05 or check["width_m"] < 4.5:
-        warnings.append("Review start alignment, grade and width before testing the countdown")
+        warnings.append(
+            "Review start alignment, grade and width before testing the countdown"
+        )
     if j["length_m"] > 9000:
         warnings.append("Above the stock stage-fit length threshold of 9 km")
     return {
+        **seams,
         "triangles": len(mesh.faces),
         "gates": len(gates),
         "length_m": j["length_m"],

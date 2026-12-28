@@ -82,15 +82,15 @@ def trace(line, start, length, photos):
         raise ValueError(
             "Ambiguous paint. Supply better source geometry or inspect this section."
         )
-    return dict(
-        s=s,
-        xy=mid,
-        width=width,
-        paint=base[:, None] + n[:, None] * paint[:, :, None],
-        poor=poor,
-        signal=confidence,
-        photo=rgb,
-    )
+    return {
+        "s": s,
+        "xy": mid,
+        "width": width,
+        "paint": base[:, None] + n[:, None] * paint[:, :, None],
+        "poor": poor,
+        "signal": confidence,
+        "photo": rgb,
+    }
 
 
 def project(xy, p):
@@ -196,18 +196,18 @@ def mesh(road, spacing=0.2, across=0.2):
     faces = np.vstack([np.column_stack([a, b, c]), np.column_stack([a, c, d])]).astype(
         "i4"
     )
-    return dict(
-        vertices=grid.reshape(-1, 3),
-        faces=faces,
-        centerline=grid[:, sections // 2],
-        widths=width,
-        origin=origin,
-        station=s,
-        bank=bank,
-        crown=crown,
-        curvature=(np.gradient(tangent, s, axis=0) * n).sum(1),
-        grade=np.gradient(z, s),
-    )
+    return {
+        "vertices": grid.reshape(-1, 3),
+        "faces": faces,
+        "centerline": grid[:, sections // 2],
+        "widths": width,
+        "origin": origin,
+        "station": s,
+        "bank": bank,
+        "crown": crown,
+        "curvature": (np.gradient(tangent, s, axis=0) * n).sum(1),
+        "grade": np.gradient(z, s),
+    }
 
 
 def check(road, m):

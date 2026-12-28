@@ -91,7 +91,7 @@ def inventory(line):
     index = {k: {"bounds": v.bounds, "sources": []} for k, v in boxes.items()}
     prefixes = [
         f"{year}/{kind}/Ground/08/{k[2:4]}/{k[4:6]}"
-        for k in sorted(set(x[:6] for x in boxes))
+        for k in sorted({x[:6] for x in boxes})
         for year in (2019, 2020, 2021, 2022, 2023, 2025)
         for kind in ("LP", "MMS")
     ]

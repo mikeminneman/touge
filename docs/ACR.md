@@ -7,6 +7,8 @@
 | Road captured in the Stage IR | 858.39 m, including a 93.80 m approach and 120.20 m runoff |
 | Timed route | 644.39 m, 2 intermediate splits, 85 total gates |
 | Collision geometry | 360,528 upward triangles, smooth tarmac |
+| Collision grid after GLB export | 180,264 cells, 536,458 shared edges, 0 open interior edges |
+| Largest 3D gap between paired edge endpoints | 0 mm |
 | Maximum vertical gap at gate centres after GLB export | 0.031 mm, a serialization check only |
 | Upstream placement | 132° rotation, 280.7 × 507.3 m footprint, 65.7 m collision height range, fits host bounds |
 | Menu specification | Japan, Tarmac, 0.644 km |
@@ -64,6 +66,14 @@ Read `.work/acr/sample/pointcloud/index.json` and `.work/acr/sample/manifest.jso
 [Stage IR v2][contract] uses metres and a right-handed frame. [Touge's exporter](../src/touge/acr.py) maps local east, north, up to east, absolute survey elevation, south. It bakes coordinates into vertices since [Glb.cs][glb] ignores node transforms. The projected origin and WGS84 start locate the road. The surface code `TSD+` resolves to `PM_SurfaceTarmacSmooth` in the [upstream material table][materials].
 
 The [C# reader][reader] needs one crossing per gate and reads the collision bounds, triangle count and material paths. It uses the position of an end-sequence vehicle trigger when supplied, even though the spec lists triggers among ignored fields. Touge places that stop in the runoff. The road grid provides true left and right edge heights at each selected row. Timing, gates and gate-based respawn share the same distance scale. The exporter reopens the GLB to check faces, material, bounds, edge positions, handedness and centre heights. No object collision, roadside mesh, distant terrain or separate render mesh ships in this pilot.
+
+### How the collision seam check works
+
+`validate` reopens the serialized `collision.glb` with vertex merging disabled. For the pilot, 4,293 cross-sections of 43 vertices form a 4,292 × 42 grid of cells. Every triangle edge must lie within one cell. The check pairs the edges in both travel directions, including each diagonal, and confirms both sides reference the same two vertex indices. Only the four outer sides of the strip can have exposed edges. Duplicate vertices, repeated faces, missing faces and unmatched edges fail validation.
+
+`max_shared_gap_m` measures the distance between corresponding endpoints on the two triangles that meet along each edge. A continuous slope can change height by several centimetres from one station to the next while the shared edge still fits exactly. The separate gate test compares every crossing and both edges to the selected mesh row within 1 mm. New exports also save a digest of all float32 positions in `stage.json`, so a changed height between gates fails even if the edited mesh still shares indices.
+
+The [corruption tests](../tests/test_acr.py) rewrite real GLB buffers in temporary folders. They include a 30 mm split on one triangle, an unwelded seam with coincident positions and a 30 mm change to a shared vertex. A valid surface with mixed diagonals and shuffled triangles passes. These checks cover the exported pavement. Survey accuracy, game cooking and wheel contact require separate validation.
 
 ## Local packaging remains unverified
 

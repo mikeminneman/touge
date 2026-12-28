@@ -55,7 +55,46 @@
       903.3305794020869,
       929.8040416951849
     ],
+    "smoothness": {
+      "max_longitudinal_change_m": 0.0003876665092548137,
+      "max_transverse_change_m": 0.0005014637196154581
+    },
+    "sheet_crossings": [
+      {
+        "station_m": 179.67758931809053,
+        "axis": "northing",
+        "border_m": -84900.0,
+        "crossing_columns": 43,
+        "max_change_m": 3.3635323688940844e-05,
+        "source_deltas_m": [
+          0.005200973871069436,
+          0.003827449507411984,
+          0.001749966580518958,
+          9.676619799847685e-05,
+          -0.0008737465141166467
+        ],
+        "source_review": false
+      },
+      {
+        "station_m": 602.4739889826067,
+        "axis": "easting",
+        "border_m": 43200.0,
+        "crossing_columns": 43,
+        "max_change_m": 1.564333354053815e-05,
+        "source_deltas_m": [
+          -0.001979400156869815,
+          -0.0019431984189850482,
+          -0.00029225354614936805,
+          0.001960299557254075,
+          0.001714309486374077
+        ],
+        "source_review": false
+      }
+    ],
     "ir": {
+      "shared_edges": 536458,
+      "open_interior_edges": 0,
+      "max_shared_gap_m": 0.0,
       "triangles": 360528,
       "gates": 85,
       "length_m": 644.3912421309249,
@@ -68,9 +107,9 @@
         "Review start alignment, grade and width before testing the countdown"
       ]
     },
-    "bytes": 6696702,
-    "seconds_through_export": 56.81,
-    "peak_working_set_bytes": 697114624,
+    "bytes": 6696794,
+    "seconds_through_export": 8.68,
+    "peak_working_set_bytes": 365854720,
     "evidence": {
       "height": "robust local fit on withheld-split class 2 returns",
       "width": "smoothed separation of inferred outer paint lines, not full paved extent",

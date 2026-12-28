@@ -1,0 +1,702 @@
+{
+  "08MF7037": {
+    "bounds": [
+      42800.0,
+      -82200.0,
+      43200.0,
+      -81900.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/70/08MF7037.zip",
+        "bytes": 309277354,
+        "etag": "e3a866b1b4bb3aaee69c4c70364e10d7-19"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/70/08MF7037.zip",
+        "bytes": 309277354,
+        "etag": "9dbf260e4806cb0566d81f84c1fa5f56-37"
+      }
+    ]
+  },
+  "08MF7047": {
+    "bounds": [
+      42800.0,
+      -82500.0,
+      43200.0,
+      -82200.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/70/08MF7047.zip",
+        "bytes": 260260716,
+        "etag": "1e9ba056b99e7e606b2585305f010b70-16"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/70/08MF7047.zip",
+        "bytes": 260260716,
+        "etag": "b7d2b330321befb9852dd4fed2cb9985-32"
+      }
+    ]
+  },
+  "08MF7057": {
+    "bounds": [
+      42800.0,
+      -82800.0,
+      43200.0,
+      -82500.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/70/08MF7057.zip",
+        "bytes": 272792808,
+        "etag": "ffa7cc89ee82f5f4b85ee6d3fd737d50-17"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/70/08MF7057.zip",
+        "bytes": 272792808,
+        "etag": "d23a5defaf60bd80d6d5d957b1d088a0-33"
+      }
+    ]
+  },
+  "08MF7067": {
+    "bounds": [
+      42800.0,
+      -83100.0,
+      43200.0,
+      -82800.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/70/08MF7067.zip",
+        "bytes": 321817308,
+        "etag": "49f9dcfb2d61666047fb381dd8eb6ac5-20"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/70/08MF7067.zip",
+        "bytes": 321817308,
+        "etag": "9de3705ff6a85d8c89b63d2bf453b879-39"
+      }
+    ]
+  },
+  "08MF7068": {
+    "bounds": [
+      43200.0,
+      -83100.0,
+      43600.0,
+      -82800.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/70/08MF7068.zip",
+        "bytes": 359802381,
+        "etag": "c1dcc69f572e6e2a87194ada88999ccd-22"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/70/08MF7068.zip",
+        "bytes": 359802381,
+        "etag": "58e1dfc34ac81b8acc7182c06df7e685-43"
+      }
+    ]
+  },
+  "08MF7077": {
+    "bounds": [
+      42800.0,
+      -83400.0,
+      43200.0,
+      -83100.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/70/08MF7077.zip",
+        "bytes": 340301619,
+        "etag": "2e02337453cc59003f7b35e67b27c226-21"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/70/08MF7077.zip",
+        "bytes": 340301619,
+        "etag": "bd900c74017a20660dedecf5eed166e1-41"
+      }
+    ]
+  },
+  "08MF7087": {
+    "bounds": [
+      42800.0,
+      -83700.0,
+      43200.0,
+      -83400.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/70/08MF7087.zip",
+        "bytes": 285733507,
+        "etag": "6b2e3d3377c5bba85195f82fccaaa533-18"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/70/08MF7087.zip",
+        "bytes": 285733507,
+        "etag": "144b68b6b1607c4022affa2e9ce7cd79-35"
+      }
+    ]
+  },
+  "08MF7088": {
+    "bounds": [
+      43200.0,
+      -83700.0,
+      43600.0,
+      -83400.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/70/08MF7088.zip",
+        "bytes": 299155803,
+        "etag": "1e58ed23a19065be05b6890bab37e81d-18"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/70/08MF7088.zip",
+        "bytes": 299155803,
+        "etag": "8516e7781a68f09cc4e432085da12ce0-36"
+      }
+    ]
+  },
+  "08MF7097": {
+    "bounds": [
+      42800.0,
+      -84000.0,
+      43200.0,
+      -83700.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/70/08MF7097.zip",
+        "bytes": 320487598,
+        "etag": "c826f9f52677fdde9527a2e7dcb574ba-20"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/70/08MF7097.zip",
+        "bytes": 320487598,
+        "etag": "baaf1035e161adda18f0cd65398bb4ad-39"
+      }
+    ]
+  },
+  "08MF7098": {
+    "bounds": [
+      43200.0,
+      -84000.0,
+      43600.0,
+      -83700.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/70/08MF7098.zip",
+        "bytes": 347333624,
+        "etag": "7359b55566f7ad8351e620c37c924b2b-21"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/70/08MF7098.zip",
+        "bytes": 347333624,
+        "etag": "abefa4b7526ba0d411492c8b01278902-42"
+      }
+    ]
+  },
+  "08MF8007": {
+    "bounds": [
+      42800.0,
+      -84300.0,
+      43200.0,
+      -84000.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8007.zip",
+        "bytes": 270137313,
+        "etag": "5bb1098876394c74895441782e580d2e-17"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8007.zip",
+        "bytes": 270137313,
+        "etag": "385f76ea9894726575d4111c1df56aff-33"
+      }
+    ]
+  },
+  "08MF8008": {
+    "bounds": [
+      43200.0,
+      -84300.0,
+      43600.0,
+      -84000.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8008.zip",
+        "bytes": 261557140,
+        "etag": "bb21ddc0ca617f80cbcb55c98a49a6cd-16"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8008.zip",
+        "bytes": 261557140,
+        "etag": "0c6831ba65c4cff2d47597fee168153d-32"
+      }
+    ]
+  },
+  "08MF8018": {
+    "bounds": [
+      43200.0,
+      -84600.0,
+      43600.0,
+      -84300.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8018.zip",
+        "bytes": 262401050,
+        "etag": "f1272123058127dcc49bdec6c88dcb93-16"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8018.zip",
+        "bytes": 262401050,
+        "etag": "1b6992787d425750ffe33f9bc2268532-32"
+      }
+    ]
+  },
+  "08MF8027": {
+    "bounds": [
+      42800.0,
+      -84900.0,
+      43200.0,
+      -84600.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8027.zip",
+        "bytes": 294392174,
+        "etag": "7459eaf5174ee0dfe8f161e02f327ecf-18"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8027.zip",
+        "bytes": 294392174,
+        "etag": "2c1ac8ba868ccb97270545e18fb4f76f-36"
+      }
+    ]
+  },
+  "08MF8028": {
+    "bounds": [
+      43200.0,
+      -84900.0,
+      43600.0,
+      -84600.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8028.zip",
+        "bytes": 272477102,
+        "etag": "4634d5a95e96799089153d6db629f7ff-17"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8028.zip",
+        "bytes": 272477102,
+        "etag": "3ab130e6a51cbb25d1708c8ddcfc6fd6-33"
+      }
+    ]
+  },
+  "08MF8037": {
+    "bounds": [
+      42800.0,
+      -85200.0,
+      43200.0,
+      -84900.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8037.zip",
+        "bytes": 255410863,
+        "etag": "d125cee16db08a79e675ea5f37b2632b-16"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8037.zip",
+        "bytes": 255410863,
+        "etag": "34084c3aa1402d0738c30657f6b9eb51-31"
+      }
+    ]
+  },
+  "08MF8038": {
+    "bounds": [
+      43200.0,
+      -85200.0,
+      43600.0,
+      -84900.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8038.zip",
+        "bytes": 210063631,
+        "etag": "d588104650f8de64f0f7d2ceffcf50cc-13"
+      },
+      {
+        "key": "2019/MMS/Ground/08/MF/80/08MF8038.zip",
+        "bytes": 5996526,
+        "etag": "062777fa8c9949453a4fec9ffa423ced"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8038.zip",
+        "bytes": 210063631,
+        "etag": "1a135105bb7fc747e6fdbc312757a705-26"
+      }
+    ]
+  },
+  "08MF8048": {
+    "bounds": [
+      43200.0,
+      -85500.0,
+      43600.0,
+      -85200.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8048.zip",
+        "bytes": 311974906,
+        "etag": "55828c733bca7c26330fc63c32031e4f-19"
+      },
+      {
+        "key": "2019/MMS/Ground/08/MF/80/08MF8048.zip",
+        "bytes": 4232834709,
+        "etag": "5e7f26332c5661db36aaf24c3cce1e23-253"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8048.zip",
+        "bytes": 311974906,
+        "etag": "82402f8bc5e5327b60ad3dc6e2d0ad4e-38"
+      }
+    ]
+  },
+  "08MF8049": {
+    "bounds": [
+      43600.0,
+      -85500.0,
+      44000.0,
+      -85200.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8049.zip",
+        "bytes": 228452530,
+        "etag": "fd4140e0fd72cb037df63aea269a3760-14"
+      },
+      {
+        "key": "2019/MMS/Ground/08/MF/80/08MF8049.zip",
+        "bytes": 24628088,
+        "etag": "16f0c17235225aeacfa768a197cd3e45-2"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8049.zip",
+        "bytes": 228452530,
+        "etag": "cd9eb51af3263fdf3677a68d8ea670e3-28"
+      }
+    ]
+  },
+  "08MF8058": {
+    "bounds": [
+      43200.0,
+      -85800.0,
+      43600.0,
+      -85500.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8058.zip",
+        "bytes": 309374617,
+        "etag": "6332e92884d910ff016488ffd839ccba-19"
+      },
+      {
+        "key": "2019/MMS/Ground/08/MF/80/08MF8058.zip",
+        "bytes": 59509994,
+        "etag": "49b8d4720816a15a127ba160e233d5ef-4"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8058.zip",
+        "bytes": 309374617,
+        "etag": "489e8a571c18a8a33ddda20925a8ed43-37"
+      }
+    ]
+  },
+  "08MF8059": {
+    "bounds": [
+      43600.0,
+      -85800.0,
+      44000.0,
+      -85500.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8059.zip",
+        "bytes": 274130533,
+        "etag": "18ba152e3c2afe51b291459e4d7d0a2e-17"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8059.zip",
+        "bytes": 274130533,
+        "etag": "b61ebffcc234a7e29d19a74cbfadffc4-33"
+      }
+    ]
+  },
+  "08MF8069": {
+    "bounds": [
+      43600.0,
+      -86100.0,
+      44000.0,
+      -85800.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8069.zip",
+        "bytes": 390291672,
+        "etag": "685ed77618c5161a23fb4bd156c158f5-24"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8069.zip",
+        "bytes": 390291672,
+        "etag": "5bac56b5359a485488cfada82848fe70-47"
+      }
+    ]
+  },
+  "08MF8079": {
+    "bounds": [
+      43600.0,
+      -86400.0,
+      44000.0,
+      -86100.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8079.zip",
+        "bytes": 347591089,
+        "etag": "9a3149a37e261410e85f7b237255df5f-21"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8079.zip",
+        "bytes": 347591089,
+        "etag": "6bd0b468bd45986cdd33eb42b97dab24-42"
+      }
+    ]
+  },
+  "08MF8089": {
+    "bounds": [
+      43600.0,
+      -86700.0,
+      44000.0,
+      -86400.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8089.zip",
+        "bytes": 541132705,
+        "etag": "166265b260795fe8dc6346fcafb7ccc0-33"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8089.zip",
+        "bytes": 541132705,
+        "etag": "664b2c25f31e471eae04716ac16ce89b-65"
+      }
+    ]
+  },
+  "08MF8099": {
+    "bounds": [
+      43600.0,
+      -87000.0,
+      44000.0,
+      -86700.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/80/08MF8099.zip",
+        "bytes": 367793868,
+        "etag": "f011493126efef30b77978208f2a0b5d-22"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/80/08MF8099.zip",
+        "bytes": 367793868,
+        "etag": "2d0f18a04938e421e437bc8c4183f2c0-44"
+      }
+    ]
+  },
+  "08MF9009": {
+    "bounds": [
+      43600.0,
+      -87300.0,
+      44000.0,
+      -87000.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/90/08MF9009.zip",
+        "bytes": 394417346,
+        "etag": "23f6e325add5cefec77e65948d4632c7-24"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/90/08MF9009.zip",
+        "bytes": 394417346,
+        "etag": "4b9f9cab395cda1fc0bc9228b12c780a-48"
+      }
+    ]
+  },
+  "08MF9100": {
+    "bounds": [
+      44000.0,
+      -87300.0,
+      44400.0,
+      -87000.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/91/08MF9100.zip",
+        "bytes": 468113956,
+        "etag": "b47f021fb6fbeb4c4f7fb3faad6a3b28-28"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/91/08MF9100.zip",
+        "bytes": 468113956,
+        "etag": "a0dfba9bbc1232179da23398ac758df1-56"
+      }
+    ]
+  },
+  "08MF9110": {
+    "bounds": [
+      44000.0,
+      -87600.0,
+      44400.0,
+      -87300.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/91/08MF9110.zip",
+        "bytes": 345523262,
+        "etag": "73f95f3f6bc2e56f6c669864e89c67d1-21"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/91/08MF9110.zip",
+        "bytes": 345523262,
+        "etag": "2102b31b4df150a08e6f5b2d984a0ffe-42"
+      }
+    ]
+  },
+  "08MF9120": {
+    "bounds": [
+      44000.0,
+      -87900.0,
+      44400.0,
+      -87600.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/91/08MF9120.zip",
+        "bytes": 404661624,
+        "etag": "dd4f778c12e23675f8594e7fe4d49af4-25"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/91/08MF9120.zip",
+        "bytes": 404661624,
+        "etag": "93860d03456a45021883361cb20381e2-49"
+      }
+    ]
+  },
+  "08MF9121": {
+    "bounds": [
+      44400.0,
+      -87900.0,
+      44800.0,
+      -87600.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/91/08MF9121.zip",
+        "bytes": 385122973,
+        "etag": "9a6698ad51994d8eaba7e5bbf834f87f-23"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/91/08MF9121.zip",
+        "bytes": 385122973,
+        "etag": "aa7c7091daddc33b99aae640d238eb94-46"
+      }
+    ]
+  },
+  "08MF9130": {
+    "bounds": [
+      44000.0,
+      -88200.0,
+      44400.0,
+      -87900.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/91/08MF9130.zip",
+        "bytes": 376792914,
+        "etag": "57779ba6fd33c66ace499a8bb53432c7-23"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/91/08MF9130.zip",
+        "bytes": 376792914,
+        "etag": "e10d3c088cb3c663e39392c1ac08f832-45"
+      }
+    ]
+  },
+  "08MF9140": {
+    "bounds": [
+      44000.0,
+      -88500.0,
+      44400.0,
+      -88200.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/91/08MF9140.zip",
+        "bytes": 388926287,
+        "etag": "dd80d0ab301010ea6d7f81b84cb4bf1e-24"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/91/08MF9140.zip",
+        "bytes": 388926287,
+        "etag": "823b7ae6d1b180778c6e7623811ba18b-47"
+      }
+    ]
+  },
+  "08MF9141": {
+    "bounds": [
+      44400.0,
+      -88500.0,
+      44800.0,
+      -88200.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/91/08MF9141.zip",
+        "bytes": 465705114,
+        "etag": "a0faebd42a79a1471816fba1626292e3-28"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/91/08MF9141.zip",
+        "bytes": 465705114,
+        "etag": "32fbf096a6aa57e48df025bb22764661-56"
+      }
+    ]
+  },
+  "08MF9150": {
+    "bounds": [
+      44000.0,
+      -88800.0,
+      44400.0,
+      -88500.0
+    ],
+    "sources": [
+      {
+        "key": "2019/LP/Ground/08/MF/91/08MF9150.zip",
+        "bytes": 335091405,
+        "etag": "8fac7d73dc88ea76cb176ecec366a2f6-20"
+      },
+      {
+        "key": "2020/LP/Ground/08/MF/91/08MF9150.zip",
+        "bytes": 335091405,
+        "etag": "89729a671e6129b043bc810f9a8cf031-40"
+      }
+    ]
+  }
+}

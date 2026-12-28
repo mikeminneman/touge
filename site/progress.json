@@ -49,9 +49,16 @@
     "5.2": "done",
     "3.4": "blocked",
     "1.10": "done",
-    "5.5": "done"
+    "5.5": "done",
+    "2.8": "done"
   },
   "updates": [
+    {
+      "milestone": 2,
+      "date": "2026-12-28",
+      "title": "All 536,458 shared edges meet exactly",
+      "text": "The pilot crosses two survey boundaries. We checked the exported collision mesh for open edges and the fitted heights for sudden steps. A test introduces a 3 cm shift to make sure the check catches it."
+    },
     {
       "milestone": 1,
       "date": "2026-12-28",
@@ -135,7 +142,7 @@
       "milestone": 2,
       "title": "3D mesh",
       "src": "viewer.html?layer=mesh",
-      "caption": "Drag to rotate, play to move along the strip or change the layer to inspect width confidence. The preview displays every other mesh row and column.",
+      "caption": "Use Crossfall to see the height of each edge as you move. Switch to Width review to inspect paint confidence. The preview shows every other mesh row and column.",
       "type": "iframe"
     },
     {
@@ -144,6 +151,13 @@
       "src": "viewer.html?layer=wire",
       "caption": "Look along the curve and check the crossfall transition. The inspection grid is a lighter version of the collision mesh.",
       "type": "iframe"
+    },
+    {
+      "milestone": 2,
+      "title": "Tile boundaries",
+      "type": "image",
+      "src": "reports/seams.png",
+      "caption": "The black profile crosses both survey borders without a step. Each side of a shared collision edge uses the same two vertices. The exported pilot has zero open interior edges."
     },
     {
       "milestone": 2,
@@ -170,7 +184,7 @@
       "milestone": 5,
       "title": "Run report",
       "src": "run.html",
-      "caption": "Measurements from the current pilot. The second road and reverse configuration are still pending.",
+      "caption": "The reverse pilot also passed placement checks. A second mountain road is still pending.",
       "type": "iframe"
     }
   ],
