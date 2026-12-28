@@ -21,3 +21,10 @@ __pycache__/
 .env
 *.log
 .ruff_cache/
+*.usmap
+*.uasset
+*.uexp
+*.ubulk
+*.dds
+*.sig
+*.part

@@ -1,0 +1,192 @@
+"""Repository CLI. All data, mesh and game-specific files stay in separate trees."""
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import time
+import tomllib
+from pathlib import Path
+
+import numpy as np
+import psutil
+import shapely as sh
+
+from . import acr, road, scenery, survey
+from .survey import write_json
+
+
+def get_cloud(line, section, folder, index):
+    start = section["start"]
+    length = section["length"]
+    if start < 0 or length < 100 or start + length > line.length:
+        raise ValueError("Choose a complete section within the route, at least 100 m")
+    xy = survey.stations(
+        line, np.linspace(start, start + length, int(np.ceil(length)) + 1)
+    )
+    sheets = survey.tiles(sh.LineString(xy).buffer(max(10, section["radius"])))
+    if len(sheets) > 8:
+        raise ValueError("Split long projects into batches of at most eight tiles")
+    paths = [survey.fetch(code, "Ground") for code in sheets]
+    photos = [survey.fetch(code, "Ortho") for code in sheets]
+    key = hashlib.sha256(
+        xy.tobytes()
+        + str(section["radius"]).encode()
+        + repr(
+            [(p.as_posix(), p.stat().st_size, p.stat().st_mtime_ns) for p in paths]
+        ).encode()
+    ).hexdigest()
+    stamp = folder / "crop.key"
+    if not (
+        stamp.exists() and stamp.read_text() == key and (folder / "cloud.npz").exists()
+    ):
+        survey.crop(paths, xy, section["radius"], folder / "cloud.npz")
+        stamp.write_text(key)
+    write_json(folder / "tiles.json", index)
+    return photos
+
+
+def export_markings(folder, r):
+    features = []
+    for j, label in enumerate(["right", "centre", "left"]):
+        for i in range(0, len(r["s"]) - 1, 40):
+            pts = r["paint"][i : i + 41, j]
+            coords = np.array(survey.INV.transform(*pts.T)).T.round(8)
+            confidence = float((r["signal"][i : i + 41, j] > 0.6).mean())
+            features.append(
+                {
+                    "type": "Feature",
+                    "id": f"paint/{label}/{r['s'][i]:.2f}",
+                    "geometry": {"type": "LineString", "coordinates": coords.tolist()},
+                    "properties": {
+                        "category": "road_marking",
+                        "source": "Virtual Shizuoka FY2019 Ortho",
+                        "role": label,
+                        "confidence": round(confidence, 3),
+                        "attribution": scenery.LIDAR_CREDIT,
+                    },
+                }
+            )
+    write_json(
+        folder / "markings.geojson", {"type": "FeatureCollection", "features": features}
+    )
+
+
+def solve(line, section, folder, photos):
+    trace = road.trace(line, section["start"], section["length"], photos)
+    with np.load(folder / "cloud.npz") as cloud:
+        r = road.fit(trace, cloud["p"][cloud["cls"] == 2])
+    np.savez(folder / "road.npz", **r)
+    export_markings(folder, r)
+    return r
+
+
+def job(args):
+    path = args.route or Path("routes") / (args.project + ".geojson")
+    name = path.stem
+    if not re.fullmatch(r"[a-zA-Z0-9_-]+", name):
+        raise ValueError("Use a simple project name")
+    config = tomllib.loads(path.with_suffix(".toml").read_text(encoding="utf8"))
+    section = config["section"]
+    folder = Path("data/processed") / name
+    folder.mkdir(parents=True, exist_ok=True)
+    dest = Path("build") / name / "stage"
+    if args.command == "build":
+        subprocess.run(
+            [
+                "pwsh",
+                "-NoProfile",
+                "-File",
+                "scripts/build-stage.ps1",
+                "-Ir",
+                str(dest),
+            ],
+            check=True,
+        )
+        return
+    if args.command == "scenery":
+        features = scenery.generate(folder, path.with_suffix(".overrides.json"))
+        print(f"{len(features['features'])} detections")
+        return
+    if args.command == "inspect":
+        print((folder / "report.json").read_text(encoding="utf8"))
+        return
+    start = time.perf_counter()
+    line = survey.route(path)
+    index = survey.inventory(line)
+    photos = get_cloud(line, section, folder, index)
+    if args.command == "fetch":
+        print("Survey cache ready", folder)
+        return
+    r = solve(line, section, folder, photos)
+    if args.command == "reconstruct":
+        return
+    m = road.mesh(r, section["spacing"], section["across"])
+    np.savez(folder / "mesh.npz", **m)
+    metrics, error = road.check(r, m)
+    if args.command in ("mesh", "validate"):
+        print(json.dumps(metrics, indent=2))
+        return
+    acr.export_stage(
+        dest,
+        m["vertices"],
+        m["faces"],
+        m["centerline"],
+        m["widths"],
+        origin=m["origin"],
+        stage_id=name,
+        name=config.get("stage", {}).get("name", name.title()),
+    )
+    metrics["ir"] = acr.validate(dest)
+    metrics["bytes"] = sum(p.stat().st_size for p in dest.iterdir() if p.is_file())
+    metrics["seconds_through_export"] = round(time.perf_counter() - start, 2)
+    mem = psutil.Process().memory_info()
+    metrics["peak_working_set_bytes"] = getattr(mem, "peak_wset", None)
+    metrics["evidence"] = {
+        "height": "robust local fit on withheld-split class 2 returns",
+        "width": "smoothed separation of inferred outer paint lines, not full paved extent",
+        "missing": "interpolated short spans in road.npz missing array",
+        "review": "road.npz flags and review.csv",
+        "horizontal": "EPSG:6676",
+        "z": "original FY2019 LAS Z",
+    }
+    write_json(folder / "report.json", metrics)
+    print(json.dumps(metrics, indent=2))
+    if args.command == "generate":
+        from .diagnostics import produce
+
+        collection = scenery.generate(folder, path.with_suffix(".overrides.json"))
+        produce(folder, photos, line, index, r, m, error, metrics, collection, dest)
+        if args.site:
+            if name != "hakone":
+                raise ValueError("The dashboard is currently curated for Hakone only")
+            shutil.copy2(path, "site/route.geojson")
+            shutil.copytree(folder / "demo", "site/generated", dirs_exist_ok=True)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument(
+        "command",
+        choices="fetch inspect reconstruct mesh validate export generate build scenery".split(),
+    )
+    p.add_argument("--project", default="hakone")
+    p.add_argument(
+        "--route", type=Path, help="GeoJSON with sibling TOML section configuration"
+    )
+    p.add_argument(
+        "--provider", choices=["virtual-shizuoka"], default="virtual-shizuoka"
+    )
+    p.add_argument("--target", choices=["acr"], default="acr")
+    p.add_argument(
+        "--site",
+        action="store_true",
+        help="Refresh local dashboard demo files after generate",
+    )
+    job(p.parse_args())
+
+
+if __name__ == "__main__":
+    main()

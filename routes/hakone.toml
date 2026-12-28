@@ -1,0 +1,10 @@
+[section]
+start = 3910
+length = 860
+spacing = 0.2
+across = 0.2
+radius = 35
+
+
+[stage]
+name = "Hakone Skyline"
