@@ -1,0 +1,83 @@
+{
+  "objects": {
+    "forest_edge": 64,
+    "tree": 261,
+    "vegetation_zone": 48,
+    "viewpoint": 2,
+    "gate": 2,
+    "crossing": 3,
+    "stop": 1,
+    "toll_booth": 1,
+    "woodland": 3,
+    "parking": 3,
+    "building": 7,
+    "waterway": 1,
+    "road_marking": 129
+  },
+  "metrics": {
+    "length_m": 858.3869664305122,
+    "area_m2": 5365.814871468861,
+    "ground_points": 196648,
+    "ground_per_m2": 36.648301275844936,
+    "coverage_fraction": 0.9990298797050834,
+    "held_out": 39355,
+    "median_abs_m": 0.01337895579557441,
+    "p95_abs_m": 0.03352329827978466,
+    "rmse_m": 0.03288753144391692,
+    "flagged_fraction": 0.389308541545613,
+    "interpolated_stations": 0,
+    "min_normal_z": 0.990685504543555,
+    "triangles": 360528,
+    "vertices": 184599,
+    "max_step_m": 0.023126556738361614,
+    "widths": [
+      5.24022116153821,
+      6.367431015812086,
+      8.339101451302048
+    ],
+    "grade": [
+      -0.11148050170641,
+      -0.07852695436622525,
+      -0.002933491669864452
+    ],
+    "curvature": [
+      -0.033828980722984056,
+      0.00015432032434354177,
+      0.04301270055292747
+    ],
+    "bank": [
+      -0.09368355714699417,
+      0.0017176559606116959,
+      0.0982610871567864
+    ],
+    "elevation_m": [
+      864.3814257112015,
+      903.3305794020869,
+      929.8040416951849
+    ],
+    "ir": {
+      "triangles": 360528,
+      "gates": 85,
+      "length_m": 644.3912421309249,
+      "total_distance_m": 858.3884945590659,
+      "approach_m": 93.79887243081812,
+      "runoff_m": 120.19837999732283,
+      "max_gate_error_m": 3.0303341302347364e-05,
+      "surface": "PM_SurfaceTarmacSmooth",
+      "warnings": [
+        "Review start alignment, grade and width before testing the countdown"
+      ]
+    },
+    "bytes": 6696702,
+    "seconds_through_export": 56.81,
+    "peak_working_set_bytes": 697114624,
+    "evidence": {
+      "height": "robust local fit on withheld-split class 2 returns",
+      "width": "smoothed separation of inferred outer paint lines, not full paved extent",
+      "missing": "interpolated short spans in road.npz missing array",
+      "review": "road.npz flags and review.csv",
+      "horizontal": "EPSG:6676",
+      "z": "original FY2019 LAS Z"
+    }
+  }
+}

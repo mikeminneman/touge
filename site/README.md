@@ -1,0 +1,50 @@
+# Touge local dashboard
+
+From the repository root, start the loopback-only server with `uv run python scripts/serve.py`. Open [the overview](http://127.0.0.1:8711/) and press Ctrl+C in the terminal to stop serving. The static pages use browser modules, local files and system fonts. Opening `index.html` directly bypasses the server and prevents data loading.
+
+## Following a build
+
+- [The route explorer](http://127.0.0.1:8711/) follows the OpenStreetMap centerline. Use **Explore route** and move the slider to read approximate distance and coordinates. **Jump to pilot** locates the highlighted survey section.
+- Open [LiDAR survey](http://127.0.0.1:8711/#m/1), [Road mesh](http://127.0.0.1:8711/#m/2), [First drive](http://127.0.0.1:8711/#m/3), [Full stage](http://127.0.0.1:8711/#m/4) or [Route generator](http://127.0.0.1:8711/#m/5) for the objective, recorded updates, demos and checklist. A planned demo describes future evidence.
+- [The task board](http://127.0.0.1:8711/#board) groups tasks by status. Filter by milestone or epic. Each card shows its parent story. Drag cards between columns, change the status menu or tick a checkbox. The same tasks appear under their stories on milestone pages.
+- [The update log](http://127.0.0.1:8711/#updates) lists the newest entries first. The dashboard checks `progress.json` every 30 seconds while visible. Reload when prompted to see a new build.
+
+Task edits apply to this browser and origin only. **Reset local edits** restores recorded status across milestones. A change to a task's recorded status supersedes its prior browser edit. Percentages count completed tasks with equal weight. A checked task does not certify a build or a playtest.
+
+The [performance report](http://127.0.0.1:8711/run.html) reads the latest local build summary. Use **Save baseline** to keep the current measurements in this browser. After regenerating, reload the report for percentage changes. Compare like-for-like sections and distinguish an initial download from a cached run. **Download run report** saves the full JSON summary.
+
+## Regenerating the demos
+
+The site works without generated data and shows build instructions when a preview is missing. To populate `site/generated/` from public data, run the following in the repository root. The initial fetch needs a network connection.
+
+```shell
+uv run python scripts/fetch_features.py
+uv run python scripts/fetch_vegetation.py
+uv run touge generate --route routes/hakone.geojson --site
+```
+
+The [scenery inspector](http://127.0.0.1:8711/scenery.html) reads `generated/scenery.geojson`. Filter by class, source or minimum confidence. Fit the results, view the whole route or zoom back to the pilot. Use the wheel or +/− to zoom, then drag or use the arrow keys to pan. Click anchors, lines or polygons to see evidence, or step through the candidate list to reach overlapping features.
+
+The local map is north-up. It uses an approximate metric scale based on WGS84 radii at the route midpoint. Placement anchors and original line and polygon footprints are displayed together. The inspection panel identifies the source, score and any asset assignment. A score ranks evidence and does not estimate a probability of correctness.
+
+Use **Review notes** to save a draft for a single ID. Download the combined JSON patch and review it before merging its individual fields into `routes/hakone.overrides.json`. Preserve any unrelated existing entries and fields. Re-run the generate command to apply changes. Drafts remain in browser storage until removed. The preview does not modify the repository.
+
+## Recording progress
+
+Edit `plan.js` for the milestone → epic → story → task hierarchy. Keep existing task IDs stable. Edit `progress.json` to share the recorded status in version control. Refreshing generated assets does not mark tasks done.
+
+- `updated` and each update's `date` use YYYY-MM-DD. Add news as `{date, milestone, title, text}`. Put the newest entry first for equal dates.
+- `status` maps task IDs to `todo`, `active`, `blocked` or `done`. Omitted tasks default to `todo`.
+- `stats` contains short `{label, value}` pairs for the overview.
+- `demos` contains `{milestone, title, src, type, caption}`. Use `image` or `iframe` and local URLs. The first item for each milestone opens by default. The optional `requires` field specifies an iframe's required data file. The server must support HEAD requests.
+- `route` points to the Hakone LineString Feature with `properties.length_m` and `properties.landmarks`. Keep the optional `pilot.start_m` and `pilot.end_m` values in sync with the route's configured section. The dashboard and relief are curated for Hakone. A different route needs its own map frame.
+
+Run `node --test site/dashboard.test.mjs` with Node 22.12+ to check task consistency, route alignment, geometry projection and local scenery if generated.
+
+## Overview map sources
+
+The road alignment is [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). See [route provenance](../docs/ROUTE.md).
+
+The shaded backdrop and 50 m contours use SRTM terrain data courtesy of the U.S. Geological Survey, via [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) accessed 2026-12-28. See [source attributions](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). This regional relief gives geographic context only. The driving surface is reconstructed separately from the survey.
+
+To regenerate the background, run `uv run python site/relief.py`. It reads four zoom-12 Terrarium tiles into `.work/relief/` and writes `site/hakone.webp`. Keep the projection in `map.js` synchronized with `relief.py`. Additional licensing and processing details are in [DATA_SOURCES.md](../DATA_SOURCES.md).

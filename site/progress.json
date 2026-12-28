@@ -1,0 +1,181 @@
+{
+  "updated": "2026-12-28",
+  "route": "route.geojson",
+  "stats": [
+    {
+      "label": "Mapped route",
+      "value": "10.016 km"
+    },
+    {
+      "label": "Pilot mesh",
+      "value": "858 m"
+    },
+    {
+      "label": "Elevation loss",
+      "value": "65.4 m"
+    },
+    {
+      "label": "Survey returns",
+      "value": "7.82 M"
+    }
+  ],
+  "status": {
+    "1.1": "done",
+    "1.2": "done",
+    "1.3": "done",
+    "1.4": "done",
+    "1.5": "done",
+    "1.6": "done",
+    "1.7": "done",
+    "1.8": "done",
+    "1.9": "done",
+    "2.1": "done",
+    "2.4": "done",
+    "2.5": "done",
+    "2.7": "done",
+    "3.1": "done",
+    "3.2": "done",
+    "3.3": "done",
+    "4.7": "done",
+    "4.8": "done",
+    "5.1": "done",
+    "5.3": "done",
+    "2.2": "active",
+    "2.3": "done",
+    "2.6": "done",
+    "4.1": "active",
+    "4.6": "done",
+    "4.9": "active",
+    "5.2": "done",
+    "3.4": "blocked",
+    "1.10": "done",
+    "5.5": "done"
+  },
+  "updates": [
+    {
+      "milestone": 1,
+      "date": "2026-12-28",
+      "title": "Vehicle LiDAR checks the airborne fit at Kojiri",
+      "text": "The two surveys differ by about 4 cm in height. A local offset estimated from the earlier cells reduced median disagreement on the later cells from 3.85 cm to 0.48 cm. We kept the original heights elsewhere."
+    },
+    {
+      "milestone": 5,
+      "date": "2026-12-28",
+      "title": "The same tarmac works in reverse in the builder",
+      "text": "Both directions passed offline placement checks. The reverse pilot runs uphill for 702 m between timing lines. The full route still needs northbound connectors at Kojiri."
+    },
+    {
+      "date": "2026-12-28",
+      "milestone": 3,
+      "title": "The builder accepts the pilot",
+      "text": "The 644 m timed section fits the host terrain. Packaging still needs a compatible mapping file and retoc. The launch grade needs a countdown test."
+    },
+    {
+      "date": "2026-12-28",
+      "milestone": 4,
+      "title": "525 scenery candidates are ready for review",
+      "text": "The inspector combines laser returns, paint traces, Japanese vegetation polygons and mapped roadside objects. The 261 canopy peaks need a check against real trees."
+    },
+    {
+      "date": "2026-12-28",
+      "milestone": 2,
+      "title": "A 65 m descent measured from the road",
+      "text": "39,355 points were set aside before fitting. Median absolute height error was 1.3 cm. Shadows and uneven edge visibility flag 39% of the width samples."
+    },
+    {
+      "date": "2026-12-28",
+      "milestone": 1,
+      "title": "The driving sample moved closer to Kojiri",
+      "text": "The road divides at the first toll plaza. Three survey sheets farther south give an uninterrupted winding section, from 3.91 to 4.77 km along the mapped route."
+    },
+    {
+      "date": "2026-12-28",
+      "milestone": 1,
+      "title": "Traced Nagao to Shakushi",
+      "text": "Six connected OpenStreetMap ways form a 10.016 km route through Kojiri. The median discrepancy against the Japanese government road guide was 0.56 m."
+    }
+  ],
+  "demos": [
+    {
+      "milestone": 1,
+      "title": "3D survey",
+      "src": "viewer.html?layer=elevation",
+      "caption": "Rotate the airborne point cloud or follow the road with Play. This view samples 580,000 of 7.82 million corridor returns.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 1,
+      "title": "Vehicle vs airborne",
+      "type": "image",
+      "src": "reports/comparison.png",
+      "caption": "At Kojiri, the vehicle survey measured a median 4.1 cm higher across 2,403 matched cells. Only five overlapping windows had enough width to compare crossfall. Neither survey establishes absolute height by itself."
+    },
+    {
+      "milestone": 1,
+      "title": "Road alignment",
+      "src": "generated/overhead.png",
+      "caption": "The map uses equal scales in both directions. Grey areas fall outside the three selected survey tiles.",
+      "type": "image"
+    },
+    {
+      "milestone": 1,
+      "title": "Coverage",
+      "src": "reports/coverage.png",
+      "caption": "Only four of 34 route sheets have a vehicle survey archive. Near Kojiri, just one of those four has a survey bounding box that crosses the route.",
+      "type": "image"
+    },
+    {
+      "milestone": 1,
+      "title": "Elevation & sections",
+      "src": "reports/profile.png",
+      "caption": "Green points are classified ground observations within half a metre of each station, adjusted for grade. The orange line is the fitted profile.",
+      "type": "image"
+    },
+    {
+      "milestone": 2,
+      "title": "3D mesh",
+      "src": "viewer.html?layer=mesh",
+      "caption": "Drag to rotate, play to move along the strip or change the layer to inspect width confidence. The preview displays every other mesh row and column.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 2,
+      "title": "Wireframe",
+      "src": "viewer.html?layer=wire",
+      "caption": "Look along the curve and check the crossfall transition. The inspection grid is a lighter version of the collision mesh.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 2,
+      "title": "Diagnostics",
+      "src": "reports/quality.png",
+      "caption": "Holdout data comes from the same survey. Orange width estimates need review against shadows and roadside features.",
+      "type": "image"
+    },
+    {
+      "milestone": 3,
+      "title": "Timing preview",
+      "src": "viewer.html?layer=timing",
+      "caption": "The orange markers identify the start, two splits and finish. This is an export preview. No in-game run has been recorded.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 4,
+      "title": "Scenery review",
+      "src": "scenery.html",
+      "caption": "Select a canopy, road marking or mapped feature to inspect its source. Detections are provisional. Draft corrections can be downloaded and merged into the project.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 5,
+      "title": "Run report",
+      "src": "run.html",
+      "caption": "Measurements from the current pilot. The second road and reverse configuration are still pending.",
+      "type": "iframe"
+    }
+  ],
+  "pilot": {
+    "start_m": 3910,
+    "end_m": 4770
+  }
+}

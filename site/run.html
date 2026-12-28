@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build performance · Touge</title>
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<style>
+  :root { font: 14px/1.5 "Segoe UI", Arial, sans-serif; color: #edf5f4; background: #112126; --muted: #b6c9c7; --line: #33494d; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 1400px; padding: clamp(18px, 2.4vw, 30px); }
+  header, .actions, .foot { display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+  h1, p, h2 { margin: 0; }
+  h1 { font-size: 21px; letter-spacing: -.025em; }
+  h2 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  p, .foot { font-size: 13px; color: var(--muted); }
+  a { color: #ff9b7a; text-underline-offset: 3px; }
+  button { cursor: pointer; border: 1px solid #547174; background: #1a3339; border-radius: 4px; color: inherit; padding: 8px 14px; font: 600 13px "Segoe UI", sans-serif; }
+  button:hover { border-color: #d9ebe6; }
+  #save { background: #ff8259; border-color: #ff8259; color: #112126; }
+  #save:hover { background: #ffab89; }
+  #stats { display: grid; gap: 12px; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 22px 0; }
+  article { border: 1px solid var(--line); border-radius: 6px; background: #192f34; padding: 16px 18px; }
+  article strong { display: block; font-size: clamp(23px, 3.2vw, 38px); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .delta { color: #a3d9cd; }
+  table { border-collapse: collapse; width: 100%; margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid var(--line); text-align: right; padding: 7px 0 7px 10px; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  th { font-weight: 600; color: var(--muted); font-size: 13px; }
+  td:first-child { font-weight: 600; }
+  #note { margin: 12px 0; max-width: 100ch; }
+  #error { color: #ffba94; }
+  .foot { margin-top: 14px; font-size: 12px; }
+  @media (max-width: 620px) {
+    #stats { display: block; }
+    article { display: flex; align-items: center; justify-content: space-between; gap: 3px 10px; flex-wrap: wrap; margin-bottom: 6px; padding: 8px 12px; }
+    article p { width: 100%; text-align: right; }
+    table { font-size: 12px; }
+    th, td { padding: 8px 0 8px 5px; }
+  }
+</style>
+<script type="module" src="run.js"></script>
+</head>
+<body>
+<header>
+  <div><h1>Build performance</h1><p id="status" role="status">Loading this build…</p></div>
+  <div class="actions">
+    <button id="clear" hidden>Clear baseline</button>
+    <button id="save" hidden>Save baseline</button>
+  </div>
+</header>
+<main hidden>
+  <section id="stats" aria-label="Performance"></section>
+  <table aria-label="Build inventory">
+    <thead><tr><th scope="col">Pilot geometry</th><th scope="col">Current</th><th scope="col">Baseline</th><th scope="col">Change</th></tr></thead>
+    <tbody id="inventory"></tbody>
+  </table>
+  <p id="note">Time covers data retrieval through Stage IR export and validation. Cached downloads, hardware and system load affect results. Compare runs using the same route and settings. Peak working set is available on Windows.</p>
+  <a href="generated/summary.json" download="hakone-summary.json">Download run report (JSON)</a>
+  <div class="foot"><span>Processed from <a href="https://registry.opendata.aws/virtual_shizuoka/" target="_blank" rel="noopener">静岡県 VIRTUAL SHIZUOKA</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</span></div>
+</main>
+<p id="error" role="alert"></p>
+</body>
+</html>

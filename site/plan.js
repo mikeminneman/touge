@@ -1,0 +1,184 @@
+// Stable task IDs connect the plan, recorded progress, and browser-only overrides.
+export const milestones = [
+  {
+    id: 1,
+    title: "LiDAR survey",
+    goal: "Inspect a 500–1,000 m stretch of Hakone Skyline in 3D and check how well the survey covers the pavement.",
+    demo: "A 3D point cloud, a coverage map, an elevation profile and road cross-sections.",
+    epics: [
+      {
+        name: "Route research",
+        stories: [
+          ["Trace both skyline roads", [
+            ["1.1", "Inspect existing stage generators and their data sources"],
+            ["1.2", "Trace the passes and export GeoJSON and GPX"],
+          ]],
+          ["Identify the surveys we can use", [
+            ["1.3", "Map the survey tiles along the route"],
+            ["1.4", "Check for vehicle-mounted LiDAR on both roads"],
+            ["1.5", "Record licenses and horizontal and vertical datums"],
+          ]],
+        ],
+      },
+      {
+        name: "Survey quality",
+        stories: [
+          ["Measure a representative section", [
+            ["1.6", "Cache 500–1,000 m of winding road"],
+            ["1.7", "Measure point density and gaps in road coverage"],
+          ]],
+          ["Inspect the shape of the road", [
+            ["1.8", "Display the measured point cloud in 3D"],
+            ["1.9", "Plot elevation and cross-sections"],
+            ["1.10", "Compare the airborne and vehicle surveys at Kojiri"],
+          ]],
+        ],
+      },
+    ],
+  },
+  {
+    id: 2,
+    title: "Road mesh",
+    goal: "Build a continuous driving surface that preserves the measured width, gradient and banking through each corner.",
+    demo: "A road wireframe, cross-slope and curvature views, and a comparison with withheld measurements.",
+    epics: [
+      {
+        name: "Pavement reconstruction",
+        stories: [
+          ["Separate pavement from roadside points", [
+            ["2.1", "Filter vegetation, outliers and non-road returns"],
+            ["2.2", "Refine the centerline and detect pavement edges"],
+            ["2.3", "Fit road width, grade, crown and camber"],
+          ]],
+          ["Build a continuous surface", [
+            ["2.4", "Generate a road mesh with a local origin"],
+            ["2.5", "Show geometry, normals and sampling diagnostics"],
+          ]],
+        ],
+      },
+      {
+        name: "Surface validation",
+        stories: [
+          ["Compare the mesh to known geometry", [
+            ["2.6", "Test mesh topology and synthetic road profiles"],
+            ["2.7", "Measure held-out error and flag uncertain sections"],
+          ]],
+        ],
+      },
+    ],
+  },
+  {
+    id: 3,
+    title: "First drive",
+    goal: "Load the short section in Assetto Corsa Rally and finish a timed run in offline Free Practice.",
+    demo: "A stage preview and a recorded test drive of the short section.",
+    epics: [
+      {
+        name: "Game export",
+        stories: [
+          ["Prepare a stage for the ACR builder", [
+            ["3.1", "Export Stage IR geometry and surface materials"],
+            ["3.2", "Validate the export against the builder schema"],
+            ["3.3", "Set timing gates, start positions and respawns"],
+          ]],
+        ],
+      },
+      {
+        name: "Playable prototype",
+        stories: [
+          ["Drive the test section offline", [
+            ["3.4", "Build a local stage package"],
+            ["3.5", "Check isolated installation and removal"],
+            ["3.6", "Finish a run and verify collision and timing in game"],
+          ]],
+        ],
+      },
+    ],
+  },
+  {
+    id: 4,
+    title: "Full stage",
+    goal: "Join Hakone and Ashinoko Skylines into a continuous stage from Nagao Pass to the approach to Shakushi Pass.",
+    demo: "A full-route drive with pace notes, collision barriers and a scenery inspection map.",
+    epics: [
+      {
+        name: "End-to-end stage",
+        stories: [
+          ["Join every road section", [
+            ["4.1", "Process survey coverage for the full route"],
+            ["4.2", "Resolve tile seams, bridges and overlapping roads"],
+            ["4.3", "Add timing, guardrails, collision and pace notes"],
+          ]],
+          ["Finish and drive both skylines", [
+            ["4.4", "Place markings, walls, signs, vegetation and distant terrain"],
+            ["4.5", "Drive the full stage and measure game performance"],
+          ]],
+        ],
+      },
+      {
+        name: "Scenery evidence",
+        stories: [
+          ["Review placements against source imagery", [
+            ["4.6", "Check reuse rights and record source permissions"],
+            ["4.7", "Store scenery observations and manual corrections"],
+            ["4.8", "Review placements on a diagnostic map"],
+            ["4.9", "Support georeferenced 360° video observations"],
+          ]],
+        ],
+      },
+    ],
+  },
+  {
+    id: 5,
+    title: "Route generator",
+    goal: "Generate a second Japanese mountain road from a new configuration and verify that repeated builds agree.",
+    demo: "Two generated routes, a reverse run and a comparison of build time, memory and output size.",
+    epics: [
+      {
+        name: "Reusable pipeline",
+        stories: [
+          ["Run and measure repeatable builds", [
+            ["5.1", "Expose provider selection and the pipeline in the CLI"],
+            ["5.2", "Test deterministic regeneration"],
+            ["5.3", "Record runtime, peak memory, triangles and file sizes"],
+          ]],
+          ["Change routes without changing code", [
+            ["5.4", "Generate a second mountain road from configuration"],
+            ["5.5", "Support a reverse stage through configuration"],
+          ]],
+        ],
+      },
+    ],
+  },
+];
+
+export const tasks = milestones.flatMap(({ id: milestone, epics }) =>
+  epics.flatMap(({ name: epic, stories }) =>
+    stories.flatMap(([story, items]) =>
+      items.map(([id, title]) => ({ id, title, milestone, epic, story }))
+    )
+  )
+);
+
+export const statuses = { todo: "To do", active: "In progress", blocked: "Blocked", done: "Done" };
+
+export function taskSummary(items, status) {
+  const count = (name) => items.filter(({ id }) => status[id] === name).length;
+  const total = items.length;
+  const done = count("done");
+  const state = total && done === total ? "done"
+    : count("active") ? "active"
+    : count("blocked") ? "blocked"
+    : done ? "active" : "todo";
+  return { total, done, state, percent: total ? Math.round(100 * done / total) : 0 };
+}
+
+// An incoming change to the project's recorded status supersedes an old local edit.
+export function effectiveStatus(recorded, edits) {
+  return Object.fromEntries(tasks.map(({ id }) => {
+    const base = Object.hasOwn(statuses, recorded[id]) ? recorded[id] : "todo";
+    const edit = edits[id];
+    const valid = edit?.base === base && Object.hasOwn(statuses, edit.status);
+    return [id, valid ? edit.status : base];
+  }));
+}

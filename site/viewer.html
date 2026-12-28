@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hakone Skyline · Survey viewer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d2026;color:#f5fbf9;font:14px "Segoe UI",sans-serif;display:flex;flex-direction:column;height:100dvh}
+button,select{background:#223b40;color:inherit;font:600 13px "Segoe UI",sans-serif;border:1px solid #456061;border-radius:5px;padding:7px 11px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#ff744a;color:#092329;border-color:#ff744a}
+header,footer{padding:12px 17px;background:#11282e}
+header,.tools,.readout,.scrub{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #294247}
+main{position:relative;flex:auto;min-height:0}canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+#label,#help{position:absolute;pointer-events:none;left:16px;text-shadow:1px 1px 4px #000;color:#e2fff7;font:12px Consolas,monospace}
+#label{top:14px;white-space:pre-line;line-height:1.6}#help{bottom:12px}
+footer{border-top:1px solid #294247}
+.readout{justify-content:space-between;gap:14px;margin-bottom:12px}
+.readout span{display:block;font:10px Consolas,monospace;letter-spacing:.07em;text-transform:uppercase;color:#b6d4cd;margin-bottom:2px}
+strong{font:600 17px "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}strong:first-child{color:#ff9066}
+input{flex:auto;accent-color:#ff7547;cursor:pointer}#notice{margin:auto;color:#ffdab4;padding:20px}
+@media(max-width:560px){header,footer{padding:8px}.readout{gap:7px}strong{font-size:14px}.readout span{font-size:9px}button,select{font-size:12px;padding:6px 7px}#help{font-size:10px}.readout strong:last-child{display:none}}
+#slice{position:absolute;background:#0e252bed;top:14px;right:14px;border-radius:7px;padding:12px 15px;width:min(315px,95%);border:1px solid #3e6064}
+#slice p{margin:0;color:#c1dbd6;font-size:12px}
+#slice svg{width:100%;display:block;margin:3px 0}
+#slice b{font-size:14px}
+@media(max-width:740px){#slice{top:auto;bottom:8px;width:230px;right:8px;padding:8px}#slice b{font-size:12px}#slice p{font-size:11px}}
+</style></head>
+<body>
+<header>
+<div class="tools"><select id="mode" aria-label="Display layer">
+<option value="rgb">LiDAR · Natural colour</option><option value="elevation">LiDAR · Elevation</option>
+<option value="ground">LiDAR · Ground</option><option value="mesh">Mesh · Crossfall</option>
+<option value="wire">Mesh · Wireframe</option><option value="review">Mesh · Width review</option>
+<option value="timing">Stage · Timing</option></select>
+<button id="context" aria-pressed="true">Surroundings</button><button id="showSlice" aria-pressed="false">Crossfall</button></div>
+<div class="tools"><button id="all">Full road</button><button id="top">Top view</button><button id="reset">Reset</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button></div>
+</header>
+<main><canvas id="view" aria-label="3D pilot road. Drag to rotate, wheel to zoom."></canvas><div id="label">Reading survey…</div><div id="help">Drag to orbit · Scroll to zoom · Shift + drag to pan</div>
+<aside id="slice" hidden><b id="difference"></b>
+<svg viewBox="0 0 280 80" aria-label="Road profile, looking ahead">
+<path d="M14 32H266" stroke="#81a8a5" stroke-dasharray="4 3"/>
+<path id="pavement" stroke="#ff9469" stroke-width="4" fill="none"/>
+<g fill="#c1dbd6" font-size="12"><text x="12" y="74">Left</text><text text-anchor="middle" x="140" y="74" id="span"></text><text text-anchor="end" x="268" y="74">Right</text></g>
+</svg><p>Looking ahead, true scale. Crossfall is the rise from right to left divided by road width. The dashed line is level.</p></aside></main>
+<footer><div class="readout" id="values"></div>
+<div class="scrub"><button id="play">Play</button><input id="station" type="range" min="0" max="1000" value="0" aria-label="Distance along road"><button id="follow">Focus here</button></div></footer>
+<div style="padding:5px 15px;color:#a9cdc9;font-size:11px">© <a style="color:inherit" href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a> · Shizuoka Prefecture, VIRTUAL SHIZUOKA FY2019 · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a> · Processed by Touge</div>
+<script type="module" src="viewer.js"></script>
+</body></html>
