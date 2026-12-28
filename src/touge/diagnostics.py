@@ -17,7 +17,7 @@ INK = "#142b30"
 GREEN = "#0e7362"
 RED = "#d64923"
 PAPER = "#f7f8f4"
-CREDIT = "© OpenStreetMap contributors (ODbL)    /    Shizuoka Prefecture · VIRTUAL SHIZUOKA FY2019 via AIGID · CC BY 4.0    /    Processed by Touge"
+CREDIT = "Shizuoka Prefecture · VIRTUAL SHIZUOKA FY2019 via AIGID · CC BY 4.0    /    Processed by Touge"
 
 
 def chart(title, sub, rows=1, columns=1, height=7, ratios=None):
@@ -37,13 +37,22 @@ def chart(title, sub, rows=1, columns=1, height=7, ratios=None):
 
 
 def save(fig, path):
+    if path.parent.parent.name == "hakone":
+        fig.text(
+            0.96,
+            0.025,
+            "© OpenStreetMap contributors (ODbL)",
+            size=8,
+            ha="right",
+            color="#506968",
+        )
     fig.savefig(path, dpi=135, facecolor=PAPER)
     plt.close(fig)
 
 
 def coverage(out, line, index, r):
     fig, (a, b) = chart(
-        "Nagao Pass to Shakushi Pass",
+        "Survey coverage",
         "Projected metres  /  North up  /  Tile presence is an index check. An archive can contain a different road.",
         1,
         2,
@@ -68,7 +77,7 @@ def coverage(out, line, index, r):
     a.autoscale()
     a.set_title("Airborne tiles in green  ·  MMS overlap in orange", fontsize=10)
     a.axis("off")
-    for label, s in [("Nagao", 0), ("Kojiri", 4973), ("Shakushi", line.length)]:
+    for label, s in [("Start", 0), ("End", line.length)]:
         if s > line.length:
             continue
         loc = line.interpolate(s)

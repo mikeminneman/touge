@@ -4,7 +4,9 @@
 
 Touge traces two Japanese skyline roads from Nagao Pass to the Shakushi viewpoint via Kojiri. The first pilot reconstructs 860 m of Hakone Skyline with a 65.4 m drop. It combines aerial photography, a mapped route and measured laser returns, then exports a collision surface and timing layout for the 2025 rally title.
 
-**Current status** · The 10.016 km route is mapped. The road mesh is complete for the pilot. Both directions pass offline placement checks. The forward stage passed two private builds and completed a timed Free Practice run in **27.045 s**. The first drive exposed missing scenery, an incorrect menu preview and a service park camera below the ground. No game files are included.
+The original pilot completed a timed Free Practice run in **27.045 s**. That version had bare verges and no trees. A revised private build includes wider ground, darker asphalt, stripe geometry, 30 provisional markers, 235 visual trees and survey-derived menu artwork. Both directions passed offline placement. The updated visuals and service park camera still need a drive. No game files are included.
+
+[Import a road](docs/IMPORT.md) · [Review a section](docs/SECTIONS.md) · [See how the trees are placed](docs/TREES.md)
 
 ![Measured elevation and three road cross-sections](site/reports/profile.png)
 
@@ -45,9 +47,10 @@ uv run --frozen touge generate --route routes/hakone.geojson --provider virtual-
 - [Survey](http://127.0.0.1:8711/#m/1) · Orbit a coloured 3D point cloud and compare the alignment with equal-scale orthophotography.
 - [Road mesh](http://127.0.0.1:8711/#m/2) · Switch to wireframe or width review. Use **Crossfall** to see how much higher one side is at each station.
 - [Compare a bend](http://127.0.0.1:8711/width.html?s=730&source=intensity) · Step through the [310 review intervals](site/reports/width-review.csv), inspect the ground profile and save a correction for regeneration.
+- [Section notes](http://127.0.0.1:8711/sections.html?id=weak-shoulders) · Save observations by generation step and try a model-assisted review.
 - [Timing](http://127.0.0.1:8711/#m/3) · Inspect the 562 m timed section, two splits and runoff.
 - [Scenery](http://127.0.0.1:8711/#m/4) · Filter 525 provisional features by source, class or confidence and export a draft correction.
-- [Generator](http://127.0.0.1:8711/#m/5) · Save a local benchmark and compare runs.
+- [Generator](http://127.0.0.1:8711/#m/5) · Inspect [generation steps](http://127.0.0.1:8711/process.html), save a local benchmark and compare runs.
 
 The separate [MMS workflow](docs/MMS.md) downloads a 4.23 GB vehicle survey only when explicitly run. The [comparison plot](site/reports/comparison.png) is included in this checkout.
 
@@ -55,7 +58,7 @@ The separate [MMS workflow](docs/MMS.md) downloads a 4.23 GB vehicle survey only
 
 ```powershell
 uv run --frozen pytest -q
-node --test site/dashboard.test.mjs site/width.test.mjs
+node --test site/dashboard.test.mjs site/width.test.mjs site/sections.test.mjs
 uv run --frozen touge validate --project hakone
 uv run --frozen touge export --project hakone --target acr
 uv run --frozen touge export --project hakone --reverse

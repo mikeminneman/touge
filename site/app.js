@@ -175,7 +175,7 @@ function demoSection(m) {
     <figure><div id="preview"><p>Checking local build…</p></div>
       ${d.caption ? `<figcaption>${escape(d.caption)}</figcaption>` : ""}
     </figure>
-    ${m.id < 4 ? `<small class="demo-credit">Processed by Touge using
+    ${m.id <= 4 ? `<small class="demo-credit">Processed by Touge using
       <a href="https://registry.opendata.aws/virtual_shizuoka/">静岡県 VIRTUAL SHIZUOKA</a>
       (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
       and route data <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>.</small>` : ""}

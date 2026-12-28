@@ -52,7 +52,7 @@ Edit `plan.js` for the milestone → epic → story → task hierarchy. Keep exi
 - `demos` contains `{milestone, title, src, type, caption}`. Use `image` or `iframe` and local URLs. The first item for each milestone opens by default. The optional `requires` field specifies an iframe's required data file. The server must support HEAD requests.
 - `route` points to the Hakone LineString Feature with `properties.length_m` and `properties.landmarks`. Keep the optional `pilot.start_m` and `pilot.end_m` values in sync with the route's configured section. The dashboard and relief are curated for Hakone. A different route needs its own map frame.
 
-Run `node --test site/dashboard.test.mjs site/width.test.mjs` with Node 22.12+ to check task consistency, route alignment, geometry projection, width corrections and local survey files if generated.
+Run `node --test site/dashboard.test.mjs site/width.test.mjs site/sections.test.mjs` with Node 22.12+ to check task consistency, route alignment, geometry projection, width corrections and local survey files if generated.
 
 ## Overview map sources
 
@@ -61,3 +61,9 @@ The road alignment is [© OpenStreetMap contributors](https://www.openstreetmap.
 The shaded backdrop and 50 m contours use SRTM terrain data courtesy of the U.S. Geological Survey, via [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) accessed 2026-12-28. See [source attributions](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). This regional relief gives geographic context only. The driving surface is reconstructed separately from the survey.
 
 To regenerate the background, run `uv run python site/relief.py`. It reads four zoom-12 Terrarium tiles into `.work/relief/` and writes `site/hakone.webp`. Keep the projection in `map.js` synchronized with `relief.py`. Additional licensing and processing details are in [DATA_SOURCES.md](../DATA_SOURCES.md).
+
+## Evidence and decisions
+
+- [Generation steps](http://127.0.0.1:8711/process.html) shows the last generation receipt and runnable commands. [Import instructions](../docs/IMPORT.md) cover other projects.
+- [Section notes](http://127.0.0.1:8711/sections.html) links questions to the width survey, evidence layers and an optional review skill. Export the book to keep changes outside the browser. [File format and validation](../docs/SECTIONS.md).
+- [Tree placements](http://127.0.0.1:8711/scenery.html?category=tree) distinguishes private build decisions from geographic candidates. The overlay and [menu artwork](http://127.0.0.1:8711/#m/4/2) require the [local demo step](../docs/TREES.md#local-map) after private packaging.

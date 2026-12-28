@@ -8,10 +8,10 @@
 | [2 · Road mesh](http://127.0.0.1:8711/#m/2) | [Width review](docs/WIDTH.md), measured profiles and a shared lattice with zero interior gaps | Pilot mesh and uncertainty audit complete. Independent pavement-width checks remain open where reference data is unavailable. |
 | [3 · First drive](http://127.0.0.1:8711/#m/3) | Timed Free Practice finish in 27.045 s. Both splits triggered. Six files removed | First drive achieved. Listen for crowded calls and test off-road recovery on a future pass. |
 | [4 · Both Skylines](http://127.0.0.1:8711/#m/4) | 10.016 km mapped, 525 pilot and corridor scenery candidates | Join overlapping fit windows into one global lattice. Check structures, toll lanes and the builder's long-stage bounds. Finish barriers, notes, terrain and performance tests. |
-| [5 · Reuse](http://127.0.0.1:8711/#m/5) | Repeatable CLI, benchmark and reverse pilot | Process a second Japanese mountain road with configuration alone and verify attribution, geometry and timings. |
+| [5 · Reuse](http://127.0.0.1:8711/#m/5) | [Route importer](docs/IMPORT.md), separate review pages, benchmark and reverse pilot | Process a second Japanese mountain road with configuration alone and verify attribution, geometry and timings. |
 
 ## Next experiments
 
-- **First drive.** Address the short verges, tarmac appearance, missing paint and markers, Wales preview and service camera. Compare another run to the first 27.045 s baseline.
+- **First drive.** Review the new ground, paint, posts, asphalt, trees and menu art from the cockpit and menus. Check the camera and park coverage. Compare to the original 27.045 s run.
 - **Independent width control.** Find georeferenced measurements of both pavement edges, prioritizing 252–258 m, the wide section near 290 m and the bends around 690–790 m. Compare distances along the same survey normals and keep the sign of each edge's residual. Do not use junction stripes as pilot ground truth.
 - **Build reproducibility.** Compare the private builder's container ordering and metadata between runs. Road and prepared stage files matched on this PC. Tests on another machine are outstanding.

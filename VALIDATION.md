@@ -56,4 +56,12 @@ The recorded Windows run took 20.4 s through export with cached survey crops, re
 
 Two private forward packaging runs used separate workspaces. The prepared road with terrain and stage with pace notes were byte-identical. Of 737 files in the builder's staging tree, only the creation timestamp in `.source.json` differed. Both packages passed the verifier and both `.pak` files matched. The two `.ucas` and two `.utoc` files differed. The cause of that binary difference remains open. A matching source tree does not establish equivalent game behaviour.
 
-Run `uv run --frozen pytest -q` and `node --test site/dashboard.test.mjs site/width.test.mjs`. The offline tests simulate known profiles, missing returns, abrupt steps, broken GLBs, direction changes and independent survey offsets. The pinned upstream builder and real cached data are separate integration checks.
+Run `uv run --frozen pytest -q` and `node --test site/dashboard.test.mjs site/width.test.mjs site/sections.test.mjs`. The offline tests simulate known profiles, missing returns, abrupt steps, broken GLBs, direction changes and independent survey offsets. The pinned upstream builder and real cached data are separate integration checks.
+
+## After the first drive
+
+Two new private forward builds each passed the game builder checks and preserved ten registry tables byte for byte. The prepared collision GLB, tree proxies, tree decision list and survey artwork matched across runs. The second run also recorded the scenery digest in stage metadata. The two PAK files matched. The four UCAS and UTOC containers differed again. No later version was installed or driven.
+
+The [new ground](docs/TERRAIN.md) has 377,181 triangles. All 8,706 pavement joins were closed before the paint step. [Stripe subdivision](docs/PAINT.md) retained the road planes and checked 807,627 shared pavement edges in the forward build. It clips outer paint at the mesh limit in 352 right rows and 182 left rows. The manual review remains open. Both directions produced identical tree decision lists, with 235 placed and 26 excluded. The [service park target](docs/PREVIEW.md) has ground under it, with only 24.33% coverage of the wider footprint.
+
+The [alternate import](docs/IMPORT.md) used the same source road, new project metadata and a different survey frame. Two more isolated cold exports per direction matched the original pilot geometry, stage and width audit. The optional review skill produced a separately validated observation at 252–258 m. The accepted text changed the notebook alone.

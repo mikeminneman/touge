@@ -35,3 +35,10 @@
 ## Resume here
 
 Read [the roadmap](ROADMAP.md), [validation](VALIDATION.md) and [builder notes](docs/ACR.md). Keep the 20 cm target open until station-specific edge measurements are available. Prioritize the weak shoulders at 252–258 m, wide section near 290 m and S-bend. Retain the original driving test as a baseline. Expand the terrain and improve markings, materials, markers, camera and preview. The route beyond the pilot needs a separate junction solution and full-route meshing.
+
+## 2026-12-28 · Repeatable road imports and the revised pilot
+
+- Added [offline planning and import](docs/IMPORT.md), input and export receipts, a [local workflow demo](http://127.0.0.1:8711/process.html) and six [section records](docs/SECTIONS.md). A separate 710 m test window generated independent pages without network or pilot changes. A different mountain road remains pending.
+- Tested the [review skill](.agents/skills/touge-road-review/SKILL.md) on a real weak section. No paired pavement breaks at 252–258 m. Kept all warnings and both edges. The review command emits a bounded request for a person or model without contacting a service.
+- Extended the terrain and added provisional paint, marker posts, asphalt, survey menu art and 235 visual-only trees to two verified private packages. Both directions passed placement and selected the same trees. Zero interior cracks were detected. Repeated road export digests match. See [verification and limitations](VALIDATION.md#after-the-first-drive).
+- Passed 167 Python tests, 19 Node tests, Ruff, frozen lock and skill validation. Clean checkout passed all 167 Python tests and 14 standalone browser-model tests. The other five require generated data and passed locally. All 20 local demo links served successfully. Updated the local case study and board. The new camera, terrain horizon, tree appearance, audio timing and materials still need in-game inspection. The original six files remain removed.

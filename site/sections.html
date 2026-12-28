@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#132125">
+  <title>Section notes · Touge</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="sections.css">
+  <script type="module" src="sections.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to notes</a>
+  <header class="mast">
+    <div class="wrap mast-row">
+      <a class="brand" href="index.html"><img src="mark.svg" width="46" height="42" alt=""><span>TOUGE</span></a>
+      <div class="links"><a href="index.html">Project</a><a id="review" href="width.html">Width review ↗</a></div>
+    </div>
+  </header>
+  <main id="content" class="wrap" tabindex="-1">
+    <p id="loading" role="status">Loading survey stations and project notes…</p>
+    <noscript>Enable JavaScript to read and edit section notes.</noscript>
+    <div id="workspace" hidden>
+      <div class="line heading">
+        <div>
+          <p class="eyebrow" id="project"></p>
+          <h1>Section notes</h1>
+        </div>
+        <div class="actions">
+          <button id="import">Import JSON</button>
+          <input type="file" id="file" accept="application/json,.json" hidden>
+          <button id="export">Export JSON</button>
+          <button class="primary" id="new">+ New note</button>
+        </div>
+      </div>
+      <div id="warning" role="alert" hidden></div>
+      <button id="recover" hidden>Download unreadable draft</button>
+      <section class="profile" aria-labelledby="profile-title">
+        <div class="line">
+          <h2 id="profile-title">Survey overview</h2>
+          <div class="key"><span>Mesh width</span><span>Paint span</span><span>Flagged</span></div>
+        </div>
+        <div class="plot">
+          <div class="limits"><span id="high"></span><span id="low"></span></div>
+          <div>
+            <svg viewBox="0 0 1200 100" preserveAspectRatio="none" id="graph" aria-hidden="true">
+              <path d="M0 5H1200 M0 46H1200 M0 87H1200" class="rule"/>
+              <rect id="selection" y="0" height="100"/>
+              <path id="paint"/>
+              <path id="mesh"/>
+              <path id="ticks"/>
+            </svg>
+            <div id="axis" class="line"></div>
+          </div>
+        </div>
+        <div class="line locator">
+          <p>Pick a station on the chart to open a nearby note or start one.</p>
+          <form id="locate">
+            <label>Station (m) <input id="station" required type="number" step="any" inputmode="decimal"></label>
+            <button>Find</button>
+          </form>
+        </div>
+      </section>
+      <div id="panel">
+        <section class="rail" aria-labelledby="all-title">
+          <div class="line">
+            <h2 id="all-title">Notes <span id="count"></span></h2>
+            <select id="filter" aria-label="Filter notes by review state">
+              <option value="">All states</option>
+              <option value="open">Open</option>
+              <option value="checked">Checked</option>
+              <option value="verified">Verified</option>
+            </select>
+          </div>
+          <div id="list"></div>
+        </section>
+        <section class="editor" aria-labelledby="editor-title">
+          <div class="line">
+            <h2 id="editor-title">Edit note</h2>
+            <span id="status" role="status"></span>
+          </div>
+          <form id="edit">
+            <label>Label<input id="label" required placeholder="What stands out here?"></label>
+            <div class="pair">
+              <label>From (m)<input id="start" type="number" step="any" inputmode="decimal" required></label>
+              <label>To (m)<input id="end" type="number" step="any" inputmode="decimal" required></label>
+            </div>
+            <div class="pair">
+              <label>Step<input id="step" required list="suggestions"></label>
+              <datalist id="suggestions">
+                <option>Survey</option><option>Alignment</option><option>Paint detection</option>
+                <option>Pavement limits</option><option>Mesh</option><option>Scenery</option><option>Test drive</option>
+              </datalist>
+              <label>Review state<select id="state">
+                <option value="open">Open</option>
+                <option value="checked">Checked</option>
+                <option value="verified">Verified</option>
+              </select></label>
+            </div>
+            <label>Source<input id="source" required placeholder="Survey layer, drive, document or timestamp"></label>
+            <label>Observation<textarea id="note" rows="5" required placeholder="Describe what you saw and what to check."></textarea></label>
+            <p id="guidance"></p>
+            <p id="error" role="alert" hidden></p>
+            <div class="actions">
+              <button type="submit" class="primary">Save note</button>
+              <button type="button" id="discard">Discard edits</button>
+              <button type="button" id="delete">Delete</button>
+            </div>
+            <button type="button" id="copy">Copy review prompt</button>
+            <label id="manual" hidden>Copy this prompt<textarea rows="6" readonly id="prompt"></textarea></label>
+          </form>
+        </section>
+        <section class="evidence" aria-labelledby="range-title">
+          <h2 id="range-title">Survey evidence</h2>
+          <p id="sample"></p>
+          <div id="readout">
+            <table aria-label="Width in metres over the selected stations">
+              <thead><tr><th scope="col">Metres</th><th scope="col">Min</th><th scope="col">Median</th><th scope="col">Max</th></tr></thead>
+              <tbody id="widths"></tbody>
+            </table>
+            <p class="line"><strong id="flagged"></strong><span id="fraction"></span></p>
+            <div id="flags"></div>
+            <p>Flags can overlap. Select a reason to review its first station in this interval.</p>
+            <div class="jumps" id="layers"></div>
+          </div>
+        </section>
+      </div>
+      <div class="line persistence">
+        <div>
+          <p id="storage"></p>
+          <p>Export saved notes to <code id="path"></code> and regenerate to update the project. Notes never change the road.</p>
+        </div>
+        <button id="restore">Restore project notes</button>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <span>Touge · Local review</span>
+      <span id="credits"></span>
+      <a href="index.html#board">Task board ↗</a>
+    </div>
+  </footer>
+</body>
+</html>

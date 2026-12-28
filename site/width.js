@@ -56,6 +56,10 @@ function start(data) {
   if (data.version !== 1 || !rows?.length || !offsets?.length || !data.frame) {
     throw Error("Unexpected width survey format.");
   }
+  $("pilotVideo").hidden = data.project !== "hakone";
+  if (data.project !== "hakone") setText("guideCredit",data.routeCredit || data.project);
+  setText("savePath","routes/"+data.project+".width.json");
+  setText("buildCommand","uv run touge generate --project "+data.project+" --site");
   const baseline = anchorsFrom(data, data.overrides);
   const key = "touge.width.v1." + data.project + "." + data.frame;
   let saved = baseline;
@@ -109,6 +113,7 @@ function start(data) {
   function draw() {
     if (!$("plan").clientWidth) return;
     const source = $("source").value;
+    $("notes").href = "sections.html?s=" + rows[index].s;
     $("link").href = "width.html?s=" + rows[index].s + "&source=" + source;
     setText("layer-key", legend[source]);
     $("roadside-key").hidden = !$("show-roadside").checked;
@@ -327,5 +332,5 @@ async function load() {
 load().catch(error => {
   $("workspace").hidden = true;
   $("loading").hidden = false;
-  setText("loading", error.message + " Run uv run touge generate --route routes/hakone.geojson --site and reload.");
+  setText("loading", error.message + " Generate this project with --site and reload.");
 });

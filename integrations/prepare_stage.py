@@ -8,8 +8,12 @@ from pathlib import Path
 import numpy as np
 from acr_map_generator.export import difficulty
 from acr_map_generator.export.pacenotes import make_pacenotes
+from trees import add_trees
 
 from touge.acr import validate
+from touge.asphalt import apply_asphalt
+from touge.paint_ir import add_paint
+from touge.preview import prepare as prepare_preview
 from touge.terrain import from_survey
 from touge.terrain_ir import add_terrain
 
@@ -24,6 +28,8 @@ def prepare(source: Path, target: Path):
     start, finish = (stage["timing"][i]["distance"] for i in (0, -1))
     notes = make_pacenotes(plan, s, start, finish, 0.0, z=line[:, 1], gentle=True)
     stage["pacenotes"] = notes
+    builder = Path(difficulty.__file__).resolve().parents[3] / "builder"
+    print("Asphalt", apply_asphalt(stage, builder))
     stage["difficulty"] = {**(difficulty.of(stage) or {}), **stage["difficulty"]}
     stage["sources"]["credit"] = (
         "Pace notes made with ACR Map Generator, awaiting driver review"
@@ -41,9 +47,15 @@ def prepare(source: Path, target: Path):
         / source.parent.name
         / "cloud.npz"
     )
-    right, left, support = from_survey(target, cloud)
+    terrain, support = from_survey(target, cloud)
     print("Terrain sampling", support)
-    print("Terrain joins", add_terrain(target, right, left))
+    print("Terrain joins", add_terrain(target, terrain))
+    print(
+        "Paint",
+        add_paint(target, cloud.parent, reverse=stage["id"].endswith("Reverse")),
+    )
+    print("Trees", add_trees(target, cloud.parent))
+    print("Survey preview", prepare_preview(target, cloud))
     print(f"Prepared {len(notes['tokens'])} draft pace note tokens in {target}")
 
 

@@ -1,0 +1,126 @@
+/* Shares the dashboard header, typography, colours and responsive page width. */
+#content { margin-top: clamp(24px, 3vw, 44px); }
+h1 { font-size: clamp(34px, 4vw, 48px); margin-top: 5px; }
+h2 { font-size: 21px; }
+.line, .actions, .links, .key, #locate {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
+}
+.line { justify-content: space-between; }
+.links, .key { gap: 20px; }
+.links a, footer a, #credits a { font-size: 14px; font-weight: 600; }
+.links a:hover, footer a:hover, .evidence a:hover { text-decoration: underline; }
+.heading { margin-bottom: 20px; gap: 18px; }
+button, input, textarea, select {
+  background: white; border: 1px solid #bdc9c3; border-radius: 6px;
+  padding: 8px 10px; min-width: 0; color: var(--ink);
+  font: 400 14px/1.45 var(--display);
+}
+button { font-weight: 650; padding: 9px 13px; }
+button:disabled { opacity: .55; cursor: default; }
+button:hover { background: #f2f6f3; border-color: var(--forest); }
+button.primary { color: white; border-color: var(--ink); background: var(--ink); }
+button.primary:hover { background: var(--forest); border-color: var(--forest); }
+#warning, #error {
+  color: #772406; background: #ffeadf; border-left: 3px solid var(--coral);
+  padding: 10px 14px; font-size: 14px; overflow-wrap: anywhere;
+}
+#warning, #recover { margin-bottom: 12px; }
+.profile { background: #11282d; color: white; padding: 17px 22px 14px; border-radius: 10px; }
+.profile h2 { font-size: 16px; letter-spacing: -.02em; }
+.profile p, .key, #axis, .limits, #locate { font-size: 13px; color: #c1d1d2; }
+.key span { display: inline-flex; align-items: center; gap: 7px; }
+.key span::before { content: ""; width: 16px; height: 3px; background: #67f2da; }
+.key span:nth-child(2)::before { background: #ffe473; }
+.key span:last-child::before { background: #ff946b; height: 7px; width: 7px; }
+.plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; margin: 12px 0 6px; }
+#axis, .limits { font: 12px/1.2 var(--mono); }
+.limits { display: flex; flex-direction: column; justify-content: space-between; height: 82px; }
+#axis { margin-top: 6px; }
+#graph { width: 100%; height: 92px; cursor: crosshair; }
+#graph path { fill: none; stroke-width: 1.7; vector-effect: non-scaling-stroke; }
+#graph .rule { stroke: #41575b; stroke-width: 1; }
+#mesh { stroke: #67f2da; }
+#paint { stroke: #ffe473; }
+#ticks { stroke: #ff946b; }
+#selection { fill: #dcfff42b; stroke: #cbffed; stroke-width: 1; }
+#locate input, #locate button {
+  border-color: #537175; background: #203a40; color: white; padding: 4px 9px;
+}
+#locate input { width: 108px; margin-left: 6px; font-variant-numeric: tabular-nums; }
+#locate button:hover { background: #35565c; }
+#panel {
+  display: grid; grid-template-columns: minmax(225px, .91fr) 1.35fr minmax(266px, 1fr);
+  gap: clamp(18px, 2.3vw, 34px); margin-top: 25px; align-items: start;
+}
+#panel section { min-width: 0; overflow-wrap: anywhere; }
+#panel section > .line { min-height: 35px; margin-bottom: 12px; }
+#count { font-weight: 450; font-size: 16px; color: var(--muted); }
+#filter { padding: 5px 7px; font-size: 13px; }
+#list { max-height: 535px; overflow-y: auto; }
+#list button {
+  display: grid; text-align: left; gap: 4px; width: 100%; padding: 11px 12px;
+  background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0;
+}
+#list button[aria-current="true"] { background: #dfede6; box-shadow: inset 3px 0 var(--forest); }
+#list button:hover { background: #e6eee9; }
+#list .line { font: 600 12px/1.4 var(--mono); color: #3e5051; }
+#list small { font-size: 12px; font-weight: 400; }
+#list em { font: 650 12px/1.4 var(--display); color: var(--rust); }
+#list [data-state="checked"] em { color: #155d8d; }
+#list [data-state="verified"] em { color: var(--forest); }
+.editor { scroll-margin-top: 14px; }
+#status { font-size: 13px; color: var(--forest); }
+#status.dirty, #delete { color: var(--rust); }
+#edit, #edit label { display: grid; gap: 10px; }
+#edit label { gap: 4px; font-size: 13px; font-weight: 650; min-width: 0; }
+#edit input, #edit textarea, #edit select { width: 100%; cursor: auto; }
+#edit textarea { resize: vertical; }
+#edit select { cursor: pointer; }
+#edit .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#edit .actions { margin-top: 3px; }
+#delete { margin-left: auto; background: none; border: 0; }
+#delete:hover { text-decoration: underline; }
+#guidance, .persistence p, .evidence p, #list p { font-size: 13px; }
+.evidence { background: white; border: 1px solid var(--line); border-radius: 9px; padding: 19px; }
+.evidence h2 { font-size: 18px; margin-bottom: 6px; }
+.evidence table {
+  border-collapse: collapse; width: 100%; margin: 14px 0 20px;
+  font: 13px/1.55 var(--mono); text-align: right;
+}
+.evidence th, .evidence td { border-bottom: 1px solid var(--line); padding: 5px 0; }
+.evidence th { font: 600 13px/1.55 var(--display); }
+.evidence th:first-child { text-align: left; }
+.evidence a { color: var(--forest); }
+.evidence strong { color: var(--ink); }
+#fraction { font-family: var(--mono); color: var(--rust); }
+#flags { margin: 7px 0; }
+#flags a { font-size: 13px; padding: 5px 0; flex-wrap: nowrap; }
+#flags span { background: #ffede4; color: #842d0a; padding: 1px 6px; border-radius: 4px; font: 12px/1.4 var(--mono); }
+.jumps { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
+.jumps a { display: block; padding-top: 6px; font-weight: 600; font-size: 14px; }
+.persistence { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 24px; }
+.persistence code { overflow-wrap: anywhere; }
+#storage { color: var(--ink); font-weight: 600; }
+footer { margin-top: 32px; }
+@media (max-width: 970px) {
+  #panel { grid-template-columns: 1fr 1.4fr; }
+  .rail { grid-row: 1 / span 2; }
+  #list { max-height: 850px; }
+}
+@media (max-width: 685px) {
+  .links, .key { gap: 11px; }
+  .links a { font-size: 13px; }
+  .brand img { width: 32px; }
+  .brand span { font-size: 21px; }
+  .brand { gap: 3px; }
+  .profile { padding: 13px; }
+  .locator { margin-top: 12px; }
+  .key, #axis, .limits { font-size: 11px; }
+  #panel { grid-template-columns: 1fr; gap: 20px; }
+  .rail { grid-row: auto; }
+  #list { max-height: 210px; }
+  .actions { gap: 6px; }
+  button { padding: 9px; font-size: 13px; }
+  #graph { height: 77px; }
+  .limits { height: 72px; }
+}

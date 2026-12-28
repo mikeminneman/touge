@@ -7,6 +7,7 @@ param(
     [string]$Ir = "build/hakone/stage",
     [string]$Upstream = ".work/acr/ACRMapGenerator",
     [ValidatePattern("^[A-Za-z][A-Za-z0-9]*$")][string]$Id = "TougeHakonePilot",
+    [ValidatePattern("^[A-Za-z][A-Za-z0-9]*$")][string]$LocationRow = "TougeHakone",
     [switch]$Package,
     [string]$Game = $env:ACR_GAME_DIR,
     [string]$Usmap = $env:ACR_USMAP,
@@ -49,9 +50,12 @@ try {
     & $python (Join-Path $root "integrations/prepare_stage.py") $source $prepared
     if ($LASTEXITCODE) { throw "IR preparation failed" }
     & (Join-Path $builder "scripts/gen-ir-spec.ps1") -Ir $prepared -Id $Id -ContentRoot Touge `
-        -LocationRow TougeHakone -ServicePark none -OutDir $specDir -SkyTimeZone 9 -NoPlates -ReplayCameras
+        -LocationRow $LocationRow -ServicePark MonteCarloServicePark -OutDir $specDir -SkyTimeZone 9 -NoPlates -ReplayCameras `
+        -VisualStyle tarmac_alsace_dark -EdgePosts -NativeGround on
     $spec = Join-Path $specDir ($Id.ToLowerInvariant() + ".json")
     if (-not (Test-Path -LiteralPath $spec)) { throw "Missing stage spec" }
+    & $python -m touge.preview $prepared $spec
+    if ($LASTEXITCODE) { throw "Missing survey preview or service park specification" }
     $project = Join-Path $builder "tools/acr-ref"
     dotnet build (Join-Path $project "AcrRef.csproj") -c Release -p:PublishSingleFile=false --nologo -v q
     if ($LASTEXITCODE) { throw "acr-ref build failed" }
@@ -96,6 +100,16 @@ try {
         & (Join-Path $builder "mods/stage/build.ps1") -Game $Game -Retoc $Retoc -ExtractOnly
         & (Join-Path $builder "mods/additive/build.ps1") -Stages $spec -Game $Game -Retoc $Retoc `
             -Prefix zz_touge -Verify
+        if ($LASTEXITCODE) { throw "Package verification failed" }
+        $reportFile = Join-Path $env:ACRXS_WORK ("acr/additive/stage-" + $Id.ToLowerInvariant() + ".report.json")
+        & $python -m touge.preview $prepared $spec --report $reportFile
+        if ($LASTEXITCODE) { throw "Failed package preview or service park validation" }
+        & $python -m touge.asphalt $reportFile
+        if ($LASTEXITCODE) { throw "Failed asphalt validation" }
+        & $python -m touge.paint_ir $reportFile
+        if ($LASTEXITCODE) { throw "Missing line paint or edge posts" }
+        & $python (Join-Path $root "integrations/trees.py") $prepared $reportFile
+        if ($LASTEXITCODE) { throw "Tree placement verification failed" }
         Write-Host "Local packages in $env:ACRXS_WORK\acr\additive\dist"
     }
     finally {

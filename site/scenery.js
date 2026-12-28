@@ -9,7 +9,9 @@ const colors = {
   woodland: "#77a977", building: "#ffd37f", parking: "#d4b2f9", waterway: "#79beff",
   road_marking: "#fff5b2", traffic_sign: "#ff9d97", toll_booth: "#fc9aa2",
 };
-const color = item => colors[item.p.category] || "#ffafc7";
+const color = item => item.placement && item.placement !== "placed" ? "#ff9979" :
+  colors[item.p.category] || "#ffafc7";
+const treeState = item => item.placement === "placed" ? "placed" : item.placement ? "skipped" : "";
 const display = name => name.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
 const coordinates = ([lon, lat]) => `${lat.toFixed(6)}° N  ${lon.toFixed(6)}° E`;
 const clamp = n => Math.min(20, Math.max(.024, n));
@@ -201,6 +203,10 @@ function inspect(item, center = false) {
   identity.className = "id";
   identity.textContent = id;
   const list = document.createElement("dl");
+  if (item.placement) {
+    field(list, "Offline build", item.placement === "placed" ? "Placed · visual only" :
+      "Excluded · " + display(item.placement).toLowerCase());
+  }
   field(list, "Source", p.source);
   field(list, "Confidence", p.confidence);
   field(list, "Method", p.method && display(p.method));
@@ -287,6 +293,7 @@ $("export").onclick = () => {
 function filter(initial = false) {
   const matches = (f, key) => !$(key).value || f.p[key] === $(key).value;
   shown = all.filter(f => matches(f, "source") && matches(f, "category") &&
+    (!$("trees").value || treeState(f) === $("trees").value) &&
     Number(f.p.confidence) >= +$("threshold").value);
   for (const id of ["fit","prev","next","jump"]) $(id).disabled = !shown.length;
   $("count").textContent = `${shown.length} of ${all.length} candidates`;
@@ -296,9 +303,11 @@ function filter(initial = false) {
   const line = document.createElement("span");
   line.append(document.createElement("i"), "OSM route");
   legend.append(line);
-  const present = new Map(shown.map(f => [f.p.category, color(f)]));
+  const present = new Map(shown.map(f => [
+    f.placement ? (treeState(f) === "placed" ? "placed_tree" : "excluded_tree") : f.p.category, color(f)
+  ]));
   for (const [name, swatch] of present) {
-    if (present.size > 5 && !["tree","vegetation_zone","forest_edge","building","road_marking"].includes(name)) continue;
+    if (present.size > 5 && !["tree","placed_tree","excluded_tree","vegetation_zone","forest_edge","building","road_marking"].includes(name)) continue;
     const span = document.createElement("span");
     const dot = document.createElement("b");
     dot.style.background = swatch;
@@ -321,7 +330,7 @@ function events() {
   const step = d => inspect(shown[(shown.indexOf(selected) + d + shown.length) % shown.length], true);
   $("next").onclick = () => step(1);
   $("prev").onclick = () => step(-1);
-  for (const key of ["category","source","threshold"]) $(key).onchange = () => filter();
+  for (const key of ["category","source","threshold","trees"]) $(key).onchange = () => filter();
   canvas.onkeydown = event => {
     const amount = 65 / view.zoom;
     switch (event.key) {
@@ -384,11 +393,31 @@ async function read(path) {
 }
 
 async function init() {
-  const [line, data] = await Promise.all([read("route.geojson"), read("generated/scenery.geojson")]);
+  const [line, response, review] = await Promise.all([
+    read("route.geojson"), fetch("generated/scenery.geojson", { cache:"no-store" }),
+    read("generated/tree-review.json").catch(() => null),
+  ]);
+  if (!response.ok) throw Error("Missing generated scenery");
+  const bytes = await response.arrayBuffer();
+  const data = JSON.parse(new TextDecoder().decode(bytes));
   const c = line.geometry.coordinates;
   map = localMap(c[Math.floor(c.length / 2)]);
   route = prepare(line);
   all = data.features.map(prepare);
+  if (review && crypto.subtle) {
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+      b => b.toString(16).padStart(2, "0")).join("");
+    if (review.scenery_sha256 === digest) {
+      for (const item of all) {
+        if (item.p.category === "tree") item.placement = review.states[item.id];
+      }
+      $("trees").hidden = false;
+      for (const choice of ["placed", "skipped"]) {
+        const opt = $("trees").querySelector('[value="' + choice + '"]');
+        opt.textContent += " (" + all.filter(item => treeState(item) === choice).length + ")";
+      }
+    }
+  }
   pilot = all.filter(f => f.p.source.startsWith("Virtual Shizuoka"));
   try {
     drafts = new Map(Object.entries(JSON.parse(localStorage.getItem(storageKey)) || {}));
@@ -401,9 +430,10 @@ async function init() {
       $(key).add(new Option(`${display(name)} (${count})`, name));
     }
   }
+  if (new URLSearchParams(location.search).get("category") === "tree") $("category").value = "tree";
   events();
   resize();
-  filter(true);
+  filter(!$("category").value);
   new ResizeObserver(resize).observe(canvas);
 }
 

@@ -129,6 +129,8 @@ export const milestones = [
             ["4.12", "Replace the Wales preview with a Hakone image"],
             ["4.13", "Revisit the asphalt appearance and add the measured road lines"],
             ["4.14", "Place roadside markers and distinguish inferred positions"],
+            ["4.15", "Place survey trees in both directions and explain exclusions"],
+            ["4.16", "Inspect the revised visuals and camera in Free Practice"],
           ]],
         ],
       },
@@ -158,6 +160,11 @@ export const milestones = [
             ["5.1", "Expose provider selection and the pipeline in the CLI"],
             ["5.2", "Test deterministic regeneration"],
             ["5.3", "Record runtime, peak memory, triangles and file sizes"],
+          ]],
+          ["Record decisions during generation", [
+            ["5.6", "Scaffold a road from a guide and preview its survey requests"],
+            ["5.7", "Keep section notes and generation steps with each project"],
+            ["5.8", "Hand an uncertain step to a reviewer or skill and validate the result"],
           ]],
           ["Change routes without changing code", [
             ["5.4", "Generate a second mountain road from configuration"],

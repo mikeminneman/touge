@@ -8,3 +8,4 @@ refine_width = true
 
 [stage]
 name = "Hakone Skyline"
+terrain_tiles = ["08MF8027", "08MF8037", "08MF8038", "08MF8048"]

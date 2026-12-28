@@ -1,0 +1,4 @@
+interface:
+  display_name: "Touge Road Review"
+  short_description: "Review uncertain road evidence and save reusable decisions"
+  default_prompt: "Use $touge-road-review to assess this generation step and save a section draft with evidence and remaining uncertainty."

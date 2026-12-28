@@ -2,6 +2,9 @@
 
 ## Unreleased · 2026-12-28
 
+- Added a route importer, offline plan, generation receipt, per-project review pages, section notes and an optional review skill.
+- Added wider measured terrain, darker asphalt, stripe geometry, estimated posts, visual tree placement, Hakone menu artwork and camera target checks. Verified two private packages without installing them.
+
 - Added laser-aligned stripe and pavement estimates, roadside evidence, persistent width anchors, the local review viewer and the Kojiri stripe check.
 - Preserved the measured profile on asymmetric pavement. Added shoulder holdouts, a complete review ledger and an isolated repeatability test.
 - Joined surveyed verges, revised launch selection and verified two private forward builds. Timed the first Free Practice finish at 27.045 s and verified removal.

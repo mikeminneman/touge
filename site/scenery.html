@@ -78,7 +78,7 @@
   }
   @media (max-width: 680px) {
     .filters { display: grid; grid-template-columns: 1fr 1fr; }
-    #threshold { width: auto; grid-column: 1 / -1; }
+    #threshold { width: auto; }
     main { display: block; }
     #stage { height: 55vh; }
     aside { height: auto; min-height: 0; border: none; border-top: 1px solid var(--line); }
@@ -93,6 +93,7 @@
   <div class="filters">
     <select id="category" aria-label="Feature class"><option value="">All classes</option></select>
     <select id="source" aria-label="Source"><option value="">All sources</option></select>
+    <select hidden id="trees" aria-label="Tree placement in the private build"><option value="">All placements</option><option value="placed">Placed trees</option><option value="skipped">Excluded trees</option></select>
     <select id="threshold" aria-label="Minimum confidence">
       <option value="0">All scores</option>
       <option value="0.25">Score ≥ 0.25</option>

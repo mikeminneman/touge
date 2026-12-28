@@ -1,11 +1,30 @@
-"""Ground strips sharing the pavement's serialized edge samples, in Stage IR metres."""
+"""Build a single surveyed terrain surface around the serialized Stage IR road."""
 
+import argparse
 import json
+import tomllib
+import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 
+import laspy
 import numpy as np
+import shapely as sh
 import trimesh
-from scipy.spatial import cKDTree
+from scipy.spatial import Delaunay, cKDTree
+from shapely.affinity import translate
+
+from . import survey
+
+
+def interpolate(tree, heights, xy):
+    """Inverse-distance weighting with large deviations from the median trimmed."""
+    radius, idx = tree.query(xy, k=8)
+    values = heights[idx]
+    mid = np.median(values, axis=-1, keepdims=True)
+    w = 1 / (radius**2 + 0.04**2)
+    w *= np.minimum(1, 0.25 / np.maximum(abs(values - mid), 1e-6))
+    return (w * values).sum(axis=-1) / w.sum(axis=-1), radius[..., 0]
 
 
 def strips(
@@ -31,14 +50,8 @@ def strips(
         edge = grid[:, col]
         side = edge[:, None] + across[:, None] * d[None, :, None] * sign
         xy = side[:, 1:, [0, 2]] * [1, -1] + origin
-        radius, idx = tree.query(xy, k=8)
-        # A distance-weighted local mean trimmed around the median of neighbours.
-        values = ground[idx, 2]
-        mid = np.median(values, axis=2, keepdims=True)
-        w = 1 / (radius**2 + 0.04**2)
-        w *= np.minimum(1, 0.25 / np.maximum(abs(values - mid), 1e-6))
-        side[:, 1:, 1] = (w * values).sum(axis=2) / w.sum(axis=2)
-        errors.append(radius[:, :, 0])
+        side[:, 1:, 1], distance = interpolate(tree, ground[:, 2], xy)
+        errors.append(distance)
         parts.append(side[:, ::-1] if sign == -1 else side)
     nearest = np.stack(errors)
     if nearest.max() > 5:
@@ -51,7 +64,147 @@ def strips(
     }
 
 
-def from_survey(stage_dir: Path, cloud_file: Path):
+def perimeter(grid):
+    """All pavement boundary vertices, CCW in east/north, no repeated corners."""
+    return np.vstack([grid[:, 0], grid[-1, 1:], grid[-2::-1, -1], grid[0, -2:0:-1]])
+
+
+def _samples(road, shell, clearance):
+    """Staggered sampling with denser bands near the road, shared between bends."""
+    inside = road.buffer(clearance)
+    samples = []
+    # Keep free samples outside the diameter circles of boundary segments.
+    # The boundary edges will then appear in the Delaunay triangulation.
+    safe = shell.buffer(-2.1)
+    for step, limit in ((0.24, 2.5), (0.50, 9), (1, 28), (2, 70), (4, 140), (6, None)):
+        outside = safe if limit is None else road.buffer(limit)
+        ring = outside.difference(inside).intersection(safe)
+        inside = outside
+        if ring.is_empty:
+            continue
+        xmin, ymin, xmax, ymax = ring.bounds
+        xs = np.arange(np.floor(xmin / step), np.ceil(xmax / step) + 1)
+        ys = np.arange(np.floor(ymin / step), np.ceil(ymax / step) + 1)
+        sh.prepare(ring)
+        for start in range(0, len(ys), 128):
+            y = ys[start : start + 128, None]
+            x = xs[None, :] + (y % 2) / 2
+            i, j = np.nonzero(sh.contains_xy(ring, x * step, y * step))
+            samples.append(np.column_stack([x[i, j], y[i, 0]]) * step)
+    return np.vstack(samples)
+
+
+def _region(grid, reach, radii):
+    """Request the road buffer plus any larger circles around the two gates."""
+    if not np.isfinite([reach, *radii]).all() or reach <= 0 or min(radii) < 0:
+        raise ValueError("Expected positive terrain reach and nonnegative radii")
+    road = sh.Polygon(perimeter(grid)[:, [0, 2]].astype(float) * [1, -1])
+    if not road.is_valid or not road.exterior.is_ccw:
+        raise ValueError("Invalid pavement perimeter")
+    request = road.buffer(reach)
+    for row, radius in zip((grid[0], grid[-1]), radii, strict=True):
+        if radius > reach:
+            center = row[[0, -1]].astype(float).mean(axis=0)[[0, 2]] * [1, -1]
+            request = request.union(sh.Point(center).buffer(radius, quad_segs=64))
+    return road, sh.Polygon(request.exterior)
+
+
+def _clip(road, request, origin, footprint):
+    coverage = translate(footprint, xoff=-origin[0], yoff=-origin[1]).buffer(
+        -1, join_style="mitre"
+    )
+    area = request.intersection(coverage)
+    parts = [p for p in sh.get_parts(area) if p.contains(road)]
+    if len(parts) != 1 or len(parts[0].interiors):
+        raise ValueError("Terrain sheets must contain the entire road without gaps")
+    shell = sh.orient_polygons(sh.segmentize(parts[0].simplify(0.65), 4))
+    if road.distance(shell.exterior) < 4:
+        raise ValueError("Terrain survey ends too close to pavement")
+    return shell
+
+
+def terrain_mesh(grid, origin, ground, footprint, reach=180, radii=(0, 0)):
+    """Adaptive Delaunay terrain with the exact road perimeter as its hole.
+
+    The hull and road are in local east/north metres during triangulation.
+    Only the lookup coordinates use the absolute plane of the source points.
+    """
+    if len(ground) < 8 or not np.isfinite(ground).all():
+        raise ValueError("Insufficient terrain observations")
+    grid = np.asarray(grid, dtype="<f4")
+    edge = perimeter(grid)
+    inner = edge[:, [0, 2]].astype(float) * [1, -1]
+    road, request = _region(grid, reach, radii)
+    shell = _clip(road, request, origin, footprint)
+    outer = np.asarray(shell.exterior.coords)[:-1]
+    clearance = max(
+        0.16, 0.55 * np.linalg.norm(inner - np.roll(inner, 1, axis=0), axis=1).max()
+    )
+    interior = _samples(road, shell, clearance)
+    # Snap before triangulation so winding and topology apply to exported floats.
+    xy = np.vstack([inner, outer, interior]).astype("<f4").astype(float)
+    domain = sh.Polygon(xy[len(inner) : len(inner) + len(outer)], [inner])
+    sh.prepare(domain)
+    faces = Delaunay(xy).simplices
+    centers = xy[faces].mean(axis=1)
+    faces = faces[sh.contains_xy(domain, *centers.T)].astype("<u4")
+    lookup = xy[len(inner) :] + origin
+    heights, radius = interpolate(cKDTree(ground[:, :2]), ground[:, 2], lookup)
+    if radius.max() > 10:
+        raise ValueError(
+            f"Unsupported terrain {radius.max():.1f} m from nearest observed ground"
+        )
+    positions = np.vstack(
+        [edge, np.c_[xy[len(inner) :, 0], heights, -xy[len(inner) :, 1]]]
+    ).astype("<f4")
+    info = {
+        "target_reach_m": reach,
+        "endpoint_radii_m": list(radii),
+        "minimum_reach_m": float(road.distance(shell.exterior)),
+        "terrain_area_m2": float(domain.area),
+        "sample_count": len(lookup),
+        "ground_returns": len(ground),
+        "over_1m_from_ground": int((radius > 1).sum()),
+        "nearest_ground_m": np.percentile(radius, [50, 95, 100]).tolist(),
+    }
+    return {"positions": positions, "faces": faces, "outer_count": len(outer)}, info
+
+
+def _ground(paths):
+    """Read only class 2 from each source archive, beyond the narrow road crop."""
+    parts = []
+    for path in paths:
+        with (
+            zipfile.ZipFile(path) as archive,
+            archive.open(path.stem + ".las") as stream,
+            laspy.open(stream) as las,
+        ):
+            for points in las.chunk_iterator(300_000):
+                keep = np.asarray(points.classification) == 2
+                if keep.any():
+                    parts.append(
+                        np.column_stack(
+                            [v[keep] for v in (points.x, points.y, points.z)]
+                        )
+                    )
+    if not parts:
+        raise ValueError("No class 2 terrain in the requested sheets")
+    return np.vstack(parts)
+
+
+@dataclass
+class _Plan:
+    grid: np.ndarray
+    origin: np.ndarray
+    reach: float
+    radii: tuple
+    sheets: list
+    boxes: dict
+    footprint: sh.Geometry
+
+
+def _plan(stage_dir, cloud_file, sheets=None, *, reach=None, start=None, end=None):
+    cloud_file = Path(cloud_file).resolve()
     data = json.loads((stage_dir / "stage.json").read_bytes())
     frame = data["coordinates"]["origin"]
     if frame["crs"] != "EPSG:6676":
@@ -59,7 +212,112 @@ def from_survey(stage_dir: Path, cloud_file: Path):
     mesh = trimesh.load_scene(stage_dir / "collision.glb", process=False).geometry[
         "collision"
     ]
-    grid = np.asarray(mesh.vertices).reshape(-1, data["validation"]["columns"], 3)
-    with np.load(cloud_file) as c:
-        points = c["p"][c["cls"] == 2]
-    return strips(grid, [frame["easting"], frame["northing"]], points)
+    grid = np.asarray(mesh.vertices, dtype="<f4").reshape(
+        -1, data["validation"]["columns"], 3
+    )
+    origin = np.array([frame["easting"], frame["northing"]])
+    config = cloud_file.parents[3] / "routes" / (cloud_file.parent.name + ".toml")
+    stage = {}
+    if config.is_file():
+        stage = tomllib.loads(config.read_text(encoding="utf8")).get("stage", {})
+    if sheets is None:
+        sheets = stage.get("terrain_tiles")
+    if sheets is None:
+        sheets = list(json.loads(cloud_file.with_suffix(".json").read_bytes()))
+    if reach is None:
+        reach = stage.get("terrain_reach_m", 180)
+    if start is None:
+        start = stage.get("terrain_start_radius_m", 0)
+    if end is None:
+        end = stage.get("terrain_end_radius_m", 0)
+    radii = (end, start) if data["id"].endswith("Reverse") else (start, end)
+    road, request = _region(grid, reach, radii)
+    boxes = survey.tiles(translate(request, xoff=origin[0], yoff=origin[1]))
+    if not sheets or len(set(sheets)) != len(sheets) or not set(sheets) <= boxes.keys():
+        raise ValueError(
+            "Expected unique terrain tiles intersecting the requested footprint"
+        )
+    sheets = sorted(sheets)
+    footprint = sh.union_all([boxes[s] for s in sheets])
+    _clip(
+        road, request, origin, footprint
+    )  # Reject missing coverage before any downloads.
+    return _Plan(grid, origin, reach, radii, sheets, boxes, footprint)
+
+
+def from_survey(stage_dir: Path, cloud_file: Path, sheets=None):
+    plan = _plan(stage_dir, cloud_file, sheets)
+    ground = _ground([survey.fetch(code, "Ground") for code in plan.sheets])
+    terrain, stats = terrain_mesh(
+        plan.grid, plan.origin, ground, plan.footprint, plan.reach, plan.radii
+    )
+    stats["tiles"] = plan.sheets
+    return terrain, stats
+
+
+def footprint_report(stage_dir, cloud_file, **options):
+    """Plan from the Stage IR and local listing cache. Never fetch an index or survey."""
+    plan = _plan(stage_dir, cloud_file, **options)
+    road, request = _region(plan.grid, plan.reach, plan.radii)
+    shell = _clip(road, request, plan.origin, plan.footprint)
+    absolute = translate(request, xoff=plan.origin[0], yoff=plan.origin[1])
+    rows = []
+    for code, box in sorted(plan.boxes.items()):
+        prefix = f"2019_LP_Ground_08_{code[2:4]}_{code[4:6]}.json"
+        listing = survey.RAW / "index" / prefix
+        entry = (
+            json.loads(listing.read_bytes()).get(code) if listing.is_file() else None
+        )
+        remaining = None
+        if entry:
+            path = survey.RAW / entry["key"]
+            size = entry["bytes"]
+            remaining = 0 if path.is_file() and path.stat().st_size == size else size
+        rows.append(
+            {
+                "tile": code,
+                "selected": code in plan.sheets,
+                "request_m2": round(absolute.intersection(box).area, 1),
+                "download_bytes": remaining,
+            }
+        )
+    return {
+        "target_reach_m": plan.reach,
+        "endpoint_radii_m": list(plan.radii),
+        "minimum_reach_m": round(road.distance(shell.exterior), 2),
+        "requested_land_m2": round(request.area - road.area, 1),
+        "selected_land_m2": round(shell.area - road.area, 1),
+        "tiles": rows,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Plan terrain coverage from a road-only Stage IR without downloading data."
+    )
+    parser.add_argument("stage", type=Path, help="e.g. build/hakone/stage")
+    parser.add_argument("--reach", type=float, help="trial buffer in metres")
+    parser.add_argument(
+        "--start-radius",
+        type=float,
+        help="trial radius around the forward start, in metres",
+    )
+    parser.add_argument(
+        "--end-radius",
+        type=float,
+        help="trial radius around the forward finish, in metres",
+    )
+    args = parser.parse_args()
+    cloud = Path("data/processed") / args.stage.parent.name / "cloud.npz"
+    report = footprint_report(
+        args.stage,
+        cloud,
+        reach=args.reach,
+        start=args.start_radius,
+        end=args.end_radius,
+    )
+    print(json.dumps(report, indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()

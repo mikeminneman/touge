@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 import re
-import shutil
 import subprocess
 import time
 import tomllib
@@ -12,23 +11,13 @@ from pathlib import Path
 
 import numpy as np
 import psutil
-import shapely as sh
 
-from . import acr, road, scenery, seams, survey, width
+from . import acr, notes, project, road, scenery, seams, survey, width
 from .survey import write_json
 
 
 def get_cloud(line, section, folder, index):
-    start = section["start"]
-    length = section["length"]
-    if start < 0 or length < 100 or start + length > line.length:
-        raise ValueError("Choose a complete section within the route, at least 100 m")
-    xy = survey.stations(
-        line, np.linspace(start, start + length, int(np.ceil(length)) + 1)
-    )
-    sheets = survey.tiles(sh.LineString(xy).buffer(max(10, section["radius"])))
-    if len(sheets) > 8:
-        raise ValueError("Split long projects into batches of at most eight tiles")
+    xy, sheets = project.footprint(line, section)
     paths = [survey.fetch(code, "Ground") for code in sheets]
     photos = [survey.fetch(code, "Ortho") for code in sheets]
     key = hashlib.sha256(
@@ -126,12 +115,38 @@ def reverse_mesh(mesh):
 
 def job(args):
     path = args.route or Path("routes") / (args.project + ".geojson")
+    if args.route is None and not re.fullmatch(r"[a-zA-Z0-9_-]+", args.project):
+        raise ValueError("Use a simple project name")
+    if path.suffix != ".geojson":
+        raise ValueError("Use a .geojson guide")
     name = path.stem
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", name):
         raise ValueError("Use a simple project name")
+    if args.command == "import":
+        print(json.dumps(project.create(path, args), indent=2))
+        return
+    folder = Path("data/processed") / name
+    if args.command == "notes":
+        if args.check:
+            doc, _ = notes.load(path, folder, args.check)
+        else:
+            doc = notes.publish(path, folder, site=args.site)
+        print(json.dumps(doc, ensure_ascii=False, indent=2))
+        return
+    if args.command == "review":
+        print(
+            json.dumps(
+                notes.review(path, folder, args.section_id),
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
     config = tomllib.loads(path.with_suffix(".toml").read_text(encoding="utf8"))
     section = config["section"]
-    folder = Path("data/processed") / name
+    if args.command == "plan":
+        print(json.dumps(project.plan(path, config), indent=2))
+        return
     folder.mkdir(parents=True, exist_ok=True)
     reverse = args.reverse or config.get("stage", {}).get("reverse", False)
     if reverse and args.command not in ("export", "build"):
@@ -140,6 +155,9 @@ def job(args):
         )
     dest = Path("build") / name / ("reverse" if reverse else "stage")
     if args.command == "build":
+        location, stage_id = project.builder_ids(name, reverse)
+        if path.resolve().parent != Path("routes").resolve():
+            raise ValueError("Keep guides under routes/ for private packaging")
         subprocess.run(
             [
                 "pwsh",
@@ -149,7 +167,9 @@ def job(args):
                 "-Ir",
                 str(dest),
                 "-Id",
-                "TougeHakoneReverse" if reverse else "TougeHakonePilot",
+                stage_id,
+                "-LocationRow",
+                location,
             ],
             check=True,
         )
@@ -192,6 +212,7 @@ def job(args):
         m["centerline"],
         m["widths"],
         origin=m["origin"],
+        **project.identity(name, config.get("stage", {})),
         stage_id=name + ("Reverse" if reverse else ""),
         name=config.get("stage", {}).get("name", name.title())
         + (" Reverse" if reverse else ""),
@@ -220,11 +241,16 @@ def job(args):
 
         collection = scenery.generate(folder, path.with_suffix(".overrides.json"))
         produce(folder, photos, line, index, r, m, error, metrics, collection, dest)
+        if section.get("refine_width"):
+            notes.publish(path, folder, site=args.site, full=True)
+        elif args.site:
+            raise ValueError("Enable refine_width for the interactive review site")
+        receipt = project.receipt(path, config, folder, dest)
         if args.site:
+            site_dir = Path("site/generated")
             if name != "hakone":
-                raise ValueError("The dashboard is currently curated for Hakone only")
-            shutil.copy2(path, "site/route.geojson")
-            shutil.copytree(folder / "demo", "site/generated", dirs_exist_ok=True)
+                site_dir = site_dir / "projects" / name / "generated"
+            write_json(site_dir / "generation.json", receipt)
 
 
 def main():
@@ -232,6 +258,10 @@ def main():
     p.add_argument(
         "command",
         choices=[
+            "import",
+            "plan",
+            "notes",
+            "review",
             "fetch",
             "inspect",
             "reconstruct",
@@ -261,7 +291,23 @@ def main():
         action="store_true",
         help="Refresh local dashboard demo files after generate",
     )
-    job(p.parse_args())
+    p.add_argument(
+        "--start", type=float, default=0, help="Import start on the guide in metres"
+    )
+    p.add_argument("--length", type=float, help="Section length to import in metres")
+    p.add_argument("--name", help="New stage display name")
+    p.add_argument("--credit", help="Guide attribution for a new project")
+    p.add_argument("--check", type=Path, help="Validate a notes draft without writing")
+    p.add_argument("--section-id", help="Saved section for a review handoff")
+    args = p.parse_args()
+    if args.check and (args.command != "notes" or args.site):
+        p.error("Use --check with notes alone")
+    if args.command == "review" and not args.section_id:
+        p.error("Choose a saved --section-id")
+    try:
+        job(args)
+    except (ValueError, FileNotFoundError, FileExistsError) as error:
+        p.error(str(error))
 
 
 if __name__ == "__main__":

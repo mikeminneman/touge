@@ -63,11 +63,40 @@
     "3.7": "done",
     "4.10": "active",
     "4.11": "active",
-    "4.12": "active",
-    "4.13": "active",
-    "4.14": "active"
+    "4.12": "done",
+    "4.13": "done",
+    "4.14": "done",
+    "4.15": "done",
+    "5.6": "done",
+    "5.7": "done",
+    "5.8": "done",
+    "4.16": "todo"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "235 trees in the private build",
+      "text": "The first drive had no trees. Two offline builds placed 235 canopy peaks with 13 visual models. The map shows 26 more in orange where the crowns came too close to the road. Individual trunks and species remain estimates."
+    },
+    {
+      "milestone": 5,
+      "date": "2026-12-28",
+      "title": "From a route guide to a reviewable build",
+      "text": "An offline import of a different 710 m window produced a separate stage and notebook. Six pilot sections now have evidence and questions. Try Copy review prompt for an optional second opinion. Accepted edits survive regeneration."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Ground extends at least 104 m from the road",
+      "text": "The revised build joins four survey sheets to the pavement. It includes darker asphalt, three painted lines, 30 estimated markers and Hakone menu art. The service target has ground underneath but only 24% of the park footprint has survey coverage. A new drive is still pending."
+    },
+    {
+      "milestone": 2,
+      "date": "2026-12-28",
+      "title": "Weak shoulders remain open",
+      "text": "From 252.43 to 258.42 m only seven of 13 right pavement edges and one left edge have a supported break. None coincide. The section notes explain why the geometry and flags stayed unchanged."
+    },
     {
       "date": "2026-12-28",
       "milestone": 4,
@@ -258,6 +287,14 @@
       "caption": "Compare the original photo trace with the laser-aligned paint and estimated pavement. The markers below preserve overlapping review reasons."
     },
     {
+      "milestone": 2,
+      "title": "Section notes",
+      "src": "sections.html?id=weak-shoulders",
+      "type": "iframe",
+      "caption": "Choose an interval, compare the paint and pavement evidence, and record the decision. Export a draft or copy a review prompt.",
+      "requires": "generated/width.json"
+    },
+    {
       "milestone": 3,
       "title": "Timing preview",
       "src": "viewer.html?layer=timing",
@@ -279,11 +316,34 @@
       "type": "iframe"
     },
     {
+      "milestone": 4,
+      "title": "Tree placement",
+      "src": "scenery.html?category=tree",
+      "type": "iframe",
+      "caption": "Green trees were included in the offline package. Orange trees failed the clearance check. Select a point to see its evidence and the placement decision.",
+      "requires": "generated/tree-review.json"
+    },
+    {
+      "milestone": 4,
+      "title": "Menu artwork",
+      "src": "generated/survey-art.png",
+      "type": "image",
+      "caption": "New Hakone artwork for the stage menu. The orange line marks the route over survey relief and two-metre contours. This is the image supplied to the builder."
+    },
+    {
       "milestone": 5,
       "title": "Run report",
       "src": "run.html",
       "caption": "The reverse pilot also passed placement checks. A second mountain road is still pending.",
       "type": "iframe"
+    },
+    {
+      "milestone": 5,
+      "title": "Generation steps",
+      "src": "process.html",
+      "type": "iframe",
+      "caption": "Inspect each step of the last local generation. Review decisions can come from a person or a skill and remain separate from measurements.",
+      "requires": "plan.js"
     }
   ],
   "pilot": {

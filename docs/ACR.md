@@ -1,6 +1,6 @@
 # Assetto Corsa Rally integration
 
-**Status on 2026-12-28** · The revised Hakone pilot passed offline placement checks in both directions. The forward stage passed two private additive builds. The first private Free Practice run reached the finish in 27.045 seconds. The default build command stops after placement.
+**Status on 2026-12-28** · The revised Hakone pilot passed offline placement checks in both directions. The first forward version and the latest tree version each passed two private builds. The first private Free Practice run reached the finish in 27.045 seconds. The default build command stops after placement.
 
 | Pilot check | Southbound | Reverse |
 | --- | ---: | ---: |
@@ -57,7 +57,7 @@ uv run --frozen pytest -q tests/test_acr.py
 pwsh -NoProfile -File scripts/build-stage.ps1 -Ir build/hakone/stage
 ```
 
-The [wrapper](../scripts/build-stage.ps1) reads `stage.json` and `collision.glb`, then puts a fresh copy with draft pace notes and ground strips, the spec, and `fit.json` in the printed `.work/acr/checks/<run>` folder. Upstream `uv-fit` reads the GLB. Its messages about missing texture coordinates are expected for collision geometry. The builder computes road UVs from `road_line`. Upstream [stage-fit][fit] can return exit code zero for failed placements, so the wrapper checks the report itself. Its default 9 km threshold flags the planned full route for separate testing.
+The [wrapper](../scripts/build-stage.ps1) reads `stage.json` and `collision.glb`, then puts a fresh copy with draft pace notes, terrain, paint, tree references and survey artwork, the spec, and `fit.json` in the printed `.work/acr/checks/<run>` folder. Upstream `uv-fit` reads the GLB. Its messages about missing texture coordinates are expected for collision geometry. The builder computes road UVs from `road_line`. Upstream [stage-fit][fit] can return exit code zero for failed placements, so the wrapper checks the report itself. Its default 9 km threshold flags the planned full route for separate testing.
 
 To redraw the call sheet, set `$job` to the printed check folder and run `uv run --frozen python scripts/pace_review.py "$job/ir/TougeHakonePilot/stage.json"`. This short-stage report uses the prepared JSON and requires no game assets.
 
@@ -85,11 +85,25 @@ The [C# reader][reader] needs one crossing per gate and reads the collision boun
 
 The [corruption tests](../tests/test_acr.py) rewrite real GLB buffers in temporary folders. They include a 30 mm split on one triangle, an unwelded seam with coincident positions and a 30 mm change to a shared vertex. A valid surface with mixed diagonals and shuffled triangles passes. These checks cover the exported pavement. Survey accuracy, game cooking and wheel contact require separate validation.
 
-## Ground beside the road
+## First driving build · 12 m verges
 
-The original road-only package attempt failed the builder's empty-section check. [Terrain sampling](../src/touge/terrain.py) adds strips out to 12 m on each side in the private adapter. The heights use eight nearby class 2 points with distance weighting and a penalty for large deviations. Of 86,040 new samples, 38 have no ground return within a metre horizontally. The median nearest distance is 9.6 cm and the maximum is 1.43 m. The generic grass material `GRS+` is provisional throughout the strips. A drop at a curb or a bank needs a different review from a crack.
+The original road-only package attempt failed the builder's empty-section check. [Terrain sampling](../src/touge/terrain.py) originally added strips out to 12 m on each side in the private adapter. The heights use eight nearby class 2 points with distance weighting and a penalty for large deviations. Of 86,040 new samples, 38 have no ground return within a metre horizontally. The median nearest distance is 9.6 cm and the maximum is 1.43 m. The generic grass material `GRS+` is provisional throughout the strips. A drop at a curb or a bank needs a different review from a crack.
 
 The [attachment check](../src/touge/terrain_ir.py) reuses the original pavement vertices across all 8,602 boundary edges. The prepared collision has 447,304 pavement and 172,040 ground triangles. All 924,643 shared edges meet with zero gap. These checks apply to the serialized input to the game builder. Wheel contact and render geometry need separate tests.
+
+## Revised pilot · offline evidence
+
+Run `uv run --frozen touge generate --project hakone --site` before the placement check. The adapter consumes that project’s resolved scenery, survey and mesh. It checks stale inputs. The same preparation runs on new projects through `touge build --project ID`, with unique location and stage IDs. Use `-Id` and `-LocationRow` explicitly when calling the private PowerShell wrapper directly for another road.
+
+| Component | Result | Remaining field check |
+| --- | --- | --- |
+| [Terrain](TERRAIN.md) | 347,471 m² from four sheets, 8,706 exact boundary joins and ground at least 104 m beyond the road | Horizon and banks |
+| [Asphalt](ASPHALT.md) | Darker material and matching edge, with 11,148 triangles using planar UVs | Wear, stretching and 88 m without a decorative edge strip |
+| [Lines and posts](PAINT.md) | 75,914 forward paint triangles and 30 visual posts | Paint widths, colour, gaps, post locations and visibility |
+| [Trees](TREES.md) | 235 visual references, 26 clearance exclusions, no trunk collision | Species, roots, canopy density and road clearance |
+| [Menu and park](PREVIEW.md) | Hakone relief art and a relocated park with ground under its main target | The target says little about camera framing. Only 24.33% of the park footprint has survey coverage. |
+
+The new 42° placement applies to both directions. Only the first version below was driven. No new package has been installed.
 
 ## Private packaging
 
@@ -101,7 +115,7 @@ With those inputs available, the optional command below checks the supplied mapp
 pwsh -NoProfile -File scripts/build-stage.ps1 -Package -Game $env:ACR_GAME_DIR -Usmap $env:ACR_USMAP -Retoc $env:RETOC
 ```
 
-Two independent forward builds passed the upstream verification checks. All eight exported registry tables survived the round trip byte for byte on each run. See the [repeatability checks](../VALIDATION.md#build-checks) for differences between the packed files.
+The first two builds preserved eight registry tables. Both later tree builds passed verification and preserved all ten exported tables byte for byte on round trip. See the [repeatability checks](../VALIDATION.md#build-checks) for differences between the packed files.
 
 The private package destination is `%LOCALAPPDATA%\Touge\builds\<run>\acr\additive\dist`. Keep its contents and mappings local. The [pilot file helper](../scripts/pilot_files.py) is separate from the build. A read-only preview with all six real packages reported no conflicts. The installer also passed mock-directory tests for interrupted operations and changes to installed files.
 

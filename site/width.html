@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Road width review · Hakone Skyline</title>
+  <title>Road width review · Touge</title>
   <link rel="stylesheet" href="width.css">
   <script type="module" src="width.js"></script>
 </head>
 <body>
-<p id="loading" role="status">Reading the pilot survey…</p>
+<p id="loading" role="status">Reading the survey…</p>
 <div id="workspace" hidden>
   <header>
     <div class="row">
@@ -24,7 +24,7 @@
     <div class="timeline">
       <div class="track">
         <canvas id="overview" aria-hidden="true"></canvas>
-        <input id="station" aria-label="Distance from the pilot start" type="range" min="0" value="0" step="1">
+        <input id="station" aria-label="Distance from the section start" type="range" min="0" value="0" step="1">
       </div>
       <div class="row steps">
         <span>0 m</span>
@@ -112,20 +112,21 @@
           <input id="file" type="file" hidden accept=".json,application/json">
           <button id="revert">Revert</button>
         </div>
-        <p class="note">Drafts stay in this browser. Import replaces this draft. Revert restores the last build. To apply, save the export to <code>routes/hakone.width.json</code> and regenerate from the project root.</p>
-        <code class="command">uv run touge generate --route routes/hakone.geojson --site</code>
+        <p class="note">Drafts stay in this browser. Import replaces this draft. Revert restores the last build. To apply, save the export to <code id="savePath"></code> and regenerate from the project root.</p>
+        <code class="command" id="buildCommand"></code>
       </section>
       <p id="message" role="status"></p>
       <button id="recover" hidden>Export old draft</button>
     </aside>
   </main>
   <footer>
-    <span>S-bend · approximate uphill views
+    <span hidden id="pilotVideo">S-bend · approximate uphill views
       <a href="https://www.youtube.com/watch?v=tzHEpGGybvU&amp;t=34s" target="_blank" rel="noopener">MOBY 0:34</a> ·
       <a href="https://www.youtube.com/watch?v=RgzMf3HBz8k&amp;t=48s" target="_blank" rel="noopener">もっさん 0:48</a>
     </span>
     <span>Processed by Touge · <a href="https://registry.opendata.aws/virtual_shizuoka/" target="_blank" rel="noopener">静岡県 VIRTUAL SHIZUOKA FY2019</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span>
-    <span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></span>
+    <span id="guideCredit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></span>
+    <a id="notes">Section notes</a>
     <a id="link" target="_blank" rel="noopener">Open this station ↗</a>
   </footer>
 </div>

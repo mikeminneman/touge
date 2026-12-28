@@ -1,4 +1,4 @@
-"""Append two terrain strips to the builder's private road-only Stage IR copy."""
+"""Append and validate surveyed terrain in the builder's private Stage IR copy."""
 
 import json
 import struct
@@ -6,9 +6,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
+import shapely as sh
 
 from . import acr
 from .acr import _require
+from .terrain import perimeter
 
 GRASS = "GRS+"
 MATERIAL = "PM_SurfaceGrass"
@@ -79,15 +81,7 @@ def _bounds(positions):
     }
 
 
-def add_terrain(target: Path, right: np.ndarray, left: np.ndarray) -> dict:
-    """Append one grass primitive. Preserve the original road buffers verbatim."""
-    target = Path(target)
-    stage, doc, data = _read(target)
-    primitives = doc["meshes"][0]["primitives"]
-    _require(len(primitives) == 1, "Expected an unmodified road-only stage")
-    road, _ = _arrays(doc, data, 0, acr.CODE)
-    meta = stage["validation"]
-    rows = meta["gate_rows"][-1] + 1
+def _strip_mesh(rows, right, left):
     grids = [np.asarray(v, dtype="<f4") for v in (right, left)]
     for grid in grids:
         _require(
@@ -102,9 +96,29 @@ def add_terrain(target: Path, right: np.ndarray, left: np.ndarray) -> dict:
     faces = np.vstack(
         [_faces(rows, columns[0]), _faces(rows, columns[1]) + rows * columns[0]]
     )
+    return positions, faces, {"columns": columns}
+
+
+def add_terrain(
+    target: Path, right: dict | np.ndarray, left: np.ndarray | None = None
+) -> dict:
+    """Append one grass primitive. Preserve the original road buffers verbatim."""
+    target = Path(target)
+    stage, doc, data = _read(target)
+    primitives = doc["meshes"][0]["primitives"]
+    _require(len(primitives) == 1, "Expected an unmodified road-only stage")
+    road, _ = _arrays(doc, data, 0, acr.CODE)
+    meta = stage["validation"]
+    rows = meta["gate_rows"][-1] + 1
+    if left is None:
+        positions = np.asarray(right["positions"], dtype="<f4")
+        faces = np.asarray(right["faces"], dtype="<u4")
+        spec = {"kind": "tin", "outer_count": int(right["outer_count"])}
+    else:
+        positions, faces, spec = _strip_mesh(rows, right, left)
     acr._check_faces(positions, faces)
     meta["terrain"] = {
-        "columns": columns,
+        **spec,
         "position_sha256": acr._position_digest(positions),
     }
 
@@ -180,6 +194,77 @@ def add_terrain(target: Path, right: np.ndarray, left: np.ndarray) -> dict:
     return result
 
 
+def _check_strips(grid, terrain, faces, columns):
+    rows = len(grid)
+    a, b = columns
+    _require(
+        min(a, b) >= 2
+        and len(terrain) == rows * (a + b)
+        and len(faces) == 2 * (rows - 1) * (a + b - 2),
+        "Wrong terrain grid counts",
+    )
+    first = 2 * (rows - 1) * (a - 1)
+    _require(
+        faces[:first].max() < rows * a and faces[first:].min() >= rows * a,
+        "Collision triangles jump between terrain grids",
+    )
+    right = terrain[: rows * a].reshape(rows, a, 3)
+    left = terrain[rows * a :].reshape(rows, b, 3)
+    shared = acr._check_grid(right, faces[:first])["shared_edges"]
+    shared += acr._check_grid(left, faces[first:].astype(np.int64) - rows * a)[
+        "shared_edges"
+    ]
+    _require(
+        np.array_equal(right[:, -1], grid[:, 0])
+        and np.array_equal(left[:, 0], grid[:, -1]),
+        "Terrain attachment gap",
+    )
+    return shared, 2 * (rows - 1)
+
+
+def _check_tin(grid, terrain, faces, outer_count):
+    """Prove a single cover of the exterior with the exact road as its hole."""
+    edge = perimeter(grid)
+    n = len(edge)
+    k = len(terrain)
+    _require(
+        type(outer_count) is int and 3 <= outer_count <= k - n,
+        "Invalid terrain boundary",
+    )
+    b = n + outer_count
+    _require(np.array_equal(edge, terrain[:n]), "Terrain attachment gap")
+    xy = terrain[:, [0, 2]].astype(float) * [1, -1]
+    _require(len(np.unique(xy, axis=0)) == k, "Duplicate terrain vertices")
+    shell = sh.Polygon(xy[n:b], [xy[:n]])
+    _require(
+        shell.is_valid and shell.exterior.is_ccw and shell.interiors[0].is_ccw,
+        "Invalid terrain outline",
+    )
+    _require(len(faces) == 2 * k - b, "Wrong terrain triangle count")
+
+    # Add the reverse of the two expected boundary loops. Every directed edge
+    # must now have exactly one opposite, including each pavement attachment.
+    a, c, d = faces.T.astype(np.int64)
+    inner = np.arange(n, dtype=np.int64)
+    outer = np.arange(n, b, dtype=np.int64)
+    u = np.concatenate((a, c, d, inner, outer))
+    v = np.concatenate((c, d, a, np.roll(inner, -1), np.roll(outer, 1)))
+    keys = np.sort(u * k + v)
+    _require(
+        np.all(np.diff(keys) > 0) and np.array_equal(keys, np.sort(v * k + u)),
+        "Duplicate or open terrain edges",
+    )
+    # A positive winding everywhere and this boundary prohibit foldovers.
+    e = xy[c] - xy[a]
+    f = xy[d] - xy[a]
+    area = e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]
+    _require(
+        np.all(area > 0) and np.isclose(np.sum(area) / 2, shell.area, rtol=1e-9),
+        "Terrain coverage mismatch",
+    )
+    return (3 * len(faces) - b) // 2, n
+
+
 def validate_terrain(target: Path) -> dict:
     """Reopen the two primitives, pair every cell edge and compare seam vertices."""
     stage, doc, data = _read(Path(target))
@@ -199,29 +284,11 @@ def validate_terrain(target: Path) -> dict:
         acr._position_digest(road) == meta["position_sha256"], "Road positions changed"
     )
     shared = acr._check_grid(grid, road_faces)["shared_edges"]
-    a, b = meta["terrain"]["columns"]
-    _require(
-        min(a, b) >= 2
-        and len(terrain) == rows * (a + b)
-        and len(faces) == 2 * (rows - 1) * (a + b - 2),
-        "Wrong terrain grid counts",
-    )
-    first = 2 * (rows - 1) * (a - 1)
-    _require(
-        faces[:first].max() < rows * a and faces[first:].min() >= rows * a,
-        "Collision triangles jump between terrain grids",
-    )
-    right = terrain[: rows * a].reshape(rows, a, 3)
-    left = terrain[rows * a :].reshape(rows, b, 3)
-    shared += acr._check_grid(right, faces[:first])["shared_edges"]
-    shared += acr._check_grid(left, faces[first:].astype(np.int64) - rows * a)[
-        "shared_edges"
-    ]
-    _require(
-        np.array_equal(right[:, -1], grid[:, 0])
-        and np.array_equal(left[:, 0], grid[:, -1]),
-        "Terrain attachment gap",
-    )
+    spec = meta["terrain"]
+    if spec.get("kind") == "tin":
+        sides, attached = _check_tin(grid, terrain, faces, spec["outer_count"])
+    else:
+        sides, attached = _check_strips(grid, terrain, faces, spec["columns"])
     _require(
         acr._position_digest(terrain) == meta["terrain"]["position_sha256"],
         "Terrain positions changed",
@@ -245,13 +312,12 @@ def validate_terrain(target: Path) -> dict:
             and m["triangles"] == s["triangles"] == count,
             "Collision material or triangle count mismatch",
         )
-    attached = 2 * (rows - 1)
     return {
         "terrain_triangles": len(faces),
         "road_triangles": len(road_faces),
         "triangles": col["triangles"],
         "attachment_edges": attached,
-        "shared_edges": shared + attached,
+        "shared_edges": shared + sides + attached,
         "open_interior_edges": 0,
         "max_shared_gap_m": 0.0,
     }

@@ -1,0 +1,17 @@
+# Hakone pilot asphalt
+
+The first drive used the builder's default Monte Carlo road and edge. Its private build report lists `MI_SisteronAsphalt1` on the pavement. The revised pilot requests **`tarmac_alsace_dark`**. This is a visual approximation of darker, more neutral asphalt. Its matching edge transitions to loose aggregate. The road still uses the same surveyed mesh and `PM_SurfaceTarmacSmooth` physics.
+
+The [operator's 2024 resurfacing specification, p. 19](https://siz-road.or.jp/cms/wp-content/uploads/2024/06/%E8%A8%AD%E8%A8%88%E6%9B%B8.pdf#page=19) calls for recycled dense-graded asphalt on the carriageway and shoulders of a Hakone Skyline contract in Gotemba. That supports trying one surface across the paved width. The contract covers a different section and year. It cannot establish colour, age, wear or the extent of resurfacing in the pilot. The cracks, tyre marks and wear at the edge come from the selected game material. Paint and posts are separate features.
+
+## How the material reaches the stage
+
+1. [Private stage preparation](../integrations/prepare_stage.py) calls [`apply_asphalt(stage, builder)`](../src/touge/asphalt.py) before writing `stage.json`. The function checks the [pinned configuration](https://github.com/icq4ever/ACRMapGenerator/blob/a956e4851bda3d8bf821878a00b4a785a4122e81/builder/config/visuals.toml#L294-L354) and sets only `surface_segments[].style`. It rejects a competing style or an unexpected road surface.
+2. [The build wrapper](../scripts/build-stage.ps1) passes the same value as `-VisualStyle` to `gen-ir-spec.ps1`. The matching defaults let the builder keep one road section. [RoadLooks.cs](https://github.com/icq4ever/ACRMapGenerator/blob/a956e4851bda3d8bf821878a00b4a785a4122e81/builder/tools/acr-ref/RoadLooks.cs) handles per-segment styles. The chosen preset repeats the base texture every 2.3 m across and 3.9 m along the road, with a second mapping spanning the road and repeating every 7.9 m.
+3. [Private packaging](ACR.md) checks the additive builder's report. Run the check again with `uv run --frozen python -m touge.asphalt "<path-to-stage-report.json>"`. A placement-only run produces no material report. The check requires the chosen style, `MI_SaverneAsphalt2`, its matching edge material on actual triangles and at least 95% of road triangles within the builder's texture-scale tolerance. It also prints the reported median scales, triangles remapped to planar coordinates and metres of edge lacking the transition strip. The strip affects the visible finish only.
+
+The [pinned IR build](https://github.com/icq4ever/ACRMapGenerator/blob/a956e4851bda3d8bf821878a00b4a785a4122e81/builder/docs/ir-stages.md#L146-L177) selects a named game material for the road. Its custom ground colour tiles exclude the road. It has no direct input for procedural asphalt in this workflow. Covering the whole road with textured object strips would add a second surface with potential flicker on banked sections. Only the selection and checks live in Touge. The installed game supplies its own textures.
+
+## Driver review
+
+Compare in daylight from the cockpit and low replay camera. Check that the pavement reads as neutral grey, markings remain distinct in shadow, and the transition to gravel stays outside the painted lane. Look for texture stretching through the S-bend, repeated wear bands, and breaks in the edge treatment near the wider shoulder. The report establishes the selected materials and mapping, while a drive is needed to judge their appearance.

@@ -100,3 +100,16 @@ test("local report cards render four measurements for milestones 1–4", {
     assert.ok(result.rows.every(([label, value]) => label && value && !value.includes("NaN")));
   }
 });
+
+test("the last tree review maps exactly to this scenery and never overstated the placed count", {
+  skip: !existsSync(new URL("generated/tree-review.json", import.meta.url)),
+}, async () => {
+  const {createHash} = await import("node:crypto");
+  const raw = readFileSync(new URL(local,import.meta.url));
+  const {scenery_sha256, states, by_reference, copied_bytes} = read("generated/tree-review.json");
+  assert.equal(createHash("sha256").update(raw).digest("hex"),scenery_sha256);
+  const trees = JSON.parse(raw).features.filter(f => f.properties.category === "tree");
+  assert.ok(trees.every(f => Object.hasOwn(states, f.id)));
+  assert.equal(trees.filter(f => states[f.id] === "placed").length,by_reference);
+  assert.equal(copied_bytes,0);
+});

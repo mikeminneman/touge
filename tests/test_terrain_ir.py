@@ -4,9 +4,11 @@ import json
 
 import numpy as np
 import pytest
+import shapely as sh
 import trimesh
 
-from touge import acr
+from touge import acr, survey
+from touge import terrain as survey_terrain
 from touge import terrain_ir as terrain
 
 
@@ -85,3 +87,82 @@ def test_reopen_rejects_terrain_corruption(stage, fault):
     file.write_bytes(raw)
     with pytest.raises(ValueError):
         terrain.validate_terrain(root)
+
+
+def test_closed_terrain_encloses_all_four_edges_and_rejects_damage(stage):
+    root = stage[0]
+    _, doc, old = terrain._read(root)
+    road, _ = terrain._arrays(doc, old, 0, acr.CODE)
+    east, north = np.mgrid[-20:220:0.5, -25:25:0.5].reshape(2, -1)
+    ground = np.c_[east, north, 0.03 * east + 0.05 * north]
+    mesh, _ = survey_terrain.terrain_mesh(
+        road.reshape(201, 7, 3), [0, 0], ground, sh.box(-20, -25, 220, 25), reach=12
+    )
+    moved = mesh["positions"].copy()
+    moved[202, 1] += 0.03  # Finish cross-section, away from the two long edges.
+    with pytest.raises(ValueError, match="attachment"):
+        terrain.add_terrain(root, dict(mesh, positions=moved))
+    with pytest.raises(ValueError, match="triangle count"):
+        terrain.add_terrain(root, dict(mesh, faces=mesh["faces"][:-1]))
+    acr.validate(root)
+    report = terrain.add_terrain(root, mesh)
+    assert report == terrain.validate_terrain(root)
+    assert report["attachment_edges"] == 412
+    assert report["open_interior_edges"] == report["max_shared_gap_m"] == 0
+    assert report["terrain_triangles"] == len(mesh["faces"])
+    _, doc, data = terrain._read(root)
+    assert data.startswith(old)
+    file = root / "collision.glb"
+    raw = bytearray(file.read_bytes())
+    _, f = terrain._arrays(doc, memoryview(raw)[-len(data) :], 1, terrain.GRASS)
+    f[0] = f[1]
+    file.write_bytes(raw)
+    with pytest.raises(ValueError, match="open terrain edges"):
+        terrain.validate_terrain(root)
+
+
+def test_footprint_report_uses_project_settings_without_network(stage, monkeypatch):
+    root = stage[0]
+    cloud = root / "data/processed/ridge/cloud.npz"
+    metadata = root / "stage.json"
+    stage_data = json.loads(metadata.read_bytes())
+    stage_data["coordinates"]["origin"] = {
+        "easting": 100,
+        "northing": -150,
+        "crs": "EPSG:6676",
+    }
+    metadata.write_text(json.dumps(stage_data))
+    code = survey.sheet(0, 0)
+    route = root / "routes/ridge.toml"
+    route.parent.mkdir()
+    route.write_text(
+        f'[stage]\nterrain_tiles=["{code}"]\nterrain_reach_m=20\nterrain_start_radius_m=115\n'
+    )
+    raw = root / "data/raw"
+    monkeypatch.setattr(survey, "RAW", raw)
+    monkeypatch.setattr(survey, "fetch", lambda *_: pytest.fail("Unexpected download"))
+    monkeypatch.setattr(survey, "listing", lambda *_: pytest.fail("Unexpected listing"))
+    index = raw / "index" / f"2019_LP_Ground_08_{code[2:4]}_{code[4:6]}.json"
+    index.parent.mkdir(parents=True)
+    index.write_text(json.dumps({code: {"key": "example.zip", "bytes": 12}}))
+    report = survey_terrain.footprint_report(root, cloud)
+    assert report["endpoint_radii_m"] == [115, 0]
+    assert report["target_reach_m"] == 20
+    assert report["selected_land_m2"] < report["requested_land_m2"]
+    entries = {r["tile"]: r for r in report["tiles"]}
+    assert entries[code]["selected"] and entries[code]["download_bytes"] == 12
+    assert entries[survey.sheet(-1, 0)]["download_bytes"] is None
+    assert not entries[survey.sheet(-1, 0)]["selected"]
+    (raw / "example.zip").write_bytes(bytes(12))
+    small = survey_terrain.footprint_report(root, cloud, start=0)
+    assert small["selected_land_m2"] < report["selected_land_m2"]
+    assert len(small["tiles"]) == 1 and small["tiles"][0]["download_bytes"] == 0
+    stage_data["id"] = "ridgeReverse"
+    metadata.write_text(json.dumps(stage_data))
+    assert survey_terrain.footprint_report(root, cloud)["endpoint_radii_m"] == [0, 115]
+    with pytest.raises(ValueError, match="unique terrain tiles"):
+        survey_terrain.from_survey(root, cloud, [code, code])
+    with pytest.raises(ValueError, match="unique terrain tiles"):
+        survey_terrain.from_survey(root, cloud, [survey.sheet(20, 0)])
+    with pytest.raises(ValueError, match="nonnegative radii"):
+        survey_terrain.footprint_report(root, cloud, end=-1)

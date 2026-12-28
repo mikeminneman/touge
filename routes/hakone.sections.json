@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "project": "hakone",
+  "frame": "503acefc314e32cd25f1",
+  "sections": [
+    {
+      "id": "narrow-photo",
+      "start": 180.0463,
+      "end": 180.0463,
+      "label": "Narrow photo trace",
+      "step": "Paint detection",
+      "source": "FY2019 aerial photo and laser intensity · docs/WIDTH.md",
+      "state": "open",
+      "note": "The original photo estimate falls to 5.24 m. Two laser stripes suggest 5.70 m between the lines. Compare the shoulder breaks on each side before moving the edges."
+    },
+    {
+      "id": "weak-shoulders",
+      "start": 252.434,
+      "end": 258.4244,
+      "label": "Weak shoulder evidence",
+      "step": "Pavement limits",
+      "source": "FY2019 airborne LiDAR · docs/WIDTH.md",
+      "state": "open",
+      "note": "None of the 13 stations has supported pavement breaks on both sides. Inspect each shoulder separately and look for a consistent change in height.\n\nCodex review of width.json (03bd328c58ff) on sheet 08MF8037. Break support reaches 0.48 at seven right shoulders and one left shoulder. The 13 stations before and after this section have seven and nine paired breaks respectively. The right side drops toward a verge and the left rises toward a bank. Neither establishes the asphalt boundary. Keep the current edges and warnings pending a measured cross-section."
+    },
+    {
+      "id": "drain-or-paving",
+      "start": 279.7728,
+      "end": 308.3074,
+      "label": "Widening near the drains",
+      "step": "Pavement limits",
+      "source": "FY2019 ground returns and laser intensity · docs/WIDTH.md",
+      "state": "open",
+      "note": "Only one station has laser support for both outer stripes. Check whether the proposed drains follow the edge of actual paving through the widening."
+    },
+    {
+      "id": "s-bend",
+      "start": 537.2484,
+      "end": 610.4235,
+      "label": "S-bend gutter and faint paint",
+      "step": "Pavement limits",
+      "source": "FY2019 orthophoto and ground returns · docs/WIDTH.md",
+      "state": "open",
+      "note": "The photo trace is weak throughout the bend. Paired pavement breaks disappear near 556–583 m. Look for a lip or gutter inside the predicted paint near 588–602 m."
+    },
+    {
+      "id": "axis-shift",
+      "start": 730.4765,
+      "end": 730.4765,
+      "label": "Large centre adjustment",
+      "step": "Alignment",
+      "source": "FY2019 aerial photo and laser intensity · docs/WIDTH.md",
+      "state": "open",
+      "note": "The axis moves about 1.66 m left here. Follow the centre stripe through the neighbouring bends before accepting this alignment."
+    },
+    {
+      "id": "wide-paving",
+      "start": 757.9318,
+      "end": 789.1546,
+      "label": "Widest fitted pavement",
+      "step": "Pavement limits",
+      "source": "FY2019 airborne LiDAR and aerial photo · docs/WIDTH.md",
+      "state": "open",
+      "note": "The mesh reaches 10.02 m near 778.63 m. Both stripes and pavement breaks have support at the peak. Check for genuine extra paving before narrowing this section."
+    }
+  ]
+}

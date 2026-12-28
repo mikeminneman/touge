@@ -43,7 +43,7 @@ export function measurements(id, { metrics: m, objects }) {
           ["Forest edges", number(objects.forest_edge || 0)],
           ["Paint segments", number(objects.road_marking || 0)],
         ],
-        note: "Mapped features span the route. Canopy and paint detections cover the pilot section. Review candidate locations before placement.",
+        note: "Mapped features span the route. Canopy and paint detections cover the pilot section. The first drive had no trees. The revised package references 235 visual trees. Review the excluded crowns in the tree map.",
       };
     default:
       return null;
