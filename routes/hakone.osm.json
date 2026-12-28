@@ -1,0 +1,11 @@
+{
+  "name": "Hakone Skyline and Ashinoko Skyline",
+  "direction": "southbound",
+  "driving_side": "left",
+  "ways": [-56759882, 936207227, 936207231, 936207225, 936207232, -327550662],
+  "landmarks": [
+    {"name": "Nagao Pass entrance", "ja": "長尾峠出入口", "node": 390300165},
+    {"name": "Kojiri Pass junction", "ja": "湖尻峠出入口", "node": 392681416},
+    {"name": "Shakushi Pass viewpoint approach", "ja": "杓子峠", "node": 3805273008}
+  ]
+}
