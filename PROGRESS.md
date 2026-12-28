@@ -17,6 +17,21 @@
 - Verification passed with 48 Python tests, six Node tests, Ruff, a frozen dependency lock and manual browser inspection of the board, survey playback, live crossfall, mesh, seam chart, timing and scenery.
 - The draft case study stays in the ignored local portfolio folder. Nothing was deployed to a portfolio domain.
 
+## 2026-12-28 · Width reconstruction and pilot package
+
+- Completed the Milestone 2 pilot mesh and uncertainty audit. The 858.39 m photo trace became 860.03 m along the laser-aligned stripe, with the same route endpoints by guide station. The asymmetric mesh midpoint follows 861.14 m. See [findings](docs/WIDTH.md), [width viewer](http://127.0.0.1:8711/width.html?s=730&source=intensity) and [validation](VALIDATION.md).
+- Compared inferred paint, shoulders, drains and barriers. Preserved all 670 weak photo flags. Audited every station and reason in 310 overlapping intervals. Two player-only uphill references support a qualitative comparison near the S-bend. No footage was ingested. Mobile line spacing at Kojiri is an independent method check outside the pilot. No on-pilot outer-pavement measurements can verify 20 cm accuracy.
+- Tested a temporary left-edge anchor near 730 m in the browser and replayed it during isolated regeneration. It left the opposite side, centre elevations, bank and crown intact. The published baseline uses no anchors. Corrected scenery marking export to use the registered lines. Updated the local case study.
+- Verified 666,603 shared pavement edges. The first private package attempt exposed a missing terrain section. Attached 12 m verges with 8,602 exact boundary joins and kept the original collision vertices. Both directions passed placement. The 561.67 m forward timed stage passed two private package builds on Steam build 26756580. The first launch generated local mappings. The offline verification left the game installation alone.
+- Repeated cold exports from archive in isolation. The road, stage and width audit matched in both directions. Private builder inputs matched. Two of six game containers were byte-identical. Each builder run passed its registry round trip. [Pace note map](site/reports/pace.png) shows four geometry-derived corner calls needing driver review.
+- Validation passed with 107 Python tests, 12 Node tests, Ruff checks, the frozen lock, all 16 demo URLs, interactive browser inspection and a read-only check of the installation plan. Mock installation tests cover removal, stale receipts, late conflicts and rollback. Package and mapping material is local and ignored.
+
+## 2026-12-28 · First drive
+
+- With approval, installed the six privately built files using an exact receipt. In Free Practice the driver reached the timed finish in 27.045 seconds. Cumulative splits were 13.785 and 19.552 seconds. Observed the generated HUD icons, stop prompt and a car on the pavement through each sector. Audio timing, every wheel contact, recovery and final stop acceptance remain unverified.
+- The driver reported missing ground beyond the verges, incorrect asphalt appearance, missing paint and roadside markers, a Wales preview and a camera under the road. Added tasks 4.10–4.14. This version is a driving prototype.
+- ACR exited normally. The removal tool validated the receipt again and removed exactly six files, its receipt and the empty mod folder it had created. All 185 original package files matched the original name, size and last-write inventory.
+
 ## Resume here
 
-Start by reading [the roadmap](ROADMAP.md), [validation](VALIDATION.md) and [builder notes](docs/ACR.md). Inspect the width flags in data/processed/hakone/review.csv and test an independent intensity-based edge detector. Recheck start alignment. The installed game still needs a matching local mapping file and retoc before packaging. Keep the builder in dry-run mode until those prerequisites are checked. Installation, in-game validation, full-route meshing and the second-road trial remain open.
+Read [the roadmap](ROADMAP.md), [validation](VALIDATION.md) and [builder notes](docs/ACR.md). Keep the 20 cm target open until station-specific edge measurements are available. Prioritize the weak shoulders at 252–258 m, wide section near 290 m and S-bend. Retain the original driving test as a baseline. Expand the terrain and improve markings, materials, markers, camera and preview. The route beyond the pilot needs a separate junction solution and full-route meshing.

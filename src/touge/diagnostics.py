@@ -191,7 +191,11 @@ def plots(out, r, m, error):
         keep = abs(r["distance"] - d) < 0.5
         obs = r["ground"][keep, 2] - np.interp(r["distance"][keep], s, r["z"])
         ax.scatter(r["offset"][keep], obs * 100, s=5, color=GREEN, alpha=0.5)
-        x = np.linspace(-0.5, 0.5) * r["width"][idx]
+        x = (
+            np.linspace(-r["edges"][idx, 0], r["edges"][idx, 1])
+            if "edges" in r
+            else np.linspace(-0.5, 0.5) * r["width"][idx]
+        )
         ax.plot(x, 100 * (r["bank"][idx] * x + r["crown"][idx] * x * x), c=RED, lw=2)
         ax.set(
             title=f"{d:.0f} m     /     {r['bank'][idx]:+.1%} crossfall",
@@ -204,7 +208,7 @@ def plots(out, r, m, error):
     save(fig, out / "profile.png")
     fig, axes = chart(
         "Surface checks",
-        "Station in metres  /  Orange marks low confidence. Width comes from edge paint and may exclude paved shoulders.",
+        "Station in metres  /  Orange marks sections for review. Estimated mesh width includes supported shoulder margins.",
         4,
         2,
         10,
@@ -311,7 +315,7 @@ def seam_plot(out, road, mesh, checks):
         6,
     )
     s = mesh["station"]
-    z = mesh["centerline"][:, 2] + mesh["origin"][2]
+    z = np.interp(s, road["arc"], road["z"])
     for ax, edge in zip(np.atleast_1d(axes), checks):
         at = edge["station_m"]
         level = np.interp(at, s, z)
@@ -320,7 +324,7 @@ def seam_plot(out, road, mesh, checks):
         offset = road["offset"][near]
         corrected = (
             road["ground"][near, 2]
-            - np.interp(d[near], s, mesh["bank"]) * offset
+            - np.interp(d[near], road["arc"], road["bank"]) * offset
             - np.interp(d[near], s, mesh["crown"]) * offset**2
         )
         for side, color, title in ((-1, GREEN, "Approach"), (1, RED, "Exit")):

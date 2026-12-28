@@ -1,4 +1,4 @@
-"""Add ACRMapGenerator's draft pace notes to an isolated copy of a Touge stage."""
+"""Prepare a private builder input with draft pace notes and terrain strips."""
 
 import json
 import shutil
@@ -6,9 +6,12 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from acr_map_generator.export import difficulty
 from acr_map_generator.export.pacenotes import make_pacenotes
 
 from touge.acr import validate
+from touge.terrain import from_survey
+from touge.terrain_ir import add_terrain
 
 
 def prepare(source: Path, target: Path):
@@ -21,6 +24,7 @@ def prepare(source: Path, target: Path):
     start, finish = (stage["timing"][i]["distance"] for i in (0, -1))
     notes = make_pacenotes(plan, s, start, finish, 0.0, z=line[:, 1], gentle=True)
     stage["pacenotes"] = notes
+    stage["difficulty"] = {**(difficulty.of(stage) or {}), **stage["difficulty"]}
     stage["sources"]["credit"] = (
         "Pace notes made with ACR Map Generator, awaiting driver review"
     )
@@ -30,6 +34,16 @@ def prepare(source: Path, target: Path):
     text = json.dumps(stage, ensure_ascii=False, allow_nan=False, indent=2)
     (target / "stage.json").write_text(text, encoding="utf-8")
     validate(target)
+    cloud = (
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "processed"
+        / source.parent.name
+        / "cloud.npz"
+    )
+    right, left, support = from_survey(target, cloud)
+    print("Terrain sampling", support)
+    print("Terrain joins", add_terrain(target, right, left))
     print(f"Prepared {len(notes['tokens'])} draft pace note tokens in {target}")
 
 

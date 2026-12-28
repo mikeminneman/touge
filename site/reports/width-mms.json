@@ -1,0 +1,402 @@
+{
+  "min_contrast_ratio": 1.3,
+  "windows": 9,
+  "matched_lines": 9,
+  "median_mobile_minus_air_offset_m": 0.11880166374885293,
+  "paired_windows": 2,
+  "max_abs_spacing_delta_m": 0.05073268198495029,
+  "window_results": [
+    {
+      "start_m": -8,
+      "air": {
+        "west": {
+          "offset_m": -1.4932029391308972,
+          "ratio": 1.3028649386084583,
+          "bright_cells": 5
+        },
+        "east": {
+          "offset_m": 1.666419204153189,
+          "ratio": 1.3743556701030928,
+          "bright_cells": 6
+        },
+        "spacing_m": 3.159622143284086
+      },
+      "mobile": {
+        "west": null,
+        "east": null,
+        "spacing_m": null
+      },
+      "mobile_minus_air_spacing_m": null
+    },
+    {
+      "start_m": -6,
+      "air": {
+        "west": {
+          "offset_m": -1.3147705024928449,
+          "ratio": 1.6809232858112695,
+          "bright_cells": 4
+        },
+        "east": {
+          "offset_m": 1.7700537081729069,
+          "ratio": 2.747945205479452,
+          "bright_cells": 4
+        },
+        "spacing_m": 3.0848242106657517
+      },
+      "mobile": {
+        "west": null,
+        "east": null,
+        "spacing_m": null
+      },
+      "mobile_minus_air_spacing_m": null
+    },
+    {
+      "start_m": -4,
+      "air": {
+        "west": null,
+        "east": {
+          "offset_m": 1.8601064823157265,
+          "ratio": 2.1027918781725887,
+          "bright_cells": 11
+        },
+        "spacing_m": null
+      },
+      "mobile": {
+        "west": null,
+        "east": {
+          "offset_m": 1.9789081460645794,
+          "ratio": 1.545914005688006,
+          "bright_cells": 109
+        },
+        "spacing_m": null
+      },
+      "mobile_minus_air_spacing_m": null
+    },
+    {
+      "start_m": -2,
+      "air": {
+        "west": {
+          "offset_m": -1.1912554953341172,
+          "ratio": 1.582182320441989,
+          "bright_cells": 7
+        },
+        "east": {
+          "offset_m": 1.9010485085896294,
+          "ratio": 2.1763578274760382,
+          "bright_cells": 9
+        },
+        "spacing_m": 3.0923040039237466
+      },
+      "mobile": {
+        "west": null,
+        "east": {
+          "offset_m": 2.027133128937358,
+          "ratio": 1.7001980423785354,
+          "bright_cells": 122
+        },
+        "spacing_m": null
+      },
+      "mobile_minus_air_spacing_m": null
+    },
+    {
+      "start_m": 0,
+      "air": {
+        "west": {
+          "offset_m": -1.164879382252264,
+          "ratio": 2.0069444444444446,
+          "bright_cells": 9
+        },
+        "east": {
+          "offset_m": 1.9372664549123655,
+          "ratio": 2.652291105121294,
+          "bright_cells": 9
+        },
+        "spacing_m": 3.1021458371646293
+      },
+      "mobile": {
+        "west": null,
+        "east": {
+          "offset_m": 2.075262079377904,
+          "ratio": 1.6975237402310674,
+          "bright_cells": 123
+        },
+        "spacing_m": null
+      },
+      "mobile_minus_air_spacing_m": null
+    },
+    {
+      "start_m": 2,
+      "air": {
+        "west": {
+          "offset_m": -1.1895823836800852,
+          "ratio": 2.03290676416819,
+          "bright_cells": 8
+        },
+        "east": null,
+        "spacing_m": null
+      },
+      "mobile": {
+        "west": {
+          "offset_m": -1.1010227562402668,
+          "ratio": 1.394730631306562,
+          "bright_cells": 94
+        },
+        "east": {
+          "offset_m": 2.0747225946025623,
+          "ratio": 1.3648688341991766,
+          "bright_cells": 94
+        },
+        "spacing_m": 3.175745350842829
+      },
+      "mobile_minus_air_spacing_m": null
+    },
+    {
+      "start_m": 4,
+      "air": {
+        "west": {
+          "offset_m": -1.2508970047637495,
+          "ratio": 2.2078005115089514,
+          "bright_cells": 9
+        },
+        "east": {
+          "offset_m": 1.9240783983697205,
+          "ratio": 2.0155844155844154,
+          "bright_cells": 10
+        },
+        "spacing_m": 3.17497540313347
+      },
+      "mobile": {
+        "west": {
+          "offset_m": -1.1280335269697241,
+          "ratio": 1.488876637399517,
+          "bright_cells": 112
+        },
+        "east": {
+          "offset_m": 2.024102589893956,
+          "ratio": 1.322273839267125,
+          "bright_cells": 88
+        },
+        "spacing_m": 3.15213611686368
+      },
+      "mobile_minus_air_spacing_m": -0.022839286269789927
+    },
+    {
+      "start_m": 6,
+      "air": {
+        "west": {
+          "offset_m": -1.3253996823929235,
+          "ratio": 2.0347309136420524,
+          "bright_cells": 8
+        },
+        "east": {
+          "offset_m": 1.8293999626032103,
+          "ratio": 1.5733249051833123,
+          "bright_cells": 11
+        },
+        "spacing_m": 3.1547996449961335
+      },
+      "mobile": {
+        "west": {
+          "offset_m": -1.182791518747279,
+          "ratio": 1.4479579355034073,
+          "bright_cells": 97
+        },
+        "east": {
+          "offset_m": 1.9212754442639042,
+          "ratio": 1.3650367806144525,
+          "bright_cells": 91
+        },
+        "spacing_m": 3.1040669630111832
+      },
+      "mobile_minus_air_spacing_m": -0.05073268198495029
+    },
+    {
+      "start_m": 8,
+      "air": {
+        "west": {
+          "offset_m": -1.4491115262131917,
+          "ratio": 1.9921972534332084,
+          "bright_cells": 8
+        },
+        "east": {
+          "offset_m": 1.7435791767532653,
+          "ratio": 1.4905405405405405,
+          "bright_cells": 7
+        },
+        "spacing_m": 3.1926907029664573
+      },
+      "mobile": {
+        "west": {
+          "offset_m": -1.350303035428607,
+          "ratio": 1.3720145268105104,
+          "bright_cells": 94
+        },
+        "east": null,
+        "spacing_m": null
+      },
+      "mobile_minus_air_spacing_m": null
+    }
+  ],
+  "sheet": "08MF8048",
+  "location": "Kojiri, south approach",
+  "attribution": "Shizuoka Prefecture · VIRTUAL SHIZUOKA FY2019 via AIGID · CC BY 4.0 · Processed by Touge",
+  "measured": "Interior stripe separation perpendicular to a fixed approach axis",
+  "pilot_overlap": false,
+  "outer_pavement_width_m": null,
+  "frame": "EPSG:6676. Along positive approximately south, offset positive towards the east.",
+  "origin_east_north_m": [
+    43576.95,
+    -85232.0
+  ],
+  "forward_east_north": [
+    0.17715299831526515,
+    -0.9841833239736953
+  ],
+  "window_length_m": 2,
+  "pilot_contrast_check": {
+    "component": "touge.width.contrast on airborne 2 m sections",
+    "score_above": 0.2,
+    "matched_lines": 10,
+    "median_mobile_minus_air_offset_m": 0.11924196275831256,
+    "max_abs_line_delta_m": 0.17526207937790428,
+    "paired_windows": 3,
+    "max_abs_spacing_delta_m": 0.04786388313632006,
+    "window_results": [
+      {
+        "start_m": -8,
+        "west": {
+          "score": 0.09548613911173695,
+          "offset_m": null
+        },
+        "east": {
+          "score": 0.7224293213254183,
+          "offset_m": 1.7
+        },
+        "spacing_m": null,
+        "mobile_minus_air_spacing_m": null
+      },
+      {
+        "start_m": -6,
+        "west": {
+          "score": 0.47098884193506446,
+          "offset_m": -1.3
+        },
+        "east": {
+          "score": 1.0,
+          "offset_m": 1.8
+        },
+        "spacing_m": 3.1,
+        "mobile_minus_air_spacing_m": null
+      },
+      {
+        "start_m": -4,
+        "west": {
+          "score": 0.17333273758493212,
+          "offset_m": null
+        },
+        "east": {
+          "score": 0.6429646475790242,
+          "offset_m": 1.9
+        },
+        "spacing_m": null,
+        "mobile_minus_air_spacing_m": null
+      },
+      {
+        "start_m": -2,
+        "west": {
+          "score": 0.3896819033342409,
+          "offset_m": -1.2
+        },
+        "east": {
+          "score": 1.0,
+          "offset_m": 1.9
+        },
+        "spacing_m": 3.0999999999999996,
+        "mobile_minus_air_spacing_m": null
+      },
+      {
+        "start_m": 0,
+        "west": {
+          "score": 0.8027083703586202,
+          "offset_m": -1.2
+        },
+        "east": {
+          "score": 1.0,
+          "offset_m": 1.9
+        },
+        "spacing_m": 3.0999999999999996,
+        "mobile_minus_air_spacing_m": null
+      },
+      {
+        "start_m": 2,
+        "west": {
+          "score": 0.8535874041710121,
+          "offset_m": -1.2
+        },
+        "east": {
+          "score": 0.3071006594295783,
+          "offset_m": 2.0
+        },
+        "spacing_m": 3.2,
+        "mobile_minus_air_spacing_m": -0.024254649157171126
+      },
+      {
+        "start_m": 4,
+        "west": {
+          "score": 0.7394177237541083,
+          "offset_m": -1.3
+        },
+        "east": {
+          "score": 0.715404912921081,
+          "offset_m": 1.9
+        },
+        "spacing_m": 3.2,
+        "mobile_minus_air_spacing_m": -0.04786388313632006
+      },
+      {
+        "start_m": 6,
+        "west": {
+          "score": 0.7168546028810199,
+          "offset_m": -1.3
+        },
+        "east": {
+          "score": 0.6622510292295739,
+          "offset_m": 1.8
+        },
+        "spacing_m": 3.1,
+        "mobile_minus_air_spacing_m": 0.0040669630111831445
+      },
+      {
+        "start_m": 8,
+        "west": {
+          "score": 0.9892204281627297,
+          "offset_m": -1.4
+        },
+        "east": {
+          "score": 0.5476762926373407,
+          "offset_m": 1.7
+        },
+        "spacing_m": 3.0999999999999996,
+        "mobile_minus_air_spacing_m": null
+      }
+    ]
+  },
+  "sensitivity": [
+    {
+      "min_contrast_ratio": 1.2,
+      "windows": 9,
+      "matched_lines": 11,
+      "median_mobile_minus_air_offset_m": 0.10941036776338997,
+      "paired_windows": 3,
+      "max_abs_spacing_delta_m": 0.05192933955243628
+    },
+    {
+      "min_contrast_ratio": 1.4,
+      "windows": 9,
+      "matched_lines": 5,
+      "median_mobile_minus_air_offset_m": 0.12264105236508493,
+      "paired_windows": 0,
+      "max_abs_spacing_delta_m": null
+    }
+  ]
+}

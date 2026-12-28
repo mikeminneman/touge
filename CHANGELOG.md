@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased · 2026-12-28
+
+- Added laser-aligned stripe and pavement estimates, roadside evidence, persistent width anchors, the local review viewer and the Kojiri stripe check.
+- Preserved the measured profile on asymmetric pavement. Added shoulder holdouts, a complete review ledger and an isolated repeatability test.
+- Joined surveyed verges, revised launch selection and verified two private forward builds. Timed the first Free Practice finish at 27.045 s and verified removal.
+
 ## 0.1.0 · 2026-12-28
 
 - Added the connected Nagao–Kojiri–Shakushi route and the Virtual Shizuoka provider.

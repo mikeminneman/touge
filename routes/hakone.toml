@@ -4,7 +4,7 @@ length = 860
 spacing = 0.2
 across = 0.2
 radius = 35
-
+refine_width = true
 
 [stage]
 name = "Hakone Skyline"

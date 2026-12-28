@@ -5,11 +5,13 @@
 | Milestone | Current evidence | Exit condition |
 | --- | --- | --- |
 | [1 · Survey](http://127.0.0.1:8711/#m/1) | Inspectable 3D data, route files, tile inventory and mobile check | Pilot survey complete. Preserve the caveat on absolute vertical accuracy. |
-| [2 · Road mesh](http://127.0.0.1:8711/#m/2) | Shared grid, no open internal edges, held-out report | Check uncertain boundaries against intensity and orthophotos. Verify shoulders, crown and transitions through shadows. |
-| [3 · First drive](http://127.0.0.1:8711/#m/3) | Both pilot directions pass Stage IR placement | Validate matching local mappings and retoc, build isolated package, record installed files, test countdown, splits, collision, respawn, stop and removal offline. |
+| [2 · Road mesh](http://127.0.0.1:8711/#m/2) | [Width review](docs/WIDTH.md), measured profiles and a shared lattice with zero interior gaps | Pilot mesh and uncertainty audit complete. Independent pavement-width checks remain open where reference data is unavailable. |
+| [3 · First drive](http://127.0.0.1:8711/#m/3) | Timed Free Practice finish in 27.045 s. Both splits triggered. Six files removed | First drive achieved. Listen for crowded calls and test off-road recovery on a future pass. |
 | [4 · Both Skylines](http://127.0.0.1:8711/#m/4) | 10.016 km mapped, 525 pilot and corridor scenery candidates | Join overlapping fit windows into one global lattice. Check structures, toll lanes and the builder's long-stage bounds. Finish barriers, notes, terrain and performance tests. |
 | [5 · Reuse](http://127.0.0.1:8711/#m/5) | Repeatable CLI, benchmark and reverse pilot | Process a second Japanese mountain road with configuration alone and verify attribution, geometry and timings. |
 
-## Next experiment
+## Next experiments
 
-Trace the shadowed edge intervals with airborne return intensity. Compare independently labelled edges with the current width estimate and inspect failures before replacing any segment. Retain the existing check at both sheet borders. At Kojiri, compare any proposed adjustment on a separate pass and another overlap before applying it beyond the measured area.
+- **First drive.** Address the short verges, tarmac appearance, missing paint and markers, Wales preview and service camera. Compare another run to the first 27.045 s baseline.
+- **Independent width control.** Find georeferenced measurements of both pavement edges, prioritizing 252–258 m, the wide section near 290 m and the bends around 690–790 m. Compare distances along the same survey normals and keep the sign of each edge's residual. Do not use junction stripes as pilot ground truth.
+- **Build reproducibility.** Compare the private builder's container ordering and metadata between runs. Road and prepared stage files matched on this PC. Tests on another machine are outstanding.

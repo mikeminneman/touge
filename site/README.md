@@ -11,7 +11,7 @@ From the repository root, start the loopback-only server with `uv run python scr
 
 Task edits apply to this browser and origin only. **Reset local edits** restores recorded status across milestones. A change to a task's recorded status supersedes its prior browser edit. Percentages count completed tasks with equal weight. A checked task does not certify a build or a playtest.
 
-The [performance report](http://127.0.0.1:8711/run.html) reads the latest local build summary. Use **Save baseline** to keep the current measurements in this browser. After regenerating, reload the report for percentage changes. Compare like-for-like sections and distinguish an initial download from a cached run. **Download run report** saves the full JSON summary.
+The [performance report](http://127.0.0.1:8711/run.html) reads the latest local build summary. Its dated repeatability table describes the saved pilot checks. Refresh the hashes independently with the [repeatability script](../scripts/check_repeatability.py). Use **Save baseline** to keep the current measurements in this browser. After regenerating, reload the report for percentage changes. Compare like-for-like sections and distinguish an initial download from a cached run. **Download run report** saves the full JSON summary.
 
 ## Regenerating the demos
 
@@ -29,6 +29,19 @@ The local map is north-up. It uses an approximate metric scale based on WGS84 ra
 
 Use **Review notes** to save a draft for a single ID. Download the combined JSON patch and review it before merging its individual fields into `routes/hakone.overrides.json`. Preserve any unrelated existing entries and fields. Re-run the generate command to apply changes. Drafts remain in browser storage until removed. The preview does not modify the repository.
 
+## Reviewing the width
+
+Open the [road width review](http://127.0.0.1:8711/width.html?s=180) with a local build. Change the `s` query parameter to start at another distance in metres. The scrubber covers the pilot from Nagao toward Kojiri. Choose a reason to highlight its intervals. The arrows beside the review list visit each section, including overlapping issues. You can also enter a station, move the slider with the keyboard, or click the strip. **Open this station** opens a local link that preserves the station and source layer.
+
+The straightened strip advances to the right with the driver's left at the top. Each column represents a survey station. Compare the aerial photo, laser intensity and ground height residual. The profile looks forward. It exaggerates vertical relief and shows the grade-adjusted ground estimates alongside the fitted surface. Hover over the section for the lateral distance, height residual and intensity. Sparse bins can be empty.
+
+**Paint** follows the refined stripe estimates. **Original** shows the initial photo trace. **Roadside** shows pavement, drainage and barrier candidates. The current mesh can stop short of uncertain pavement. A candidate shoulder spans the stripe to a supported pavement limit. Scores show signal strength and never establish centimetre accuracy.
+
+1. In **Corrections**, pick a side and set the unsigned distance from the survey centre to the proposed mesh edge. You can click the profile to set both fields. Enter the radius over which this correction tapers back to zero and describe the evidence.
+2. **Save anchor** before changing station. The pink draft shows the proposed surface limits. An anchor affects only its selected side. Keep adjacent anchors on the same side at least the larger of their two radii apart.
+3. **Export JSON** saves all draft anchors, including existing entries from the last build. **Import** checks the route, survey frame and anchor limits before replacing the draft. **Revert** returns to the last build. Export a backup before changing builds or browser storage.
+4. Review the export, save it as `routes/hakone.width.json`, then run `uv run touge generate --route routes/hakone.geojson --site`. Reload the viewer and check the mesh. The preview stays in the browser until the CLI rebuilds the surface and runs its geometry checks.
+
 ## Recording progress
 
 Edit `plan.js` for the milestone → epic → story → task hierarchy. Keep existing task IDs stable. Edit `progress.json` to share the recorded status in version control. Refreshing generated assets does not mark tasks done.
@@ -39,7 +52,7 @@ Edit `plan.js` for the milestone → epic → story → task hierarchy. Keep exi
 - `demos` contains `{milestone, title, src, type, caption}`. Use `image` or `iframe` and local URLs. The first item for each milestone opens by default. The optional `requires` field specifies an iframe's required data file. The server must support HEAD requests.
 - `route` points to the Hakone LineString Feature with `properties.length_m` and `properties.landmarks`. Keep the optional `pilot.start_m` and `pilot.end_m` values in sync with the route's configured section. The dashboard and relief are curated for Hakone. A different route needs its own map frame.
 
-Run `node --test site/dashboard.test.mjs` with Node 22.12+ to check task consistency, route alignment, geometry projection and local scenery if generated.
+Run `node --test site/dashboard.test.mjs site/width.test.mjs` with Node 22.12+ to check task consistency, route alignment, geometry projection, width corrections and local survey files if generated.
 
 ## Overview map sources
 

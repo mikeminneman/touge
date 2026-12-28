@@ -10,7 +10,7 @@ param(
     [switch]$Package,
     [string]$Game = $env:ACR_GAME_DIR,
     [string]$Usmap = $env:ACR_USMAP,
-    [string]$Retoc
+    [string]$Retoc = $env:RETOC
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -49,7 +49,7 @@ try {
     & $python (Join-Path $root "integrations/prepare_stage.py") $source $prepared
     if ($LASTEXITCODE) { throw "IR preparation failed" }
     & (Join-Path $builder "scripts/gen-ir-spec.ps1") -Ir $prepared -Id $Id -ContentRoot Touge `
-        -LocationRow TougeHakone -ServicePark none -OutDir $specDir -SkyTimeZone 9 -NoPlates
+        -LocationRow TougeHakone -ServicePark none -OutDir $specDir -SkyTimeZone 9 -NoPlates -ReplayCameras
     $spec = Join-Path $specDir ($Id.ToLowerInvariant() + ".json")
     if (-not (Test-Path -LiteralPath $spec)) { throw "Missing stage spec" }
     $project = Join-Path $builder "tools/acr-ref"

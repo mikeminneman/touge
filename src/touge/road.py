@@ -115,19 +115,28 @@ def robust_fit(x, y, z):
     return coef, np.median(diff)
 
 
+def holdout(points):
+    key = np.rint(points[:, :2] * 1000).astype(np.int64)
+    return ((key[:, 0] * 73856093 ^ key[:, 1] * 19349663) % 5) == 0
+
+
 def fit(trace, points):
     xy, width = trace["xy"], trace["width"]
     arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))]
     idx, delta, y = project(xy, points)
     s = arc[idx] + delta
-    mask = (s >= 0) & (s <= arc[-1]) & (abs(y) < width[idx] / 2 - 0.12)
+    limit = (
+        trace["fit_edges"][idx, (y > 0).astype(int)]
+        if "fit_edges" in trace
+        else width[idx] / 2
+    )
+    mask = (s >= 0) & (s <= arc[-1]) & (abs(y) < limit - 0.12)
     p = points[mask]
     s, y = s[mask], y[mask]
     if len(p) < len(xy) * 3:
         raise ValueError("Insufficient classified ground near the roadway")
     # Stable point split prior to fitting. Identical locations stay in the same split.
-    key = np.rint(p[:, :2] * 1000).astype(np.int64)
-    test = ((key[:, 0] * 73856093 ^ key[:, 1] * 19349663) % 5) == 0
+    test = holdout(p)
     order = np.flatnonzero(~test)
     order = order[np.argsort(s[order])]
     sorted_s = s[order]
@@ -183,7 +192,13 @@ def mesh(road, spacing=0.2, across=0.2):
     z, bank, crown, width = map(at, ("z", "bank", "crown", "width"))
     tangent, n = frame(xy)
     sections = 2 * int(np.ceil(width.max() / (2 * across)))
-    lateral = np.linspace(-0.5, 0.5, sections + 1) * width[:, None]
+    # Asymmetric limits move the grid midpoint, never the fitted road profile.
+    shift = (
+        np.diff(at("edges"), axis=1).ravel() / 2
+        if "edges" in road
+        else np.zeros(len(s))
+    )
+    lateral = np.linspace(-0.5, 0.5, sections + 1) * width[:, None] + shift[:, None]
     surface = xy[:, None] + n[:, None] * lateral[:, :, None]
     height = z[:, None] + bank[:, None] * lateral + crown[:, None] * lateral**2
     grid = np.dstack([surface, height])
@@ -196,6 +211,10 @@ def mesh(road, spacing=0.2, across=0.2):
     faces = np.vstack([np.column_stack([a, b, c]), np.column_stack([a, c, d])]).astype(
         "i4"
     )
+    middle = grid[:, sections // 2]
+    actual_s = np.r_[
+        0, np.cumsum(np.linalg.norm(np.diff(middle[:, :2], axis=0), axis=1))
+    ]
     return {
         "vertices": grid.reshape(-1, 3),
         "faces": faces,
@@ -203,10 +222,10 @@ def mesh(road, spacing=0.2, across=0.2):
         "widths": width,
         "origin": origin,
         "station": s,
-        "bank": bank,
+        "bank": bank + 2 * crown * shift,
         "crown": crown,
         "curvature": (np.gradient(tangent, s, axis=0) * n).sum(1),
-        "grade": np.gradient(z, s),
+        "grade": np.gradient(middle[:, 2], actual_s),
     }
 
 
@@ -219,12 +238,17 @@ def check(road, m):
         raise ValueError("Invalid normal, folded or steep road grid")
     # Estimate the containing triangle in strip coordinates and solve its plane for Z.
     p = road["ground"][road["test"]] - m["origin"]
-    idx, ds, lateral = project(m["centerline"][:, :2], p)
     s = m["station"]
+    axis = CubicSpline(road["arc"], road["xy"])(s) - m["origin"][:2]
+    idx, ds, lateral = project(axis, p)
+    across_center = ((m["centerline"][:, :2] - axis) * frame(axis)[1]).sum(1)
+    lateral -= np.interp(s[idx] + ds, s, across_center)
     u = (s[idx] + ds) / s[1]
     ncol = len(v) // len(s)
+    fraction = lateral / np.interp(u, np.arange(len(s)), m["widths"]) + 0.5
+    covered = (fraction >= 0) & (fraction <= 1)
     right = np.clip(
-        (lateral / np.interp(u, np.arange(len(s)), m["widths"]) + 0.5) * (ncol - 1),
+        fraction * (ncol - 1),
         0,
         ncol - 1.000001,
     )
@@ -237,6 +261,11 @@ def check(road, m):
 
     dy = right - np.floor(right)
     error = eval_faces(base, right.astype(int), dy > (u - base))
+    if not np.any(covered):
+        raise ValueError("No held-out returns fall within the road mesh")
+    error[~covered] = np.nan
+    interior = road["fit_edges"].sum(axis=1) if "fit_edges" in road else road["width"]
+    right_limit = road["fit_edges"][:, 0] if "fit_edges" in road else interior / 2
     cells = np.unique(
         np.column_stack(
             [
@@ -244,9 +273,11 @@ def check(road, m):
                 np.clip(
                     np.floor(
                         (
-                            road["offset"]
-                            / np.interp(road["distance"], road["arc"], road["width"])
-                            + 0.5
+                            (
+                                road["offset"]
+                                + np.interp(road["distance"], road["arc"], right_limit)
+                            )
+                            / np.interp(road["distance"], road["arc"], interior)
                         )
                         * 6
                     ).astype(int),
@@ -258,17 +289,18 @@ def check(road, m):
         axis=0,
     )
     length = float(s[-1])
-    area = float(np.trapezoid(road["width"] - 0.24, road["arc"]))
+    area = float(np.trapezoid(interior - 0.24, road["arc"]))
     metrics = {
         "length_m": length,
         "area_m2": area,
         "ground_points": len(road["ground"]),
         "ground_per_m2": len(road["ground"]) / area,
         "coverage_fraction": len(cells) / (6 * int(np.ceil(length))),
-        "held_out": len(p),
-        "median_abs_m": float(np.median(abs(error))),
-        "p95_abs_m": float(np.percentile(abs(error), 95)),
-        "rmse_m": float(np.sqrt(np.mean(error**2))),
+        "held_out": int(covered.sum()),
+        "outside_mesh": int((~covered).sum()),
+        "median_abs_m": float(np.nanmedian(abs(error))),
+        "p95_abs_m": float(np.nanpercentile(abs(error), 95)),
+        "rmse_m": float(np.sqrt(np.nanmean(error**2))),
         "flagged_fraction": float(road["flags"].mean()),
         "interpolated_stations": int(road["missing"].sum()),
         "min_normal_z": float(normal[:, 2].min()),

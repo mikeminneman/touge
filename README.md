@@ -2,9 +2,9 @@
 
 **From an airborne laser survey to a continuous mountain road for Assetto Corsa Rally.**
 
-Touge traces two Japanese skyline roads from Nagao Pass to the Shakushi viewpoint via Kojiri. The first pilot reconstructs 858 m of Hakone Skyline with a 65.4 m drop. It combines aerial photography, a mapped route and measured laser returns, then exports a collision surface and timing layout for the 2025 rally title.
+Touge traces two Japanese skyline roads from Nagao Pass to the Shakushi viewpoint via Kojiri. The first pilot reconstructs 860 m of Hakone Skyline with a 65.4 m drop. It combines aerial photography, a mapped route and measured laser returns, then exports a collision surface and timing layout for the 2025 rally title.
 
-**Current status** · The 10.016 km route is mapped. Both directions of the short pilot pass offline placement checks. The game has not loaded this stage. No game files are included.
+**Current status** · The 10.016 km route is mapped. The road mesh is complete for the pilot. Both directions pass offline placement checks. The forward stage passed two private builds and completed a timed Free Practice run in **27.045 s**. The first drive exposed missing scenery, an incorrect menu preview and a service park camera below the ground. No game files are included.
 
 ![Measured elevation and three road cross-sections](site/reports/profile.png)
 
@@ -14,10 +14,14 @@ Touge traces two Japanese skyline roads from Nagao Pass to the Shakushi viewpoin
 
 | Question | Pilot finding |
 | --- | --- |
-| How closely does the surface follow the survey? | Median absolute height error of 1.34 cm across 39,355 withheld returns. The 95th percentile is 3.35 cm. |
-| Do cells meet at the borders? | All 536,458 shared collision edges have matching endpoints. Two survey boundaries have [separate smoothness checks](site/reports/seams.png). |
+| How closely does the surface follow the survey? | Median absolute height error of 1.32 cm across 39,357 withheld returns. The 95th percentile is 3.22 cm. |
+| Do cells meet at the borders? | All 666,603 shared collision edges have matching endpoints. Two survey boundaries have [separate smoothness checks](site/reports/seams.png). |
 | Does mobile LiDAR agree? | At [Kojiri junction](docs/MMS.md), mobile heights are typically 4.13 cm higher. Five paired sections differ by a median 0.075 percentage points in crossfall. |
-| What needs review? | Shadow and incomplete paint evidence flag 39% of width estimates. Absolute height, shoulders, start behaviour and real wheel contact remain unverified. |
+| What needs review? | [Width audit](docs/WIDTH.md) flags 1,399 of 1,721 stations for at least one reason. No independent control verifies the 20 cm target for outer pavement width. |
+
+The two outer paint stripes are typically 6.31 m apart. Supported shoulders take the median collision width to 7.39 m. The [Kojiri vehicle survey](docs/WIDTH_MMS.md) only covers a junction beyond the pilot. The 858.39 m initial photo trace and 860.03 m laser-aligned trace follow the same section.
+
+![Paint span, paved margins and unresolved evidence](site/reports/width.png)
 
 ## Explore locally
 
@@ -40,7 +44,8 @@ uv run --frozen touge generate --route routes/hakone.geojson --provider virtual-
 
 - [Survey](http://127.0.0.1:8711/#m/1) · Orbit a coloured 3D point cloud and compare the alignment with equal-scale orthophotography.
 - [Road mesh](http://127.0.0.1:8711/#m/2) · Switch to wireframe or width review. Use **Crossfall** to see how much higher one side is at each station.
-- [Timing](http://127.0.0.1:8711/#m/3) · Inspect the 644 m timed section, two splits and runoff.
+- [Compare a bend](http://127.0.0.1:8711/width.html?s=730&source=intensity) · Step through the [310 review intervals](site/reports/width-review.csv), inspect the ground profile and save a correction for regeneration.
+- [Timing](http://127.0.0.1:8711/#m/3) · Inspect the 562 m timed section, two splits and runoff.
 - [Scenery](http://127.0.0.1:8711/#m/4) · Filter 525 provisional features by source, class or confidence and export a draft correction.
 - [Generator](http://127.0.0.1:8711/#m/5) · Save a local benchmark and compare runs.
 
@@ -50,11 +55,14 @@ The separate [MMS workflow](docs/MMS.md) downloads a 4.23 GB vehicle survey only
 
 ```powershell
 uv run --frozen pytest -q
-node --test site/dashboard.test.mjs
+node --test site/dashboard.test.mjs site/width.test.mjs
 uv run --frozen touge validate --project hakone
 uv run --frozen touge export --project hakone --target acr
 uv run --frozen touge export --project hakone --reverse
+uv run --frozen python scripts/check_repeatability.py
 ```
+
+The [repeatability check](scripts/check_repeatability.py) uses the downloaded survey archives to run two independent exports in temporary folders. It compares SHA-256 digests of the inputs, road collision, stage description and review report. See [build results](VALIDATION.md#build-checks) for the limits of package reproducibility.
 
 The reverse command is for the undivided pilot. Both exports write local Stage IR v2 under `build/hakone/`. The upstream dry run requires separate tools. Follow the [ACR build guide](docs/ACR.md) for the pinned checkout, SDK and local mapping requirements. No automatic installation is performed.
 

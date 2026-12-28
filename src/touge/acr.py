@@ -123,9 +123,6 @@ def _gate_rows(s, line, widths):
     approach = min(80, 0.12 * total)
     runoff = min(150, 0.14 * total)
     radius = min(30, 0.055 * total)
-    # A fixed 80 m launch can land mid-bend. Allow up to 40 m more to find
-    # a straighter grid row, retaining at least 500 timed metres where possible.
-    limit = min(approach + 40, max(approach, total - runoff - 500))
 
     def near(m):
         return int(np.argmin(abs(s - m)))
@@ -148,8 +145,12 @@ def _gate_rows(s, line, widths):
             abs(s[i] - approach),
         )
 
-    start = min(range(near(radius), near(limit) + 1), key=penalty)
     finish = near(total - runoff)
+    # Inspect the available launch area of a short pilot. Bound the full-stage
+    # search and preserve at least 500 timed metres after snapping to grid rows.
+    last = int(np.searchsorted(s, s[finish] - 500, side="right")) - 1
+    limit = min(near(250), max(near(radius), last)) if total >= 600 else near(approach)
+    start = min(range(near(radius), limit + 1), key=penalty)
     timing = [near(x) for x in np.linspace(s[start], s[finish], 4)]
     stop = near(total - min(25.0, 0.35 * runoff))
     anchors = [0, *timing, stop, len(s) - 1]

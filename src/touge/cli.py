@@ -14,7 +14,7 @@ import numpy as np
 import psutil
 import shapely as sh
 
-from . import acr, road, scenery, seams, survey
+from . import acr, road, scenery, seams, survey, width
 from .survey import write_json
 
 
@@ -50,11 +50,25 @@ def get_cloud(line, section, folder, index):
 
 def export_markings(folder, r):
     features = []
+    paint = r["paint"]
+    supported = r["signal"] > 0.6
+    source = "Virtual Shizuoka FY2019 Ortho"
+    if "line" in r:
+        # Preserve raw photographic observations for inspection. Scenery follows
+        # the aligned stripe estimates, even where pavement extends beyond them.
+        normal = road.frame(r["xy"])[1]
+        offsets = np.column_stack(
+            (-r["line"][:, 0], np.zeros(len(normal)), r["line"][:, 1])
+        )
+        paint = r["xy"][:, None] + normal[:, None] * offsets[:, :, None]
+        supported[:, ::2] = r["signal_lidar"] >= 0.2
+        supported[:, 1] = r["center_support"] >= 0.5
+        source = "Virtual Shizuoka FY2019 LP intensity + Ortho"
     for j, label in enumerate(["right", "centre", "left"]):
         for i in range(0, len(r["s"]) - 1, 40):
-            pts = r["paint"][i : i + 41, j]
+            pts = paint[i : i + 41, j]
             coords = np.array(survey.INV.transform(*pts.T)).T.round(8)
-            confidence = float((r["signal"][i : i + 41, j] > 0.6).mean())
+            confidence = float(supported[i : i + 41, j].mean())
             features.append(
                 {
                     "type": "Feature",
@@ -62,7 +76,7 @@ def export_markings(folder, r):
                     "geometry": {"type": "LineString", "coordinates": coords.tolist()},
                     "properties": {
                         "category": "road_marking",
-                        "source": "Virtual Shizuoka FY2019 Ortho",
+                        "source": source,
                         "role": label,
                         "confidence": round(confidence, 3),
                         "attribution": scenery.LIDAR_CREDIT,
@@ -74,10 +88,22 @@ def export_markings(folder, r):
     )
 
 
-def solve(line, section, folder, photos):
+def solve(line, section, folder, photos, route_path=None):
     trace = road.trace(line, section["start"], section["length"], photos)
     with np.load(folder / "cloud.npz") as cloud:
-        r = road.fit(trace, cloud["p"][cloud["cls"] == 2])
+        if route_path and section.get("refine_width", False):
+            r, evidence, flags, patch = width.solve(
+                trace,
+                cloud["p"],
+                cloud["cls"],
+                cloud["intensity"],
+                photos,
+                route_path.stem,
+                route_path.with_suffix(".width.json"),
+            )
+            width.report(folder, r, evidence, flags, patch)
+        else:
+            r = road.fit(trace, cloud["p"][cloud["cls"] == 2])
     np.savez(folder / "road.npz", **r)
     export_markings(folder, r)
     return r
@@ -142,12 +168,16 @@ def job(args):
     if args.command == "fetch":
         print("Survey cache ready", folder)
         return
-    r = solve(line, section, folder, photos)
+    r = solve(line, section, folder, photos, path)
     if args.command == "reconstruct":
         return
     m = road.mesh(r, section["spacing"], section["across"])
     np.savez(folder / "mesh.npz", **m)
     metrics, error = road.check(r, m)
+    if "edges" in r:
+        metrics["width_review"] = json.loads(
+            (folder / "width-audit.json").read_bytes()
+        )["summary"]
     metrics["smoothness"] = seams.grid_steps(m)
     metrics["sheet_crossings"] = seams.borders(r, m)
     if args.command in ("mesh", "validate"):
@@ -173,7 +203,11 @@ def job(args):
     metrics["peak_working_set_bytes"] = getattr(mem, "peak_wset", None)
     metrics["evidence"] = {
         "height": "robust local fit on withheld-split class 2 returns",
-        "width": "smoothed separation of inferred outer paint lines, not full paved extent",
+        "width": (
+            "estimated lane edges plus supported paving, trimmed at candidate lips, barriers and gutters"
+            if "edges" in r
+            else "smoothed separation of inferred outer paint lines"
+        ),
         "missing": "interpolated short spans in road.npz missing array",
         "review": "road.npz flags and review.csv",
         "horizontal": "EPSG:6676",

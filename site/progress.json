@@ -8,7 +8,7 @@
     },
     {
       "label": "Pilot mesh",
-      "value": "858 m"
+      "value": "860 m"
     },
     {
       "label": "Elevation loss",
@@ -40,23 +40,92 @@
     "4.8": "done",
     "5.1": "done",
     "5.3": "done",
-    "2.2": "active",
+    "2.2": "done",
     "2.3": "done",
     "2.6": "done",
     "4.1": "active",
     "4.6": "done",
     "4.9": "active",
     "5.2": "done",
-    "3.4": "blocked",
+    "3.4": "done",
     "1.10": "done",
     "5.5": "done",
-    "2.8": "done"
+    "2.8": "done",
+    "2.9": "done",
+    "2.10": "done",
+    "2.11": "done",
+    "2.12": "done",
+    "2.13": "done",
+    "2.14": "done",
+    "2.15": "done",
+    "3.5": "done",
+    "3.6": "done",
+    "3.7": "done",
+    "4.10": "active",
+    "4.11": "active",
+    "4.12": "active",
+    "4.13": "active",
+    "4.14": "active"
   },
   "updates": [
     {
+      "date": "2026-12-28",
+      "milestone": 4,
+      "title": "What the first drive revealed",
+      "text": "The ground ends beside the road, the asphalt looks wrong, and the road needs paint and roadside markers. The menu still shows Wales. The camera starts below the ground in the service park."
+    },
+    {
+      "date": "2026-12-28",
+      "milestone": 3,
+      "title": "First timed finish in 27.045 seconds",
+      "text": "The Peugeot crossed the two splits at 13.785 s and 19.552 s, then triggered the finish and stop prompt. The HUD showed the generated notes. After ACR closed, the installer removed all six files and verified the original package inventory."
+    },
+    {
+      "date": "2026-12-28",
+      "milestone": 3,
+      "title": "Hakone Skyline loaded in Free Practice",
+      "text": "The car appeared on the pavement with a 0.6 km route, two split markers and a start prompt. The service park looks up from below the terrain. The 12 m ground strips leave visible gaps at the horizon."
+    },
+    {
+      "date": "2026-12-28",
+      "milestone": 3,
+      "title": "Four corners on the co-driver’s map",
+      "text": "The first right begins just 5 m after the start. A tight left follows at 73 m. The builder matched all four calls to the road. Listen for the opening pair during the countdown."
+    },
+    {
+      "milestone": 3,
+      "date": "2026-12-28",
+      "title": "First private package passed offline checks",
+      "text": "The builder initially rejected an empty terrain mesh. The revised version joins 12 m of roadside ground on each side with 8,602 shared edges. Placement passed with a warning about the steep launch."
+    },
+    {
+      "milestone": 5,
+      "date": "2026-12-28",
+      "title": "Repeated builds agree on the road",
+      "text": "The road, terrain and stage description matched byte for byte. Both private builds passed verification. Four of the six game containers differed between builds."
+    },
+    {
       "milestone": 2,
       "date": "2026-12-28",
-      "title": "All 536,458 shared edges meet exactly",
+      "title": "Paint and pavement follow different lines",
+      "text": "The middle paint stripe now follows an 860.03 m path on the same pilot. Median outer stripe spacing is 6.31 m. The road includes supported shoulders and spans a median 7.39 m. Every one of the 666,603 internal pavement edges meets exactly."
+    },
+    {
+      "milestone": 2,
+      "date": "2026-12-28",
+      "title": "All 310 review intervals are mapped",
+      "text": "The audit keeps every one of the 670 original photo warnings. In total 1,399 of 1,721 stations trigger a review rule. The mobile scanner missed the pilot, so the 20 cm pavement-width target remains unverified."
+    },
+    {
+      "milestone": 2,
+      "date": "2026-12-28",
+      "title": "The centre stripe shifts inside the S-bend",
+      "text": "The largest lateral difference between the laser stripe and the original photo fit was 1.66 m. The two drives show a paved margin, raised lip and cable posts through this sequence. Their timestamps are approximate."
+    },
+    {
+      "milestone": 2,
+      "date": "2026-12-28",
+      "title": "First mesh passed the seam checks",
       "text": "The pilot crosses two survey boundaries. We checked the exported collision mesh for open edges and the fitted heights for sudden steps. A test introduces a 3 cm shift to make sure the check catches it."
     },
     {
@@ -69,13 +138,13 @@
       "milestone": 5,
       "date": "2026-12-28",
       "title": "The same tarmac works in reverse in the builder",
-      "text": "Both directions passed offline placement checks. The reverse pilot runs uphill for 702 m between timing lines. The full route still needs northbound connectors at Kojiri."
+      "text": "Both directions passed offline placement checks. The revised reverse pilot runs uphill for 530 m between timing lines. The full route still needs northbound connectors at Kojiri."
     },
     {
       "date": "2026-12-28",
       "milestone": 3,
       "title": "The builder accepts the pilot",
-      "text": "The 644 m timed section fits the host terrain. Packaging still needs a compatible mapping file and retoc. The launch grade needs a countdown test."
+      "text": "The original 644 m timing layout passed the placement check. The revised start moves farther down the road to reduce the bend at launch."
     },
     {
       "date": "2026-12-28",
@@ -86,7 +155,7 @@
     {
       "date": "2026-12-28",
       "milestone": 2,
-      "title": "A 65 m descent measured from the road",
+      "title": "The first photo trace captured a 65 m descent",
       "text": "39,355 points were set aside before fitting. Median absolute height error was 1.3 cm. Shadows and uneven edge visibility flag 39% of the width samples."
     },
     {
@@ -142,7 +211,7 @@
       "milestone": 2,
       "title": "3D mesh",
       "src": "viewer.html?layer=mesh",
-      "caption": "Use Crossfall to see the height of each edge as you move. Switch to Width review to inspect paint confidence. The preview shows every other mesh row and column.",
+      "caption": "Use Crossfall to compare edge heights. The orange overlay combines all review reasons. The preview shows every other mesh row and column.",
       "type": "iframe"
     },
     {
@@ -167,11 +236,40 @@
       "type": "image"
     },
     {
+      "milestone": 2,
+      "title": "Width review",
+      "src": "width.html?s=730&source=intensity",
+      "requires": "generated/width.json",
+      "caption": "The S-bend has the largest difference between the initial photo trace and the laser centre stripe. Compare both, inspect candidate margins, and save a draft correction.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 2,
+      "title": "Vehicle check",
+      "src": "reports/width-mms.png",
+      "caption": "Two of nine sections at Kojiri had comparable interior stripes. The spacing differed by 2.3 and 5.1 cm. A stricter contrast check leaves no complete pair. The mobile survey ends outside the pilot.",
+      "type": "image"
+    },
+    {
+      "milestone": 2,
+      "title": "Width audit",
+      "src": "reports/width.png",
+      "type": "image",
+      "caption": "Compare the original photo trace with the laser-aligned paint and estimated pavement. The markers below preserve overlapping review reasons."
+    },
+    {
       "milestone": 3,
       "title": "Timing preview",
       "src": "viewer.html?layer=timing",
-      "caption": "The orange markers identify the start, two splits and finish. This is an export preview. No in-game run has been recorded.",
+      "caption": "The game loaded this 562 m timed section with two split markers. This view shows the exported gates and road. The approach and runoff extend beyond the timer.",
       "type": "iframe"
+    },
+    {
+      "milestone": 3,
+      "title": "Pace notes",
+      "src": "reports/pace.png",
+      "type": "image",
+      "caption": "Four bends, two distances and a finish call. ACR Map Generator graded the turns from the geometry. Both opening notes have the same proposed read point. Check their timing in the car."
     },
     {
       "milestone": 4,

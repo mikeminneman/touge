@@ -57,6 +57,20 @@
   </table>
   <p id="note">Time covers data retrieval through Stage IR export and validation. Cached downloads, hardware and system load affect results. Compare runs using the same route and settings. Peak working set is available on Windows.</p>
   <a href="generated/summary.json" download="hakone-summary.json">Download run report (JSON)</a>
+  <section aria-label="Pilot repeatability" style="margin-top:22px">
+    <h2>Hakone repeatability check · 28 Dec 2026</h2>
+    <table aria-label="Results of two independent builds">
+      <thead><tr><th>Stage</th><th>Repeated files</th><th>Byte match</th></tr></thead>
+      <tbody>
+        <tr><td>Forward</td><td>Road, stage, width report</td><td class="delta">3 / 3</td></tr>
+        <tr><td>Reverse</td><td>Road, stage, width report</td><td class="delta">3 / 3</td></tr>
+        <tr><td>Builder input</td><td>Road with verges, stage with notes</td><td class="delta">2 / 2</td></tr>
+        <tr><td>Private package</td><td>Stage and registry containers</td><td style="color:#ffba94">2 / 6</td></tr>
+      </tbody>
+    </table>
+    <p>Two fresh exports per direction started from six cached survey archives. Both private forward packages passed the offline verifier. Four container files differed. These are saved check results for the pilot.</p>
+    <a href="reports/repeatability.json" download="hakone-repeatability.json">Download input and export hashes (JSON)</a>
+  </section>
   <div class="foot"><span>Processed from <a href="https://registry.opendata.aws/virtual_shizuoka/" target="_blank" rel="noopener">静岡県 VIRTUAL SHIZUOKA</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</span></div>
 </main>
 <p id="error" role="alert"></p>

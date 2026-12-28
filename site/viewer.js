@@ -97,7 +97,7 @@ async function start(){
  const color={rgb:0,elevation:1,ground:2,mesh:4,wire:5,review:6,timing:7}
  const desc={rgb:"Orthophoto colours on airborne returns",elevation:"Low · blue     Mid · mint     High · amber",
   ground:"Ground only · LAS class 2",mesh:"Blue · left low     Orange · left high",wire:"Preview grid · every other sample",
-  review:"Orange · inspect paint    Mint · stronger support",timing:"Mint · timed    Grey · approach and runoff"}
+  review:"Orange · inspect section    Mint · stronger support",timing:"Mint · timed    Grey · approach and runoff"}
  const limit=(v,min,max)=>Math.max(min,Math.min(v,max))
  const attr=(i,n,stride=0,offset=0,type=gl.FLOAT)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,type,type===gl.UNSIGNED_BYTE,stride,offset)}
  function draw(){
@@ -147,7 +147,7 @@ async function start(){
      ["Width est.",width.toFixed(2)+" m"],["Grade",(grade*100).toFixed(1)+"%"],["Crossfall",(bank*100).toFixed(1)+"%"],
      ["Radius",Math.abs(k)<.001?" >1 km":(1/Math.abs(k)).toFixed(1)+" m"]]
    v.innerHTML=items.map(([key,value])=>"<strong><span>"+key+"</span>"+value+"</strong>").join("")
-   label.textContent=desc[mode.value]+"\n"+(layer===7?ir.length_m.toFixed(1)+" m timed · markers at start, splits and finish":raw?(cloud.byteLength/16).toLocaleString()+" sampled returns":poor>.45?"Check edge visibility":"Paint detected on both sides")
+   label.textContent=desc[mode.value]+"\n"+(layer===7?ir.length_m.toFixed(1)+" m timed · markers at start, splits and finish":raw?(cloud.byteLength/16).toLocaleString()+" sampled returns":poor>.45?"Inspect in Width review":"No active review triggers")
    slider.value=idx
  }
  function focus(){whole=false;pan=[0,0,0];zoom=Math.min(zoom,125);draw()}

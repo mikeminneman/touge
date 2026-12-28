@@ -1,20 +1,28 @@
 # Assetto Corsa Rally integration
 
-**Status on 2026-12-28** — Both upstream placement tools accepted the Hakone pilot. The game has never loaded this stage. The build stops before cooking or installation by default.
+**Status on 2026-12-28** · The revised Hakone pilot passed offline placement checks in both directions. The forward stage passed two private additive builds. The first private Free Practice run reached the finish in 27.045 seconds. The default build command stops after placement.
 
-| Pilot check | Result |
-| --- | --- |
-| Road captured in the Stage IR | 858.39 m, including a 93.80 m approach and 120.20 m runoff |
-| Timed route | 644.39 m, 2 intermediate splits, 85 total gates |
-| Collision geometry | 360,528 upward triangles, smooth tarmac |
-| Collision grid after GLB export | 180,264 cells, 536,458 shared edges, 0 open interior edges |
-| Largest 3D gap between paired edge endpoints | 0 mm |
-| Maximum vertical gap at gate centres after GLB export | 0.031 mm, a serialization check only |
-| Upstream placement | 132° rotation, 280.7 × 507.3 m footprint, 65.7 m collision height range, fits host bounds |
-| Menu specification | Japan, Tarmac, 0.644 km |
-| Draft pace notes | 8 tokens including 5 corner calls, pending driver review |
+| Pilot check | Southbound | Reverse |
+| --- | ---: | ---: |
+| Stage road midpoint path | 861.14 m | 861.14 m |
+| Approach / timed / runoff | 178.96 / 561.67 / 120.50 m | 211.05 / 529.56 / 120.53 m |
+| Gates including two intermediate splits | 89 | 88 |
+| Start grade magnitude | 7.82% | 9.16% |
+| Departure from a straight chord around start | 0.723 m | 0.736 m |
+| Maximum gate centre mismatch in exported GLB | 0.0291 mm | 0.0296 mm |
+| Draft pace note tokens | 7 | 6 |
+| Offline placement | Passed | Passed |
+| Private package | Passed twice | Pending |
 
-**Start risk.** The launch is on a 7.40% grade. Over 30 m either side the road deviates up to 1.13 m from a straight chord. The [upstream start checks][exporter] prefer under 5% and at most 0.75 m. The selected row improves on the 4.82 m deviation at 80 m. A gentler section around 372 m would shorten the timed stage below 500 m. Check that the countdown triggers and the car stays on the surface before accepting this start.
+**Start risk.** We search the first 250 m for a launch with enough room for 500 m of timing. The [upstream guidance][exporter] prefers less than 5% grade and no more than 0.75 m deviation across the 60 m launch window. Both starts still exceed the grade preference. The forward spec uses Japan, tarmac, 0.562 km and the host-region fit reports 132° rotation with a 283 × 508 m route footprint.
+
+## Where the calls came from
+
+![Draft pace notes on the timed section](../site/reports/pace.png)
+
+[Preparation](../integrations/prepare_stage.py) passes the road midpoint in east and north metres, its cumulative distances, survey heights and both timing limits to [the pinned pace note generator](https://github.com/icq4ever/ACRMapGenerator/blob/a956e4851bda3d8bf821878a00b4a785a4122e81/src/acr_map_generator/export/pacenotes.py). We enable gentle bends. For this analysis alone it samples every 2 m and applies an 8 m Gaussian filter to reduce false corners from small lateral deviations. The collision mesh stays unchanged. Signed heading changes identify direction. Severity is graded from the square root of total turn in degrees divided by minimum radius in metres. Elevation helps detect crests. ACR Map Generator also adds straight distances and a finish call.
+
+The forward draft calls right 3, left 2, 170, right 5, 90, right 3 and finish. The left turns 140° with a 24.4 m minimum radius on the smoothed path. The planned 90 m lead is clipped at the start for both opening calls. The first bend starts at 5 m, the second at 73 m. The builder mapped all four turns to the rebuilt road and read back eight ordered rows. The game controls actual delivery. Check the opening pair for crowding, the corner grades for speed and the finish for timing. The map shows the geometric draft, without recorded speech.
 
 ## What we reused
 
@@ -49,7 +57,9 @@ uv run --frozen pytest -q tests/test_acr.py
 pwsh -NoProfile -File scripts/build-stage.ps1 -Ir build/hakone/stage
 ```
 
-The [wrapper](../scripts/build-stage.ps1) reads `stage.json` and `collision.glb`, then puts a fresh copy with draft pace notes, the spec, and `fit.json` in the printed `.work/acr/checks/<run>` folder. Upstream `uv-fit` reads the GLB. Its messages about missing texture coordinates are expected for collision geometry. The builder computes road UVs from `road_line`. Upstream [stage-fit][fit] can return exit code zero for failed placements, so the wrapper checks the report itself. Its default 9 km threshold flags the planned full route for separate testing.
+The [wrapper](../scripts/build-stage.ps1) reads `stage.json` and `collision.glb`, then puts a fresh copy with draft pace notes and ground strips, the spec, and `fit.json` in the printed `.work/acr/checks/<run>` folder. Upstream `uv-fit` reads the GLB. Its messages about missing texture coordinates are expected for collision geometry. The builder computes road UVs from `road_line`. Upstream [stage-fit][fit] can return exit code zero for failed placements, so the wrapper checks the report itself. Its default 9 km threshold flags the planned full route for separate testing.
+
+To redraw the call sheet, set `$job` to the printed check folder and run `uv run --frozen python scripts/pace_review.py "$job/ir/TougeHakonePilot/stage.json"`. This short-stage report uses the prepared JSON and requires no game assets.
 
 To repeat the optional provider experiment, use the pinned generator's own environment. This leaves Touge's Python dependencies unchanged.
 
@@ -65,19 +75,25 @@ Read `.work/acr/sample/pointcloud/index.json` and `.work/acr/sample/manifest.jso
 
 [Stage IR v2][contract] uses metres and a right-handed frame. [Touge's exporter](../src/touge/acr.py) maps local east, north, up to east, absolute survey elevation, south. It bakes coordinates into vertices since [Glb.cs][glb] ignores node transforms. The projected origin and WGS84 start locate the road. The surface code `TSD+` resolves to `PM_SurfaceTarmacSmooth` in the [upstream material table][materials].
 
-The [C# reader][reader] needs one crossing per gate and reads the collision bounds, triangle count and material paths. It uses the position of an end-sequence vehicle trigger when supplied, even though the spec lists triggers among ignored fields. Touge places that stop in the runoff. The road grid provides true left and right edge heights at each selected row. Timing, gates and gate-based respawn share the same distance scale. The exporter reopens the GLB to check faces, material, bounds, edge positions, handedness and centre heights. No object collision, roadside mesh, distant terrain or separate render mesh ships in this pilot.
+The [C# reader][reader] needs one crossing per gate and reads the collision bounds, triangle count and material paths. It uses the position of an end-sequence vehicle trigger when supplied, even though the spec lists triggers among ignored fields. Touge places that stop in the runoff. The road grid provides true left and right edge heights at each selected row. Timing, gates and gate-based respawn share the same distance scale. The exporter reopens the GLB to check faces, material, bounds, edge positions, handedness and centre heights. The adapter adds measured terrain near the road. Distant terrain, object collision and driver-reviewed scenery remain open.
 
 ### How the collision seam check works
 
-`validate` reopens the serialized `collision.glb` with vertex merging disabled. For the pilot, 4,293 cross-sections of 43 vertices form a 4,292 × 42 grid of cells. Every triangle edge must lie within one cell. The check pairs the edges in both travel directions, including each diagonal, and confirms both sides reference the same two vertex indices. Only the four outer sides of the strip can have exposed edges. Duplicate vertices, repeated faces, missing faces and unmatched edges fail validation.
+`validate` reopens the serialized `collision.glb` with vertex merging disabled. For the pilot, 4,302 cross-sections of 53 vertices form a 4,301 × 52 grid of cells. Every triangle edge must lie within one cell. The check pairs the edges in both travel directions, including each diagonal, and confirms both sides reference the same two vertex indices. Only the four outer sides of the strip can have exposed edges. Duplicate vertices, repeated faces, missing faces and unmatched edges fail validation.
 
 `max_shared_gap_m` measures the distance between corresponding endpoints on the two triangles that meet along each edge. A continuous slope can change height by several centimetres from one station to the next while the shared edge still fits exactly. The separate gate test compares every crossing and both edges to the selected mesh row within 1 mm. New exports also save a digest of all float32 positions in `stage.json`, so a changed height between gates fails even if the edited mesh still shares indices.
 
 The [corruption tests](../tests/test_acr.py) rewrite real GLB buffers in temporary folders. They include a 30 mm split on one triangle, an unwelded seam with coincident positions and a 30 mm change to a shared vertex. A valid surface with mixed diagonals and shuffled triangles passes. These checks cover the exported pavement. Survey accuracy, game cooking and wheel contact require separate validation.
 
-## Local packaging remains unverified
+## Ground beside the road
 
-The inspected Steam installation was build 26756580. No compatible local mapping was configured and retoc was absent. The [mapping tool metadata][mapping] names an earlier verified build. Packaging needs the legitimate local game, a working matching local mapping and a compatible retoc executable. Consult the [builder's setup notes][setup] for prerequisites. The wrapper does not generate mappings, run the game or alter its installed files.
+The original road-only package attempt failed the builder's empty-section check. [Terrain sampling](../src/touge/terrain.py) adds strips out to 12 m on each side in the private adapter. The heights use eight nearby class 2 points with distance weighting and a penalty for large deviations. Of 86,040 new samples, 38 have no ground return within a metre horizontally. The median nearest distance is 9.6 cm and the maximum is 1.43 m. The generic grass material `GRS+` is provisional throughout the strips. A drop at a curb or a bank needs a different review from a crack.
+
+The [attachment check](../src/touge/terrain_ir.py) reuses the original pavement vertices across all 8,602 boundary edges. The prepared collision has 447,304 pavement and 172,040 ground triangles. All 924,643 shared edges meet with zero gap. These checks apply to the serialized input to the game builder. Wheel contact and render geometry need separate tests.
+
+## Private packaging
+
+The Steam installation was build 26756580. The [mapping metadata][mapping] referred to an earlier verified build. With user approval, the upstream [local mapping utility](https://github.com/icq4ever/ACRMapGenerator/releases/tag/v0.9.2) briefly launched ACR to create matching local metadata. We used the v0.13.0 release tools, including retoc. The builder checked the local mapping against the installation before extraction. Keep the mapping specific to that game build. Consult the [builder setup][setup] after updates. The wrapper itself never creates a mapping, starts the game or installs a stage.
 
 With those inputs available, the optional command below checks the supplied mapping, stages local templates and requests the additive builder's offline verification. Set the variables to paths on the build PC. The command requires the game and LocalAppData to share a volume for hard links.
 
@@ -85,7 +101,29 @@ With those inputs available, the optional command below checks the supplied mapp
 pwsh -NoProfile -File scripts/build-stage.ps1 -Package -Game $env:ACR_GAME_DIR -Usmap $env:ACR_USMAP -Retoc $env:RETOC
 ```
 
-The private package destination is `%LOCALAPPDATA%\Touge\builds\<run>\acr\additive\dist`. Keep its contents and mappings local. Nothing has been installed, so no removal is needed. Before the first offline Free Practice test, add a reversible install step with a file receipt and a conflict check for any existing mod registry. Verify countdown, grip, splits, off-road recovery, stop zone and clean removal on that build.
+Two independent forward builds passed the upstream verification checks. All eight exported registry tables survived the round trip byte for byte on each run. See the [repeatability checks](../VALIDATION.md#build-checks) for differences between the packed files.
+
+The private package destination is `%LOCALAPPDATA%\Touge\builds\<run>\acr\additive\dist`. Keep its contents and mappings local. The [pilot file helper](../scripts/pilot_files.py) is separate from the build. A read-only preview with all six real packages reported no conflicts. The installer also passed mock-directory tests for interrupted operations and changes to installed files.
+
+### Preview and remove a private pilot
+
+Close ACR first. Use the verified output folder as `$dist` and an absolute game root. These previews do not change files. The second command is for a previously installed pilot.
+
+```powershell
+$mods = Join-Path $env:ACR_GAME_DIR "acr/Content/Paks/~mods"
+uv run --frozen python scripts/pilot_files.py install --source $dist --mods $mods
+uv run --frozen python scripts/pilot_files.py remove --mods $mods
+```
+
+For an authorized local test, add `--apply --expect <receipt_sha256>` to the chosen preview command using the printed digest. Keep the receipt. The tool copies six named files, creates a missing mod folder only on install and rejects other packages or registries. It never launches the game. Removal checks every hash before deleting the pilot's files. If a file changed, resolve the conflict manually. An incomplete rollback retains a `.touge-hakone.pending` folder. Avoid running another installer or the game during a change.
+
+## First drive · Steam build 26756580
+
+A Peugeot 306 II Maxi completed the [forward export](../VALIDATION.md#build-checks) in Free Practice. The HUD rounded the distance to 0.6 km. The clock started and showed both splits at 13.785 and 19.552 seconds. The finish time was 27.045 seconds, followed by a stop prompt. The HUD displayed the generated turn and distance cues. Spoken timing, the final stop result and recovery remain unverified.
+
+The service park camera looked up from beneath the terrain. The driver reported a Wales preview. The bare 12 m strips left large gaps beyond their edges, asphalt appearance was wrong, and painted lines and roadside markers were absent. The basic driving check revealed these presentation issues.
+
+After the game exited, receipt-based removal restored the original folder layout. The inventory of 185 base package files matched by name, length and last modification time.
 
 [generator]: https://github.com/icq4ever/ACRMapGenerator/tree/a956e4851bda3d8bf821878a00b4a785a4122e81
 [extra]: https://github.com/cherrymcgerry/acr-extrastages/tree/387a4dbdbeb5588991f0c0252c0c23c48770f752

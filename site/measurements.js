@@ -23,7 +23,7 @@ export function measurements(id, { metrics: m, objects }) {
           ["95th percentile", cm(m.p95_abs_m)],
           ["Flagged stations", pct(m.flagged_fraction)],
         ],
-        note: `Absolute height errors compare the mesh with ${number(m.held_out)} withheld returns from the same survey. Flagged stations need review. Width estimates use the outer paint lines.`,
+        note: `Height errors use ${number(m.held_out)} withheld interior returns. Width review keeps the original photo flags and adds alignment, roadside and shoulder checks. Independent outer-edge coverage is unavailable on the pilot.`,
       };
     case 3:
       return {
@@ -33,7 +33,7 @@ export function measurements(id, { metrics: m, objects }) {
           ["Runoff", metres(m.ir.runoff_m)],
           ["Route gates", number(m.ir.gates)],
         ],
-        note: "These figures describe the exported stage geometry. A test drive is required to verify in-game behavior.",
+        note: "First Free Practice run · Split 1 at 13.785 s · Split 2 at 19.552 s · Finish at 27.045 s. The HUD rounded the distance to 0.6 km.",
       };
     case 4:
       return {

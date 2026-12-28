@@ -39,8 +39,8 @@ export const milestones = [
   {
     id: 2,
     title: "Road mesh",
-    goal: "Build a continuous driving surface that preserves the measured width, gradient and banking through each corner.",
-    demo: "A road wireframe, cross-slope and curvature views, and a comparison with withheld measurements.",
+    goal: "Build a continuous driving surface from survey heights, estimated pavement edges and measured banking through each corner.",
+    demo: "Compare paint, laser returns and pavement boundaries. Inspect the 3D mesh and correct individual edges.",
     epics: [
       {
         name: "Pavement reconstruction",
@@ -64,6 +64,15 @@ export const milestones = [
             ["2.7", "Measure held-out error and flag uncertain sections"],
             ["2.8", "Verify every shared collision edge and check for tile steps"],
           ]],
+          ["Check the width on both sides", [
+            ["2.9", "Compare the photo centreline to reflected laser intensity"],
+            ["2.10", "Separate painted lines, shoulders, gutters and barriers"],
+            ["2.11", "Check bend landmarks in driving videos"],
+            ["2.12", "Audit weak markings and width extremes by section"],
+            ["2.13", "Compare line spacing against the vehicle survey at Kojiri"],
+            ["2.14", "Review evidence and save edge corrections through regeneration"],
+            ["2.15", "Check where independent measurements can test the 20 cm target"],
+          ]],
         ],
       },
     ],
@@ -72,7 +81,7 @@ export const milestones = [
     id: 3,
     title: "First drive",
     goal: "Load the short section in Assetto Corsa Rally and finish a timed run in offline Free Practice.",
-    demo: "A stage preview and a recorded test drive of the short section.",
+    demo: "A stage preview, draft pace notes and the observed split times from the first drive.",
     epics: [
       {
         name: "Game export",
@@ -91,6 +100,8 @@ export const milestones = [
             ["3.4", "Build a local stage package"],
             ["3.5", "Check isolated installation and removal"],
             ["3.6", "Finish a run and verify collision and timing in game"],
+            ["3.7", "Confirm Hakone Skyline loads and the car spawns on the pavement"],
+            ["3.8", "Check both opening calls and the finish cue by ear"],
           ]],
         ],
       },
@@ -113,6 +124,11 @@ export const milestones = [
           ["Finish and drive both skylines", [
             ["4.4", "Place markings, walls, signs, vegetation and distant terrain"],
             ["4.5", "Drive the full stage and measure game performance"],
+            ["4.10", "Move the service park camera above the visible terrain"],
+            ["4.11", "Extend ground beyond the pilot verges to close the horizon"],
+            ["4.12", "Replace the Wales preview with a Hakone image"],
+            ["4.13", "Revisit the asphalt appearance and add the measured road lines"],
+            ["4.14", "Place roadside markers and distinguish inferred positions"],
           ]],
         ],
       },

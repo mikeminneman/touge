@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Road width review · Hakone Skyline</title>
+  <link rel="stylesheet" href="width.css">
+  <script type="module" src="width.js"></script>
+</head>
+<body>
+<p id="loading" role="status">Reading the pilot survey…</p>
+<div id="workspace" hidden>
+  <header>
+    <div class="row">
+      <h1>Width review</h1>
+      <label class="station">Station <input id="metres" type="number" min="0" step="any" inputmode="decimal"> m</label>
+    </div>
+    <div class="review-control">
+      <select id="reason" aria-label="Filter review sections by reason"><option value="">All issues</option></select>
+      <button id="prev" aria-label="Previous review section">‹</button>
+      <select id="runs" aria-label="Jump to a review section"></select>
+      <button id="next" aria-label="Next review section">›</button>
+    </div>
+    <div class="timeline">
+      <div class="track">
+        <canvas id="overview" aria-hidden="true"></canvas>
+        <input id="station" aria-label="Distance from the pilot start" type="range" min="0" value="0" step="1">
+      </div>
+      <div class="row steps">
+        <span>0 m</span>
+        <span><i class="review"></i> Review sections</span>
+        <span><i class="mesh"></i> Mesh width</span>
+        <span id="length"></span>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="plots">
+      <div class="row sources">
+        <label><select id="source" aria-label="Survey layer">
+          <option value="rgb">Aerial photo</option>
+          <option value="intensity">LiDAR intensity</option>
+          <option value="residual">Ground residual</option>
+        </select></label>
+        <label><input id="show-mesh" type="checkbox" checked><i class="mesh"></i>Mesh</label>
+        <label><input id="show-paint" type="checkbox" checked><i class="paint"></i>Paint</label>
+        <label><input id="show-raw" type="checkbox"><i class="raw"></i>Original</label>
+        <label><input id="show-roadside" type="checkbox"><i class="roadside"></i>Roadside</label>
+        <label id="preview-control" hidden><input id="show-draft" type="checkbox" checked><i class="draft"></i>Draft</label>
+      </div>
+      <div class="graphic plan">
+        <canvas id="plan" role="img" aria-label="Straightened survey strip. Travel is to the right. The driver's left is up."></canvas>
+      </div>
+      <div class="row key">
+        <span id="layer-key"></span>
+        <span id="roadside-key" hidden><i class="roadside"></i>Pavement · ▽ drain · × barrier</span>
+      </div>
+      <div class="row key profile-title">
+        <h2>Cross-section</h2>
+        <span><i class="mesh"></i>Fitted road</span>
+        <span><i class="ground"></i>Ground bins</span>
+        <span id="probe"></span>
+      </div>
+      <div class="graphic section">
+        <canvas id="profile" role="img" aria-label="Height from the road centre in centimetres, looking ahead. Vertical scale exaggerated."></canvas>
+      </div>
+    </div>
+    <aside>
+      <div class="row tabs">
+        <button id="inspect" aria-pressed="true" aria-controls="evidence">Evidence</button>
+        <button id="correct" aria-pressed="false" aria-controls="editor">Corrections <span id="anchor-count"></span></button>
+      </div>
+      <section id="evidence">
+        <div class="summary" aria-live="polite">
+          <div>Mesh width<strong id="width"></strong></div>
+          <div>Paint span<strong id="line"></strong></div>
+          <div>Original<strong id="base"></strong></div>
+        </div>
+        <p id="shift" class="note"></p>
+        <p id="flags"></p>
+        <table>
+          <caption class="sr">Station evidence, measured outwards from the centre</caption>
+          <thead><tr><th scope="col">From centre</th><th scope="col">Left</th><th scope="col">Right</th></tr></thead>
+          <tbody id="distances"></tbody>
+        </table>
+        <p id="finding"></p>
+        <p class="note">Distances in metres. Shoulder width starts at the stripe. Dashes indicate missing or conflicting evidence.</p>
+        <details>
+          <summary>Reading the survey</summary>
+          <p>Click the straightened strip to change station, or use the slider and arrow keys. Original shows the first photo trace. Paint shows the refined line. Roadside marks candidate pavement limits, drains and barriers.</p>
+          <p>In the profile, hover to inspect a 10 cm bin. Δ is the height residual. I is laser intensity. Sparse bins are blank. The source colours stop changing beyond the displayed range.</p>
+          <p>The profile exaggerates height. Residuals are local mean ground heights minus the fitted road, extended beyond the mesh for context. Scores rank signal strength from 0 to 1. They do not verify the 20 cm width target.</p>
+          <p id="elevation"></p>
+        </details>
+      </section>
+      <section id="editor" hidden>
+        <div class="row steps"><strong id="edit-state"></strong><span id="preview-width"></span></div>
+        <form id="edit">
+          <div class="fields">
+            <label>Side<select id="side"><option value="left">Left</option><option value="right">Right</option></select></label>
+            <label>Edge (m)<input id="distance" type="number" required min="1.8" max="5.8" step="any" inputmode="decimal"></label>
+            <label>Radius (m)<input id="radius" type="number" required min="2" max="50" step="any" value="5" inputmode="decimal"></label>
+          </div>
+          <label>Evidence note<input id="note" type="text" maxlength="500" autocomplete="off" placeholder="What identifies this edge?"></label>
+          <div class="row actions"><button type="submit" id="save">Save anchor</button><button type="button" id="remove">Remove</button></div>
+        </form>
+        <p class="note">Click the profile to set an edge, or enter its distance from the centre. The change tapers to zero over the radius. Save before moving.</p>
+        <select id="anchors" aria-label="Jump to a saved anchor"></select>
+        <div class="row actions">
+          <button id="download">Export JSON</button>
+          <button id="import">Import</button>
+          <input id="file" type="file" hidden accept=".json,application/json">
+          <button id="revert">Revert</button>
+        </div>
+        <p class="note">Drafts stay in this browser. Import replaces this draft. Revert restores the last build. To apply, save the export to <code>routes/hakone.width.json</code> and regenerate from the project root.</p>
+        <code class="command">uv run touge generate --route routes/hakone.geojson --site</code>
+      </section>
+      <p id="message" role="status"></p>
+      <button id="recover" hidden>Export old draft</button>
+    </aside>
+  </main>
+  <footer>
+    <span>S-bend · approximate uphill views
+      <a href="https://www.youtube.com/watch?v=tzHEpGGybvU&amp;t=34s" target="_blank" rel="noopener">MOBY 0:34</a> ·
+      <a href="https://www.youtube.com/watch?v=RgzMf3HBz8k&amp;t=48s" target="_blank" rel="noopener">もっさん 0:48</a>
+    </span>
+    <span>Processed by Touge · <a href="https://registry.opendata.aws/virtual_shizuoka/" target="_blank" rel="noopener">静岡県 VIRTUAL SHIZUOKA FY2019</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span>
+    <span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></span>
+    <a id="link" target="_blank" rel="noopener">Open this station ↗</a>
+  </footer>
+</div>
+</body>
+</html>

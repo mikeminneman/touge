@@ -1,0 +1,52 @@
+{
+  "forward": {
+    "differences": {},
+    "identical": true,
+    "sha256": {
+      "archives": {
+        "2019/LP/Ground/08/MF/80/08MF8027.zip": "e58d568a49ca59d35b63688ccb0608adef51f5cc6b03380abab3bd0525e07768",
+        "2019/LP/Ground/08/MF/80/08MF8037.zip": "07c9252e0fc37f9b863d9bd498d53e5905d7cb4992823f3370466aa9e40f2ed5",
+        "2019/LP/Ground/08/MF/80/08MF8038.zip": "febe4639cd47d4a589cbfa1efb7888e24b5deda1e037afe2e98915a00ffa6249",
+        "2019/LP/Ortho/08/MF/80/08MF8027.zip": "d58a3282c351623bee09fcc2f1dc482535118c9cae56b47f3e22fbd07540880a",
+        "2019/LP/Ortho/08/MF/80/08MF8037.zip": "72408d7adae23409b24d896dd308fcc35559e73c4c4385f42ff3c9fa56420d27",
+        "2019/LP/Ortho/08/MF/80/08MF8038.zip": "243aab39f9be705fe1875be27dd89fca52358b112fa27439cd3e27d05f664027"
+      },
+      "outputs": {
+        "collision.glb": "d98e79e3ecd232e5ae2bb1ae35734cea462120f80e50ff665fdf08584318e0c1",
+        "stage.json": "d8c76bad0f15baead889a4e676616c05f3f5843504e3d9ce9b6b9826f1a1eaba",
+        "width-audit.json": "ffeda622a324e81d16d1e24ac3bf1a24aefb84b264d07146eeedcdaedf7d0a7f"
+      },
+      "route": {
+        "hakone.geojson": "2b6013a16678a552f34796e28c78f532ac66a2daabfa20336521fd9d75f70fdd",
+        "hakone.overrides.json": null,
+        "hakone.toml": "fb9d6e98668cefe1c72f36c92d1f7275c1eef0e313aee3d67002a7ef492fea3d",
+        "hakone.width.json": null
+      }
+    }
+  },
+  "reverse": {
+    "differences": {},
+    "identical": true,
+    "sha256": {
+      "archives": {
+        "2019/LP/Ground/08/MF/80/08MF8027.zip": "e58d568a49ca59d35b63688ccb0608adef51f5cc6b03380abab3bd0525e07768",
+        "2019/LP/Ground/08/MF/80/08MF8037.zip": "07c9252e0fc37f9b863d9bd498d53e5905d7cb4992823f3370466aa9e40f2ed5",
+        "2019/LP/Ground/08/MF/80/08MF8038.zip": "febe4639cd47d4a589cbfa1efb7888e24b5deda1e037afe2e98915a00ffa6249",
+        "2019/LP/Ortho/08/MF/80/08MF8027.zip": "d58a3282c351623bee09fcc2f1dc482535118c9cae56b47f3e22fbd07540880a",
+        "2019/LP/Ortho/08/MF/80/08MF8037.zip": "72408d7adae23409b24d896dd308fcc35559e73c4c4385f42ff3c9fa56420d27",
+        "2019/LP/Ortho/08/MF/80/08MF8038.zip": "243aab39f9be705fe1875be27dd89fca52358b112fa27439cd3e27d05f664027"
+      },
+      "outputs": {
+        "collision.glb": "7e211811d681a5b3eeab7328d045869ca5fbb9eb29142edeeb13db5f3b7594a6",
+        "stage.json": "216ee5c70ab499dfe7bbeab4787871de6deeb6edc9347400bd28c8ae62dcea95",
+        "width-audit.json": "ffeda622a324e81d16d1e24ac3bf1a24aefb84b264d07146eeedcdaedf7d0a7f"
+      },
+      "route": {
+        "hakone.geojson": "2b6013a16678a552f34796e28c78f532ac66a2daabfa20336521fd9d75f70fdd",
+        "hakone.overrides.json": null,
+        "hakone.toml": "fb9d6e98668cefe1c72f36c92d1f7275c1eef0e313aee3d67002a7ef492fea3d",
+        "hakone.width.json": null
+      }
+    }
+  }
+}
