@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import shapely
-from PIL import Image, ImageDraw, PngImagePlugin
+from PIL import Image, ImageDraw, ImageOps, PngImagePlugin
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 from scipy.spatial import cKDTree
 
@@ -154,12 +154,46 @@ def _menu_metadata(stage):
     return info
 
 
-def prepare(target: Path, cloud: Path):
+def _photo_menu(target, stage, photo):
+    """Encode the selected location photograph in the two native menu aspect ratios."""
+    path, item = photo
+    credit = " · ".join(
+        item[key] for key in ("title", "creator", "source", "license", "terms")
+    )
+    credit += " · Cropped and resized for Touge"
+    stage["sources"]["attribution"].append(credit)
+    stage.setdefault("validation", {})["menu_photo"] = {
+        "sha256": item["sha256"],
+        "credit": credit,
+    }
+    info = PngImagePlugin.PngInfo()
+    info.add_itxt("Copyright", credit)
+    info.add_itxt("Description", item["title"])
+    sizes = {"art.png": (1920, 1080), "tile.png": (812, 1474)}
+    folder = target / "menu"
+    folder.mkdir(exist_ok=True)
+    with Image.open(path) as raw:
+        source = ImageOps.exif_transpose(raw).convert("RGB")
+        for name, size in sizes.items():
+            image = ImageOps.fit(
+                source, size, Image.Resampling.LANCZOS, centering=(0.72, 0.92)
+            )
+            image.save(folder / name, pnginfo=info, exif=b"")
+    (target / "stage.json").write_text(
+        json.dumps(stage, ensure_ascii=False, allow_nan=False, indent=2),
+        encoding="utf8",
+    )
+    return sizes
+
+
+def prepare(target: Path, cloud: Path, photo=None):
     """Create both images under the prepared IR so gen-ir-spec discovers them."""
     stage = json.loads((target / "stage.json").read_bytes())
     source = stage["coordinates"]["origin"]
     _require(source["crs"] == "EPSG:6676", "Expected EPSG:6676 survey coordinates")
     info = _menu_metadata(stage)
+    if photo:
+        return _photo_menu(target, stage, photo)
     origin = [source["easting"], source["northing"]]
     line = np.asarray(stage["road_line"], dtype=float)
     road = line[:, [0, 2, 3]].copy()

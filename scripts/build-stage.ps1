@@ -110,6 +110,10 @@ try {
         if ($LASTEXITCODE) { throw "Missing line paint or edge posts" }
         & $python (Join-Path $root "integrations/trees.py") $prepared $reportFile
         if ($LASTEXITCODE) { throw "Tree placement verification failed" }
+        foreach ($adapter in @("roadside", "horizon")) {
+            & $python (Join-Path $root "integrations/$adapter.py") $prepared $reportFile
+            if ($LASTEXITCODE) { throw "$adapter verification failed" }
+        }
         Write-Host "Local packages in $env:ACRXS_WORK\acr\additive\dist"
     }
     finally {

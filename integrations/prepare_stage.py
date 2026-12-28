@@ -8,12 +8,15 @@ from pathlib import Path
 import numpy as np
 from acr_map_generator.export import difficulty
 from acr_map_generator.export.pacenotes import make_pacenotes
+from horizon import add_horizon
+from roadside import add_roadside
 from trees import add_trees
 
 from touge.acr import validate
 from touge.asphalt import apply_asphalt
 from touge.paint_ir import add_paint
 from touge.preview import prepare as prepare_preview
+from touge.references import import_photos
 from touge.terrain import from_survey
 from touge.terrain_ir import add_terrain
 
@@ -55,7 +58,10 @@ def prepare(source: Path, target: Path):
         add_paint(target, cloud.parent, reverse=stage["id"].endswith("Reverse")),
     )
     print("Trees", add_trees(target, cloud.parent))
-    print("Survey preview", prepare_preview(target, cloud))
+    print("Roadside", add_roadside(target, cloud.parent))
+    print("Horizon", add_horizon(target, cloud.parent))
+    photo = import_photos(cloud.parents[3], cloud.parent.name, menu_only=True)
+    print("Menu preview", prepare_preview(target, cloud, photo))
     print(f"Prepared {len(notes['tokens'])} draft pace note tokens in {target}")
 
 

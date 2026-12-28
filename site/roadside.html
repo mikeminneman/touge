@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadside evidence · Touge</title>
+<script type="module" src="roadside.js"></script>
+<style>
+:root{color-scheme:dark;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:#f4f4ed;background:#0f1d21}
+*{box-sizing:border-box} body{margin:auto;max-width:1180px;padding:clamp(14px,3vw,38px)}
+header,nav,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:18px}
+h1,h2,h3,figure,p{margin:0}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-.04em}h2{font-size:22px;margin-bottom:8px}h3{font-size:18px}
+p{margin:.4em 0 1em;max-width:76ch;color:#c1cecd}small,figcaption{color:#b1c1c2;font-size:13px}a{color:#92dcd3;text-underline-offset:3px}
+nav{border-bottom:1px solid #394b50;margin-bottom:20px;gap:6px 22px}
+nav a{padding:8px 0;color:inherit;text-decoration:none;border-bottom:3px solid transparent}
+nav a[aria-current]{border-color:#ff9169;color:#ffad8d}
+label{display:inline-flex;align-items:center;gap:8px}
+select{font:inherit;background:#1e3337;padding:6px;border:1px solid #51666b;border-radius:5px}
+.kicker{font-size:12px;color:#ffad8d;font-weight:650;letter-spacing:.15em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+img,canvas{display:block;width:100%;border-radius:7px;background:#172a2d}
+canvas{height:380px}figure img{aspect-ratio:2/1;object-fit:contain}
+figcaption{margin:9px 0 6px}figure h3{margin-top:10px}
+#totals{font-variant-numeric:tabular-nums;color:#f4f4ed;font-size:17px}
+.scroll{overflow:auto;max-height:65vh;margin:16px 0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;text-align:left}
+th,td{padding:9px 12px;white-space:nowrap;border-bottom:1px solid #30464b}
+th{position:sticky;top:0;background:#1e3439;color:#b1c6c9}tr:hover{background:#14292c}
+td:first-child{border-left:3px solid #86c8a5}tr.open td:first-child{border-color:#ff946e}
+.open td:last-child{color:#ffad8d}strong{color:#f1f2e6}
+#chart{display:flex;align-items:end;height:60px;gap:1px;margin:14px 0 5px}
+#chart i{flex:1;background:#78d1e2;min-height:3px}#chart .blocked{background:#415559}
+footer{border-top:1px solid #36484c;padding-top:14px;margin-top:26px;font-size:12px;color:#90aaaf}
+@media(max-width:680px){.grid{grid-template-columns:1fr}nav{gap:4px 14px}body{font-size:14px}}
+</style>
+</head>
+<body>
+<header><div><div class="kicker">Hakone Skyline · Pilot 03</div><h1>Roadside evidence</h1></div>
+<a href="index.html#m/4" target="_top">Milestone 4 ↗</a></header>
+<nav aria-label="Inspect the build"><a href="#structures">Walls &amp; rails</a><a href="#horizon">Lake &amp; terrain</a><a href="#photos">Photos</a><a href="#inventory">All detections</a></nav>
+<p id="message" role="status">Reading the local package checks…</p>
+<main hidden>
+<section id="structures">
+<p id="totals"></p>
+<div class="grid">
+<figure><img id="wall" alt="Generated diagonal masonry and upper lip"><h3>Sloped retaining face</h3>
+<figcaption id="wallText"></figcaption>
+<p>Look for dark concrete, diagonal joints and vegetation along the top in the <a href="https://www.youtube.com/watch?v=0tRaf0sMR3g&amp;t=1008s" target="_blank" rel="noopener">uphill footage at 16:48</a>. The bank is on the left when driving the pilot downhill.</p>
+<a href="sections.html?id=cut-face">Review the high cut →</a></figure>
+<figure><img id="rail" alt="Generated cable rail and pale posts"><h3>Valley-side barrier</h3>
+<figcaption id="railText"></figcaption>
+<p>Compare the <a href="https://www.youtube.com/watch?v=0tRaf0sMR3g&amp;t=980s" target="_blank" rel="noopener">pale posts and cables at 16:20</a> with the <a href="https://www.youtube.com/watch?v=0tRaf0sMR3g&amp;t=886s" target="_blank" rel="noopener">white beam at 14:46</a> on neighbouring Ashinoko Skyline. Four cables and post spacing are artistic estimates.</p>
+<a href="sections.html?id=close-rail">Check a gap in the rails →</a></figure>
+</div>
+<p>These are offline views of the prepared geometry and materials. The private package has yet to be driven. Both structures are visual only. Japan Drive+ shows Hakone in the opposite direction after <a href="https://www.youtube.com/watch?v=0tRaf0sMR3g&amp;t=948s" target="_blank" rel="noopener">Kojiri at 15:48</a>. The footage informs appearance without assigning a video frame to a specific survey position.</p>
+</section>
+<section id="horizon" hidden>
+<div class="grid">
+<figure><canvas id="map" aria-label="North-up relief of Lake Ashi, LiDAR boundary and pilot route"></canvas><figcaption>Orange marks the pilot from the white dot to the arrow. The thin outline around it marks the edge of the survey terrain.</figcaption></figure>
+<div><h2>The view off the right verge</h2><p id="extent"></p><h3>Where to look on a drive</h3><p id="window"></p>
+<div id="chart" role="img" aria-label="Water targets clear of terrain along the pilot"></div>
+<small>Survey approach → timed road → runoff · Blue bars count possible water sightlines.</small>
+<p id="limits"></p><a href="sections.html?id=lake-opening">Open the field note →</a></div>
+</div></section>
+<section id="photos" hidden>
+<h2>Location references</h2>
+<a href="generated/references.zip" download="Touge-Hakone-references.zip">Download original photos and credits (.zip) ↓</a><p>The menu uses a crop of the first photograph. The game supplies its own route overlay. Open any original at full resolution. These older images give regional context and do not establish current road dimensions.</p>
+<div class="grid" id="gallery"></div></section>
+<section id="inventory" hidden>
+<h2>Trace a placement</h2><p>Distances follow the forward survey stripe from the beginning of the approach. Open a range to inspect the 3D trace on the map, or check the road under it. Scores measure detection support and do not certify the material.</p>
+<div class="controls"><label>Show <select id="kind"><option value="">Both types</option><option value="guardrail">Guardrails</option><option value="retaining_wall">Retaining walls</option></select></label><label><input type="checkbox" id="open"> Review only</label><small id="count" role="status"></small></div>
+<div class="scroll"><table><thead><tr><th>Survey range (m)</th><th>Type</th><th>Side</th><th>Height</th><th>Score</th><th>Evidence</th><th>Build decision</th></tr></thead><tbody></tbody></table></div>
+</section>
+</main>
+<footer>Processed by Touge · <a href="https://registry.opendata.aws/virtual_shizuoka/">静岡県 VIRTUAL SHIZUOKA</a> FY2019 LP · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · SRTM data courtesy of the USGS via <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a> · Lake outline <a href="https://www.openstreetmap.org/relation/10349338">© OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/copyright">ODbL</a></footer>
+</body></html>

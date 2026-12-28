@@ -62,6 +62,36 @@
       "source": "FY2019 airborne LiDAR and aerial photo · docs/WIDTH.md",
       "state": "open",
       "note": "The mesh reaches 10.02 m near 778.63 m. Both stripes and pavement breaks have support at the peak. Check for genuine extra paving before narrowing this section."
+    },
+    {
+      "id": "cut-face",
+      "start": 100.8512,
+      "end": 199.0421,
+      "label": "Steep face above the left verge",
+      "step": "Retaining walls",
+      "source": "FY2019 LP · docs/ROADSIDE.md · Japan Drive+ 0tRaf0sMR3g at 16:48–16:51",
+      "state": "open",
+      "note": "The left face is about 4.52 m high with 0.408 m horizontal run per metre of rise. Preview sloped diamond blocks here. In the uphill Hakone footage a similar wall is on the right. The clip suggests a finish but does not locate the face. Check both ends against an authorized, registered view."
+    },
+    {
+      "id": "close-rail",
+      "start": 126.1272,
+      "end": 146.9185,
+      "label": "Right trace close to the pavement",
+      "step": "Guardrails",
+      "source": "FY2019 LP · docs/ROADSIDE.md · Japan Drive+ 0tRaf0sMR3g at 16:10",
+      "state": "open",
+      "note": "The right trace reaches 17.2 cm from the estimated edge. Adjacent runs have more clearance. Keep this one out of the build until the pavement boundary and barrier are checked. The uphill footage shows pale posts and dark cables but does not resolve this exact gap."
+    },
+    {
+      "id": "lake-opening",
+      "start": 469.2729,
+      "end": 668.9026,
+      "label": "Possible view of Lake Ashi",
+      "step": "Distant terrain",
+      "source": "Prepared terrain and OSM lake · docs/HORIZON.md · drive 02",
+      "state": "open",
+      "note": "The right side ended in empty space in the second drive. Inspect the ridge join and water from about 291 to 491 m after timing starts. At survey station 588.93 m (about 411 m timed), check roughly 30 degrees to the right. Bare ground permits only a narrow sightline. Trees, camera height and draw distance could hide it. Keep the surveyed foreground intact."
     }
   ]
 }

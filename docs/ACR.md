@@ -75,7 +75,7 @@ Read `.work/acr/sample/pointcloud/index.json` and `.work/acr/sample/manifest.jso
 
 [Stage IR v2][contract] uses metres and a right-handed frame. [Touge's exporter](../src/touge/acr.py) maps local east, north, up to east, absolute survey elevation, south. It bakes coordinates into vertices since [Glb.cs][glb] ignores node transforms. The projected origin and WGS84 start locate the road. The surface code `TSD+` resolves to `PM_SurfaceTarmacSmooth` in the [upstream material table][materials].
 
-The [C# reader][reader] needs one crossing per gate and reads the collision bounds, triangle count and material paths. It uses the position of an end-sequence vehicle trigger when supplied, even though the spec lists triggers among ignored fields. Touge places that stop in the runoff. The road grid provides true left and right edge heights at each selected row. Timing, gates and gate-based respawn share the same distance scale. The exporter reopens the GLB to check faces, material, bounds, edge positions, handedness and centre heights. The adapter adds measured terrain near the road. Distant terrain, object collision and driver-reviewed scenery remain open.
+The [C# reader][reader] needs one crossing per gate and reads the collision bounds, triangle count and material paths. It uses the position of an end-sequence vehicle trigger when supplied, even though the spec lists triggers among ignored fields. Touge places that stop in the runoff. The road grid provides true left and right edge heights at each selected row. Timing, gates and gate-based respawn share the same distance scale. The exporter reopens the GLB to check faces, material, bounds, edge positions, handedness and centre heights. The adapter adds measured terrain near the road. The private adapter adds distant terrain. Object collision and driver review remain open.
 
 ### How the collision seam check works
 
@@ -101,9 +101,11 @@ Run `uv run --frozen touge generate --project hakone --site` before the placemen
 | [Asphalt](ASPHALT.md) | Darker material and matching edge, with 11,148 triangles using planar UVs | Wear, stretching and 88 m without a decorative edge strip |
 | [Lines and posts](PAINT.md) | 75,914 forward paint triangles and 30 visual posts | Paint widths, colour, gaps, post locations and visibility |
 | [Trees](TREES.md) | 235 visual references, 26 clearance exclusions, no trunk collision | Species, roots, canopy density and road clearance |
-| [Menu and park](PREVIEW.md) | Hakone relief art and a relocated park with ground under its main target | The target says little about camera framing. Only 24.33% of the park footprint has survey coverage. |
+| [Menu and park](PREVIEW.md) | Kojiri Pass photograph and a relocated park with ground under its main target | The target says little about camera framing. Only 24.33% of the park footprint has survey coverage. |
+| [Retaining walls and rails](ROADSIDE_IR.md) | 20 visual runs and 95 posts | Construction types, alignment, clipping and 17 deferred traces |
+| [Regional scenery](HORIZON.md) | 24.576 km square, Lake Ashi at 723 m | Right verge, LOD, sightlines and the transition to lower-resolution elevations |
 
-The new 42° placement applies to both directions. Only the first version below was driven. No new package has been installed.
+The 42° placement applies to both directions. Drive 02 completed in 48.054 s with the survey menu artwork and tree pass. Its right horizon was empty. The new photo, walls, rails and regional backdrop passed forward packaging and reverse placement. They await an in-game check. Keep any existing installation separate from these outputs.
 
 ## Private packaging
 

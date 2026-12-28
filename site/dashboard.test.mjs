@@ -113,3 +113,43 @@ test("the last tree review maps exactly to this scenery and never overstated the
   assert.equal(trees.filter(f => states[f.id] === "placed").length,by_reference);
   assert.equal(copied_bytes,0);
 });
+
+test("linear survey objects retain their geographic trace and a selectable anchor", () => {
+  const map = localMap([138.98,35.23]);
+  const coordinates = [[138.98,35.23,870],[138.981,35.23,869],[138.982,35.23,868]];
+  const item = projectFeature({id:"line",properties:{category:"guardrail"},
+    geometry:{type:"LineString", coordinates}}, map.toMap);
+  assert.equal(item.lines.length,1);
+  assert.equal(item.lines[0].length,3);
+  assert.deepEqual(item.anchor, map.toMap(coordinates[1]));
+  assert.ok(item.lines[0].every(p => p.length === 2 && p.every(Number.isFinite)));
+});
+
+const roadside = "generated/roadside-review.json";
+test("private samples and build decisions match the survey and the checked photo manifest", {
+  skip: !existsSync(new URL(roadside, import.meta.url)),
+}, async () => {
+  const {createHash} = await import("node:crypto");
+  const sha = path => createHash("sha256").update(readFileSync(new URL(path, import.meta.url))).digest("hex");
+  const {rows, samples, summary, sightlines} = read(roadside);
+  assert.equal(summary.scenery_sha256,sha(local));
+  const lines = new Map(read(local).features.filter(f =>
+    ["guardrail", "retaining_wall"].includes(f.properties.category)).map(f => [f.id, f]));
+  assert.deepEqual(new Set(rows.map(r => r.id)),new Set(lines.keys()));
+  for (const r of rows) {
+    const f = lines.get(r.id);
+    assert.equal(f.properties.category, r.category);
+    if (r.status === "placed") {
+      assert.equal(f.geometry.type,"LineString");
+      assert.equal(f.properties.preview,true);
+    }
+  }
+  for (const [name, id] of Object.entries(samples)) {
+    assert.equal(rows.find(r => r.id === id).status,"placed");
+    assert.ok(existsSync(new URL("generated/" + name, import.meta.url)));
+  }
+  assert.ok(sightlines.views.every(v => v.targets.length <= sightlines.target_count));
+  const manifest = read("../routes/hakone.references.json");
+  assert.deepEqual(manifest,read("generated/references.json"));
+  for (const p of manifest.photos) assert.equal(sha("generated/references/" + p.file), p.sha256);
+});

@@ -336,13 +336,26 @@ def verify_trees(stage, report):
     """Reject missing, copied or colliding trees in an additive build report."""
     _require(report["stage"] == stage["id"], "Wrong stage for tree verification")
     n = stage["validation"]["trees"]["statuses"].get("placed", 0)
-    objects = stage["objects"]
+    objects = stage["objects"] or {}
+    # Strip templates have independent checks in the water and roadside adapters.
+    strips = {
+        key for key, tpl in objects.get("templates", {}).items() if "acr_strip" in tpl
+    }
+    expected = Counter(
+        x["template"]
+        for x in objects.get("instances", [])
+        if x["template"] not in strips
+    )
     if not n:
-        _require(not objects, "Unexpected objects without tree placements")
+        _require(
+            not expected and not set(objects.get("templates", {})) - strips,
+            "Unexpected objects without tree placements",
+        )
         return {"by_reference": 0}
-    expected = Counter(x["template"] for x in objects["instances"])
     _require(sum(expected.values()) == n, "Wrong tree total")
-    for tpl in objects["templates"].values():
+    for key, tpl in objects["templates"].items():
+        if key in strips:
+            continue
         _require(
             tpl["decor"] and not any(b["shapes"] for b in tpl["bodies"]),
             "Tree collision enabled",

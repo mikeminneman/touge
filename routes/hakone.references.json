@@ -1,0 +1,49 @@
+{
+  "menu_photo": "Kojiri_Pass_@_Hakone_(13777018644).jpg",
+  "photos": [
+    {
+      "file": "Kojiri_Pass_@_Hakone_(13777018644).jpg",
+      "title": "Kojiri Pass at Hakone",
+      "creator": "Guilhem Vellut",
+      "license": "CC BY 2.0",
+      "terms": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Kojiri_Pass_@_Hakone_(13777018644).jpg",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/0/04/Kojiri_Pass_@_Hakone_(13777018644).jpg",
+      "sha256": "049bc7c73e1f1295ba9e8d23173d43b688f238ac28fd8f3226bcaabf30df6501",
+      "note": "Junction and approach. Selected for the location artwork."
+    },
+    {
+      "file": "Lake_Ashi_from_Kojiri_Pass_01.jpg",
+      "title": "Lake Ashi from Kojiri Pass",
+      "creator": "Σ64",
+      "license": "CC BY 3.0",
+      "terms": "https://creativecommons.org/licenses/by/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Lake_Ashi_from_Kojiri_Pass_01.jpg",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Lake_Ashi_from_Kojiri_Pass_01.jpg",
+      "sha256": "8ba7df1e4d107c835967fb1357653534199adeb0d5b76c136827ff48b97091db",
+      "note": "Lake and surrounding ridges seen from the pass."
+    },
+    {
+      "file": "Ashinoko_Skyline_01.jpg",
+      "title": "Ashinoko Skyline 01",
+      "creator": "Σ64",
+      "license": "CC BY 3.0",
+      "terms": "https://creativecommons.org/licenses/by/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Ashinoko_Skyline_01.jpg",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Ashinoko_Skyline_01.jpg",
+      "sha256": "7032ba00a42f716be3322005eee271595b2c8902633112c61f066c5c93d0d51d",
+      "note": "The road climbs away from the junction along a narrow ridge."
+    },
+    {
+      "file": "Ashinoko_Skyline_02.jpg",
+      "title": "Ashinoko Skyline 02",
+      "creator": "Σ64",
+      "license": "CC BY 3.0",
+      "terms": "https://creativecommons.org/licenses/by/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Ashinoko_Skyline_02.jpg",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/8/83/Ashinoko_Skyline_02.jpg",
+      "sha256": "edf0e21856f546dda3f938c1eefd72976a3f91d0aba2135dd8d0ace47ad8fa43",
+      "note": "A wide view of the lake, pass and neighbouring ridge."
+    }
+  ]
+}

@@ -2,7 +2,13 @@
 
 The first driving test showed a Wales picture in the menu and a view from below the road in the service park. These use separate parts of the stage. A missing picture lets the host stage supply its own art. The original build explicitly disabled service park relocation, leaving the host park far from the Hakone ground. Replay cameras and the car intro are separate again.
 
-## Menu art
+## Location photograph
+
+Drive 02 showed the native route overlay on top of the survey illustration, which already contained a highlighted bend. Hakone now supplies a [Kojiri Pass photograph](../DATA_SOURCES.md#downloadable-reference-photographs) without added cartography. The picture shows the pass junction. The game still generates its own route map. The new composition needs a menu check.
+
+The optional `routes/ID.references.json` file selects a reviewed Wikimedia Commons JPEG by filename in `menu_photo`. The [importer](../src/touge/references.py) checks the original file hash. Stage preparation reads only the chosen file, encodes a landscape and portrait crop, and carries the author, source, license and change notice in both PNGs and the prepared stage. A changed hash halts the build. Review the original and its terms before refreshing the manifest. Preserve the attribution separately with any downstream work because texture encoding can discard metadata.
+
+## Survey fallback for projects without a selected photograph
 
 1. Run the normal [stage preparation](ACR.md) from an exported pilot. [prepare_stage.py](../integrations/prepare_stage.py) works in a new private directory. It passes the prepared Stage IR and the local `data/processed/hakone/cloud.npz` crop to [preview.prepare](../src/touge/preview.py).
 2. The renderer converts the east/up/south road into the survey plane using the EPSG:6676 origin. It chooses a tight 70 m arc and draws shaded survey relief, two-metre ground contours, approximate pavement boundaries and an orange route symbol. The symbol follows the IR midpoint. It does not measure paint. The source is [Virtual Shizuoka FY2019 and the route guide](../DATA_SOURCES.md). Credits travel in PNG metadata and the stage source attribution.

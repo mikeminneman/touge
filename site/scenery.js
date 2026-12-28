@@ -5,6 +5,7 @@ const canvas = document.querySelector("canvas");
 const ctx = canvas.getContext("2d");
 const routeColor = "#ff8665";
 const colors = {
+  guardrail: "#7bdaff", retaining_wall: "#ffd38b",
   tree: "#9ce0a5", forest_edge: "#59c7a7", vegetation_zone: "#68b2bb",
   woodland: "#77a977", building: "#ffd37f", parking: "#d4b2f9", waterway: "#79beff",
   road_marking: "#fff5b2", traffic_sign: "#ff9d97", toll_booth: "#fc9aa2",
@@ -239,7 +240,7 @@ function inspect(item, center = false) {
   for (const [key,value] of Object.entries(p)) {
     if (["id","category","width_m","depth_m","height_m","ground_z_m","heading_deg","vegetation",
       "source","attribution","source_url","method","confidence","footprint","asset","clipped",
-      "note","override","source_year","zone_year","role"].includes(key)) continue;
+      "note","override","stations_m","heights_m","source_year","zone_year","role"].includes(key)) continue;
     field(extra, display(key), typeof value === "object" ? JSON.stringify(value) : value);
   }
   if (extra.childElementCount) details.append(extra);
@@ -430,10 +431,13 @@ async function init() {
       $(key).add(new Option(`${display(name)} (${count})`, name));
     }
   }
-  if (new URLSearchParams(location.search).get("category") === "tree") $("category").value = "tree";
+  const query = new URLSearchParams(location.search);
+  if (all.some(f => f.p.category === query.get("category"))) $("category").value = query.get("category");
   events();
   resize();
   filter(!$("category").value);
+  const focus = shown.find(f => f.id === query.get("id"));
+  if (focus) { fit([focus]); inspect(focus, true); }
   new ResizeObserver(resize).observe(canvas);
 }
 

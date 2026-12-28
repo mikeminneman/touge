@@ -184,6 +184,14 @@ function demoSection(m) {
 }
 
 function missingPreview(slot) {
+  const src = demos(current.id)[demoIndex]?.src;
+  if (["roadside.html", "generated/location-art.png", "scenery.html?category=tree"].includes(src)) {
+    $("#open-demo").hidden = true;
+    slot.innerHTML = `<div class="instructions"><h3>Private build needed</h3>
+      <p>After packaging the forward pilot, use its prepared folder and matching report. See docs/IMPORT.md for details.</p>
+      <pre>uv run --frozen python integrations/local_demo.py $prepared $reportFile</pre></div>`;
+    return;
+  }
   $("#open-demo").hidden = true;
   slot.innerHTML = `<div class="instructions"><h3>Local build needed</h3>
     <p>The repository includes project results. To load this preview, run these commands from the project root and reload this page.</p>

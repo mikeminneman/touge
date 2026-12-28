@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import psutil
 
-from . import acr, notes, project, road, scenery, seams, survey, width
+from . import acr, notes, project, road, roadside, scenery, seams, survey, width
 from .survey import write_json
 
 
@@ -175,6 +175,7 @@ def job(args):
         )
         return
     if args.command == "scenery":
+        roadside.generate(folder)
         features = scenery.generate(folder, path.with_suffix(".overrides.json"))
         print(f"{len(features['features'])} detections")
         return
@@ -239,6 +240,7 @@ def job(args):
     if args.command == "generate":
         from .diagnostics import produce
 
+        roadside.generate(folder)
         collection = scenery.generate(folder, path.with_suffix(".overrides.json"))
         produce(folder, photos, line, index, r, m, error, metrics, collection, dest)
         if section.get("refine_width"):

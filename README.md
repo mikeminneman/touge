@@ -4,7 +4,9 @@
 
 Touge traces two Japanese skyline roads from Nagao Pass to the Shakushi viewpoint via Kojiri. The first pilot reconstructs 860 m of Hakone Skyline with a 65.4 m drop. It combines aerial photography, a mapped route and measured laser returns, then exports a collision surface and timing layout for the 2025 rally title.
 
-The original pilot completed a timed Free Practice run in **27.045 s**. That version had bare verges and no trees. A revised private build includes wider ground, darker asphalt, stripe geometry, 30 provisional markers, 235 visual trees and survey-derived menu artwork. Both directions passed offline placement. The updated visuals and service park camera still need a drive. No game files are included.
+Two private Free Practice runs reached the finish. The second took **48.054 s** and revealed an abrupt end to the valley, implausible retaining walls and a duplicate route graphic. The next offline build adds [cable barriers and masonry](docs/ROADSIDE_IR.md), [regional relief and Lake Ashi](docs/HORIZON.md) and a [credited pass photograph](docs/PREVIEW.md). Both directions passed placement checks. The new geometry is visual only and awaits a drive. No game files are included.
+
+[Compare the photos and generated structures locally](http://127.0.0.1:8711/roadside.html) · [Audit the 37 roadside observations](docs/ROADSIDE.md)
 
 [Import a road](docs/IMPORT.md) · [Review a section](docs/SECTIONS.md) · [See how the trees are placed](docs/TREES.md)
 

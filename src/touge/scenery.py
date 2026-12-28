@@ -322,11 +322,11 @@ def detect(folder):
                 props["zone_id"] = zone["id"]
                 props["zone_year"] = zone["properties"]["source_year"]
                 props["attribution"] += " | " + MOE_CREDIT
-    for item in _read(folder / "markings.geojson"):
+    for item in _read(folder / "markings.geojson") + _read(folder / "roadside.geojson"):
         p = dict(item["properties"])
         uid = item.get("id") or p.get("id")
         if not uid:
-            raise ValueError("Marking requires a stable id")
+            raise ValueError("Linear feature requires a stable id")
         p.pop("id", None)
         objects.append(candidate(str(uid), geom=shape(item["geometry"]), **p))
     suggestions = list(procedural(vegetation, osm, excluded))
@@ -335,6 +335,10 @@ def detect(folder):
 
 def choose_asset(properties):
     """Logical asset family only. Leave areas and uncertain structures unassigned."""
+    if properties["category"] in {"guardrail", "retaining_wall"} and properties.get(
+        "asset"
+    ):
+        return properties["asset"]
     if properties["category"] == "tree" and "植林" in (
         properties.get("vegetation") or ""
     ):
@@ -364,6 +368,7 @@ def resolve(feature, patch):
         "heading_deg",
         "ground_z_m",
         "skip",
+        "preview",
         "note",
     }
     unknown = set(patch) - allowed
@@ -380,6 +385,15 @@ def resolve(feature, patch):
         **feature["properties"],
         **{k: v for k, v in patch.items() if k != "geometry"},
     }
+    if not isinstance(props.get("preview", False), bool):
+        raise TypeError("Use a boolean for preview")
+    if "category" in patch and patch["category"] != feature["properties"]["category"]:
+        props.pop("asset", None)
+        props["preview"] = patch.get("preview", False)
+    if "geometry" in patch or "height_m" in patch:
+        props.pop("heights_m", None)
+    if "geometry" in patch:
+        props.pop("stations_m", None)
     props["override"] = bool(patch)
     props["asset"] = patch.get("asset", choose_asset(props))
     if not isinstance(props.get("skip", False), bool):
@@ -389,7 +403,21 @@ def resolve(feature, patch):
     for key in ("width_m", "depth_m", "height_m"):
         if props[key] is not None and not 0 < props[key] < 1e5:
             raise ValueError(f"Invalid extent {key} for {feature['id']}")
-    if props["category"] != "road_marking" and geom.geom_type != "Point":
+    linear = props["category"] in {"guardrail", "retaining_wall"}
+    if (
+        linear
+        and (feature["id"].startswith("lp/roadside/") or props.get("preview"))
+        and (
+            geom.geom_type != "LineString"
+            or not np.isfinite(sh.get_coordinates(geom, include_z=True)).all()
+        )
+    ):
+        raise ValueError("Roadside placement requires a finite 3D polyline")
+    if (
+        props["category"] != "road_marking"
+        and geom.geom_type != "Point"
+        and not (linear and geom.geom_type == "LineString")
+    ):
         props["footprint"] = mapping(geom)
         geom = geom.representative_point()
     return {**feature, "properties": props, "geometry": mapping(geom)}

@@ -70,9 +70,25 @@
     "5.6": "done",
     "5.7": "done",
     "5.8": "done",
-    "4.16": "todo"
+    "4.16": "active",
+    "4.17": "done",
+    "4.18": "done",
+    "4.19": "done",
+    "4.20": "todo"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Walls, cable rails and the view across the valley",
+      "text": "The third private package includes 20 visual roadside runs, a 24.6 km terrain mesh and Lake Ashi. Seventeen other traces remain open for review. Check about 411 m after the start for a narrow view to the right. This build has not been driven."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Drive 02 finished in 48.054 s",
+      "text": "The second drive reached the results screen. The driver reported a blank right horizon, an unconvincing wall and a route overlay on the aerial artwork. Check the service park camera again."
+    },
     {
       "milestone": 4,
       "date": "2026-12-28",
@@ -326,9 +342,18 @@
     {
       "milestone": 4,
       "title": "Menu artwork",
-      "src": "generated/survey-art.png",
+      "src": "generated/location-art.png",
       "type": "image",
-      "caption": "New Hakone artwork for the stage menu. The orange line marks the route over survey relief and two-metre contours. This is the image supplied to the builder."
+      "caption": "Kojiri Pass at Hakone by Guilhem Vellut, CC BY 2.0. Cropped for the stage menu. The native route overlay remains with the game. See Roadside evidence for credits and originals.",
+      "requires": "generated/location-art.png"
+    },
+    {
+      "milestone": 4,
+      "title": "Roadside evidence",
+      "src": "roadside.html",
+      "type": "iframe",
+      "caption": "Compare licensed photos, uphill driving references and LiDAR candidates. Check where the lake might be visible in the private build.",
+      "requires": "generated/roadside-review.json"
     },
     {
       "milestone": 5,

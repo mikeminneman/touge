@@ -88,7 +88,7 @@ After a successful forward pilot package, use its matching paths from the build 
 uv run --frozen python integrations/local_demo.py $prepared $reportFile
 ```
 
-This copies the original survey art and a compact list of placement decisions into the ignored site output. The [tree map](http://127.0.0.1:8711/scenery.html?category=tree) checks the scenery digest before showing results. Green indicates a placed visual tree and orange indicates an exclusion. Keep the full stage and game report private.
+This copies local menu art, [roadside evidence](ROADSIDE_IR.md) and a compact list of placement decisions into the ignored site output. The [tree map](http://127.0.0.1:8711/scenery.html?category=tree) checks the scenery digest before showing results. Green indicates a placed visual tree and orange indicates an exclusion. Keep the full stage and game report private.
 
 [catalogue]: https://github.com/icq4ever/ACRMapGenerator/blob/a956e4851bda3d8bf821878a00b4a785a4122e81/src/acr_map_generator/export/game_assets.py
 [park]: https://github.com/icq4ever/ACRMapGenerator/blob/a956e4851bda3d8bf821878a00b4a785a4122e81/builder/tools/acr-ref/ServicePark.cs

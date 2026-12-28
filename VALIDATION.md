@@ -60,8 +60,16 @@ Run `uv run --frozen pytest -q` and `node --test site/dashboard.test.mjs site/wi
 
 ## After the first drive
 
-Two new private forward builds each passed the game builder checks and preserved ten registry tables byte for byte. The prepared collision GLB, tree proxies, tree decision list and survey artwork matched across runs. The second run also recorded the scenery digest in stage metadata. The two PAK files matched. The four UCAS and UTOC containers differed again. No later version was installed or driven.
+Two new private forward builds each passed the game builder checks and preserved ten registry tables byte for byte. The prepared collision GLB, tree proxies, tree decision list and survey artwork matched across runs. The second run also recorded the scenery digest in stage metadata. The two PAK files matched. The four UCAS and UTOC containers differed again. That revision later completed a second Free Practice run in 48.054 s.
 
 The [new ground](docs/TERRAIN.md) has 377,181 triangles. All 8,706 pavement joins were closed before the paint step. [Stripe subdivision](docs/PAINT.md) retained the road planes and checked 807,627 shared pavement edges in the forward build. It clips outer paint at the mesh limit in 352 right rows and 182 left rows. The manual review remains open. Both directions produced identical tree decision lists, with 235 placed and 26 excluded. The [service park target](docs/PREVIEW.md) has ground under it, with only 24.33% coverage of the wider footprint.
 
 The [alternate import](docs/IMPORT.md) used the same source road, new project metadata and a different survey frame. Two more isolated cold exports per direction matched the original pilot geometry, stage and width audit. The optional review skill produced a separately validated observation at 252–258 m. The accepted text changed the notebook alone.
+
+## After the second drive
+
+The next forward build passed upstream package verification. The prepared collision GLB and tree decisions match the installed second pilot byte for byte. Forward and reverse preparation produced identical roadside decisions, regional mesh, water texture and both menu PNGs. Reverse placement passed. Only the forward version was packaged in this round.
+
+* Of 562 resolved observations, 37 are [linear roadside candidates](docs/ROADSIDE.md). The adapter placed 16 possible rails and four faces. Thirteen possible graded banks and four traces with low clearance remain excluded. The private report accounts for all 551 decorative strips and 19,412 roadside triangles. No barrier collision is claimed.
+* The regional mesh shares 689 rim positions before building. Of 303,322 triangles, 302,999 survived. The [cover audit](docs/HORIZON.md) found no discarded area outside the survey footprint. The builder dips some overlapping vertices by a metre, including 337 on the rim. Inspect that transition in game. Water accounts for 1,236 triangles. The terrain-only sightline estimate is independent of engine culling.
+* The third build has not been installed or driven. Test the route overlay on the photo, park camera, barrier gaps, terrain joins, draw distance and frame rate. The 1,399 warning stations and independent width evidence gap remain unchanged.

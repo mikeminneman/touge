@@ -2,6 +2,8 @@
 
 ## Unreleased · 2026-12-28
 
+- Recorded Free Practice drive 02 and its scenery issues. Imported four credited location references into the local dashboard.
+- Added editable LiDAR traces for cable rails and retaining walls, procedural visual assets and a registered backdrop with Lake Ashi. Added [diagnostics](docs/HORIZON.md) for geographic sightlines and terrain coverage.
 - Added a route importer, offline plan, generation receipt, per-project review pages, section notes and an optional review skill.
 - Added wider measured terrain, darker asphalt, stripe geometry, estimated posts, visual tree placement, Hakone menu artwork and camera target checks. Verified two private packages without installing them.
 
