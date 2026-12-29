@@ -221,22 +221,45 @@
     "4.139": "done",
     "4.140": "done",
     "4.141": "active",
-    "4.142": "active",
+    "4.142": "done",
     "4.143": "active",
     "4.144": "done",
     "4.145": "done",
     "4.146": "blocked",
     "4.147": "active",
-    "4.148": "active",
-    "4.149": "blocked",
+    "4.148": "done",
+    "4.149": "done",
     "4.150": "active",
-    "4.151": "active",
+    "4.151": "blocked",
     "4.152": "done",
     "4.153": "active",
     "4.154": "active",
-    "4.155": "done"
+    "4.155": "done",
+    "4.156": "done",
+    "4.157": "active",
+    "4.158": "done",
+    "4.159": "active",
+    "4.160": "blocked"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Which edge should the concrete follow?",
+      "text": "The generic kerb begins 3.68 m left of the rise at the north toll exit. Try the measured alignment, then switch the apron between original, whole triangles and trimmed paving. All changes in this study stay in the browser. The 788–791 m opening remains under review."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "The left exit island has a different problem",
+      "text": "A patch of terrain shows through about 1.50 m² of concrete. A cap shaped from the measured ground clears it at four camera positions while keeping the rest of the island intact. This still needs a paired game build."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "The painted hatches do not line up across sources",
+      "text": "The photo and laser agree on the pattern. Their positions differ by about 40 cm near the booths. Shifting the entire image would make some alignments beyond the toll worse. Keep the original measurements and the placement warning."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -1646,7 +1669,7 @@
       "title": "Minami hillside · view from the approach",
       "key": "minami-trees",
       "label": "Toggle the 16 trees",
-      "src": "pass.html?project=skyline&map=0&layer=reference&vs=40&m=12835&pitch=-2",
+      "src": "pass.html?project=skyline&map=0&layer=reference&vs=40&m=12835&pitch=0",
       "requires": "generated/projects/skyline/history/b40/index.json",
       "tasks": [
         "4.135",
@@ -1655,6 +1678,90 @@
         "4.146"
       ],
       "caption": "Use Minami hillside to compare the same ground with and without the 16 new trees. The browser uses simplified shapes and shadows. The package has 3,433 trees and 1,417 low plants. Check their lighting and draw distance during the drive."
+    },
+    {
+      "milestone": 4,
+      "type": "image",
+      "key": "gate-offset",
+      "title": "Does one offset fit the whole toll exit?",
+      "src": "generated/projects/skyline/hakone-clearance/bias-comparison.png",
+      "tasks": [
+        "4.158"
+      ],
+      "caption": "Testing a local offset against other markings helps at the entrance but transfers poorly beyond it. Keep the original photo and laser positions.",
+      "label": "Inspect full chart"
+    },
+    {
+      "milestone": 4,
+      "type": "image",
+      "key": "gate-bars",
+      "title": "Two hatch patterns in the same place?",
+      "src": "generated/projects/skyline/hakone-clearance/hatch-comparison.png",
+      "tasks": [
+        "4.151",
+        "4.158"
+      ],
+      "caption": "The near boundary conflicts with existing paint. The far bars extend across the apron edge. Do not treat either unshifted footprint as precise.",
+      "label": "Inspect full chart"
+    },
+    {
+      "milestone": 4,
+      "type": "image",
+      "key": "gate-car",
+      "title": "Hakone · through-lane clearance",
+      "src": "generated/projects/skyline/hakone-clearance/b37.png",
+      "tasks": [
+        "4.148",
+        "4.151"
+      ],
+      "caption": "Check a centred 4.5 × 2 m car on the spline past the exit. The 14 elevated points near the hatching just upstream still have no reliable classification.",
+      "label": "Inspect full chart"
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Hakone · grass through the left island",
+      "key": "exit-kerb",
+      "label": "Inspect four cameras",
+      "src": "generated/projects/skyline/exit-kerb/index.html",
+      "requires": "generated/projects/skyline/exit-kerb/index.html",
+      "tasks": [
+        "4.142",
+        "4.157"
+      ],
+      "caption": "Choose a driver position and compare the exposed ground with the proposed concrete cap. The colours identify surfaces. The test does not include in-game lighting or foliage."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Where does the divider belong?",
+      "key": "exit-scan",
+      "label": "Read the survey",
+      "src": "generated/projects/skyline/toll-surface/index.html",
+      "requires": "generated/projects/skyline/toll-surface/index.html",
+      "tasks": [
+        "4.148",
+        "4.149",
+        "4.143"
+      ],
+      "caption": "Check the crest on separate passes within the same airborne survey. Compare the lane, collision deck, current kerb and proposal at twelve cross-sections. The whole-mesh clearance can be slightly smaller than a station sample."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Hakone exit · move the divider and compare paving",
+      "key": "exit-divide",
+      "short": "Divider",
+      "order": 6,
+      "label": "Compare the exit",
+      "src": "pass.html?project=skyline&layer=reference&map=0&vs=38&m=764&yaw=20&pitch=-6&study=divider&paving=clip",
+      "requires": "generated/projects/skyline/divider/b38/trial.json",
+      "tasks": [
+        "4.148",
+        "4.149",
+        "4.156"
+      ],
+      "caption": "Toggle Surveyed alignment, then compare the four apron choices. Trimming the 13 disputed faces recovers 5.34 m² of asphalt without crossing either road boundary. This browser study leaves a grass strip beside the measured rise and omits the generic post. It leaves wheel contact unchanged."
     }
   ],
   "pilot": {

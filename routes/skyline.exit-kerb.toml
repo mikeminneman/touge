@@ -1,0 +1,31 @@
+# Reviewed visual study. Does not change a prepared stage or select a build option.
+schema = "touge/review/exit-kerb/1"
+project = "skyline"
+frame = "a4d5ebe7fbf8424ccc68"
+section = "touge_plaza_kerb"
+ids = [64,65,66,67]
+lift_limit_mm = 45
+across = [0.0,0.22,0.40,0.60,0.735,0.925,1.0]
+along = [[0.0,0.55,0.75,1.0],[0.0,1.0]]
+lift_mm = [
+  [0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0],
+  [0,6,24,31,35,0,0],
+  [1,23,43,40,42,0,0],
+  [6,29,45,42,17,0,0]
+]
+warning = "A display hypothesis for two noncolliding concrete boxes. Leading slope is interpolated. The airborne returns were used to fit and audit the shape. Elevated returns are unresolved. Existing shoulder and lane holds remain. No claim of real-world kerb profile, physics match or in-game clearance."
+credit = "Shizuoka Prefecture, VIRTUAL SHIZUOKA FY2019 LP Ground 08MF7057 via AIGID, CC BY 4.0. Guide © OpenStreetMap contributors, ODbL. Derived proximity and geometry analysis by Touge."
+
+[source]
+settings = "8adf2ccd3185259201a9555e004c1ef54b74df54d1ba065e2b0f209a2dfea3b7"
+lp = "31bfcafebc71d788f57a4c42574da927b0bf546bec00e42bd9f24aad08b54c60"
+raw = "f931c8fa3f521b93de268c01c01caf32ede1e9b5ff1187a7a5d7d774703db0c3"
+station = "b26a025075a5a079e923f6abb0baddddff22a2e1109ead61f15919b390ac310b"
+grid = "3ddf848b95198bbe66585a7a1eaa74405515fdfd9a2a957ec4408d1a249ef1d0"
+collision = "eb76f47b2bc29c2f20256203da35877393d9ae4d19a8ca8a82a39d5d4ac3eb56"
+material = "8bcb9dff3166ade2fa603374d76b8ac09f72b7e833350fdab2352bcd264c6f69"
+kerb = "5070118c45b3130258b4918cd6622c55c39c67d0af9191cfeb50139a6333b640"
+
+candidate = "7d6a4644e8153df98086ea1f53152271bedfcc545f08679d018a1aefe425503d"
+protected = "a04b5f10d2d54776acd078019cf011d928863a547290c534d0b884603a7d7c4b"

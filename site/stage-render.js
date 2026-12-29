@@ -232,7 +232,7 @@ export function liningLayer(index,spec,points) {
   return {...spec,texture:review.texture,pigment:true};
 }
 
-export async function stageRenderer(canvas, index, dir, update, {treeTrials=[]}={}) {
+export async function stageRenderer(canvas, index, dir, update, {treeTrials=[],surfaceStudy=null}={}) {
   const gl=canvas.getContext("webgl2",{alpha:true,antialias:true,premultipliedAlpha:true});
   if(!gl) throw Error("WebGL 2 unavailable. Open this page in a browser with hardware acceleration.");
   const program=compileScene(gl,vertex,index.verge ?
@@ -289,9 +289,29 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[]}=
     update("Loading "+spec.kind+" · "+(batches.length+1)+" / "+index.meshes.length);
     const r=await fetch(asset(spec.file));
     if (!r.ok) throw Error("Missing local mesh · "+spec.kind);
-    const mesh=unpack(await r.arrayBuffer(),spec);
+    const bytes=await r.arrayBuffer();
+    const mesh=unpack(bytes,spec);
+    // The white lining review writes UVs into the local vertex buffer.
+    // Match the archive before that in-memory adjustment.
+    const faces=surfaceStudy && await surfaceStudy.substitute(spec,bytes,mesh.faces);
     const layer=liningLayer(index,spec,mesh.points);
     await upload({spec:layer,...mesh});
+    if (faces) {
+      batches.at(-1).proposal=false;
+      await upload({spec:layer,points:mesh.points,faces});
+      batches.at(-1).proposal=true;
+    }
+    if (surfaceStudy?.paving) {
+      for (const patch of surfaceStudy.paving(spec,mesh)) {
+        await upload(patch);
+        Object.assign(batches.at(-1),{proposal:true,flush:true,paving:patch.variant});
+      }
+    }
+  }
+  if (surfaceStudy) {
+    await upload(surfaceStudy.added);
+    batches.at(-1).proposal=true;
+    batches.at(-1).flush=true;
   }
   const stand=minamiCount(index);
   if (index.trees?.length) for (const group of trees(index.trees)) {
@@ -336,6 +356,8 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[]}=
       canopyShade(gl,rows,uniforms,shadowTexture);
     }
     for (const b of batches) {
+      if (b.paving && (b.paving==="base" ? !["material","strict","clip"].includes(settings.paving) : b.paving!==settings.paving)) continue;
+      if (b.proposal!==undefined && b.proposal!==!!settings.proposal) continue;
       if (b.trial!==null && (settings.trial!==b.trial || settings.split>=1)) continue;
       if (!settings.trees && (b.kind==="tree" || b.name==="touge_grove") || !settings.rail && (b.kind==="rail" || b.name==="touge_side_post")) continue;
       if (study && settings.planting===2 && !settings.split && b.name==="canopy") continue;
@@ -345,7 +367,7 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[]}=
       const file=settings.overrides?.[b.name];
       if (file && !images.has(file)) throw Error("Missing comparison texture");
       gl.bindTexture(gl.TEXTURE_2D,file ? images.get(file) : b.texture||placeholder);
-      if (b.kind==="paint") {
+      if (b.kind==="paint" || b.flush) {
         gl.enable(gl.POLYGON_OFFSET_FILL);
         gl.polygonOffset(1,2);
       } else gl.disable(gl.POLYGON_OFFSET_FILL);

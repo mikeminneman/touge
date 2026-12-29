@@ -185,16 +185,27 @@ async function main() {
   const reference=params.get("layer")==="reference";
   const against=comparison(params);
   const stageDir = reviews+(reference ? against.dir : "stage/");
-  let scene;
+  const trial=params.get("study")==="divider";
+  let scene,rawIndex,surfaceStudy;
   if (linked) {
     try {
       const candidate = await fetch(stageDir+"index.json",{cache:"no-store"});
-      if (candidate.ok) scene=await candidate.json();
+      if (candidate.ok) {
+        if (trial) {
+          rawIndex=await candidate.arrayBuffer();
+          scene=JSON.parse(new TextDecoder().decode(rawIndex));
+        } else scene=await candidate.json();
+      }
     } catch { /* Keep the measured ride available during a scenery export. */ }
   }
   const available=sameScene(model,scene) && (scene.archive??null)===(reference?against.number:null);
   if (reference && !available) throw Error("The selected comparison is missing or belongs to a different survey.");
   const prepared=available && (reference || params.get("layer")==="stage");
+  if (trial) {
+    if (!prepared || !reference || !against.number) throw Error("Choose an archived Skyline build for this study.");
+    const {digest,loadDivider}=await import("./divider-model.mjs");
+    surfaceStudy=await loadDivider(reviews,scene,await digest(rawIndex));
+  }
   const {trees}=prepared ? scene : model;
   const switcher=$("switch-view");
   switcher.hidden=!available;
@@ -264,6 +275,34 @@ async function main() {
     ...fixed
   };
   const options = {...cameras.lane, grade:[1,1,1,0], trees:!!trees.length, rail:true, distance:0};
+  if (surfaceStudy) {
+    const {measures:m,flagged}=surfaceStudy.report;
+    $("divider-study").hidden=false;
+    const note=m.displayed_m2.toFixed(2)+" m² follow the existing ground. "+
+      m.apron_preserved_m2.toFixed(2)+" m² of paving stay intact. The trial leaves 788–791 m open. "+
+      "The 52 cm strip and marker removal are proposals. The original package stays unchanged." +
+      (flagged.length?" Check the edge estimates at "+flagged.join(" and ")+" m.":"");
+    $("paving-mode").hidden=!surfaceStudy.paving;
+    const mode=params.get("paving");
+    $("paving").value=surfaceStudy.paving && ["material","strict","clip"].includes(mode)?mode:"hold";
+    $("divider").checked=params.get("proposal")!=="0";
+    const show=()=>{
+      options.proposal=$("divider").checked;
+      $("paving").disabled=!options.proposal;
+      options.paving=options.proposal?$("paving").value:"hold";
+      const extras={
+        hold:"",
+        clip:"21.81 m² reuse the apron material. After trimming the 13 faces, the new patch overlaps neither road edge.",
+        strict:"16.47 m² reuse the apron material where both road edges are clear. The excluded triangles leave gaps.",
+        material:"21.83 m² reuse the apron material. Thirteen faces overlap the collision edge by 0.0078 m² in plan."
+      };
+      $("divider-note").textContent=options.proposal?extras[options.paving]+" "+note:
+        "Original placement. The generic kerb and its post follow the right road edge. Check the box to try the surveyed crest.";
+      $("mode").textContent=options.proposal?"Divider study · "+against.label:against.label+" · Original";
+    };
+    $("paving").onchange=$("divider").onchange=()=>{show();refresh();};
+    show();
+  }
   function currentQuery() {
     const q=new URLSearchParams({project,s:options.distance.toFixed(4),view:preset});
     if (against.number) q.set("vs",against.number);
@@ -405,6 +444,11 @@ async function main() {
     const url = new URL(location.href);
     url.search=currentQuery().toString();
     if (prepared) url.searchParams.set("layer",reference?"reference":"stage");
+    if (surfaceStudy) {
+      url.searchParams.set("study","divider");
+      url.searchParams.set("proposal",+options.proposal);
+      if (surfaceStudy.paving) url.searchParams.set("paving",$("paving").value);
+    }
     try {
       await navigator.clipboard.writeText(url.href);
       $("copy").textContent="Copied";
@@ -454,7 +498,7 @@ async function main() {
   }
   const start=linked && params.has("m") ? stripeAt(path,Number(params.get("m"))||0) : Number(params.get("s")) || 0;
   seek(fixed[preset] ? stripeAt(path,fixed[preset].guide) : start);
-  const render = await stageRenderer(canvas,prepared ? {...scene,path} : model,prepared ? stageDir : ride,message);
+  const render = await stageRenderer(canvas,prepared ? {...scene,path} : model,prepared ? stageDir : ride,message,{surfaceStudy});
   drawing = settings => {
     render(settings);
     if (!gutters.length) return;

@@ -63,6 +63,22 @@
       <button id="copy">Copy link</button>
     </div>
   </div>
+  <div class="line" id="divider-study" hidden>
+    <div class="buttons">
+      <strong>Hakone exit · offline study</strong>
+      <label><input type="checkbox" id="divider">Surveyed alignment</label>
+      <label id="paving-mode" hidden>Apron
+        <select id="paving">
+          <option value="hold">Original surface</option>
+          <option value="clip">Trim to both road edges</option>
+          <option value="strict">Exclude 13 whole faces</option>
+          <option value="material">Include 13 disputed faces</option>
+        </select>
+      </label>
+      <a href="generated/projects/skyline/toll-surface/index.html" target="_blank" rel="noopener">Inspect the laser returns ↗</a>
+    </div>
+    <small id="divider-note"></small>
+  </div>
   <div class="line" id="paint-study" hidden>
     <strong>White paint</strong>
     <div class="buttons">

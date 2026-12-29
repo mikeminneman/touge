@@ -248,6 +248,11 @@ export const milestones = [
             ["4.153", "Check the strip of possible forest above Lake Ashi for root contact and clear water views"],
             ["4.154", "Test the quieter Nagao forest colour with the same geometry, materials and file budget"],
             ["4.155", "Compare the growth in file size with a full-detail count of the added tree models"],
+            ["4.156", "Fit the missing apron around the old divider without crossing the two different road edges"],
+            ["4.157", "Check the left island cap in a paired native export and drive"],
+            ["4.158", "Test the hatch offset against nearby markings before changing the source registration"],
+            ["4.159", "Check the remaining grass strip and marker locations beside the measured north divider"],
+            ["4.160", "Verify booth paint, the protected gap and the angled edge in an independent drive reference"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

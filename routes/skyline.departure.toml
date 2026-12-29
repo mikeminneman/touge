@@ -1,0 +1,27 @@
+# Visual survey trial only. Review the Hakone departure independently of the
+# through lane, paint and asphalt holds. Do not extrapolate to the other toll.
+schema = "touge.departure.v1"
+guide = "skylines"
+lane = "hakone-toll"
+guide_sha256 = "89a51c9fbfc187d2a8d44aaec8b030fa54a470bcf94d5a14570440dff567814d"
+lanes_sha256 = "daa2480f8e016537ef8fcfed18202e34b802a362f5e06e4637792eb1b8dfc905"
+source = "Virtual Shizuoka FY2019 LP Ground, adjacent airborne strips. The rise drops near 789 m. The 20 cm Ortho supports a break. Leave both ends and that gap out of the visual trial."
+
+# Guide station in metres from Nagao, then a search offset in metres to the
+# left of the guide. A search centre seeds the detector and cannot replace
+# a measurement. The trial width is an inset within the estimated lips.
+search = [
+  [769,-2.38], [774,-2.20], [780,-1.88], [788,-2.10], [795,-1.73],
+  [800,-1.46], [805,-1.00], [810,-0.65], [815,-0.38], [820,-0.12],
+  [825,0.03], [830,-0.10], [835,-0.12], [840,-0.48], [845,-0.48],
+  [850,-0.60], [855,-0.60],
+]
+width_m = 0.52
+step_m = 0.5
+runs = [[772,788],[791,852]]
+# Open intervals between the inclusive run endpoints. Never connect across one.
+protected_gaps = [[788,791]]
+counts = [33,123]
+
+[ground]
+08MF7057 = "31bfcafebc71d788f57a4c42574da927b0bf546bec00e42bd9f24aad08b54c60"
