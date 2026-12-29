@@ -112,3 +112,11 @@ In this browser, Build 15 to Build 24 changed ridge brightness by +1.93, green e
 ### Left wall after the Fuji viewpoint
 
 Keep the 4,055 m log entry to preserve existing notes. The affected base is at guide 4,053.09 m. The old 4,056.79 m figure used a different station axis. Start [a little earlier](http://127.0.0.1:8711/pass.html?project=skyline&map=0&layer=reference&vs=37&m=4043.75&view=lane&pitch=-6). In the [Build 37 diagram](http://127.0.0.1:8711/generated/projects/skyline/road-gap/wall-37.png), 248 sightlines meet the following block and 278 meet an end cap. The opening along the wall reaches 117 mm at the top, yet shows a recess of at most four pixels at 1080p from that approach. The continuous crest would enter the bank by 237 mm near 4,094.29 m. Keep the fallback. Inspect the joint under game lighting and from the rear.
+
+### Six stops on the morning drive
+
+Use the [drive card](http://127.0.0.1:8711/morning.html) after refreshing the installation record. It shows the last six-file match and the time of the check. The guide includes the lead-in and the run-off. Its metre labels are about 250 m ahead of the timed distance. Each number jumps to a question with a view and a note for that build. Update the log while stopped. Keep a copy through its export button. The card reads the same browser storage and reports flags separately.
+
+For each colour change keep the preceding manifest intact. The private history builder resolves its SHA-256 to one earlier archive and checks the feature change, collision, tree and plant counts and merged triangle count. Compare the packages separately as described in [the colour trial](GROVE_FINISH.md). Only a pair with both stationary photos gets a shortcut. Selecting an older pair from the card keeps the notebook on the drive build. A different car, view, time or weather can invalidate a visual comparison even when the archive links match.
+
+Check the service park as soon as it appears and through the menu sweep. At the start, capture the bonnet at zero speed and zero time. Repeat after several seconds with the same camera. Verify the stripe samples, horizon and road control in both frames. Track any temperature or lighting difference between sessions. Record the actual drive, replay, finish clock and frame times separately.

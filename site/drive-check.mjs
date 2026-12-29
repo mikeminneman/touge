@@ -402,4 +402,4 @@ function init(){
     $("history").hidden=false;
   }).catch(()=>{ /* Notes and captures also work without a local archive. */ });
 }
-if(typeof document!=="undefined")init();
+if(typeof document!=="undefined" && document.getElementById("log-build"))init();

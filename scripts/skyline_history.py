@@ -1,6 +1,7 @@
 """Make a private archive index for the Skyline drive log. All game access is read-only."""
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -92,17 +93,55 @@ def _gutter_extension(run, data):
     return mode
 
 
+def link_controls(builds, records):
+    """Resolve the immediate pigment control by manifest bytes, never by build order."""
+    archives = {}
+    for row in builds:
+        digest, _ = records[row["number"]]
+        archives.setdefault(digest, []).append(row)
+    for row in builds:
+        _, run = records[row["number"]]
+        if run.get("grove_finish_reference_sha256"):
+            experiment = "ridge"
+            ref = run["grove_finish_reference_sha256"]
+        elif run.get("white_reference_sha256"):
+            experiment = "paint"
+            ref = run["white_reference_sha256"]
+        else:
+            continue
+        matches = archives.get(ref, [])
+        if len(matches) != 1:
+            continue
+        control = matches[0]
+        if control["number"] >= row["number"] or any(
+            row[key] != control[key]
+            for key in ("collision", "triangles", "trees", "plants")
+        ):
+            continue
+        flag = {"paint": "Muted white lines", "ridge": "Grove colour trial"}[experiment]
+        before = set(control["features"])
+        if flag not in before and set(row["features"]) == before | {flag}:
+            row["control"] = {"check": experiment, "number": control["number"]}
+
+
 def rows(root, manifests, live=None):
     """Only the local archive and public-friendly measurements enter the web page."""
     candidates = {}
+    records = {}
     for file in manifests:
-        run = json.loads(file.read_bytes())
+        raw = file.read_bytes()
+        run = json.loads(raw)
         if run.get("id") != "TougeSkylinePilot":
             continue
         report = file.parent / run["report"]
         costs = file.with_suffix(".cost.json")
         if report.exists() and costs.exists():
-            candidates[sha(report)] = (run, file.parent, json.loads(costs.read_bytes()))
+            candidates[sha(report)] = (
+                run,
+                file.parent,
+                json.loads(costs.read_bytes()),
+                hashlib.sha256(raw).hexdigest(),
+            )
     out = []
     for path in (root / "history").glob("b*/index.json"):
         data = json.loads(path.read_bytes())
@@ -117,7 +156,8 @@ def rows(root, manifests, live=None):
         digest = data["hashes"]["report"]
         if digest not in candidates:
             continue
-        run, base, cost = candidates[digest]
+        run, base, cost, manifest_hash = candidates[digest]
+        records[number] = manifest_hash, run
         index = data["build"]
         _require(
             cost["stage"] == "skyline"
@@ -466,6 +506,7 @@ def rows(root, manifests, live=None):
         )
     _require(out, "No matched archives")
     out.sort(key=lambda r: r["number"])
+    link_controls(out, records)
     if live is not None:
         _require(
             sum(r["installed"] for r in out) == 1,

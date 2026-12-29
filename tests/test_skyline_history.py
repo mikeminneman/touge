@@ -229,3 +229,47 @@ def test_archived_finish_requires_tin_and_review(tmp_path, log):
     data["hashes"]["render/touge_island_finish.bin"] = "b" * 64
     write_json(archive, data)
     assert "Welded island turf" in log.rows(tmp_path, [file])[0]["features"]
+
+
+def test_control_pair_uses_manifest_identity_not_previous_number(log):
+    baseline = {"collision": "a", "triangles": 6, "trees": 5, "plants": 1}
+    white = "Muted white lines"
+    forest = "Grove colour trial"
+    rows = [
+        {**baseline, "number": n, "features": flags}
+        for n, flags in [(1, []), (2, []), (4, [white]), (6, [white, forest])]
+    ]
+    refs = {"white_reference_sha256": "first"}
+    records = {
+        1: ("first", {}),
+        2: ("next", {}),
+        4: ("light", refs),
+        6: ("last", {**refs, "grove_finish_reference_sha256": "light"}),
+    }
+    log.link_controls(rows, records)
+    assert rows[2]["control"] == {"check": "paint", "number": 1}
+    assert rows[3]["control"] == {"check": "ridge", "number": 4}
+    assert "first" not in json.dumps(rows)
+
+
+@pytest.mark.parametrize(
+    "fault", ["missing", "ambiguous", "mesh", "features", "future"]
+)
+def test_inconclusive_controls_do_not_resolve(log, fault):
+    row = {"collision": "a", "triangles": 6, "trees": 5, "plants": 1, "features": []}
+    ref = {**row, "number": 4 if fault == "future" else 1}
+    test = {**row, "number": 3, "features": ["Muted white lines"]}
+    records = {
+        ref["number"]: ("first", {}),
+        2: ("first" if fault == "ambiguous" else "next", {}),
+        3: ("last", {"white_reference_sha256": "first"}),
+    }
+    if fault == "mesh":
+        ref["collision"] = "b"
+    if fault == "features":
+        ref["features"] = ["Other changes"]
+    rows = [{**row, "number": 2}, test]
+    if fault != "missing":
+        rows.append(ref)
+    log.link_controls(rows, records)
+    assert all("control" not in r for r in rows)

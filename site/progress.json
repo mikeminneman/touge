@@ -239,9 +239,23 @@
     "4.157": "active",
     "4.158": "done",
     "4.159": "active",
-    "4.160": "blocked"
+    "4.160": "blocked",
+    "4.161": "done",
+    "4.162": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Six stops for the first full drive",
+      "text": "Start with the build that matched all six installed files. The elevation profile links to a 3D view and a private drive note at each stop. Compare the white stripes and ridge separately as matching captures become available."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "The full route reaches the start in Free Practice",
+      "text": "Build 41 loaded at 13.597 km with three sectors. Two stationary captures matched across all seven test areas. The bank behind the service car still looks artificial. The southern markings and the joins need a drive."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -1140,7 +1154,7 @@
       "src": "drive-check.html",
       "type": "iframe",
       "requires": "drive-check.mjs",
-      "caption": "Choose the matching build, then check 18 locations from Nagao to the finish. Notes save in this browser and can be exported as JSON. The left and right captures have their own build numbers.",
+      "caption": "Choose the matching build, then check 20 locations from Nagao to the finish. Notes save in this browser and can be exported as JSON. The left and right captures have their own build numbers.",
       "start": true,
       "short": "Drive log",
       "order": 0,
@@ -1762,6 +1776,23 @@
         "4.156"
       ],
       "caption": "Toggle Surveyed alignment, then compare the four apron choices. Trimming the 13 disputed faces recovers 5.34 m² of asphalt without crossing either road boundary. This browser study leaves a grass strip beside the measured rise and omits the generic post. It leaves wheel contact unchanged."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Morning drive · six checks",
+      "key": "morning",
+      "short": "Morning",
+      "order": 0,
+      "label": "Open the drive card",
+      "src": "morning.html",
+      "requires": "generated/projects/skyline/builds.json",
+      "tasks": [
+        "4.16",
+        "4.161",
+        "4.162"
+      ],
+      "caption": "Choose the six numbered stops on the survey profile. Open a 3D view or add a note for the installed build. The guide starts about 250 m before the timing line."
     }
   ],
   "pilot": {

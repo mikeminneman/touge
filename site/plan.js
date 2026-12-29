@@ -253,6 +253,8 @@ export const milestones = [
             ["4.158", "Test the hatch offset against nearby markings before changing the source registration"],
             ["4.159", "Check the remaining grass strip and marker locations beside the measured north divider"],
             ["4.160", "Verify booth paint, the protected gap and the angled edge in an independent drive reference"],
+            ["4.161", "Connect six morning drive checks to the installed files, survey profile and saved notes"],
+            ["4.162", "Match paint and ridge photos to the original reference packages before comparing them"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
