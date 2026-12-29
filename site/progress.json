@@ -213,9 +213,9 @@
     "4.132": "done",
     "4.133": "active",
     "4.134": "blocked",
-    "4.VQ.022": "active",
-    "4.135": "active",
-    "4.136": "active",
+    "4.VQ.022": "done",
+    "4.135": "done",
+    "4.136": "done",
     "4.137": "blocked",
     "4.138": "blocked",
     "4.139": "done",
@@ -231,9 +231,24 @@
     "4.149": "blocked",
     "4.150": "active",
     "4.151": "active",
-    "4.152": "active"
+    "4.152": "done",
+    "4.153": "active",
+    "4.154": "active",
+    "4.155": "done"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Sixteen trees above the Minami offices",
+      "text": "Toggle Minami hillside at 12,835 m. The buildings and the path to the gate remain visible. All 8,085 checks of local planting height and slope still agree, and the protected Fuji sightlines are unchanged. The right-hand bank still looks bare."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Count the exported terrain too",
+      "text": "The two drains add 160 triangles in the browser preview. ACR divides the road edge and terrain into different materials, so its export adds 192 triangles. The package grows by 29,018 bytes. The measured troughs still run deeper than the display."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -1624,6 +1639,22 @@
       "src": "pass.html?project=skyline&map=0&layer=reference&vs=39&m=12202&pitch=-10&yaw=-15",
       "requires": "generated/projects/skyline/history/b39/index.json",
       "caption": "Look immediately outside the white line on the left. The first extension is about 34 cm wide. The two flights put the dip at 6.6 and 7.4 cm. The material follows the existing terrain, so the visible depth is understated."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Minami hillside · view from the approach",
+      "key": "minami-trees",
+      "label": "Toggle the 16 trees",
+      "src": "pass.html?project=skyline&map=0&layer=reference&vs=40&m=12835&pitch=-2",
+      "requires": "generated/projects/skyline/history/b40/index.json",
+      "tasks": [
+        "4.135",
+        "4.136",
+        "4.VQ.022",
+        "4.146"
+      ],
+      "caption": "Use Minami hillside to compare the same ground with and without the 16 new trees. The browser uses simplified shapes and shadows. The package has 3,433 trees and 1,417 low plants. Check their lighting and draw distance during the drive."
     }
   ],
   "pilot": {

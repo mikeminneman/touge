@@ -819,7 +819,7 @@ def test_finish_on_cannot_change_any_other_setting(repo, parent, option, message
         recipe.plan("skyline")
 
 
-@pytest.mark.parametrize("role", recipe.ROAD_FINISHES)
+@pytest.mark.parametrize("role", recipe.FINISHES)
 def test_no_direct_control_overrides(repo, role):
     path = repo / "routes/skyline.recipe.toml"
     with path.open("a", encoding="utf8") as f:
@@ -989,3 +989,68 @@ def test_minami_cannot_replace_the_nagao_plan(repo):
     )
     with pytest.raises(ValueError, match="Minami needs"):
         recipe.plan("skyline", "b42")
+
+
+def test_grove_colour_keeps_white_control_and_whole_layout(repo):
+    steps = recipe.plan("skyline", "b43")["steps"]
+    white, cedar = steps[-2:]
+    assert (white["name"], cedar["name"]) == ("b42", "b43")
+    assert cedar["depends_on"] == [*white["depends_on"], "b42"]
+    slots = cedar["unbound_slots"].copy()
+    slots.remove("<b42.paths.json>")
+    assert slots == white["unbound_slots"]
+    assert not cedar["unsupported_parameters"]
+    args = cedar["argv"].copy()
+    flag = args.index("-GroveFinishReference")
+    assert args.pop(flag) == "-GroveFinishReference"
+    assert args.pop(flag) == "<b42.paths.json>"
+    assert args == white["argv"]
+    (comparison,) = [
+        item
+        for item in cedar["requires"]
+        if item.get("kind") == "grove_finish_reference"
+    ]
+    assert comparison["from"] == "b42"
+    assert comparison["compare_after_build"] == "--grove-only"
+    assert "white_finish_pair" in comparison["verify"]
+
+
+@pytest.mark.parametrize(
+    "parent, adds, error",
+    [
+        ("b37", '["grove_finish"]', "after the white"),
+        ("b41", '["white","grove_finish"]', "separate comparison"),
+        ("b42", '["grove_finish","south_dashes"]', "separate comparison"),
+        ("b43", '["grove_finish"]', "final treatment"),
+        ("b43", '["white"]', "final treatment"),
+    ],
+)
+def test_grove_colour_requires_its_own_pair(repo, parent, adds, error):
+    path = repo / "routes/skyline.recipe.toml"
+    with path.open("a", encoding="utf8") as f:
+        f.write(f'\n[[step]]\nname="other"\nfinish_on="{parent}"\nadd={adds}\n')
+    with pytest.raises(ValueError, match=error):
+        recipe.plan("skyline")
+
+
+def test_grove_colour_requires_real_grove(repo):
+    write(
+        repo,
+        """[options]
+compact_surface=true
+aprons=true
+[[step]]
+name="surface"
+mode="review"
+[[step]]
+name="white"
+finish_on="surface"
+add=["white"]
+[[step]]
+name="trees"
+finish_on="white"
+add=["grove_finish"]
+""",
+    )
+    with pytest.raises(ValueError, match="needs grove"):
+        recipe.plan("hill-2", "trees")

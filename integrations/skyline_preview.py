@@ -47,7 +47,19 @@ MATERIALS = (
 )
 
 
-def save(out, prepared, meshes, name, kind, points, faces, uv=None, color=None):
+def save(
+    out,
+    prepared,
+    meshes,
+    name,
+    kind,
+    points,
+    faces,
+    uv=None,
+    color=None,
+    *,
+    grove_png=None,
+):
     """Keep the interleaved vertex layout used by stage-render.js."""
     _require(
         name in MATERIALS
@@ -84,6 +96,11 @@ def save(out, prepared, meshes, name, kind, points, faces, uv=None, color=None):
     }
     if color:
         entry["color"] = color
+    elif grove_png is not None:
+        _require(name == "touge_grove", "Unexpected alternate grove texture")
+        png = out / (name + ".png")
+        png.write_bytes(grove_png)
+        entry.update(texture=png.name, texture_sha256=preview.sha(png))
     elif name == "touge_delineator":
         from integrations import delineator
 
@@ -721,11 +738,16 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         "vista",
         *backdrop(prepared, meta["horizon"], hashes, outer, z0, visuals),
     )
+    from integrations import grove_finish
+
+    grove_png, source_report = grove_finish.preview(
+        prepared, build if report else None, cost
+    )
     if "grove" in meta:
         from integrations import grove_builder
 
         if report:
-            grove_builder.verify(prepared, build)
+            grove_builder.verify(prepared, source_report)
         for ext in ("glb", "dds"):
             item = "render/touge_grove." + ext
             hashes[item] = preview.sha(prepared / item)
@@ -742,6 +764,7 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             preview.local(trees_mesh.vertices, z0),
             trees_mesh.faces,
             trees_mesh.visual.uv * [1, -1] + [0, 1],
+            grove_png=grove_png,
         )
     elif visuals:
         _require("touge_grove_triangles" not in visuals, "Missing grove preview")
@@ -1067,6 +1090,15 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             decor_triangles=cost["builder"]["decor_triangles"],
         )
         minami_control.archive(index, cost)
+        if grove_png is not None:
+            proof = cost["grove_finish"]
+            hashes[grove_finish.TILE] = proof["texture_sha256"]
+            hashes[grove_finish.REGISTER] = proof["sha256"]
+            index["grove_finish"] = proof
+            index["notes"].append(
+                "Distant canopy colour is an artistic trial. Tree placement and UVs are unchanged."
+            )
+        grove_finish.archive(index, cost)
     (output / "index.json").write_text(
         json.dumps(index, ensure_ascii=False, allow_nan=False, separators=(",", ":")),
         encoding="utf8",

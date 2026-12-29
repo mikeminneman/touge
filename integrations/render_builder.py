@@ -145,6 +145,7 @@ def main():
     parser.add_argument("--inscription-reference", type=Path)
     parser.add_argument("--vermilion-reference", type=Path)
     parser.add_argument("--white-reference", type=Path)
+    parser.add_argument("--grove-finish-reference", type=Path)
     parser.add_argument("--flank-reference", type=Path)
     parser.add_argument("--flank-trial", choices=("core", "extended"))
     parser.add_argument("--gutters", action="store_true")
@@ -206,6 +207,8 @@ def main():
             vermilion,
             vermilion_control,
         )
+    if args.grove_finish_reference and not (args.white_reference and args.grove):
+        parser.error("--grove-finish-reference requires --grove and --white-reference")
     if args.white_reference:
         if not args.compact:
             parser.error("--white-reference requires --compact")
@@ -243,6 +246,11 @@ def main():
         from integrations import delineator
 
         report = json.loads(args.report.read_bytes())
+        from integrations import grove_finish
+
+        # Earlier validators see their original registered inputs only after the
+        # complete terminal report has been matched against its own control.
+        report = grove_finish.verify(args.stage, report, args.grove_finish_reference)
         delineator.verify(report["cell"]["visuals"], args.marker_finish)
         _require(
             ("touge_vermilion" in report["cell"]["visuals"])
@@ -498,6 +506,13 @@ def main():
     if args.white_reference:
         info = white_finish.prepare(args.stage, args.white_reference)
         white_finish.patch(private.with_name("Visuals.cs"), info)
+    if args.grove_finish_reference:
+        from integrations import grove_finish
+
+        info = grove_finish.prepare(
+            args.stage, args.survey, args.grove_finish_reference
+        )
+        grove_finish.patch(private.with_name("Visuals.cs"), info)
     horizon_builder.publish_project(args.builder, args.work, private)
 
 

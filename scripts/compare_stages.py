@@ -377,6 +377,9 @@ def _archive(stage, hashes, cost):
         from integrations import minami_control
 
         minami_control.archive(data, cost)
+        from integrations import grove_finish
+
+        grove_finish.archive(data, cost)
         sources = {}
         for key in ("mesh", "road"):
             value = records.get(key + ".npz")
@@ -403,6 +406,8 @@ def _textures(cost):
     result = {}
     for key, layer in cost["textures"].items():
         name = Path(key).stem
+        if key == "render/touge_grove_finish.dds" and "grove_finish" in cost:
+            name = "touge_grove"
         label = (
             name.removeprefix("touge_") if name in known else "other_" + _hash(key)[:12]
         )
@@ -460,6 +465,11 @@ def inspect(manifest):
         if name != "collision.glb" and name.endswith((".glb", ".json", ".geojson"))
     }
     hashes.update({name: info["sha256"] for name, info in cost["textures"].items()})
+    if "grove_finish" in cost:
+        from integrations import grove_finish
+
+        hashes[grove_finish.SOURCE] = cost["grove_finish"]["source_sha256"]
+        hashes[grove_finish.REGISTER] = cost["grove_finish"]["sha256"]
     hashes["report"] = sha(files["report"])
     hashes["collision.glb"] = cost["collision_sha256"]
     cell = report["cell"]
@@ -582,6 +592,8 @@ def inspect(manifest):
         masks["vermilion_added"] = red["added_triangles"]
     if "touge_white" in v:
         active["white_finish"] = True
+    if "grove_finish" in cost:
+        active["grove_finish"] = True
     recipe = _recipe(run, report, meta, active)
     instances = stage["objects"]["instances"]
     notes = report["tables"]["pacenotes"]
@@ -700,6 +712,7 @@ def inspect(manifest):
         )
     return {
         "archive": number,
+        **({"grove_finish": cost["grove_finish"]} if "grove_finish" in cost else {}),
         "cost_receipt": receipt.is_file(),
         "recipe": recipe,
         "metrics": metrics,
@@ -739,6 +752,7 @@ def compare(before, after, *, max_triangles=3_000_000, max_mib=None):
     _require(all(type(n) is int and n > 0 for n in limits.values()), "Invalid budget")
     return {
         "schema": "touge/compare-stages/1",
+        **({"grove_finish": b["grove_finish"]} if "grove_finish" in b else {}),
         "archive": [a["archive"], b["archive"]],
         "cost_receipt": [a["cost_receipt"], b["cost_receipt"]],
         "material_only_compatible": not unexpected,
@@ -946,6 +960,38 @@ def check_cuts(data, before, after, *, red, ink, south=False):
     )
 
 
+def check_grove(data, before, after):
+    """Only a single active DDS may change. Both packages already passed the packed audit."""
+    trial = _read(after)
+    variants = data["recipe"]
+    changes = data["texture_changes"]
+    original, active = changes.get("grove", (None, None))
+    _require(
+        trial.get("grove_finish") is True
+        and trial.get("grove_finish_reference_sha256") == sha(before)
+        and _local(after.parent, trial["grove_finish_reference"])
+        == before.resolve(strict=True)
+        and data["grove_finish"]["outside_identical"] is True
+        and data["grove_finish"]["sha256"] == trial["grove_finish_sha256"]
+        and all(
+            data["containers"][key][0] == data["containers"][key][1]
+            for key in ("stage.pak", "registry.pak")
+        )
+        and data["material_only_compatible"]
+        and data["registration"]["stage_ir"][0] == data["registration"]["stage_ir"][1]
+        and {k for k, (a, b) in variants.items() if a != b} == {"grove_finish"}
+        and variants["grove_finish"] == [None, True]
+        and all(a == b for a, b in data["metrics"].values())
+        and not data["material_changes"]
+        and set(changes) == {"grove"}
+        and original
+        and active
+        and original["sha256"] != active["sha256"]
+        and all(original[k] == active[k] for k in ("width", "mips", "payload_bytes")),
+        "Unexpected difference in grove colour trial",
+    )
+
+
 def check_white(data, before, after):
     """Exact matched build, with one new BC1 and one base-colour reference."""
     from integrations import white_finish
@@ -1028,6 +1074,19 @@ def markdown(data):
             or pair[0] != pair[1]
         ):
             lines.append(f"| {key} | {label(pair[0])} | {label(pair[1])} |")
+    if "grove_finish" in data:
+        for key, pair in data["containers"].items():
+            lines.append(f"| {key} | {label(pair[0])} | {label(pair[1])} |")
+        proof = data["grove_finish"]
+        lines += [
+            "",
+            (
+                f"Against its registered control, the grove texture occupies {proof['chain_bytes']:,} bytes at offset {proof['chunk_offset']:,} inside its original chunk. "
+                f"Physical offsets were {proof['control_offset']:,} and {proof['offset']:,} bytes. "
+                f"{proof['order_changes']} stage chunks and {proof['registry']['order_changes']} registry chunks changed order. "
+                "Every other payload byte matched within the same chunk ID."
+            ),
+        ]
     if not all(data["cost_receipt"]):
         lines += [
             "",
@@ -1079,6 +1138,11 @@ def main(argv=None):
         help="Require only the registered vermilion cut",
     )
     parser.add_argument(
+        "--grove-only",
+        action="store_true",
+        help="Require only the matching terminal grove colour change",
+    )
+    parser.add_argument(
         "--white-only",
         action="store_true",
         help="Require the exact registered white paint change",
@@ -1111,6 +1175,8 @@ def main(argv=None):
             )
         if args.white_only:
             check_white(data, args.before, args.after)
+        if args.grove_only:
+            check_grove(data, args.before, args.after)
         print(
             json.dumps(data, indent=2, allow_nan=False) if args.json else markdown(data)
         )

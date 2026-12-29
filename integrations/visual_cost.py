@@ -12,7 +12,7 @@ import struct
 from pathlib import Path
 
 
-def _texture(path, packed):
+def _chain(path):
     """Match the entire DropIn.cs TextureExport chain, including mip indices."""
     raw = path.read_bytes()
     if len(raw) < 128 or raw[:4] != b"DDS " or raw[84:88] != b"DXT1":
@@ -41,17 +41,21 @@ def _texture(path, packed):
         pos += size
     if len(raw) != pos:
         raise ValueError(f"Wrong DDS payload length for {path.name}")
-    if packed.find(chain) < 0:
-        raise ValueError(f"No exact packed mip chain for {path.name}")
-    return {
+    return bytes(chain), {
         "width": width,
         "height": height,
         "format": "BC1 / PF_DXT1",
         "mips": levels,
         "payload_bytes": pos - 128,
         "sha256": hashlib.sha256(raw).hexdigest(),
-        "packed_match": True,
     }
+
+
+def _texture(path, packed):
+    chain, info = _chain(path)
+    if packed.find(chain) < 0:
+        raise ValueError(f"No exact packed mip chain for {path.name}")
+    return {**info, "packed_match": True}
 
 
 def _counts(report):
@@ -105,6 +109,11 @@ def audit(manifest: Path) -> dict:
 
     gutter_extension.registration(prepared, visuals, paths)
     minami = minami_control.manifest(manifest.parent, paths, prepared, stage, report)
+    from integrations import grove_finish
+
+    finish, original_options, original_report = grove_finish.manifest(
+        manifest, paths, prepared, report
+    )
     vista = "render/touge_vista.dds"
     targets = {vista} | {
         k.removeprefix("strip:") for k in visuals["objects"] if k.startswith("strip:")
@@ -172,7 +181,9 @@ def audit(manifest: Path) -> dict:
     ):
         from integrations import vermilion_control
 
-        red = vermilion_control.manifest(manifest, paths, prepared, report)
+        red = vermilion_control.manifest(
+            manifest, original_options, prepared, original_report
+        )
         if red:
             if vermilion_control.TILE in targets:
                 raise ValueError("Duplicate vermilion material")
@@ -188,7 +199,7 @@ def audit(manifest: Path) -> dict:
         from integrations import white_finish
 
         if white_finish.TILE in targets or not white_finish.manifest(
-            manifest, paths, prepared, report
+            manifest, original_options, prepared, original_report
         ):
             raise ValueError("Unregistered white material")
         targets.add(white_finish.TILE)
@@ -199,7 +210,14 @@ def audit(manifest: Path) -> dict:
         mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as packed,
     ):
         digest = hashlib.sha256(packed).hexdigest()
+        # The original DDS is still an input, but only its registered replacement
+        # may appear in the costed texture list when this finish is selected.
+        if finish:
+            targets.remove(grove_finish.SOURCE)
         textures = {k: _texture(prepared / k, packed) for k in sorted(targets)}
+        if finish:
+            proof, texture = grove_finish.check_packed(finish, prepared, packed)
+            textures[grove_finish.TILE] = texture
     if red and (
         textures[vermilion_control.TILE]["sha256"] != red["texture_sha256"]
         or textures[vermilion_control.TILE]["payload_bytes"] != 10936
@@ -212,6 +230,11 @@ def audit(manifest: Path) -> dict:
     ):
         raise ValueError("White material digest or size mismatch")
     grove = "render/touge_grove.dds"
+    if finish and not (
+        textures[grove_finish.TILE]["sha256"] == visuals.get("touge_grove_dds_sha256")
+        and proof["source_sha256"] == stage["validation"]["grove"]["dds_sha256"]
+    ):
+        raise ValueError("Grove finish source or texture mismatch")
     if grove in targets and not (
         textures[grove]["sha256"]
         == visuals.get("touge_grove_dds_sha256")
@@ -258,6 +281,7 @@ def audit(manifest: Path) -> dict:
         "textures": textures,
         "builder": _counts(report),
         **({"minami": minami} if minami else {}),
+        **({"grove_finish": proof} if finish else {}),
     }
 
 

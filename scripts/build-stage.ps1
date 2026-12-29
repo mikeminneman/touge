@@ -58,7 +58,8 @@ param(
     [ValidateRange(400, 800)][int]$WorldMarginM = 400,
     [ValidateSet("off", "lean", "balanced", "refined")][string]$Relief = "off",
     [ValidateSet("source", "lean", "balanced")][string]$Ridge = "source",
-    [ValidateSet("source", "lean", "balanced", "weathered", "compact")][string]$Walls = "source"
+    [ValidateSet("source", "lean", "balanced", "weathered", "compact")][string]$Walls = "source",
+    [string]$GroveFinishReference
 )
 $ErrorActionPreference = "Stop"
 if ($Review -and -not $Package) { throw "Use -Review with -Package for a verified stage" }
@@ -158,6 +159,13 @@ if ($WhiteReference) {
     if (-not ($Package -and $CompactSurface)) { throw "-WhiteReference needs -Package and -CompactSurface" }
     $WhiteReference = (Resolve-Path -LiteralPath $WhiteReference).Path
     $whiteHash = (Get-FileHash -LiteralPath $WhiteReference -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+if ($GroveFinishReference) {
+    if (-not ($Package -and $Grove -and $WhiteReference)) {
+        throw "-GroveFinishReference requires -Package, -Grove and -WhiteReference"
+    }
+    $GroveFinishReference = (Resolve-Path -LiteralPath $GroveFinishReference).Path
+    $groveControlHash = (Get-FileHash -LiteralPath $GroveFinishReference -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 if ($FlankReference) {
     if (-not ($Package -and $Aprons -and $CompactSurface)) {
@@ -339,6 +347,7 @@ try {
             $renderOptions += @("--$($key.Replace('_','-'))-reference", $cutControl)
         }
         if ($WhiteReference) { $renderOptions += @('--white-reference', $WhiteReference) }
+        if ($GroveFinishReference) { $renderOptions += @('--grove-finish-reference', $GroveFinishReference) }
         if ($CompactSurface) { $renderOptions += '--compact' }
         if ($TerrainGuard) { $renderOptions += '--terrain-guard' }
         if ($Aprons) { $renderOptions += '--aprons' }
@@ -567,8 +576,24 @@ try {
             $run['white_reference_sha256'] = $whiteHash
             $run['white_finish_sha256'] = (Get-FileHash -LiteralPath $whiteFile -Algorithm SHA256).Hash.ToLowerInvariant()
         }
+        if ($GroveFinishReference) {
+            if ((Get-FileHash -LiteralPath $GroveFinishReference -Algorithm SHA256).Hash.ToLowerInvariant() -ne $groveControlHash) {
+                throw "Grove finish control changed during packaging"
+            }
+            $groveFile = Join-Path $job "render/touge_grove_finish.json"
+            $run['grove_finish'] = $true
+            $run['grove_finish_reference'] = $GroveFinishReference
+            $run['grove_finish_reference_sha256'] = $groveControlHash
+            $run['grove_finish_sha256'] = (Get-FileHash -LiteralPath $groveFile -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
         $run | ConvertTo-Json | Set-Content -LiteralPath $manifest -Encoding utf8
-        if ($WhiteReference) {
+        if ($GroveFinishReference) {
+            & $python (Join-Path $root "scripts/compare_stages.py") $WhiteReference $GroveFinishReference --white-only
+            if ($LASTEXITCODE) { throw "Grove control did not match the white trial" }
+            & $python (Join-Path $root "scripts/compare_stages.py") $GroveFinishReference $manifest --grove-only
+            if ($LASTEXITCODE) { throw "Grove package did not match the control" }
+        }
+        elseif ($WhiteReference) {
             & $python (Join-Path $root "scripts/compare_stages.py") $WhiteReference $manifest --white-only
             if ($LASTEXITCODE) { throw "White paint package did not match the control" }
         }

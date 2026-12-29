@@ -308,6 +308,10 @@ def rows(root, manifests, live=None):
                 "Wrong archived white pigment",
             )
             flags.append("Muted white lines")
+        from integrations import grove_finish
+
+        if grove_finish.archive(data, cost, run):
+            flags.append("Grove colour trial")
         sign_register = "render/touge_sign_finish.json"
         if (
             "sign_finish" in run

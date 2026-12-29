@@ -245,6 +245,9 @@ export const milestones = [
             ["4.150", "Recheck the right edge of the Minami apron against the visible pavement and the two laser passes"],
             ["4.151", "Inspect the line of raised returns near 765 m before placing any object at the toll exit"],
             ["4.152", "Check the dark near slope between the lake and the road around 12,202 m against local relief"],
+            ["4.153", "Check the strip of possible forest above Lake Ashi for root contact and clear water views"],
+            ["4.154", "Test the quieter Nagao forest colour with the same geometry, materials and file budget"],
+            ["4.155", "Compare the growth in file size with a full-detail count of the added tree models"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

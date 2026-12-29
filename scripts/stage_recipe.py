@@ -82,9 +82,10 @@ ROAD_CUTS = {
     "inscription_reference": ("InscriptionReference", "inscription"),
     "vermilion_reference": ("VermilionReference", "vermilion"),
 }
-ROAD_FINISHES = {
+FINISHES = {
     **{k: v[0] for k, v in ROAD_CUTS.items()},
     "white_reference": "WhiteReference",
+    "grove_finish_reference": "GroveFinishReference",
 }
 REFERENCES = {
     "park_control": "ParkControl",
@@ -93,7 +94,7 @@ REFERENCES = {
     "utility_camera_control": "UtilityCameraControl",
     "flank_reference": "FlankReference",
     "plant_from": "PlantPlan",
-    **ROAD_FINISHES,
+    **FINISHES,
 }
 # Optional additions. A step cannot turn off the recipe's shared controls.
 STEP_FINISH = ("slip_road", "sign_finish", "marker_finish", "approach_paint")
@@ -173,22 +174,28 @@ def _finish_step(row, steps):
     base = steps.get(parent)
     require(base and base.get("mode") == "review", "finish_on needs an earlier review")
     choices = row.get("add")
-    allowed = {k.removesuffix("_reference") for k in ROAD_FINISHES}
+    allowed = {k.removesuffix("_reference") for k in FINISHES}
     require(
         type(choices) is list
         and choices
         and all(type(k) is str and k in allowed for k in choices)
         and len(set(choices)) == len(choices),
-        "Choose distinct registered road finishes",
+        "Choose distinct registered finishes",
     )
-    if "white" in choices:
+    require("grove_finish_reference" not in base, "Grove colour is a final treatment")
+    if "grove_finish" in choices:
+        require(
+            choices == ["grove_finish"] and "white_reference" in base,
+            "Grove colour needs a separate comparison after the white finish",
+        )
+    elif "white" in choices:
         require(
             choices == ["white"] and "white_reference" not in base,
             "White finish needs its own untreated colour control",
         )
     else:
         require(
-            not base.keys() & ROAD_FINISHES.keys(),
+            not base.keys() & FINISHES.keys(),
             "Cut control already has a road finish",
         )
     return {**base, "name": name, **{k + "_reference": parent for k in choices}}
@@ -201,7 +208,9 @@ def _steps(rows, opts, target):
         if type(row) is dict and "finish_on" in row:
             row = _finish_step(row, steps)
         else:
-            _table(row, STEP_KEYS - ROAD_FINISHES.keys())
+            _table(row, STEP_KEYS - FINISHES.keys())
+        if "grove_finish_reference" in row:
+            require(opts.get("grove"), "Grove colour needs grove")
         if row.keys() & ROAD_CUTS.keys():
             require(opts.get("gutters"), "Registered road cuts need gutters")
         if "south_dashes_reference" in row:
@@ -282,7 +291,7 @@ def _steps(rows, opts, target):
                 require(
                     mode == "review"
                     and "plant_from" not in row
-                    and not row.keys() & ROAD_FINISHES.keys(),
+                    and not row.keys() & FINISHES.keys(),
                     "A gutter control comparison needs a dry review",
                 )
                 deps[name].append(_name(row["gutter_control"]))
@@ -344,12 +353,12 @@ def _steps(rows, opts, target):
             if role not in row:
                 continue
             control = steps[row[role]]
-            if role in ROAD_FINISHES:
+            if role in FINISHES:
                 # Only _finish_step can construct these references. The row
                 # already contains all parent settings, including the plant plan.
                 continue
             require(
-                not control.keys() & ROAD_FINISHES.keys(),
+                not control.keys() & FINISHES.keys(),
                 "Use an unfinished control for the earlier passes",
             )
             require(
@@ -587,6 +596,15 @@ def _controls(project, row, flags):
                 "white_material_only",
                 "lining_contrast",
             ]
+        if role == "grove_finish_reference":
+            evidence["verify"] += [
+                "original_grove_texture",
+                "white_finish_pair",
+                "same_placement",
+                "grove_texture_only",
+                "same_bc1_mips",
+            ]
+            evidence["compare_after_build"] = "--grove-only"
         if role == "flank_reference":
             flags["FlankTrial"] = row["flank_trial"]
             evidence["register"] = f"routes/{project}.flank-paint.toml"

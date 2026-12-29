@@ -74,3 +74,14 @@ Touge clipped four 2002 source polygons from [現存植生図2024](https://www.b
 出典：国土地理院. Touge projected Kengamine from the [GSI summit list](https://cyberjapandata.gsi.go.jp/3d/mountain/mountain.html) under the [GSI terms](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html) for the visibility test. The ridge stays at its original survey elevation. The projected summit is a view check.
 
 The [2012 drive by saso0000](https://www.youtube.com/watch?v=YOIXo6VXK28&t=131s) was viewed for context only. No image, sound or asset from that drive is incorporated. Installed vegetation remains a local reference by identifier. This group includes no extracted models, textures, footage or commercial imagery.
+
+## Nagao canopy colour · source and review record
+
+The optional change affects the distant grove near the Nagao start only. It modifies the registered diffuse texture. It does not add any geodata, imported images, trees, meshes, materials or package slots. Keep the earlier producer's credits and the downstream build's full attribution.
+
+- Shizuoka Prefecture, VIRTUAL SHIZUOKA, FY2019 LP Ground via AIGID, sheets 08MF7046 and 08MF7056. [Source catalogue](https://registry.opendata.aws/virtual_shizuoka/) and [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Processed by Touge to infer the upper vegetation surface and generate the canopy mesh. 出典：静岡県 VIRTUAL SHIZUOKA（静岡県3次元点群データ）を加工して作成。
+- Contains modified Copernicus Sentinel data 2023. Sentinel-2 L2A via Earth Search, [Sentinel terms](https://ewds.climate.copernicus.eu/licences/ec-sentinel). The existing regional colour field and procedural foliage sprays supply the base texture.
+- Projected road guide © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). All guide points remain unchanged. The additional guide check identifies the registered route.
+- The optional adjustment is original procedural work. The highest parts of the canopy receive a stronger reduction in pale yellow highlights. The adjustment gets weaker on steep faces with stretched texture coordinates. Ordinary ridges, grass, road, trees and the Fuji vista retain their original materials.
+- The private study used FY2019 orthophotos of the same two sheets from the Shizuoka source above for visual diagnosis only. The trial uses none of their pixels. The fitted start camera and private game captures served only as comparisons. No frame, game resource or additional raster data is included. No network request is part of this operation.
+- The local generation environment uses the project's existing pinned BC1 writer. The writer is neither copied into this change nor required to run a packaged stage. Keep the project's full dependency and source records in DATA_SOURCES.md.

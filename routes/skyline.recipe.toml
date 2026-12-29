@@ -284,3 +284,8 @@ add = ["south_dashes", "inscription", "vermilion"]
 name = "b42"
 finish_on = "b41"
 add = ["white"]
+
+[[step]]
+name = "b43"
+finish_on = "b42"
+add = ["grove_finish"]

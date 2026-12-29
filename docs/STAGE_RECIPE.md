@@ -133,3 +133,28 @@ See [the Minami planting trial](MINAMI_STAND.md) for the survey limits, credits 
 To review a layout without the extra group, omit the switch from B40 and use fresh archives for the entire subsequent chain. A section-only drainage test also requires omitting this switch. The named group is specific to these surveyed positions.
 
 Open the matching route preview and toggle **Minami hillside** near the southern toll. The control hides the sixteen stand-ins and recalculates their shadow contribution. The trees and low vegetation already present remain in place. Use `&stand=0` to share the comparison. Package counts always show the full export. Wind, tree models and draw distance need a separate game check.
+
+## Compare the forest colour on the same prepared layout
+
+B43 repeats B42 with a single [forest colour adjustment](GROVE_FINISH.md).
+The adjusted image belongs to the distant canopy near the Nagao start. It
+does not change lake terrain, the hillside trees at the toll, or the sky.
+
+```toml
+[[step]]
+name = "b43"
+finish_on = "b42"
+add = ["grove_finish"]
+```
+
+Keep the B42 arguments, including the earlier white-paint control.
+Use a fresh archive number and bind `-GroveFinishReference` to B42's completed
+private manifest. Check B42 against B43 with `--grove-only`. Compare the
+same parked camera in the game before evaluating the effect in motion.
+A match in byte count alone cannot establish that the correct material
+changed.
+
+The [local recipe viewer](RECIPE_REVIEW.md) follows the earlier controls
+and marks a step as archived after the local evidence has matched.
+Use `20..43` for the example assignment shortcut only on a machine where
+all those step numbers match the local history.
