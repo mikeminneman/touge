@@ -12,6 +12,10 @@
 aside [hidden]{display:none}
 #scenes{margin-top:2px}
 #sources a{color:var(--ink)}
+#motion{margin-top:24px;border-top:1px solid #3b4246;padding:15px 0}
+#motion summary{cursor:pointer;color:var(--accent)}
+#motion p{color:var(--muted);max-width:95ch}
+#metrics{white-space:pre-wrap;font:12px/1.6 var(--mono);overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -57,6 +61,11 @@ aside [hidden]{display:none}
     <article><span class="id">THE LIMITS</span><h2>What to watch for</h2><p>Drag the divider or ride at 20 m/s. Check the roots, cable clearance and whether the bend stays readable. Positions come from the offline plan. Plants, lighting and road shading are browser approximations. The figures for triangles and draws below the controls describe the current browser view.</p></article>
     <article id="sources"><span class="id">THE REFERENCE</span><h2>Looking across Hakone</h2><p><a href="https://commons.wikimedia.org/wiki/File:Ashinoko_Skyline_01.jpg">The cable and hillside</a> · Σ64, 12 September 2012, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. <a href="https://commons.wikimedia.org/wiki/File:Mount_Fuji_20101204.jpg">Fuji in December</a> · Batholith, public domain. Reference links only. Contains modified Copernicus Sentinel data 2023.</p></article>
   </section>
+  <details id="motion"><summary>Compare frame times in motion</summary>
+    <p>Test the current comparison at fixed camera positions. Each version gets three warm passes at 1280 × 720, one metre per frame. Leave this tab active. The results include display refresh and browser scheduling. They cannot predict in-game frame times.</p>
+    <button id="perf" disabled>Run timing</button>
+    <pre id="metrics"></pre>
+  </details>
   <details><summary>Stage identity and credits</summary><div id="credits"></div></details>
 </main>
 <script type="module" src="trackside.js"></script>

@@ -62,7 +62,9 @@ def _previous(index, previous, output):
     return layer
 
 
-def export(manifest, preview, survey, plans, destination, *, previous=None):
+def export(
+    manifest, preview, survey, plans, destination, *, previous=None, coatings=None
+):
     """Verify all inputs before publishing a fresh snapshot, never replace one."""
     _require(not destination.exists(), "Use a new review version")
     prepared, hashes = visual_planting._control(manifest, preview, survey)
@@ -116,6 +118,10 @@ def export(manifest, preview, survey, plans, destination, *, previous=None):
             "native": native,
             "clearance": {k: v for k, v in stats.items() if k.endswith("_m")},
         }
+        if coatings:
+            from integrations.finish_study import attach
+
+            result["coatings"] = attach(prepared, coatings, work, scene)
         _require(
             visual_planting._control(manifest, preview, survey) == (prepared, hashes),
             "Control changed during export",
@@ -143,4 +149,5 @@ if __name__ == "__main__":
     for name in ("manifest", "preview", "survey", "plans", "destination"):
         cli.add_argument(name, type=Path)
     cli.add_argument("--previous", type=Path)
+    cli.add_argument("--coatings", type=Path)
     print(export(**vars(cli.parse_args())))

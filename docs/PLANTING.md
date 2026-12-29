@@ -16,6 +16,10 @@ The corridor pass covers both Skyline roads wherever suitable evidence and clear
 
 **Keep Lean for review.** Both keep all 132 bank sites. Mixed spends 210,260 more nominal triangles elsewhere. The comparable Build 11 to 12 package change for 1,390 low plants and nine extra trees was 730,448,038 to 730,641,574 bytes, an increase of 189 KiB. Merged triangles remained at 2,894,450. Plans, packages, network transfers and runtime allocations have different costs.
 
+**Build 15 readback.** The six package files grew from 733,546,229 to 733,743,301 bytes (+197,072 bytes, about 0.188 MiB). All 1,416 low references survived in three new components using 194,199 bytes, with zero copied plant asset bytes. Nine extra trees share an existing component. Both packages have 2,911,774 merged triangles, 39 sections and byte-identical collision. The nominal decor total rose from 8,392,308 to 8,470,881 triangles. No game performance inference follows.
+
+An independent expanded-cylinder test used the 1.32 m centreline camera with a 25 cm allowance in radius and height. All 69,959 interpolated guide intervals cleared the summit for these added plants, with a conservative minimum vertical margin of 35 mm. This covers one camera path and one target. Existing obstructions, wind and different cameras still matter. Plant roots use the displayed ground. At timed 49.135 m that ground differs from collision by 0.245 m. The four-corner screen misses 9.6 mm of excess drop at timed 5,661.488 m and 1.3 mm of excess rise at 7,631.277 m in a conservative full-box stress test. Inspect these sites and the three new roots around 6,613–6,616 m in motion.
+
 Use a frozen unplanted Refined preview, its matched survey and routes, the same coverage cloud, and the two local ground and upper-return clouds. Substitute local paths for the variables. The cloud inputs use the project's survey frame and retain the source heights. Never replace a published review directory.
 
 ```powershell

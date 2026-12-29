@@ -1,0 +1,28 @@
+# Forward Kojiri only. UV metres in a rigid local tangent plane to the
+# original guide at 4973 m. U forward and V left. These are hard limits,
+# not instructions to create vertices or to complete partly observed dashes.
+stage = "skyline"
+frame = "a4d5ebe7fbf8424ccc68"
+guide = "skylines.geojson"
+guide_sha256 = "89a51c9fbfc187d2a8d44aaec8b030fa54a470bcf94d5a14570440dff567814d"
+station_m = 4973.0
+credit = "Shizuoka Prefecture, Virtual Shizuoka MMS Ground 08MF8048 via AIGID, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ (processed by Touge). Guide © OpenStreetMap contributors https://www.openstreetmap.org/copyright"
+method = "Low mobile returns averaged on a 4 cm grid. All sampled cells within these two B11/B12 stripe probes were visible. None exceeded 0.48 in all three RGB channels. The conservative bounds omit the later observed block markings."
+
+[[gap]]
+side = "left"
+u_m = [-4.0, 4.0]
+v_m = [0.4, 1.7]
+visible_cells = 746
+faint_cells = 0
+triangles = 25
+positions_sha256 = "f4b4d7c39c148b2f5b5519ec00fe0195447401d579d2525805d0ae0b73598075"
+
+[[gap]]
+side = "right"
+u_m = [-4.2, 5.4]
+v_m = [-2.8, -1.5]
+visible_cells = 886
+faint_cells = 0
+triangles = 40
+positions_sha256 = "45d2657db207529cc6e3cdb76af91ede3de498f40e26aa70ac196b138db6ea31"

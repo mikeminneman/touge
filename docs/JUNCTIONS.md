@@ -121,3 +121,17 @@ To refresh the matched build after changing an installation, run the following w
 ```powershell
 & $uv run --frozen python scripts/skyline_history.py --mods $mods
 ```
+
+### A road crossing has two independent finishing passes
+
+The vehicle survey at Kojiri shows pavement under two groups of airborne returns. It also shows two openings in the white edge markings. Replaying either finding on another road requires a new local register and measurements. The current switches deliberately reject missing or stale evidence.
+
+* Use `-ApronReview` together with `-CompactSurface -Aprons -ApronEdges -Fixtures -Island`. The [pavement review](APRON_REVIEW.md) runs after approach alignment and before the gutter pass. Verify that all previously accepted faces survive. Compare the aerial image with the mobile surface on the [local drive log](http://127.0.0.1:8711/drive-check.html?m=4915).
+* Use `-ForkPaint` together with `-CompactSurface -Aprons`. The [edge review](FORK_PAINT.md) selects white triangles on the final compact surface and transfers them to tarmac in the private renderer after edge generation. Check that the 65 faces leave one section and enter the other. Collision, forecourt and gutter geometry stay in place.
+* Review the [approach](http://127.0.0.1:8711/pass.html?project=skyline&layer=stage&m=4966&vs=14&yaw=-26&pitch=-5&map=0) and [turn](http://127.0.0.1:8711/pass.html?project=skyline&layer=stage&m=4974&vs=14&yaw=-70&pitch=-12&map=0). Compare against the unedited archive at the same pose. A white cap can stop short of a measured endpoint because whole triangles must transfer. Inspect visual edge quality separately from the physical driving test.
+
+### Registering private game captures
+
+Use the same car, camera, time of day and weather when comparing builds. Check that the installed package matches the selected archive before and after the session. Save only the corresponding views in `site/generated/projects/skyline/drive/bN`, where N is that verified archive number. Keep the original JPEGs local. Use `start.jpg`, `park.jpg` and `intro.jpg` when available. The latter two views may use moving cameras.
+
+In that folder, `captures.json` contains the archive's `hashes.report` value under `report` and a `views` object keyed by available view names without extension. Each view needs `sha256` of the original capture and a short `caption`. Rerun `uv run --frozen python scripts/skyline_history.py --mods $mods`. The viewer compares only registered views and keeps the ten manual checkpoint results separate. The hashes guard against swapped files after registration. Matching an image to the game session remains an operator check.

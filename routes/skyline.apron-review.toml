@@ -1,0 +1,69 @@
+# Kojiri only. Analysis of transformed survey data, no archive or imagery.
+# The outline contains complete ground triangles in the forward (+u),
+# left (+v) tangent at the guide station. Enable only after apron edges.
+stage = "skyline"
+area = "kojiri"
+kerb_split = "Raised triangle across the turning lane"
+station_m = 4973.0
+frame = "a4d5ebe7fbf8424ccc68"
+guide_sha256 = "89a51c9fbfc187d2a8d44aaec8b030fa54a470bcf94d5a14570440dff567814d"
+island_sha256 = "774287e82d71fca6cd403e7720ee017f248f4a964e3f434b497000d2754c19f5"
+credit = "Virtual Shizuoka FY2019 LP Ground, Ortho and MMS Ground 08MF8048, Shizuoka Prefecture via AIGID, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ (processed by Touge). Guide © OpenStreetMap contributors https://www.openstreetmap.org/copyright"
+
+[[patch]]
+id = "branch-mouth"
+review = "transient"
+triangles = 13
+positions_sha256 = "5742e7fe59909572baa0f92ff1f6eabcd48461be36ee21be1b033e2e03dcb85e"
+lp_hits = 22
+lp_sha256 = "08a9d3ed03a3f82acc6e5ac85109d280f59556de3ef49559a1c0203b94e2b1dc"
+mobile_points = 126398
+mobile_cells = 1807
+mobile_max_rise_m = 0.071
+mobile_max_plane_error_m = 0.04824
+mobile_max_sample_distance_m = 0.04273
+uv = [
+  [0.7837, 1.379], [-0.472, 1.395], [-0.4736, 2.2175],
+  [-0.2918, 2.7472], [0.9494, 2.9132], [0.7676, 2.3835],
+  [1.3882, 2.4665], [1.8268, 2.0199], [2.0284, 1.3116],
+]
+
+[[patch]]
+id = "opposite-paving"
+review = "transient"
+triangles = 21
+positions_sha256 = "0c0e1ed475dd515654c8cb212f18895f205b235e47f2e3dc1bd50ec5459e1688"
+lp_hits = 44
+lp_sha256 = "d7d585577fb7ca6ee95b7abfa3b9ca0edd41091911a56010ccbc7e2ea70185da"
+mobile_points = 210908
+mobile_cells = 4465
+mobile_max_rise_m = 0.086
+mobile_max_plane_error_m = 0.0554
+mobile_max_sample_distance_m = 0.04375
+uv = [
+  [2.0726, -5.365], [3.1253, -5.2241], [4.9223, -5.8409],
+  [3.5612, -6.8803], [3.9332, -7.2591], [3.5931, -7.519],
+  [3.2527, -7.7788], [3.0281, -7.7017], [2.8036, -7.6247],
+  [2.5789, -7.5475], [2.3542, -7.4704], [2.1296, -7.3933],
+  [1.9049, -7.3162], [1.8278, -7.5408], [1.4558, -7.162],
+  [1.3015, -7.6113], [1.0066, -7.0078], [0.8657, -5.9551],
+  [1.3251, -4.6167],
+]
+
+[[patch]]
+id = "splitter-nose"
+review = "kerb"
+triangles = 21
+positions_sha256 = "d7c26c89c58edef1bc7d2cab542eda17c5fd9464a936998300814f24d9b9b631"
+lp_hits = 0
+mobile_points = 1336
+mobile_cells = 30
+mobile_max_rise_m = 0.06
+mobile_max_plane_error_m = 0.0524
+mobile_max_sample_distance_m = 0.0436
+uv = [
+  [5.1902, 1.1702], [5.4256, 1.0664], [5.372, 1.069],
+  [5.2811, 1.0763], [5.1765, 1.0846], [5.0047, 1.0833],
+  [4.9477, 1.1422], [4.8905, 1.2011], [4.8336, 1.26],
+  [4.9909, 1.2438], [5.133, 1.2292],
+]

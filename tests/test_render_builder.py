@@ -128,3 +128,57 @@ def test_margin_hook_refuses_unrecognized_source():
         assert render.bounds(raw, 600) == raw.replace(
             "DefaultMarginM = 400;", "DefaultMarginM = 600;"
         )
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        ("--aprons --compact --apron-review", "--apron-review requires"),
+        ("--aprons --apron-edges --apron-review", "--apron-review requires"),
+        ("--aprons --fork-paint", "--fork-paint requires"),
+        ("--compact --fork-paint", "--fork-paint requires"),
+    ],
+)
+def test_junction_edits_require_registered_surfaces(
+    monkeypatch, capsys, options, message
+):
+    monkeypatch.setattr(sys, "argv", ["render_builder.py", "stage", *options.split()])
+    with pytest.raises(SystemExit) as stop:
+        render.main()
+    assert stop.value.code == 2
+    assert message in capsys.readouterr().err
+
+
+def test_junction_report_checks_visual_edits_separately(monkeypatch, tmp_path):
+    from integrations import apron, apron_review, fork_paint
+
+    report = tmp_path / "report.json"
+    report.write_text(json.dumps(example(tmp_path)))
+    calls = []
+    for module in (apron, apron_review, fork_paint):
+        monkeypatch.setattr(
+            module,
+            "verify",
+            lambda stage, data, name=module.__name__, **kwargs: calls.append(
+                (name, stage, data["baked"]["dr2_triangles_per_material"]["RoadLine"])
+            ),
+        )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "render_builder.py",
+            str(tmp_path),
+            "--report",
+            str(report),
+            "--aprons",
+            "--apron-edges",
+            "--compact",
+            "--apron-review",
+            "--fork-paint",
+        ],
+    )
+    render.main()
+    assert calls == [
+        (m.__name__, tmp_path, 2) for m in (apron, apron_review, fork_paint)
+    ]

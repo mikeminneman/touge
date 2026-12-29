@@ -1,6 +1,6 @@
 import {scene} from "./fuji-render.js";
 import {clamp} from "./stage-model.mjs";
-import {settings,available,share,variant} from "./trackside-model.mjs";
+import {settings,available,share,variant,motion,summary} from "./trackside-model.mjs";
 
 const $=id=>document.getElementById(id),canvas=$("scene");
 const status=text=>{$("status").textContent=text;$("status").hidden=!text;};
@@ -9,14 +9,16 @@ const sliders=[["yaw","Pan",-130,130,.5,"°"],["pitch","Tilt",-18,15,.1,"°"],
   ["fov","Lens",40,100,1,"°"],["air","Haze",.2,1.8,.05,"×"],["speed","Speed",5,35,1,"m/s"]];
 
 async function openStudy(){
+  const opened=performance.now();
   const version=variant(location.search),dir="generated/trackside/"+version+"/";
   const req=await fetch(dir+"index.json",{cache:"no-store"});
   if(!req.ok)throw Error("This private comparison is unavailable. Export the matched stage and planting study first.");
   const index=await req.json();
   if(index.type!=="trackside"||index.axes!=="ENU"||!index.native)throw Error("Expected a checked trackside scene.");
   const shots=available(index);
-  let state=settings(index,location.search),playing=false,startTime=0,frame;
+  let state=settings(index,location.search),playing=false,startTime=0,frame,testing=false,cancel=false;
   const viewer=await scene(canvas,dir,index,status);
+  const loaded=Math.round(performance.now()-opened);
   const total=index.total, native=index.native;
   $("length").textContent=(total/1000).toFixed(3)+" km   ·   SKYLINE";
   $("station").max=$("m").max=total;
@@ -82,6 +84,7 @@ async function openStudy(){
     draw();
   }
   function resize(){
+    if(testing)return;
     const width=Math.min(1920,Math.round(canvas.clientWidth*devicePixelRatio));
     if(!width||width===canvas.width)return;
     canvas.width=width;canvas.height=Math.round(width*9/16);draw();
@@ -117,7 +120,10 @@ async function openStudy(){
     if(playing)return stop();
     playing=true;startTime=performance.now();$("play").textContent="Ⅱ Pause";frame=requestAnimationFrame(ride);
   };
-  document.addEventListener("visibilitychange",()=>{if(playing&&document.hidden)stop();});
+  document.addEventListener("visibilitychange",()=>{
+    if(playing&&document.hidden)stop();
+    if(testing&&document.hidden)cancel=true;
+  });
   $("split").oninput=e=>{state.split=Number(e.target.value)/1000;divide();};
   $("split").onchange=save;
   for(const [name,x] of [["old",1],["both",.5],["new",0]])$(name).onclick=()=>{state.split=x;divide();save();};
@@ -125,7 +131,50 @@ async function openStudy(){
   $("forward").onclick=$("reverse").onclick=e=>{state.back=e.currentTarget.id==="reverse";state.yaw=0;sync();save();};
   $("station").oninput=$("m").onchange=e=>{stop();state.d=clamp(Number(e.target.value),0,total);draw();save();};
   $("trees").onchange=$("shade").onchange=()=>{state.trees=$("trees").checked;state.shadows=$("shade").checked;draw();save();};
-  for(const entry of ["Stage "+index.hashes["stage.json"],"Plant plan "+native.digest,...new Set([...index.sources,...native.credit])]){
+  async function timing(){
+    if(testing){cancel=true;return;}
+    stop();testing=true;cancel=false;
+    const stored=state,btn=$("perf"),out=$("metrics");
+    const controls=Array.from(document.querySelectorAll("button,input,select")).filter(el=>el!==btn&&!el.disabled);
+    controls.forEach(el=>el.disabled=true);
+    btn.textContent="Stop timing";
+    const log=[version+" · "+stored.compare+" · "+viewer.renderer,
+      "1280 × 720 · browser intervals (ms) · trees on · shadows "+(viewer.shadows?"on":"off"),
+      "Pass / version · median · p95 · over 33.4 ms · worst @ metre · peak submitted triangles / calls"];
+    try{
+      canvas.width=1280;canvas.height=720;
+      const sequence=motion(index,stored.compare);
+      for(const {name,pass,views} of sequence){
+        const rows=[];
+        for(const pose of views){
+          state={...pose};
+          sync();
+          let last;
+          out.textContent=[...log,"Running "+pass+" / "+name+" · "+$("name").textContent].join("\n");
+          for(let i=-15;i<=72;i++){
+            if(cancel||document.hidden)throw Error("Timing interrupted");
+            state.d=pose.d+(pose.back?-i:i);
+            const {triangles,calls}=viewer.draw(state);
+            const t=await new Promise(requestAnimationFrame);
+            if(i>0)rows.push({ms:t-last,d:state.d,triangles,calls});
+            last=t;
+          }
+        }
+        const {median,p95,hitches,worst,tris,draws}=summary(rows);
+        log.push([pass+" / "+name,median.toFixed(1),p95.toFixed(1),hitches+" of "+rows.length,
+          worst.ms.toFixed(1)+" @ "+worst.d.toFixed(1),fmt(tris)+" / "+draws].join(" · "));
+      }
+      log.push("Complete · 16 warm-up frames per view followed by 72 measured intervals.");
+    }catch(error){log.push(error.message);}
+    finally{
+      testing=false;state=stored;btn.textContent="Run timing";
+      controls.forEach(el=>el.disabled=false);
+      out.textContent=log.join("\n");resize();sync();
+    }
+  }
+  $("perf").onclick=timing;$("perf").disabled=false;
+  for(const entry of [viewer.renderer+" · "+loaded+" ms to prepare the scene · "+(viewer.bytes/1048576).toFixed(1)+" MiB estimated browser buffers and textures for all versions together",
+    "Stage "+index.hashes["stage.json"],"Plant plan "+native.digest,...new Set([...index.sources,...native.credit])]){
     const p=document.createElement("p");p.textContent=entry;$("credits").append(p);
   }
   resize();sync();save();new ResizeObserver(resize).observe(canvas);status("");

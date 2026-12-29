@@ -15,6 +15,8 @@ export const takes=[
   ["cable","Cable detail",2059,false,17,"finish","Watch the strands against the hillside and the seam beneath each post cap. Locations, thickness and post spacing stay fixed."],
   ["farwall","Ashinoko wall",6824,false,-23,"finish","Compare the far retaining panel under the same light. The mapped wall here is shorter and lower than the northern blocks."],
   ["rail","Ashinoko cable",6190,true,18,"finish","Check the cable, the pale posts and the colour of the bank behind them from the reverse direction."],
+  ["northwire","Hakone rail",3275,false,20,"finish","Follow the ropes as they recede from the nearest post. The southern comparison uses the same field of view and pan."],
+  ["southwire","Ashinoko rail",7045,false,20,"finish","Compare the line against the hillside and the spacing of the pale uprights with Hakone rail."],
 ];
 
 export function available(index){
@@ -45,4 +47,37 @@ export function share(s){
 export function variant(q){
   const value=new URLSearchParams(q).get("v");
   return value==="control13"||/^v[1-9]\d?$/.test(value)?value:"v1";
+}
+
+export function motion(index,compare){
+  const keys={
+    cover:["start","ash","reverse","north","check"],
+    grove:["crest","edge"],
+    finish:["wall","farwall","northwire","southwire"],
+  }[compare];
+  const versions=compare==="finish"?Object.keys(index.coatings.versions):["after"];
+  const cases=["before",...versions],runs=[];
+  for(let pass=0;pass<3;pass++){
+    // Rotate presentation order. Keep distance, camera, lighting and culling fixed.
+    for(let step=0;step<cases.length;step++){
+      const name=cases[(step+pass)%cases.length];
+      const views=keys.map(key=>{
+        const pose=settings(index,"?take="+key);
+        if(pose.compare!==compare)throw Error("Missing comparison camera");
+        pose.split=Number(name==="before");
+        if(compare==="finish"&&!pose.split)pose.finish=name;
+        return pose;
+      });
+      runs.push({pass:pass+1,name,views});
+    }
+  }
+  return runs;
+}
+
+export function summary(rows){
+  if(!rows.length||rows.some(r=>!(r.ms>0&&Number.isFinite(r.ms))))throw Error("No valid frame intervals");
+  const sorted=rows.slice().sort((a,b)=>a.ms-b.ms);
+  const q=x=>sorted[Math.ceil(x*rows.length)-1].ms;
+  return {median:q(.5),p95:q(.95),hitches:rows.filter(r=>r.ms>33.4).length,
+    worst:sorted.at(-1),tris:Math.max(...rows.map(r=>r.triangles)),draws:Math.max(...rows.map(r=>r.calls))};
 }

@@ -181,6 +181,12 @@ export const milestones = [
             ["4.86", "Find Lake Ashi sightlines from the driving lane and check the 3D views"],
             ["4.87", "Measure display errors between terrain vertices near the road edge"],
             ["4.88", "Check the channel and steep face below the bank at 5,597 m"],
+            ["4.89", "Match the pale strip below the forest to the adjoining hillside"],
+            ["4.90", "Check the shape of the Nagao forest and the colour of roadside grass in Free Practice"],
+            ["4.91", "Check freestanding marker clearance against the generated roadside structures"],
+            ["4.92", "Compare the start markings with the survey before changing their paint or width"],
+            ["4.93", "Trace the remaining grass at the Kojiri kerb and where the side road goes"],
+            ["4.94", "Test a white centre stripe with narrow warm flanks near the start"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
@@ -245,6 +251,8 @@ export const milestones = [
             ["4.VQ.007", "[Visual] Check the bare verge and dark right slope at 411 m before testing low scrub"],
             ["4.VQ.008", "[Visual] Compare grass and broken scrub at cable height with seven open stretches protected"],
             ["4.VQ.013", "[Visual] Extend evidence-based vegetation across the corridor and protect turnout views"],
+            ["4.VQ.016", "[Visual] Check coping jumps and wall toe exposure against both survey and display ground"],
+            ["4.VQ.017", "[Visual] Break up the Nagao tree line and pale repeating grass seen in Build 15"],
           ]],
           ["Performance", [
             ["4.VQ.004", "[Visual] Measure packages and three moving passes per version, including the runoff"],

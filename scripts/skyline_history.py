@@ -88,6 +88,8 @@ def rows(root, manifests, live=None):
             for key, name in (
                 ("foothills", "Surveyed slopes"),
                 ("apron_edges", "Paving edges"),
+                ("apron_review", "Surveyed inlets"),
+                ("fork_paint", "Fork paint"),
                 ("fixtures", "Signs"),
                 ("island", "Island"),
                 ("gutters", "Gutters"),

@@ -121,6 +121,8 @@ def main():
     parser.add_argument("--compact", action="store_true")
     parser.add_argument("--aprons", action="store_true")
     parser.add_argument("--apron-edges", action="store_true")
+    parser.add_argument("--apron-review", action="store_true")
+    parser.add_argument("--fork-paint", action="store_true")
     parser.add_argument("--gutters", action="store_true")
     parser.add_argument("--grove", action="store_true")
     parser.add_argument("--slim", action="store_true")
@@ -128,6 +130,10 @@ def main():
     args = parser.parse_args()
     if args.apron_edges and not args.aprons:
         parser.error("--apron-edges requires --aprons")
+    if args.apron_review and not (args.apron_edges and args.compact):
+        parser.error("--apron-review requires --apron-edges and --compact")
+    if args.fork_paint and not (args.aprons and args.compact):
+        parser.error("--fork-paint requires --aprons and --compact")
     if args.gutters and not (args.slim and args.compact and args.aprons):
         parser.error("--gutters needs --aprons --slim --compact")
     if args.grove and not args.aprons:
@@ -138,6 +144,10 @@ def main():
         from integrations import grove_builder
     if args.aprons:
         from integrations import apron
+    if args.apron_review:
+        from integrations import apron_review
+    if args.fork_paint:
+        from integrations import fork_paint
 
     if args.report:
         report = json.loads(args.report.read_bytes())
@@ -152,6 +162,10 @@ def main():
                 "Approach paving",
                 apron.verify(args.stage, report, align_edges=args.apron_edges),
             )
+        if args.apron_review:
+            print("Reviewed approaches", apron_review.verify(args.stage, report))
+        if args.fork_paint:
+            print("Fork edge lines", fork_paint.verify(args.stage, report))
         print(
             verify(
                 args.stage,
@@ -191,6 +205,8 @@ def main():
         print("Independent render surface", stats, flush=True)
     if args.aprons:
         info = apron.prepare(args.stage, args.survey, align_edges=args.apron_edges)
+        if args.apron_review:
+            info = apron_review.prepare(args.stage, args.survey, info)
         apron.patch(private.with_name("Visuals.cs"), info)
     if args.gutters:
         plan = args.stage.parent.parent / "plant-plan.json"
@@ -203,6 +219,9 @@ def main():
         gutter_builder.patch(private.with_name("Visuals.cs"), info)
     if args.grove:
         grove_builder.patch(private.with_name("Visuals.cs"), args.stage)
+    if args.fork_paint:
+        info = fork_paint.prepare(args.stage, args.survey)
+        fork_paint.patch(private.with_name("Visuals.cs"), info)
     horizon_builder.publish_project(args.builder, args.work, private)
 
 

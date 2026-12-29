@@ -387,6 +387,17 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         )
     del data, grid
     road, asphalt, paint, ground, grass, outer = dataset
+    fork = "render/touge_fork_paint.json"
+    if (prepared / fork).is_file():
+        from integrations import fork_paint
+
+        _require(reduced, "Missing compact surface for fork lines")
+        if report:
+            fork_paint.verify(prepared, build)
+        hashes[fork] = preview.sha(prepared / fork)
+        asphalt, paint = fork_paint.read_surface(prepared, road, asphalt, paint)
+    elif visuals is not None:
+        _require("touge_fork_paint" not in visuals, "Missing fork line preview")
     meshes = []
     output.mkdir(exist_ok=True, parents=True)
 
@@ -411,6 +422,10 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         if report:
             apron.verify(prepared, build)
         hashes[paving] = preview.sha(prepared / paving)
+        if report and "material_review" in json.loads((prepared / paving).read_bytes()):
+            from integrations import apron_review
+
+            apron_review.verify(prepared, build)
         if (prepared / lining).exists():
             from integrations import gutter_builder
 

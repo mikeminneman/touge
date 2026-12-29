@@ -115,10 +115,12 @@
     "4.VQ.009": "done",
     "4.VQ.010": "done",
     "4.VQ.011": "done",
-    "4.VQ.012": "active",
+    "4.VQ.012": "done",
     "4.VQ.013": "done",
     "4.VQ.014": "todo",
     "4.VQ.015": "todo",
+    "4.VQ.016": "todo",
+    "4.VQ.017": "active",
     "4.2": "active",
     "4.3": "done",
     "4.4": "active",
@@ -150,19 +152,43 @@
     "4.75": "done",
     "4.76": "active",
     "4.77": "done",
-    "4.78": "active",
+    "4.78": "done",
     "4.79": "done",
-    "4.80": "active",
-    "4.81": "active",
-    "4.82": "active",
+    "4.80": "done",
+    "4.81": "done",
+    "4.82": "done",
     "4.83": "active",
-    "4.84": "active",
+    "4.84": "done",
     "4.85": "done",
     "4.86": "done",
     "4.87": "active",
-    "4.88": "active"
+    "4.88": "active",
+    "4.89": "active",
+    "4.90": "active",
+    "4.91": "done",
+    "4.92": "active",
+    "4.93": "active",
+    "4.94": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Kojiri turn · Build 16 in the viewer",
+      "text": "At 4,966 m switch to Build 14 to see what changed. The mobile survey supports two breaks in the edge paint and 10.10 m² of additional asphalt. A thin green strip beside the kerb still needs investigation. Build 15 remains installed. All 502 freestanding marker clearances match across the two builds."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Recheck the forest and straw clusters against Build 15 · 4.VQ.017",
+      "text": "At the start the browser overstates how much of the bank the foliage covers. Engineering’s stationary view shows repeated pale clumps on the left and rounded, apparently continuous foliage on the right. Check which plants draw that colour. Compare a smaller mix of low plants and a fringe of individual crowns against the current placements. Keep the Fuji windows, approach, road and collision fixed."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Zinc cables and retaining blocks · 4.VQ.012",
+      "text": "Study the cable against grass at 3,275 and 7,045 m, then the blocks at 2,825 and 6,824 m. Weathered keeps the five existing texture sizes. Compact saves 64 KiB but softens the nearest mortar. The wavy coping is a different issue. At 2,828 m adjacent panels use different heights. Check that jump and the partly buried lip under 4.VQ.016 before changing any strips. Build 15 planting readback passed with 197,072 bytes of package growth and unchanged collision."
+    },
     {
       "milestone": 4,
       "date": "2026-12-28",
@@ -507,7 +533,7 @@
       "src": "drive-check.html",
       "type": "iframe",
       "requires": "generated/projects/skyline/drive/b8/start.jpg",
-      "caption": "Inspect the actual stationary start, opening sequence and service park from Build 8. Follow ten checkpoints in the latest viewer and save notes on this device."
+      "caption": "Slide between the same stationary start in Builds 8 and 15. The opening sequence and service park have moving cameras. Follow ten checkpoints in the viewer and save your own drive notes on this device."
     },
     {
       "milestone": 4,
@@ -772,6 +798,14 @@
       "type": "iframe",
       "caption": "Drag the divider or ride from the cable toward the runoff. Compare grass and mixed scrub, then look right at 411 m and switch the valley map separately. WebGL proposals only. Contains modified Copernicus Sentinel data 2023.",
       "requires": "generated/verge/v2/sites.json"
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Stone, coping and zinc cable",
+      "src": "trackside.html?v=v2&take=wall&split=.19&finish=weathered",
+      "type": "iframe",
+      "caption": "Compare Lean with Weathered or Compact. The wall joints, pale posts and metal strands use the existing five material slots. Hakone rail and Ashinoko rail use the same viewing angle. All textures are original. Contains modified Copernicus Sentinel data 2023.",
+      "requires": "generated/trackside/v2/index.json"
     },
     {
       "milestone": 4,

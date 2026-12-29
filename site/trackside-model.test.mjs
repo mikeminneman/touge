@@ -1,9 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {available,settings,share,variant} from "./trackside-model.mjs";
+import {available,settings,share,variant,motion,summary} from "./trackside-model.mjs";
 
 const bank={total:13996.757};
 const full={...bank,previous:true,coatings:{versions:{weathered:{},compact:{}}}};
+test("timing rotates three identical passes with one changed layer",()=>{
+  const sequence=motion(full,"finish");
+  assert.deepEqual(sequence.map(r=>r.name),["before","weathered","compact","weathered","compact","before","compact","before","weathered"]);
+  for(const run of sequence){
+    assert.deepEqual(run.views.map(v=>v.d),[2825,6824,3275,7045]);
+    assert.ok(run.views.every(v=>v.compare==="finish"&&v.trees&&v.shadows&&v.split===Number(run.name==="before")));
+    if(run.name!=="before")assert.ok(run.views.every(v=>v.finish===run.name));
+  }
+  assert.deepEqual(motion(full,"cover")[0].views.map(v=>v.key),["start","ash","reverse","north","check"]);
+  assert.equal(motion(full,"grove").length,6);
+  assert.throws(()=>motion(bank,"grove"),/Missing comparison/);
+});
+test("time summaries retain hitches and use a nearest-rank p95",()=>{
+  const rows=Array.from({length:20},(_,i)=>({ms:i===3?44:i+1,d:100+i,triangles:150-i,calls:i}));
+  assert.deepEqual(summary(rows),{median:11,p95:20,hitches:1,worst:rows[3],tris:150,draws:19});
+  assert.throws(()=>summary([{ms:0}]),/No valid/);
+});
 test("trackside shows only comparisons included in the selected snapshot",()=>{
   assert.deepEqual(available(bank).map(t=>t[0]),["ash","exit","reverse","start","fuji","north","check"]);
   assert.equal(settings(bank,"?take=crest").key,"ash");
