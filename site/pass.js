@@ -48,6 +48,16 @@ export function gutterEvidence(runs, s) {
     }).join(" / ") || "No trace here";
 }
 
+export function laneOffset(ranges, guide, width) {
+  const distance = ranges.reduce((d,[a,b]) => Math.min(d,Math.max(0,a-guide,guide-b)),Infinity);
+  const f = clamp(distance/15,0,1);
+  return -Math.min(1.45,Math.max(0,width/2-1.1))*f*f*(3-2*f);
+}
+
+export function stripeAt(path, guide) {
+  return sample(path.map(row => [row[7],row[0]]),guide)[1];
+}
+
 // Project the survey centres with stage-render.js's horizontal field of view.
 // This evidence overlay is independent of the decimated ground triangles.
 export function traces(runs, path, options, width, height) {
@@ -83,6 +93,9 @@ async function main() {
   if (!reply.ok) throw Error("Missing survey ride for " + project + ". Generate the local project preview first.");
   const model = await reply.json(), {path, warnings, trees} = model;
   const gutters = model.gutters ?? [];
+  const linked = project === "skyline";
+  $("widthLink").hidden = $("notes").hidden = linked;
+  $("through").hidden = !linked;
   if (model.project !== project || path.length < 2) throw Error("Unexpected survey project or path.");
   const {plan,profile,span} = plot(path);
   const map = path.map(plan);
@@ -126,13 +139,14 @@ async function main() {
     preset = name;
     Object.assign(options,cameras[name]);
     for (const b of document.querySelectorAll("[data-preset]")) b.setAttribute("aria-pressed",String(name === b.dataset.preset));
-    drawing?.(options);
+    seek(options.distance);
   }
   function seek(value) {
     const s = clamp(value,0,span);
     const row = sample(path,s);
     const [,,,z,width,grade,bank,guide] = row;
     options.distance = s;
+    if (linked && preset!=="high") options.lateral=laneOffset(model.single_lane,guide,width);
     slider.value = s;
     $("location").textContent = fmt(s)+" / "+fmt(span)+" m";
     $("live").textContent = fmt(s)+" m · "+percent(grade);
@@ -203,6 +217,7 @@ async function main() {
   $("trees").onchange = e => {options.trees=e.target.checked; drawing?.(options);};
   $("copy").onclick = async () => {
     const url = new URL(location.href);
+    url.searchParams.delete("m");
     url.searchParams.set("s",options.distance.toFixed(4));
     url.searchParams.set("view",preset);
     if (gutters.length) url.searchParams.set("gutters",+($("gutters").checked));
@@ -233,7 +248,16 @@ async function main() {
   };
   canvas.ondblclick = () => look(preset);
   if (Object.hasOwn(cameras, params.get("view"))) look(params.get("view"));
-  seek(Number(params.get("s")) || 0);
+  if (linked) {
+    for (const [name,m] of [["Nagao",0],["Hakone toll",700],["Kojiri",4915],["Shakushi",9980],["South toll",12890],["Exit",13950]]) {
+      const button=document.createElement("button");
+      button.textContent=name;
+      button.onclick=()=>jump(stripeAt(path,m));
+      $("landings").append(button);
+    }
+    $("limits").textContent += " The continuous road follows one proposed southbound channel. Covered toll lanes use interpolated heights.";
+  }
+  seek(linked && params.has("m") ? stripeAt(path,Number(params.get("m"))||0) : Number(params.get("s")) || 0);
   const render = await stageRenderer(canvas,model,ride,message);
   drawing = settings => {
     render(settings);

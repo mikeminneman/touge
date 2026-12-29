@@ -3,8 +3,8 @@
   "route": "route.geojson",
   "stats": [
     {
-      "label": "Both Skylines mapped",
-      "value": "14.007 km"
+      "label": "Continuous road",
+      "value": "13.997 km"
     },
     {
       "label": "Pilot mesh",
@@ -43,7 +43,7 @@
     "2.2": "done",
     "2.3": "done",
     "2.6": "done",
-    "4.1": "active",
+    "4.1": "done",
     "4.6": "done",
     "4.9": "active",
     "5.2": "done",
@@ -90,7 +90,7 @@
     "4.33": "done",
     "4.34": "done",
     "4.35": "done",
-    "4.36": "todo",
+    "4.36": "done",
     "4.37": "todo",
     "4.38": "done",
     "4.39": "active",
@@ -100,12 +100,27 @@
     "4.43": "active",
     "4.44": "todo",
     "4.45": "done",
-    "4.46": "todo",
-    "4.47": "todo",
-    "4.48": "todo",
-    "4.49": "todo"
+    "4.46": "done",
+    "4.47": "done",
+    "4.48": "active",
+    "4.49": "done",
+    "4.2": "active",
+    "4.3": "done",
+    "4.4": "active",
+    "4.50": "done",
+    "4.51": "done",
+    "4.52": "active",
+    "4.53": "active",
+    "4.54": "todo",
+    "4.55": "todo"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "One southbound road through both toll gates",
+      "text": "All five gaps and both mismatched joins now share one surface. The private build passed package checks for 13.597 km of timing plus approach and runoff. Both roofs hide the road, so the orange bands show estimated heights. Booths and islands are visual only. The first build exceeds the visual budget and flags roadside posts. A drive is still needed."
+    },
     {
       "milestone": 4,
       "date": "2026-12-28",
@@ -296,11 +311,19 @@
   "demos": [
     {
       "milestone": 4,
+      "title": "Continuous Skylines · toll approach",
+      "src": "pass.html?project=skyline&m=710",
+      "type": "iframe",
+      "requires": "generated/projects/skyline/ride/index.json",
+      "caption": "Ride from Nagao to Hakone Pass. Jump to either toll lane or the Kojiri fork. This survey view shows road geometry and possible gutters. Game props and physics are separate."
+    },
+    {
+      "milestone": 4,
       "title": "Both Skylines · map and aerial review",
-      "src": "skylines.html?m=2380",
+      "src": "skylines.html?m=749",
       "type": "iframe",
       "requires": "generated/skylines.json",
-      "caption": "Trace 14 km from Nagao to Hakone Pass. Pick a surveyed bend to ride the mesh. The hatched intervals are mapped only."
+      "caption": "Check the green lane edges against aerial photography at the first roof. The shaded intervals show where we joined the six surveys. Orange bands mark estimated road heights."
     },
     {
       "milestone": 4,

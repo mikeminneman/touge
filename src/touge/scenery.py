@@ -412,8 +412,14 @@ def resolve(feature, patch):
             "samples",
         ):
             props.pop(original, None)
-    props["override"] = bool(patch)
-    props["asset"] = patch.get("asset", choose_asset(props))
+    inherited = props.get("source_override", False)
+    props["override"] = bool(patch) or inherited
+    asset = (
+        props.get("asset")
+        if inherited and "category" not in patch
+        else choose_asset(props)
+    )
+    props["asset"] = patch.get("asset", asset)
     if not isinstance(props.get("skip", False), bool):
         raise TypeError("Use a boolean for skip")
     if props["heading_deg"] is not None and not 0 <= props["heading_deg"] < 360:
@@ -443,11 +449,15 @@ def resolve(feature, patch):
 
 def generate(folder: Path, overrides: Path):
     """Rebuild evidence and asset tables while keeping the human-authored file intact."""
+    return write_collection(folder, overrides, *detect(folder))
+
+
+def write_collection(folder: Path, overrides: Path, detected, proposed):
+    """Store detections and resolve local edits independently of the detector."""
     folder.mkdir(parents=True, exist_ok=True)
     edits = json.loads(overrides.read_bytes()) if overrides.exists() else {}
     if not isinstance(edits, dict):
         raise TypeError("Override file must be a JSON object keyed by detection id")
-    detected, proposed = detect(folder)
     current = []
     suggestions = []
     seen = set()

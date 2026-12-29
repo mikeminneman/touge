@@ -137,6 +137,14 @@ export const milestones = [
             ["4.48", "Check the Kojiri split against mobile LiDAR and fit the southbound merge"],
             ["4.49", "Refit common rows at 7.9 and 10.3 km before connecting grids"],
           ]],
+          ["Check the full route before driving", [
+            ["4.50", "Generate booths and islands beside the through lanes and check vehicle clearance"],
+            ["4.51", "Verify one continuous package and trace the full drive in the viewer"],
+            ["4.52", "Keep narrow roadside markers clear of pavement, gutters and toll islands"],
+            ["4.53", "Measure visual cost and compare a lighter stage against the same road"],
+            ["4.54", "Review ground coverage and camera framing around the service area"],
+            ["4.55", "Compare the artist’s ridge and wall materials on both Skylines"],
+          ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
             ["4.2", "Resolve tile seams, bridges and overlapping roads"],

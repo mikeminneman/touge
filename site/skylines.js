@@ -95,6 +95,8 @@ function drawMap(route, data, pilot) {
   }
   $("lines").innerHTML = segment(0,length,"outline-road") + segment(...pilot,"pilot") +
     segment(0,length,"guide") + data.sections.map(s => segment(s.start,s.end,"generated")).join("");
+  if (data.linked) $("lines").insertAdjacentHTML("beforeend",
+    data.gaps.map(g => segment(g.start,g.end,"linked")).join(""));
   const offsets = [[40,-10],[46,-59],[-53,1],[-22,-72]];
   $("places").innerHTML = route.marks.map(({x,y,km:k},i) => {
     const [dx,dy] = offsets[i];
@@ -192,6 +194,33 @@ function probeChart(doc,m,start,span) {
     '<path stroke="white" stroke-width=".32" d="M'+(m-start)+' 0v30"/>';
 }
 
+export function alignedEdges(rows,area,spanMetres) {
+  const {start,span,count,y,rows:height} = area;
+  const visible = rows.filter(r => r[0]>=start-20 && r[0]<=start+span+20);
+  const rowScale = (height+2*y)/spanMetres;
+  return [2,4].map(k => visible.map(r => [
+    (r[k]-start)*count/span, height/2-r[k+1]*rowScale
+  ]));
+}
+
+function drawLane(ctx,model,area,height) {
+  const [right,left] = alignedEdges(model.rows,area,height);
+  ctx.save();
+  ctx.beginPath();
+  for (const [x,y] of [...right,...left.toReversed()]) ctx.lineTo(x,y);
+  ctx.closePath();
+  ctx.fillStyle="rgba(28, 226, 180, .13)";
+  ctx.fill();
+  ctx.strokeStyle="#73ffda";
+  ctx.lineWidth=1.25;
+  ctx.stroke();
+  for (const [a,b] of model.roofs) {
+    ctx.fillStyle="rgba(254,147,41,.32)";
+    ctx.fillRect((a-area.start)*area.count/area.span,0,(b-a)*area.count/area.span,area.rows);
+  }
+  ctx.restore();
+}
+
 function photos(doc, show) {
   const root = "generated/skyline-photos/";
   const canvas = $("photo"), ctx = canvas.getContext("2d"), cache = new Map();
@@ -223,6 +252,7 @@ function photos(doc, show) {
       for (const [i,t] of tiles.entries()) {
         ctx.drawImage(images[i], t.source,y,t.pixels,rows,t.dest,0,t.pixels,rows);
       }
+      if (doc.linked && $("lane-edges").checked) drawLane(ctx,doc.linked,area,meta.span_m);
       $("photo-state").textContent = "";
     } catch {
       if (frame === area) $("photo-state").textContent = "A photo tile is missing. Rebuild the aerial strip.";
@@ -248,6 +278,7 @@ function photos(doc, show) {
   $("later").onclick = () => show(m+50);
   $("guide-line").onchange = e => { $("axis").hidden = !e.target.checked; };
   $("closer").onchange = () => update(m);
+  $("lane-edges").onchange = () => update(m);
   canvas.onclick = e => {
     if (!frame) return;
     const {x,width} = canvas.getBoundingClientRect();
@@ -280,13 +311,26 @@ function photos(doc, show) {
 
 function explore(doc) {
   const data = coverage(doc);
+  data.linked = doc.linked;
   const {length, sections, gaps} = data;
   const route = prepareRoute(doc.route, null, 4);
   if (Math.abs(route.km * 1000 - length) > 5) throw Error("Regenerate against the same guide.");
   const fromNagao = mark => length * mark.km / route.km;
   drawMap(route, data, doc.pilot);
   drawProfile(data);
-  $("coverage").append(element("strong", km(data.total) + " km"), " generated over a " + km(length) + " km guide");
+  if (data.linked) {
+    const {ir}=data.linked;
+    document.body.classList.add("linked");
+    $("coverage").append(element("strong",km(ir.total_distance_m,3)+" km continuous")," · "+km(ir.length_m,3)+" km timed");
+    $("through").hidden=$("edge-switch").hidden=false;
+    $("section-title").textContent="Six source roads and five connectors";
+    $("join-title").textContent="Before the shared grid · original survey differences";
+    $("gap-label").textContent="Linked lanes";
+    $("photo-help").prepend("Green edges trace the continuous road. Orange marks estimated heights under the toll roofs. ");
+    $("flag-key").parentElement.append(" Hatched areas show connectors between the original surveys.");
+  } else {
+    $("coverage").append(element("strong", km(data.total) + " km"), " generated over a " + km(length) + " km guide");
+  }
   const slider = $("distance"), buttons = new Map();
   slider.max = length;
   let station, current;
@@ -312,6 +356,10 @@ function explore(doc) {
     }
     $("values").hidden = $("links").hidden = !row;
     $("jump").hidden = !!row || !sections.length;
+    if (data.linked) {
+      $("through").href="pass.html?project=skyline&m="+station.toFixed(3);
+      $("ride").textContent="Source section ↗";
+    }
     $("support").hidden = true;
     $("quality").classList.toggle("warn", !!row?.[5]);
     if (row) {
@@ -330,7 +378,7 @@ function explore(doc) {
     } else {
       const {run,counts,empty} = gapProbe(doc.review,station,length);
       $("name").textContent = run?.name ?? "Guide only";
-      $("quality").textContent = run ? "No road mesh yet. "+run.reason :
+      $("quality").textContent = run ? (data.linked ? "Connected · " : "No road mesh yet. ")+run.reason :
         "No generated road here. The dashed line follows the map. Width, grade and elevation remain unconfirmed.";
       if (counts) {
         $("support").hidden = false;
@@ -357,13 +405,13 @@ function explore(doc) {
   }
   for (const s of [...sections,...gaps].sort((a,b) => a.start-b.start)) {
     const button = element("button","");
-    button.className = s.id ? "mesh" : "gap";
+    button.className = s.id ? "mesh" : data.linked ? "connector" : "gap";
     const review = doc.review?.find(r => r.start === s.start && (r.end ?? length) === s.end);
     button.append(element("span",km(s.start,3) + "–" + km(s.end,3) + " km"),
       element("strong",s.id ? s.name : review?.name ?? "Guide only"));
     if (s.id) button.append(element("small",km(s.timed_m,3) + " km timed"),
       element("small",s.cracks + " interior crack" + (s.cracks === 1 ? "" : "s")));
-    else button.append(element("small",Math.round(s.end - s.start) + " m without an export"));
+    else button.append(element("small",Math.round(s.end - s.start) + (data.linked ? " m linked · review" : " m without an export")));
     button.onclick = () => {
       show(midpoint(s),s);
       $("explorer").scrollIntoView({block:"nearest"});
@@ -374,7 +422,7 @@ function explore(doc) {
   for (const pair of doc.boundaries ?? []) {
     $("joins").hidden = false;
     const row = element("div","");
-    const summary = pair.same_row ? "Matching vertices · separate exports" : "Unjoined";
+    const summary = data.linked ? "Refitted · shared grid" : pair.same_row ? "Matching vertices · separate exports" : "Unjoined";
     row.append(element("strong",km(pair.station_m,3)+" km · "+summary));
     const horizontal = pair.xy_distance_m.map(x => x.toFixed(2)).join(" / ");
     const vertical = pair.delta_z_m.map(x => (Math.round(1000*x)/10).toFixed(1)).join(" / ");
@@ -416,11 +464,28 @@ function explore(doc) {
   document.querySelector("main").hidden = false;
 }
 
+export function acceptsLink(doc,linked) {
+  return linked?.project === "skyline" && linked.ir?.open_interior_edges === 0 &&
+    JSON.stringify(linked.coordinates) === JSON.stringify(doc.route.geometry.coordinates) &&
+    doc.sections.length === 6 && doc.sections.every(s => s.frame && s.frame === linked.frames?.[s.id]);
+}
+
 if (typeof document !== "undefined") {
   fetch("generated/skylines.json", {cache:"no-store"}).then(response => {
     if (!response.ok) throw Error("No local section report found.");
     return response.json();
-  }).then(explore).catch(error => {
+  }).then(async doc => {
+    try {
+      const file=await fetch("generated/projects/skyline/ride/linked.json",{cache:"no-store"});
+      if (file.ok) {
+        const linked=await file.json();
+        if (acceptsLink(doc,linked)) doc.linked=linked;
+      }
+    } catch {
+      // Source surveys remain reviewable during a rebuild.
+    }
+    explore(doc);
+  }).catch(error => {
     $("loading").textContent = error.message + " Generate the Skyline sections and refresh this page.";
   });
 }

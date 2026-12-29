@@ -11,6 +11,7 @@ param(
     [switch]$Package,
     [string]$Game = $env:ACR_GAME_DIR,
     [string]$Usmap = $env:ACR_USMAP,
+    [ValidateRange(1, 15000)][int]$MaxLengthM = 9000,
     [string]$Retoc = $env:RETOC
 )
 $ErrorActionPreference = "Stop"
@@ -62,7 +63,7 @@ try {
     $ref = Join-Path $project "bin/Release/net10.0/win-x64/acr-ref.dll"
     dotnet $ref uv-fit (Join-Path $prepared "collision.glb")
     if ($LASTEXITCODE) { throw "Collision GLB could not be read" }
-    dotnet $ref stage-fit --ir-root $stages --out $fit
+    dotnet $ref stage-fit --ir-root $stages --out $fit --max-length $MaxLengthM
     if ($LASTEXITCODE) { throw "stage-fit failed" }
     # Upstream exits 0 even if an individual stage failed. Inspect its report.
     $report = Get-Content -Raw -LiteralPath $fit | ConvertFrom-Json
@@ -116,7 +117,7 @@ try {
         if ($LASTEXITCODE) { throw "Missing line paint or edge posts" }
         & $python (Join-Path $root "integrations/trees.py") $prepared $reportFile
         if ($LASTEXITCODE) { throw "Tree placement verification failed" }
-        foreach ($adapter in @("roadside", "horizon")) {
+        foreach ($adapter in @("roadside", "horizon", "plaza")) {
             & $python (Join-Path $root "integrations/$adapter.py") $prepared $reportFile
             if ($LASTEXITCODE) { throw "$adapter verification failed" }
         }

@@ -1,0 +1,22 @@
+guide = "skylines"
+region = "hakone"
+
+[stage]
+name = "Hakone and Ashinoko Skylines"
+location = "Hakone"
+route_credit = "© OpenStreetMap contributors (ODbL, https://www.openstreetmap.org/copyright)"
+terrain_profile = "long"
+terrain_reach_m = 80
+terrain_start_radius_m = 140
+vista_extent_m = 10752
+allow_rail_offset = true
+
+[connection]
+spacing = 0.2
+across = 0.85
+transition_m = 20
+
+# Ground probes and FY2019 Ortho identify both roofs. Limit interpolation
+# to the reviewed canopy and its fringes, with measured support at both ends.
+roofs = [[743.5,755.5], [12936.5,12943]]
+single_lane = [[560,883], [4920,5070], [12848,13005]]

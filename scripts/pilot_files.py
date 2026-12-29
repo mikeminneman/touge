@@ -1,4 +1,4 @@
-"""Preview installation or removal of the offline Hakone pilot. Close ACR first.
+"""Preview installation or removal of an offline Touge stage. Close ACR first.
 
 Only the six local packages and their receipt are managed. No registry merging,
 game launch or network access. Use --apply to write the reviewed plan.
@@ -13,11 +13,20 @@ import shutil
 import stat
 from pathlib import Path
 
-FILES = tuple(
-    base + ext
-    for base in ("zz_touge_s_tougehakonepilot_P", "zz_touge_registry_P")
-    for ext in (".pak", ".ucas", ".utoc")
-)
+STAGES = {
+    key: tuple(
+        base + ext
+        for base in (stage, "zz_touge_registry_P")
+        for ext in (".pak", ".ucas", ".utoc")
+    )
+    for key, stage in (
+        ("pilot", "zz_touge_s_tougehakonepilot_P"),
+        ("skyline", "zz_touge_s_tougeskylinepilot_P"),
+    )
+}
+FILES = STAGES["pilot"]
+# Both stages own the same registry. One shared receipt binds exact filenames
+# and hashes, preserving compatibility with the original pilot installation.
 RECEIPT = ".touge-hakone.json"
 STAGING = ".touge-hakone.pending"
 VANILLA = re.compile(r"(global|pakchunk[0-9]+(optional)?-windows)\.(pak|ucas|utoc|sig)")
@@ -66,7 +75,7 @@ def _digest(path, *, links=1):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def _inventory(mods, removing, staging=None):
+def _inventory(mods, removing, staging=None, *, files=FILES):
     _directory(mods.parent)
     _check(
         tuple(part.casefold() for part in mods.parts[-4:])
@@ -83,7 +92,7 @@ def _inventory(mods, removing, staging=None):
     for folder in (paks, mods) if exists else (paks,):
         for p in folder.iterdir():
             if p in (mods, staging) or (
-                removing and folder == mods and p.name in (*FILES, RECEIPT)
+                removing and folder == mods and p.name in (*files, RECEIPT)
             ):
                 continue
             name = p.name.casefold()
@@ -109,7 +118,7 @@ def _publish(backup, target):
     os.link(backup, target)
 
 
-def _apply(mods, source, expected, receipt):
+def _apply(mods, source, expected, receipt, *, files=FILES):
     staging = mods / STAGING
     staging.mkdir()
     removing = source is None
@@ -117,7 +126,7 @@ def _apply(mods, source, expected, receipt):
     created = {}
     retain = False
     try:
-        for name in (*FILES, RECEIPT):
+        for name in (*files, RECEIPT):
             _directory(staging)
             copy = staging / (name + ".tmp")
             with copy.open("xb") as out:
@@ -128,11 +137,11 @@ def _apply(mods, source, expected, receipt):
                     with ((source or mods) / name).open("rb") as src:
                         shutil.copyfileobj(src, out)
             _check(_digest(copy) == expected[name], f"Changed package: {name}")
-        _inventory(mods, removing, staging)
+        _inventory(mods, removing, staging, files=files)
         try:
             # Install the registry last and remove it first. Keep the receipt
             # until every package has been removed successfully.
-            for name in [*(reversed(FILES) if removing else FILES), RECEIPT]:
+            for name in [*(reversed(files) if removing else files), RECEIPT]:
                 path, copy = mods / name, staging / (name + ".tmp")
                 _directory(staging)
                 if removing:
@@ -184,23 +193,25 @@ def _apply(mods, source, expected, receipt):
             staging.rmdir()
 
 
-def pilot(action, mods, *, source=None, apply=False, expect=None):
+def pilot(action, mods, *, source=None, apply=False, expect=None, stage="pilot"):
     _check(action in ("install", "remove"), "Choose install or remove")
+    _check(isinstance(stage, str) and stage in STAGES, "Choose pilot or skyline")
+    files = STAGES[stage]
     removing = action == "remove"
     _check((source is None) == removing, "Supply --source only for install")
-    exists = _inventory(mods, removing)
+    exists = _inventory(mods, removing, files=files)
     if source is not None:
         _directory(source)
         _check(not source.is_relative_to(mods.parent), "Choose a source outside Paks")
         _check(
-            {p.name for p in source.iterdir()} == set(FILES),
-            "Expected exactly the six Hakone pilot files",
+            {p.name for p in source.iterdir()} == set(files),
+            f"Expected exactly the six files for {stage}",
         )
     # The builder hard-links its verified outputs into the check tree.
     # Source files are read only. Installed files must have a single link.
     hashes = {
         name: _digest((source or mods) / name, links=1 if removing else None)
-        for name in FILES
+        for name in files
     }
     created = not exists
     if removing:
@@ -228,7 +239,7 @@ def pilot(action, mods, *, source=None, apply=False, expect=None):
         if not exists:
             mods.mkdir()
         try:
-            _apply(mods, source, {**hashes, RECEIPT: checksum}, receipt)
+            _apply(mods, source, {**hashes, RECEIPT: checksum}, receipt, files=files)
         finally:
             if created and mods.is_dir() and not any(mods.iterdir()):
                 _directory(mods)
@@ -239,6 +250,7 @@ def pilot(action, mods, *, source=None, apply=False, expect=None):
 def main():
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     p.add_argument("action", choices=["install", "remove"])
+    p.add_argument("--stage", choices=STAGES, default="pilot", help="Default is pilot")
     p.add_argument(
         "--mods",
         required=True,

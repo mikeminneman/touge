@@ -32,6 +32,10 @@ uv run --frozen python -c "from touge.survey import route; print(round(route('ro
 
 The committed GeoJSON and GPX use the 2026-12-28 21:09:51 UTC snapshot. Later OSM edits may split ways or move landmarks. Route data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
+## Continuous southbound road
+
+[Ride the combined survey](http://127.0.0.1:8711/pass.html?project=skyline&m=710) or [inspect the fitted toll lane](http://127.0.0.1:8711/skylines.html?m=749). The [junction generator](JUNCTIONS.md) connects all five reserved windows on one pavement grid. It keeps the six individual projects available for review and corrections. The private build has 13,996.76 m of road including approach and runoff. Its first pass covers all 2,706 candidate gutter samples with terrain. That surface sits a median 117 mm above their detected floors, with a 315 mm absolute difference at the 95th percentile. Do not assume they are covered drains.
+
 ## Six independent sections
 
 [Explore the map and aerial strip](http://127.0.0.1:8711/skylines.html?section=koji) with the local server running. Select a section to open its survey ride, cross sections or [notes](SECTIONS.md). Use the left-lane camera for direction and the overhead camera for drainage. The ride simplifies the surface and nearby ground for WebGL. The full-resolution collision export is checked separately.
@@ -45,17 +49,17 @@ The committed GeoJSON and GPX use the 2026-12-28 21:09:51 UTC snapshot. Later OS
 | [Southern ridge](http://127.0.0.1:8711/pass.html?project=minami&s=2189) | 10300–12800 | 2494.10 | 2249.63 | 22.0 | 94.3% | 59 |
 | [Hakone Pass](http://127.0.0.1:8711/pass.html?project=hakonepass&s=328&view=high) | 13120–13970 | 849.01 | 650.14 | 21.0 | 96.0% | 11 |
 
-The guide coverage totals 13,000 m. The independently fitted roads total 12,984.72 m along their exported midpoints. Missing stretches cover both ends, two toll areas and Kojiri. Each export has its own approach, timed run and runoff. The fitted stripe measures distance from the beginning of that section, including the approach. Grade and banking remain in the fitted road frame. Heights retain the original LAS datum.
+The guide coverage totals 13,000 m. The independently fitted roads total 12,984.72 m along their exported midpoints. The independent sections exclude both ends, two toll areas and Kojiri. Each export has its own approach, timed run and runoff. The fitted stripe measures distance from the beginning of that section, including the approach. Grade and banking remain in the fitted road frame. Heights retain the original LAS datum.
 
 **Limits of the checks.** The six exports passed 9,495,755 shared edge comparisons with zero open interior edges. Maximum change in adjacent height increments was 2.39 mm on the nominal 20 cm grid. The height column compares 701,784 reserved ground returns from the same airborne survey across the six fits. Width, absolute height and registration accuracy need independent controls. No 20 cm pavement-width claim follows from this comparison. Flags include missing paint, sparse returns, reviewed priors and uncertain shoulders.
 
-**Shared stations still need shared geometry.** At 7900 m the last and first rows have 51 and 47 vertices. At 10300 m both have 47 vertices but their right edges differ by 1.466 m horizontally and 0.128 m vertically. The two heights refer to different positions. The map compares all three positions on each row and records an exact all-vertex equality check. Refit overlapping windows against one lattice before connecting them. Never weld the nearest endpoints across a width change.
+**Why the two internal joins were refitted.** At 7900 m the last and first rows have 51 and 47 vertices. At 10300 m both have 47 vertices but their right edges differ by 1.466 m horizontally and 0.128 m vertically. The two heights refer to different positions. The map compares all three positions on each row and records an exact all-vertex equality check. The continuous export refits overlapping windows onto a common grid. The differences remain visible for comparison.
 
-## Where the mesh stops
+## Five windows handled by the junction generator
 
 The five windows reserve 1,006.40 m. They include ordinary approaches for overlap with the next fit. These approximate transitions come from the FY2019 aerial strip. The as-built island limits need closer review.
 
-| Guide m | Why the fit stops | What can be recovered |
+| Guide m | Why the section stopped | Lane review notes |
 | ---: | --- | --- |
 | [0–45](http://127.0.0.1:8711/skylines.html?m=22) | Route 401 junction and an [inbound slip](https://www.openstreetmap.org/way/421632536) near 33 m | Fit the common approach after the slip. Trace the island and turn separately. |
 | [535–920](http://127.0.0.1:8711/skylines.html?m=750) | Islands, [access near 627 m](https://www.openstreetmap.org/way/986806773), parking, roof, exit taper | Continue the normal road back to about 880 m. Trace one southbound toll lane. The probes are empty from 745 to 754 m. |
@@ -86,6 +90,7 @@ foreach ($project in 'nagao','koji','ashinoko','shakushi','minami','hakonepass')
 }
 uv run --frozen python scripts/skyline_photos.py
 uv run --frozen python -m touge.corridor skylines --inspect-gaps
+uv run --frozen touge generate --project skyline --site
 uv run --frozen python scripts/serve.py
 ```
 

@@ -154,7 +154,7 @@ def holdout(points):
     return ((key[:, 0] * 73856093 ^ key[:, 1] * 19349663) % 5) == 0
 
 
-def fit(trace, points):
+def fit(trace, points, *, roofs=()):
     xy, width = trace["xy"], trace["width"]
     arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))]
     idx, delta, y = project(xy, points)
@@ -177,16 +177,28 @@ def fit(trace, points):
     coef = np.full((len(xy), 4), np.nan)
     mad = np.full(len(xy), np.nan)
     counts = np.zeros(len(xy), dtype=int)
+    covered = np.zeros(len(xy), dtype=bool)
+    for a, b in roofs:
+        if not 0 < b - a <= 18 or a < trace["s"][0] + 5 or b > trace["s"][-1] - 5:
+            raise ValueError("Roof interpolation needs a short, supported interval")
+        covered |= (trace["s"] >= a) & (trace["s"] <= b)
     for i, d in enumerate(arc):
         a, b = np.searchsorted(sorted_s, [d - 2.5, d + 2.5])
         take = order[a:b]
         counts[i] = len(take)
-        if len(take) < 30 or np.ptp(y[take]) < width[i] * 0.65:
+        if covered[i] or len(take) < 30 or np.ptp(y[take]) < width[i] * 0.65:
             continue
         coef[i], mad[i] = robust_fit(s[take] - d, y[take], p[take, 2])
     missing = ~np.isfinite(coef[:, 0])
     valid = np.flatnonzero(~missing)
-    if len(valid) < 2 or max(np.diff(np.r_[-1, valid, len(xy)])) > 10:
+    if covered.any():
+        for a, b in np.flatnonzero(np.diff(np.r_[False, covered, False])).reshape(
+            -1, 2
+        ):
+            if arc[b] - arc[a - 1] > 20 or missing[a - 1] or missing[b]:
+                raise ValueError("Unmeasured road at the edge of a reviewed roof")
+    supported = np.flatnonzero(~missing | covered)
+    if len(valid) < 2 or max(np.diff(np.r_[-1, supported, len(xy)])) > 10:
         raise ValueError(
             "Unsupported road span > 5 m. Inspect for gaps, bridges or tunnels."
         )

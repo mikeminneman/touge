@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {gutterAt, gutterEvidence, plot, routeFiles, sample, traces} from "./pass.js";
+import {existsSync, readFileSync} from "node:fs";
+import {gutterAt, gutterEvidence, laneOffset, plot, routeFiles, sample, stripeAt, traces} from "./pass.js";
 
 const rows = [[0,0,0,0,7,1,2,2000], [10,0,-10,1,8,2,2,2009], [14,4,-10,1,8,3,2,2014]];
 
@@ -8,6 +9,44 @@ test("the ride uses stripe metres with distinct guide labels", () => {
   assert.deepEqual(sample(rows,-5),rows[0]);
   assert.deepEqual(sample(rows,21),rows.at(-1));
   assert.deepEqual(sample(rows,5),[5,0,-5,.5,7.5,1.5,2,2004.5]);
+});
+
+test("a guide jump finds the corresponding stripe station and clamps outside the ride", () => {
+  assert.equal(stripeAt(rows,0),0);
+  assert.equal(stripeAt(rows,2100),14);
+  for (const [guide,stripe] of [[2000,0],[2004.5,5],[2009,10],[2011.5,12],[2014,14]]) {
+    assert.equal(stripeAt(rows,guide),stripe);
+    assert.equal(sample(rows,stripe)[7],guide);
+  }
+});
+
+const singleLane = [[560,883],[4920,5070],[12848,13005]];
+test("the camera centres at both toll gates and Kojiri, with 15 m transitions", () => {
+  for (const [a,b] of singleLane) {
+    for (const guide of [a,(a+b)/2,b]) assert.equal(Math.abs(laneOffset(singleLane,guide,7)),0);
+    for (const guide of [a-7.5,b+7.5]) assert.equal(laneOffset(singleLane,guide,7),-.725);
+    for (const guide of [a-15,b+15]) assert.equal(laneOffset(singleLane,guide,7),-1.45);
+  }
+  assert.equal(laneOffset([],0,7),-1.45);
+  assert.ok(Math.abs(laneOffset(singleLane,20,3)+.4)<1e-9);
+  assert.equal(Math.abs(laneOffset(singleLane,20,2)),0);
+});
+
+const ride = new URL(routeFiles("skyline").ride+"index.json",import.meta.url);
+test("the continuous ride keeps review, roof and join warnings registered to guide jumps", {
+  skip: !existsSync(ride)
+}, () => {
+  const model = JSON.parse(readFileSync(ride));
+  assert.equal(model.project,"skyline");
+  assert.deepEqual(model.single_lane,singleLane);
+  const warnings = guide => {
+    const s = stripeAt(model.path,guide);
+    assert.ok(Math.abs(sample(model.path,s)[7]-guide)<1e-6);
+    return model.warnings.filter(([a,b]) => a<=s && s<=b).map(row => row[2]);
+  };
+  for (const guide of [22,749,4973,12939,13995]) assert.ok(warnings(guide).includes("Reviewed lane path"));
+  for (const guide of [749,12939]) assert.ok(warnings(guide).includes("Interpolated elevation"));
+  for (const guide of [7900,10300]) assert.ok(warnings(guide).includes("Shared survey join"));
 });
 
 test("the map is north up and the profile spans the final station", () => {

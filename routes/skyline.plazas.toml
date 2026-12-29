@@ -1,0 +1,47 @@
+# Review positions along the projected guide. These visual proposals use
+# the registered lane edges, not a claim of measured kerb or booth sizes.
+guide = "skylines"
+guide_sha256 = "89a51c9fbfc187d2a8d44aaec8b030fa54a470bcf94d5a14570440dff567814d"
+lanes_sha256 = "daa2480f8e016537ef8fcfed18202e34b802a362f5e06e4637792eb1b8dfc905"
+
+[[gate]]
+station = 749
+length = 11.6
+island = [738, 760]
+source = "Virtual Shizuoka FY2019 LP and Ortho. Raised strips near +2.0 to +3.2 and +7.0 to +7.8 m at 742 and 758 m. Approximate the left opening only."
+
+[[gate]]
+station = 12939.5
+length = 6.4
+island = [12931, 12948]
+source = "Virtual Shizuoka FY2019 LP and Ortho. Raised features either side of the +6.4 m lane at 12944 m. Roof returns about 5.4 m above road level. Raise the visual proxy for game clearance."
+
+[[median]]
+start = 593
+end = 623
+side = "right"
+source = "FY2019 LP raised median before driveway at guide 627 m. Leave the crossing open."
+
+[[median]]
+start = 637
+end = 685
+side = "right"
+source = "FY2019 LP and Ortho. Second median between driveway and toll gate."
+
+[[median]]
+start = 772
+end = 852
+side = "right"
+source = "FY2019 LP. A central raised strip follows the taper on the departure apron."
+
+[[median]]
+start = 4946
+end = 4967
+side = "right"
+source = "FY2019 LP and Ortho. Central island at Kojiri before the lake road."
+
+[[median]]
+start = 4978
+end = 4987
+side = "left"
+source = "FY2019 LP and Ortho. Short triangular island on the far side of the lake road."

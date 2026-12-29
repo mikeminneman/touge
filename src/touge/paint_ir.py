@@ -42,6 +42,14 @@ def stripe_edges(grid, samples, reverse=False):
     # edge instead of silently moving an entire stripe onto the driving surface.
     half = np.array([0.075, 0.10, 0.075])
     cuts = (centres[:, :, None] + half[None, :, None] * [-1, 1]).reshape(rows, 6)
+    if "single_lane" in samples:
+        station = np.interp(s, samples["arc"], samples["s"])
+        if reverse:
+            station = station[::-1]
+        for start, end in samples["single_lane"]:
+            # Collapse only the middle stripe through a one-way channel.
+            mask = (station >= start) & (station <= end)
+            cuts[mask, 2:4] = centres[mask, 1:2]
     cuts = np.clip(cuts, 0, width[:, None])
     step = width[:, None] / (columns - 1)
     cuts = cuts / step

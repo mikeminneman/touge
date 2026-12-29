@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
 import test from "node:test";
 import {cursorAt, prepareRoute} from "./map.js";
-import {coverage, gapProbe, locate, links, nearestFraction, photoGuide, photoWindow} from "./skylines.js";
+import {acceptsLink, alignedEdges, coverage, gapProbe, locate, links, nearestFraction, photoGuide, photoWindow} from "./skylines.js";
 
 const read = name => JSON.parse(readFileSync(new URL(name, import.meta.url)));
 const route = read("../routes/skylines.geojson");
@@ -39,6 +39,25 @@ test("coverage counts overlaps once and never interpolates through unbuilt gaps"
   assert.equal(locate(data,2000).section.id, "south");
   assert.equal(locate(data,3000).row[5], 1);
   assert.equal(coverage({...project,sections:[]}).total,0);
+});
+
+test("only an intact linked stage matching all six survey frames and the route replaces gaps", () => {
+  const sections = Array.from({length:6}, (_,i) => ({id:"road"+i,frame:"frame"+i}));
+  const doc = {route,sections};
+  const frames = Object.fromEntries(sections.map(s => [s.id,s.frame]));
+  const link = {project:"skyline",ir:{open_interior_edges:0,max_shared_gap_m:0},
+    coordinates:route.geometry.coordinates,frames};
+  assert.equal(acceptsLink(doc,link),true);
+  assert.equal(acceptsLink({...doc,sections:sections.toReversed()},link),true);
+  for (const stale of [
+    null, {...link,project:"hakone"}, {...link,ir:null},
+    {...link,ir:{...link.ir,open_interior_edges:1}},
+    {...link,coordinates:link.coordinates.toReversed()}, {...link,frames:undefined},
+    {...link,frames:{...frames,road5:frames.road0}}
+  ]) assert.equal(acceptsLink(doc,stale),false);
+  assert.equal(acceptsLink({...doc,sections:sections.slice(1)},link),false);
+  const partial = [...sections.slice(0,5),{id:"road5"}];
+  assert.equal(acceptsLink({...doc,sections:partial},{...link,frames:{...frames,road5:undefined}}),false);
 });
 
 test("all links use the chosen sample's local stripe distance and preserve project selection", () => {
@@ -125,6 +144,14 @@ test("straightened photo windows retain both ends and cross tile boundaries with
   assert.ok(Math.abs(zoom.start+zoom.span/2-4973)<0.1);
 });
 
+test("edge overlays use each edge's own guide projection and preserve the photo crop at zoom", () => {
+  const meta = {guide_m:3000,width_px:15000,height_px:180,tile_px:1024};
+  const rows = [[1300,1200,1300,-3,1300,4],[1500,1300,1499,-3,1501,4],[1700,1500,1700,-3,1700,4]];
+  assert.deepEqual(alignedEdges(rows,photoWindow(meta,1500),36),[[[295,105]],[[305,70]]]);
+  assert.deepEqual(alignedEdges(rows,photoWindow(meta,1500,true),36),[[[145,60]],[[155,25]]]);
+  assert.deepEqual(alignedEdges(rows,photoWindow(meta,0),36),[[],[]]);
+});
+
 test("an equally long but displaced route cannot reuse stale photos", () => {
   const doc = {route,guide_m:14006.4};
   const meta = {
@@ -138,6 +165,27 @@ test("an equally long but displaced route cannot reuse stale photos", () => {
 });
 
 const ortho = "generated/skyline-photos/";
+const linkedRide = "generated/projects/skyline/ride/";
+test("local linked geometry fills gaps while preserving the original survey coverage", {
+  skip: ![report,linkedRide+"linked.json",linkedRide+"index.json"].every(path => existsSync(new URL(path,import.meta.url)))
+}, () => {
+  const doc = read(report), link = read(linkedRide+"linked.json"), ride = read(linkedRide+"index.json");
+  assert.equal(acceptsLink(doc,link),true);
+  assert.equal(link.frame,ride.frame);
+  assert.equal(link.ir.max_shared_gap_m,0);
+  assert.ok(link.rows.every((r,i,rows) => r.length===6 && r.every(Number.isFinite) &&
+    (!i || (r[0]>rows[i-1][0] && r[1]>rows[i-1][1]))));
+  assert.ok(Math.abs(link.rows.at(-1)[0]-doc.guide_m)<.01);
+  assert.ok(Math.abs(link.rows.at(-1)[1]-ride.path.at(-1)[0])<.01);
+  const original = coverage(doc);
+  for (const guide of [749,4973,12939]) {
+    assert.equal(locate(original,guide).row,undefined);
+    const [,,rightGuide,right,leftGuide,left] = link.rows.find(r => r[0]>=guide);
+    assert.ok(Math.abs(guide-rightGuide)<1 && Math.abs(guide-leftGuide)<1);
+    assert.ok(left-right>2.5 && left-right<4.5);
+  }
+});
+
 test("the local ortho strip covers the entire projected guide, including mesh gaps", {
   skip: ![report,ortho+"index.json"].every(path => existsSync(new URL(path, import.meta.url)))
 }, () => {

@@ -10,6 +10,7 @@ import numpy as np
 from acr_map_generator.export import difficulty
 from acr_map_generator.export.pacenotes import make_pacenotes
 from horizon import add_horizon
+from plaza import add_plazas
 from roadside import add_roadside
 from trees import add_trees
 
@@ -67,6 +68,7 @@ def prepare(source: Path, target: Path):
     if type(allow) is not bool:
         raise ValueError("stage.allow_rail_offset must be a boolean")
     print("Roadside", add_roadside(target, cloud.parent, allow_rail_offset=allow))
+    print("Plazas", add_plazas(target, cloud.parent))
     print("Horizon", add_horizon(target, cloud.parent))
     photo = import_photos(cloud.parents[3], cloud.parent.name, menu_only=True)
     print("Menu preview", prepare_preview(target, cloud, photo))

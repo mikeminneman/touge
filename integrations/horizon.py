@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import tomllib
 from pathlib import Path
 
 import numpy as np
@@ -128,12 +129,17 @@ def add_horizon(target: Path, folder: Path):
     origin = np.array([coord["easting"], coord["northing"]])
     rim = boundary(stage, doc, data)
     lake, level, fields = horizon.read_lake(source, origin)
+    config = root / "routes" / (folder.name + ".toml")
+    settings = (
+        tomllib.loads(config.read_text(encoding="utf8")) if config.exists() else {}
+    )
     positions, faces, stats = horizon.build(
         rim,
         origin,
         lambda p: horizon.regional_heights(root / ".work/relief", p),
         lake,
         level,
+        extent=settings.get("stage", {}).get("vista_extent_m", 12288),
     )
     # ENU -> IR east, up, south is a proper rotation.
     ir = (positions[:, [0, 2, 1]] * [1, 1, -1]).astype("<f4")

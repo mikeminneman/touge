@@ -115,6 +115,7 @@ def publish_section(path, guide, folder, stage, site):
     pass_preview.export(folder, pages / "ride")
     return {
         "id": path.stem,
+        "frame": frame,
         "name": config["stage"]["name"],
         "start": rows[0][0],
         "end": rows[-1][0],

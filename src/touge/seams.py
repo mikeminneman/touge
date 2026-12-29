@@ -5,7 +5,7 @@ import numpy as np
 from .road import robust_fit
 
 
-def grid_steps(m, threshold=0.005):
+def grid_steps(m, threshold=0.005, *, transverse_reference=None):
     """Measure abrupt slope changes without treating a constant grade as a crack.
 
     The second difference on the uniform lattice reports the change in height
@@ -15,10 +15,30 @@ def grid_steps(m, threshold=0.005):
     z = grid[:, :, 2]
     longitudinal = np.abs(np.diff(z, n=2, axis=0))
     transverse = np.abs(np.diff(z, n=2, axis=1))
+    raw = float(transverse.max())
+    if transverse_reference is not None:
+        # Compare quadratic crown at the original 20 cm pitch. Also check
+        # every raw height against the polynomial before rescaling its curvature.
+        step = m["widths"] / (z.shape[1] - 1)
+        d = np.arange(z.shape[1]) - z.shape[1] // 2
+        y = step[:, None] * d
+        expected = (
+            z[:, [z.shape[1] // 2]]
+            + m["bank"][:, None] * y
+            + m["crown"][:, None] * y**2
+        )
+        if not np.allclose(z, expected, rtol=0, atol=1e-6):
+            raise ValueError("Transverse height discontinuity")
+        transverse *= np.minimum(1, transverse_reference / step[:, None]) ** 2
     peak = max(longitudinal.max(), transverse.max())
     if not np.isfinite(peak) or peak > threshold:
         raise ValueError(f"Abrupt height change {peak * 1000:.2f} mm on road grid")
     return {
+        **(
+            {"raw_transverse_change_m": raw, "reference_m": transverse_reference}
+            if transverse_reference is not None
+            else {}
+        ),
         "max_longitudinal_change_m": float(longitudinal.max()),
         "max_transverse_change_m": float(transverse.max()),
     }

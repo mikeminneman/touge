@@ -1,5 +1,7 @@
 """Exercise pilot file operations exclusively on pytest's temporary fixtures."""
 
+import hashlib
+import json
 import types
 from pathlib import Path
 
@@ -25,6 +27,78 @@ def mock_build(tmp_path, monkeypatch):
 
 def snapshot(path):
     return {p.name: p.read_bytes() for p in path.iterdir()}
+
+
+@pytest.fixture
+def skyline_build(mock_build):
+    pf, mods, src = mock_build
+    long = src.parent / "skyline"
+    long.mkdir()
+    for stem in ("zz_touge_s_tougeskylinepilot_P", "zz_touge_registry_P"):
+        for ext in (".pak", ".ucas", ".utoc"):
+            (long / (stem + ext)).write_bytes(("skyline " + stem + ext).encode())
+    return pf, mods, src, long
+
+
+def test_stage_specific_files_share_one_receipt(skyline_build):
+    pf, mods, src, long = skyline_build
+    old = snapshot(mods)
+    first = pf.pilot("install", mods, source=src)
+    assert pf.pilot("install", mods, source=src, stage="pilot") == first
+    plan = pf.pilot("install", mods, source=long, stage="skyline")
+    assert plan["receipt_sha256"] != first["receipt_sha256"]
+    assert snapshot(mods) == old
+    hashes = {k: hashlib.sha256(v).hexdigest() for k, v in snapshot(long).items()}
+    assert plan["files"] == hashes
+    pf.pilot(
+        "install",
+        mods,
+        source=long,
+        stage="skyline",
+        apply=True,
+        expect=plan["receipt_sha256"],
+    )
+    installed = snapshot(mods)
+    assert installed.keys() == old.keys() | hashes.keys() | {".touge-hakone.json"}
+    assert json.loads(installed[".touge-hakone.json"])["files"] == hashes
+    with pytest.raises(ValueError, match="Conflicting"):
+        pf.pilot("remove", mods, apply=True)
+    with pytest.raises(ValueError, match="Conflicting"):
+        pf.pilot("install", mods, source=src, apply=True)
+    with pytest.raises(ValueError, match="differs"):
+        pf.pilot(
+            "remove", mods, stage="skyline", apply=True, expect=first["receipt_sha256"]
+        )
+    assert snapshot(mods) == installed
+    pf.pilot("remove", mods, stage="skyline", apply=True, expect=plan["receipt_sha256"])
+    assert snapshot(mods) == old
+
+
+def test_no_cross_stage_removal_or_mixed_packages(skyline_build):
+    pf, mods, src, long = skyline_build
+    with pytest.raises(ValueError, match="Choose pilot or skyline"):
+        pf.pilot("install", mods, source=src, stage="../other", apply=True)
+    with pytest.raises(ValueError, match="six"):
+        pf.pilot("install", mods, source=long, apply=True)
+    with pytest.raises(ValueError, match="six"):
+        pf.pilot("install", mods, source=src, stage="skyline", apply=True)
+    pf.pilot("install", mods, source=src, apply=True)
+    before = snapshot(mods)
+    with pytest.raises(ValueError, match="Conflicting"):
+        pf.pilot("remove", mods, stage="skyline", apply=True)
+    with pytest.raises(ValueError, match="Conflicting"):
+        pf.pilot("install", mods, source=long, stage="skyline", apply=True)
+    assert snapshot(mods) == before
+
+
+def test_changed_skyline_package_prevents_removal(skyline_build):
+    pf, mods, _, long = skyline_build
+    pf.pilot("install", mods, source=long, stage="skyline", apply=True)
+    (mods / "zz_touge_s_tougeskylinepilot_P.ucas").write_bytes(b"changed")
+    before = snapshot(mods)
+    with pytest.raises(ValueError, match="changed"):
+        pf.pilot("remove", mods, stage="skyline", apply=True)
+    assert snapshot(mods) == before
 
 
 def test_preview_roundtrip_and_receipt(mock_build):

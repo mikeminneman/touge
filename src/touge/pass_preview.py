@@ -93,7 +93,7 @@ def _sample(mesh, road):
     return grid, path, edges, columns / columns[-1]
 
 
-def _paint(grid, fractions, edges, line):
+def _paint(grid, fractions, edges, line, single=None):
     # Nominal display strips clipped at the estimated pavement limit.
     centres = edges[:, :1] + np.c_[-line[:, 0], np.zeros(len(line)), line[:, 1]]
     parts, triangles = [], []
@@ -105,6 +105,8 @@ def _paint(grid, fractions, edges, line):
         strip = grid[k, j] + (grid[k, j + 1] - grid[k, j]) * t[..., None]
         strip[:, :, 2] += 0.007
         use = np.diff(f, axis=1).ravel() > 0.001
+        if i == 1 and single is not None:
+            use &= ~single
         faces = _faces(len(grid), 2)
         parts.append(strip.reshape(-1, 3))
         triangles.append(faces[use[faces // 2].all(1)] + 2 * i * len(grid))
@@ -241,6 +243,10 @@ def export(folder: Path, dest: Path):
         arc = road["arc"]
         frame = width.frame_id(road)
         lines = CubicSpline(arc, road["line"])(path[:, 0])
+        ranges = road["single_lane"].tolist() if "single_lane" in road else []
+        single = np.zeros(len(path), bool)
+        for start, end in ranges:
+            single |= (path[:, 7] >= start) & (path[:, 7] <= end)
         flagged = [
             [float(arc[i]), float(arc[j - 1])]
             for i, j in width.intervals(road["flags"])
@@ -261,12 +267,13 @@ def export(folder: Path, dest: Path):
         land = _ground(folder / "cloud.npz", grid, origin)
         if land:
             meshes.insert(0, _save(dest, "ground", *land))
-    meshes.append(_save(dest, "paint", *_paint(grid, fractions, edges, lines)))
+    meshes.append(_save(dest, "paint", *_paint(grid, fractions, edges, lines, single)))
     index = {
         "project": folder.name,
         "guide": project.get("guide", folder.name),
         "name": stage.get("name", folder.name),
         "frame": frame,
+        "single_lane": ranges,
         "origin": origin.tolist(),
         "path": path.round(5).tolist(),
         "meshes": meshes,

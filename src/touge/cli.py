@@ -156,7 +156,26 @@ def job(args):
         )
         return
     config = tomllib.loads(path.with_suffix(".toml").read_text(encoding="utf8"))
-    section = config["section"]
+    linked = "connection" in config
+    if linked:
+        from . import junctions
+
+        if args.reverse or path.resolve().parent != Path("routes").resolve():
+            raise ValueError("Use a forward connection under routes/")
+        if args.command == "plan":
+            print(json.dumps(junctions.plan(name), indent=2))
+            return
+        if args.command == "generate":
+            junctions.assemble(name)
+            if args.site:
+                junctions.publish(name)
+            return
+        if args.command not in ("build", "inspect", "validate"):
+            raise ValueError("Run this step for an individual source project first")
+        junctions.verify(name)
+        if args.command == "validate":
+            print(json.dumps(acr.validate(Path("build") / name / "stage"), indent=2))
+            return
     if args.command == "plan":
         print(json.dumps(project.plan(path, config), indent=2))
         return
@@ -183,6 +202,7 @@ def job(args):
                 stage_id,
                 "-LocationRow",
                 location,
+                *(["-MaxLengthM", "15000"] if linked else []),
             ],
             check=True,
         )
@@ -195,6 +215,7 @@ def job(args):
     if args.command == "inspect":
         print((folder / "report.json").read_text(encoding="utf8"))
         return
+    section = config["section"]
     start = time.perf_counter()
     line = survey.route(project.guide_path(path, config))
     index = survey.inventory(line)

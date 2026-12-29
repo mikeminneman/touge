@@ -40,7 +40,7 @@
         <figcaption>
           <span><i></i>Generated</span>
           <button id="pilot"><i></i>Original pilot</button>
-          <span><i class="dash"></i>Guide only</span>
+          <span><i class="dash"></i><span id="gap-label">Guide only</span></span>
           <span id="credit"></span>
         </figcaption>
       </figure>
@@ -61,6 +61,7 @@
           <div><dt>Est. width</dt><dd id="width"></dd></div>
         </dl>
         <p id="quality" role="status"></p>
+        <a class="btn primary" target="_top" id="through" hidden>Ride the full stage →</a>
         <div id="support" hidden>
           <strong id="probe-counts"></strong>
           <button id="no-ground" hidden></button>
@@ -109,6 +110,7 @@
             <button id="later" aria-label="Ahead fifty metres">+50 m</button>
           </div>
           <div class="switches">
+            <label id="edge-switch" hidden><input type="checkbox" id="lane-edges" checked> Linked road</label>
             <label><input type="checkbox" id="guide-line"> Map guide</label>
             <label><input type="checkbox" id="closer"> 2× zoom</label>
           </div>
@@ -129,11 +131,11 @@
       <p class="photo-credit">Resampled orthophotos · <a href="https://registry.opendata.aws/virtual_shizuoka/" target="_blank" rel="noopener noreferrer">静岡県 VIRTUAL SHIZUOKA</a> via AIGID · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
     </section>
     <section>
-      <h2>Section coverage</h2>
+      <h2 id="section-title">Section coverage</h2>
       <p class="help">Select a row to inspect its midpoint. Each export has its own start, finish and runoff. Crack counts refer to the exported pavement within each section.</p>
       <nav id="sections" aria-label="Generated sections and gaps"></nav>
       <div id="joins" hidden>
-        <h2>Separate meshes at the same guide station</h2>
+        <h2 id="join-title">Separate meshes at the same guide station</h2>
         <p class="help">The two fits can end at different places on the ground. Compare the right edge, midpoint and left edge before linking them. Height differences here include the effect of that horizontal shift.</p>
         <div id="boundaries"></div>
       </div>
