@@ -438,6 +438,16 @@ def verify_island(stage, report, stage_dir=None):
         and strip_digest(obj) == summary["strip_sha256"],
         "Incorrect island geometry",
     )
+    if "touge_island_finish" in report["cell"]["visuals"]:
+        from integrations import island_finish
+
+        _require(stage_dir is not None, "Missing island finish register")
+        row = island_finish.registration(stage_dir, report["cell"]["visuals"])
+        _require(
+            row["input_grass"] == expected[island_finish.GRASS],
+            "Island source cost changed",
+        )
+        expected[island_finish.GRASS] = row["grass"]
     for path, n in expected.items():
         _require(
             visuals.get("strip:" + path) == f"{n} triangles, {path} through a MIC",

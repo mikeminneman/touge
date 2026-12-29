@@ -65,7 +65,10 @@ locations.
   the custom vista. It does not reproduce the import from scratch, attest
   every packed vertex, establish driver safety or measure runtime performance.
   Merged and instanced triangle counts are separate. Texture payload bytes
-  describe packaged mip blocks, without a runtime memory estimate.
+  describe packaged mip blocks, without a runtime memory estimate. When
+  a validated post plan places edge markers, the comparison includes the
+  [embedded post texture](DELINEATORS.md) in addition to the prepared DDS
+  layers. Marker shape changes disqualify a material-only comparison.
 
 The local Skyline B16 to B17 comparison identified a paint reassignment and
 41,543 fewer package bytes. B17 to B18 changed five roadside maps and the

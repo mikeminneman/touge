@@ -108,6 +108,18 @@ def rows(root, manifests, live=None):
         if run.get("walls") in ("weathered", "compact"):
             flags.append(run["walls"].capitalize() + " roadsides")
         if (
+            "park_control" in run
+            or "park_control_sha256" in run
+            or "park_control_sha256" in data
+        ):
+            _require(
+                run.get("park_control")
+                and run.get("park_control_sha256") == data.get("park_control_sha256")
+                and re.fullmatch("[0-9a-f]{64}", data.get("park_control_sha256", "")),
+                "Missing archived park control",
+            )
+            flags.append("Service park trial")
+        if (
             "approach_sha256" in run
             or "approach_paint" in data
             or run.get("approach_paint")
@@ -156,6 +168,24 @@ def rows(root, manifests, live=None):
                 "Missing archived marker finish",
             )
             flags.append("Slender markers")
+        if (
+            "island_finish" in run
+            or "island_finish_sha256" in run
+            or "island_finish" in data
+        ):
+            finish = data.get("island_finish", {})
+            _require(
+                run.get("island_finish") is True
+                and finish.get("sha256")
+                == run.get("island_finish_sha256")
+                == data["hashes"].get("render/touge_island_finish.json")
+                and re.fullmatch("[0-9a-f]{64}", finish.get("sha256", ""))
+                and finish.get("binary_sha256")
+                == data["hashes"].get("render/touge_island_finish.bin")
+                and re.fullmatch("[0-9a-f]{64}", finish.get("binary_sha256", "")),
+                "Archived island finish differs from package",
+            )
+            flags.append("Welded island turf")
         if "path_fence" in run or "path_fence_sha256" in run or "path_fence" in data:
             fence = data.get("path_fence", {})
             _require(

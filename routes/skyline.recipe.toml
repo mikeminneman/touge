@@ -62,3 +62,88 @@ flank_trial = "extended"
 plant_from = "b23"
 green_banks = true
 fringe_cap = 11
+
+# Keep the two new access controls separate from the original branch controls.
+
+[[step]]
+name = "b25"
+mode = "review"
+coping_control = "b20"
+chord_control = "b22"
+utility_spans = true
+utility_camera_control = "b20"
+sign_finish = true
+approach_paint = true
+
+[[step]]
+name = "b26"
+mode = "review"
+coping_control = "b20"
+chord_control = "b22"
+utility_spans = true
+utility_camera_control = "b20"
+sign_finish = true
+approach_paint = true
+path_fence = "survey"
+marker_finish = true
+
+[[step]]
+name = "b27"
+mode = "review"
+slip_road = true
+
+[[step]]
+name = "b28"
+mode = "review"
+slip_road = true
+coping_control = "b27"
+
+[[step]]
+name = "b29"
+mode = "review"
+slip_road = true
+coping_control = "b27"
+chord_control = "b28"
+utility_spans = true
+utility_camera_control = "b27"
+sign_finish = true
+approach_paint = true
+path_fence = "survey"
+marker_finish = true
+island_finish = true
+
+[[step]]
+name = "b30"
+mode = "review"
+slip_road = true
+coping_control = "b27"
+chord_control = "b28"
+utility_spans = true
+utility_camera_control = "b27"
+sign_finish = true
+approach_paint = true
+path_fence = "survey"
+marker_finish = true
+island_finish = true
+flank_reference = "b29"
+flank_trial = "extended"
+
+[[step]]
+name = "b31"
+mode = "review"
+slip_road = true
+coping_control = "b27"
+chord_control = "b28"
+utility_spans = true
+utility_camera_control = "b27"
+sign_finish = true
+approach_paint = true
+path_fence = "survey"
+marker_finish = true
+island_finish = true
+flank_reference = "b29"
+flank_trial = "extended"
+plant_from = "b30"
+green_banks = true
+fringe_cap = 15
+fringe_profile = "nagao"

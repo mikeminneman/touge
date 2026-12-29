@@ -215,6 +215,9 @@ export const milestones = [
             ["4.120", "Compare the two measured kerb edges on the right of Kojiri with the generic raised strip"],
             ["4.121", "Keep the real triangular grass verge and trace its white border from vehicle scans"],
             ["4.122", "Verify the full build recipe from the access controls through painted flanks and planting"],
+            ["4.123", "Check the inferred cable near 6,186 m where it appears to run underground"],
+            ["4.124", "Test less uniform white road paint without losing contrast in motion"],
+            ["4.125", "Verify a planted comparison with the extra four canopy peaks below Nagao"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

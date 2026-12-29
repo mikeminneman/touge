@@ -23,12 +23,14 @@ param(
     [ValidateSet("measured","survey")][string]$PathFence,
     [switch]$UtilitySpans,
     [string]$UtilityCameraControl,
+    [string]$ParkControl,
     [switch]$ApronEdges,
     [switch]$ApronReview,
     [switch]$BranchApron,
     [switch]$SlipRoad,
     [switch]$ForkPaint,
     [switch]$CenterDashes,
+    [switch]$IslandFinish,
     [switch]$ApproachPaint,
     [string]$FlankReference,
     [string]$CopingControl,
@@ -52,6 +54,15 @@ param(
 )
 $ErrorActionPreference = "Stop"
 if ($Review -and -not $Package) { throw "Use -Review with -Package for a verified stage" }
+$servicePark = 'MonteCarloServicePark'
+if ($ParkControl) {
+    if (-not ($Package -and $Gutters -and $SlimMarkers -and $CompactSurface -and $Aprons) -or $Id -cne 'TougeSkylinePilot') {
+        throw "-ParkControl requires the Skyline package with gutters, slim markers, compact display and aprons"
+    }
+    $ParkControl = (Resolve-Path -LiteralPath $ParkControl).Path
+    $parkHash = (Get-FileHash -LiteralPath $ParkControl -Algorithm SHA256).Hash.ToLowerInvariant()
+    $servicePark = 'WalesServicePark'
+}
 if ($MarkerFinish -and -not $SlimMarkers) { throw "-MarkerFinish requires -SlimMarkers" }
 if ($PathFence) {
     if (-not ($CompactSurface -and $Package)) {
@@ -82,6 +93,9 @@ if ($ApronReview -and -not ($ApronEdges -and $Island -and $CompactSurface)) {
 }
 if ($ForkPaint -and -not ($Aprons -and $CompactSurface)) {
     throw "-ForkPaint requires -Aprons and -CompactSurface"
+}
+if ($IslandFinish -and -not ($Package -and $BranchApron -and $Gutters)) {
+    throw "-IslandFinish requires -Package, -BranchApron and -Gutters"
 }
 if ($ApproachPaint -and -not ($BranchApron -and $Gutters)) {
     throw "-ApproachPaint requires -BranchApron and -Gutters"
@@ -212,7 +226,7 @@ try {
         $signHash = (Get-FileHash -LiteralPath $signFile -Algorithm SHA256).Hash.ToLowerInvariant()
     }
     & (Join-Path $builder "scripts/gen-ir-spec.ps1") -Ir $prepared -Id $Id -ContentRoot Touge `
-        -LocationRow $LocationRow -ServicePark MonteCarloServicePark -OutDir $specDir -SkyTimeZone 9 -NoPlates -ReplayCameras `
+        -LocationRow $LocationRow -ServicePark $servicePark -OutDir $specDir -SkyTimeZone 9 -NoPlates -ReplayCameras `
         -VisualStyle tarmac_alsace_dark -EdgePosts -NativeGround on
     $spec = Join-Path $specDir ($Id.ToLowerInvariant() + ".json")
     if (-not (Test-Path -LiteralPath $spec)) { throw "Missing stage spec" }
@@ -274,11 +288,13 @@ try {
         if ($SlipRoad) { $renderOptions += '--slip-road' }
         if ($ForkPaint) { $renderOptions += '--fork-paint' }
         if ($CenterDashes) { $renderOptions += '--center-dashes' }
+        if ($IslandFinish) { $renderOptions += '--island-finish' }
         if ($ApproachPaint) { $renderOptions += '--approach-paint' }
         if ($FlankReference) {
             $renderOptions += @('--flank-reference', $FlankReference, '--flank-trial', $FlankTrial.ToLowerInvariant())
         }
         if ($Gutters) { $renderOptions += '--gutters' }
+        if ($ParkControl) { $renderOptions += @('--park-control', $ParkControl) }
         if ($Grove) { $renderOptions += '--grove' }
         if ($WorldMarginM -ne 400) { $renderOptions += @('--margin', "$WorldMarginM") }
         if ($renderOptions.Count -and -not $customVista) {
@@ -348,12 +364,24 @@ try {
             center_dashes=[bool]$CenterDashes
             compact=[bool]$CompactSurface; slim_markers=[bool]$SlimMarkers; aprons=[bool]$Aprons
         }
+        if ($IslandFinish) {
+            $finishFile = Join-Path $prepared "render/touge_island_finish.json"
+            $run['island_finish'] = $true
+            $run['island_finish_sha256'] = (Get-FileHash -LiteralPath $finishFile -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
         if ($ApproachPaint) {
             $paintFile = Join-Path $prepared "render/touge_approach_paint.json"
             $run['approach_paint'] = $true
             $run['approach_sha256'] = (Get-FileHash -LiteralPath $paintFile -Algorithm SHA256).Hash.ToLowerInvariant()
         }
         if ($SlimMarkers) { $run['markers']=Join-Path $env:ACRXS_WORK 'touge-markers.json' }
+        if ($ParkControl) {
+            if ((Get-FileHash -LiteralPath $ParkControl -Algorithm SHA256).Hash.ToLowerInvariant() -ne $parkHash) {
+                throw "Park control changed during the build"
+            }
+            $run['park_control']=$ParkControl
+            $run['park_control_sha256']=$parkHash
+        }
         if ($MarkerFinish) {
             $markerHash=(Get-Content -LiteralPath $reportFile -Raw | ConvertFrom-Json).cell.visuals.touge_marker_finish.sha256
             if ($markerHash -cnotmatch '^[0-9a-f]{64}$') { throw "Missing marker finish digest" }

@@ -40,3 +40,9 @@ A separate offline test followed 29,195 visible surface points across four 14-fr
 **Drive check when available.** Hold camera, vehicle, exposure and weather fixed. Look for tree loss on approach, sparkling crests, exposed bright soil and repeated straw tufts at the start and 324 m. Inspect the reverse opening at 404 m, the 3,675 m Fuji view and the Ashinoko return around 5,600 m. Reject any new obstruction of a bend, marker, turnout or summit. Verify root contact at every terrain revision.
 
 Survey © 静岡県 VIRTUAL SHIZUOKA FY2019 via AIGID, CC BY 4.0. Contains modified Copernicus Sentinel data 2023. Vegetation zones derived from 現存植生図2024 (環境省生物多様性センター), PDL 1.0. Water © OpenStreetMap contributors, ODbL. See [source details](../DATA_SOURCES.md). Keep survey archives, local render outputs, footage and game assets private.
+
+## Four canopy peaks below Nagao
+
+For the optional fifteen-site comparison use `routes/skyline.fringe15.toml` with `--cap 15` in the command above. The recipe step uses `fringe_profile = "nagao"`, `fringe_cap = 15` and `green_banks = true`. Keep the original eleven-cell register for the earlier comparison. Both start from a freshly checked dry project. Regenerate after a change to paint, utility, camera or roadside meshes.
+
+In the reverse view near 404 m a continuous strip below the far stand looks unusually straight. Four additional 1 m cells coincide with local airborne canopy maxima roughly 37–49 m from the paving. The trial uses existing object references. The cell locations do not identify trunk centres, tree species or actual branch geometry. The local comparison uses approximate tree silhouettes. Check the view back to Fuji and all approach and replay clearances with the final plan. The estimate adds 5,120 referenced LOD0 triangles and 544 placement bytes, with no new texture or merged triangle requirement. Use package measurements to check actual costs.

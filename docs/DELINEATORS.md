@@ -53,3 +53,17 @@ On B24 geometry, the first left stem ahead of timing projects 9.1 cm across the 
 uv run --frozen pytest -q tests/test_delineator.py tests/test_check_delineators.py tests/test_marker_builder.py
 uv run --frozen python scripts/check_delineators.py $currentManifest --details
 ```
+
+## Packed marker cost
+
+The post texture is generated in the private builder. The prepared DDS list cannot see it. Stage comparisons now check the embedded BC1 mip chain in the verified stage container and list it under `embedded_posts`. No material is extracted to disk. A missing, ambiguous or unexpected chain stops the comparison. Its byte count is included only in the texture payload metric. The package file size already includes it.
+
+The earlier 4 × 4 plain post used 8 compressed bytes. The 64 × 256 finish uses 10,912 bytes across five levels, an increase of 10,904 bytes in the Build 25 to 26 comparison. The narrower shape also changes geometry. Keep the post material check separate from the fence and broader package size changes.
+
+Run `uv run --frozen pytest -q tests/test_marker_cost.py tests/test_compare_stages.py` before comparing private builds.
+
+## Replacing strips in the marker audit
+
+A joined island keeps its original source instances for review. When `-IslandFinish` is selected, the marker checker requires the matching manifest and binary, verifies the input strip count, replays the geometry, checks the resulting two-sided count and tests each placed triangle once. It omits the superseded grass strips from contact queries. The reported `strip_instances` count describes the original inputs. The `welded_turf` record gives the replaced instance count and output face count. A mismatched or incomplete selection fails before any distances are published.
+
+For Build 29 this replaces 180 source strips carrying 4,816 two-sided triangles by 2,852 unique triangles. The minimum clearance to a conservative marker volume is 36.69 mm. The test excludes terrain, foliage and visibility. A clean result cannot establish that every post is correctly placed in the real road.

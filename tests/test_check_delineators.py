@@ -311,3 +311,49 @@ def test_unsupported_extrusion_and_no_partial_report(tmp_path, capsys):
     assert exc.value.code == 2
     output = capsys.readouterr()
     assert output.out == "" and "unsupported strip" in output.err
+
+
+def test_audit_replaces_the_old_faces_and_keeps_source_checks(tmp_path):
+    _build(tmp_path, across=True)
+    stage, _ = audit._load(tmp_path / "stage.json")
+    report, _ = audit._load(tmp_path / "report.json")
+    place = audit._placement(report["placement"])
+    objects = report["cell"]["visuals"]["objects"]
+    mapping = audit._roadside(tmp_path, stage)
+    tris, _, _ = audit._furniture(stage, objects, mapping, place)
+    assert len(tris) == 2
+    texture = "render/touge_side_cable.dds"
+    actual = np.array([[[20, 10, 0], [20, 11, 0], [20, 10, 1]]], float)
+    replacement = (texture, 4, actual)
+    with pytest.raises(ValueError, match="Mismatched strip"):
+        audit._furniture(stage, objects, mapping, place, island=replacement)
+    objects["strip:" + texture] = "2 triangles, test"
+    with pytest.raises(ValueError, match="Incompatible turf"):
+        audit._furniture(stage, objects, mapping, place, island=(texture, 6, actual))
+    faces, labels, records = audit._furniture(
+        stage, objects, mapping, place, island=replacement
+    )
+    np.testing.assert_array_equal(faces, actual)
+    assert labels.tolist() == [1]
+    assert len(records) == 2
+    assert records[1]["instance"] == "welded:touge_island_finish"
+    assert records[0]["instance"] == "rail"
+
+
+def test_stale_or_partial_island_finish_is_rejected(tmp_path):
+    _build(tmp_path)
+    assert audit._island(tmp_path, {}, {}, None) is None
+    for paths, vis in [
+        ({"island_finish_sha256": "0" * 64}, {}),
+        ({"island_finish": True}, {}),
+        ({}, {"touge_island_finish": {}}),
+        (
+            {"island_finish": 1, "island_finish_sha256": "0" * 64},
+            {"touge_island_finish": {}},
+        ),
+    ]:
+        with pytest.raises(ValueError, match="Island finish selection"):
+            audit._island(tmp_path, paths, vis, None)
+    (tmp_path / "render" / "touge_island_finish.bin").touch()
+    with pytest.raises(ValueError, match="Island finish selection"):
+        audit._island(tmp_path, {}, {}, None)

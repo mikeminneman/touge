@@ -1,0 +1,20 @@
+# Optional display conversion. Original measured footprint and accepted
+# road / apron / branch assignments stay pinned in their own registers.
+stage = "skyline"
+guide = "skylines"
+guide_sha256 = "89a51c9fbfc187d2a8d44aaec8b030fa54a470bcf94d5a14570440dff567814d"
+island_sha256 = "774287e82d71fca6cd403e7720ee017f248f4a964e3f434b497000d2754c19f5"
+strip_sha256 = "d6ca9ec22f50b7d5f751eded6924425c3705cafe851f0e33d0a91f092576f863"
+setback_sha256 = "97b3cfc57597f68b58a8cbbe7988000ebb1c01dd06c3ee193b3868d16b04e465"
+unresolved_sha256 = "7b75162ae261fe1b4a058d44cab991e5f20a3a3a1f723141d0110be4b659e624"
+rim_sha256 = "303adaf1bbb9af124f8a189283747a27447a77c77fb2d6e3c79d9ca9de2edd4d"
+faces = 123
+top_triangles = 1468
+border_edges = 692
+# Local forward / left metres, rigid tangent at guide 4973.0.
+tuck_m = 0.024
+course_range_m = [1.0, 1.44892582]
+inset_range_m = [0.22, 0.38]
+review_u_min_m = 12.8
+review_v_max_m = 1.04
+credit = "Virtual Shizuoka FY2019 LP Ground, MMS Ground and Ortho 08MF8048, Shizuoka Prefecture via AIGID, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ (processed by Touge). Guide © OpenStreetMap contributors https://www.openstreetmap.org/copyright"

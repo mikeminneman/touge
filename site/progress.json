@@ -191,18 +191,33 @@
     "4.110": "done",
     "4.111": "done",
     "4.112": "done",
-    "4.113": "active",
+    "4.113": "done",
     "4.114": "done",
     "4.115": "active",
-    "4.116": "active",
+    "4.116": "done",
     "4.117": "done",
     "4.118": "active",
-    "4.119": "active",
+    "4.119": "done",
     "4.120": "active",
     "4.121": "active",
-    "4.122": "active"
+    "4.122": "active",
+    "4.123": "active",
+    "4.124": "active",
+    "4.125": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "The Kojiri island has a continuous concrete edge",
+      "text": "In Build 26 the turf poked through the kerb in a sawtooth pattern. Build 29 joins the turf, keeps the concrete outline and brings back the access arm. A thin green seam near the paint and an uncertain wedge are still visible. The collision mesh is identical. This comparison is from the local renderer."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] Four measured canopy peaks tested below Nagao",
+      "text": "In the reverse view near 404 m, four trees break up the smooth forest edge without closing the Fuji view. Use Before and After on the local comparison. Their placement still needs checking against the final road and replay cameras."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -698,6 +713,30 @@
       "type": "iframe",
       "requires": "generated/kojiri/v1/index.json",
       "caption": "Slide the divider near the sign at 4,974 m. Play past the crest to see how much water stays visible. This is a separate proposal over the Build 23 archive. The plant shape is approximate."
+    },
+    {
+      "milestone": 4,
+      "title": "Build 29 · the joined island",
+      "requires": "generated/projects/skyline/history/b29/index.json",
+      "src": "pass.html?project=skyline&map=0&layer=reference&vs=29&m=4987&pitch=-22&yaw=-70",
+      "caption": "Compare the edge of the turf with Build 26 below. Look for the narrow green strip near the paint, where the survey is still uncertain.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 4,
+      "title": "Build 26 · before the kerb change",
+      "requires": "generated/projects/skyline/history/b26/index.json",
+      "src": "pass.html?project=skyline&map=0&layer=reference&vs=26&m=4987&pitch=-22&yaw=-70",
+      "caption": "The same camera at Kojiri shows the earlier repeated grass strips covering parts of the concrete kerb.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Below Nagao · four more trees",
+      "requires": "generated/crown/v3/index.json",
+      "src": "generated/crown/v3/index.html?take=edge&extra=four&split=.45",
+      "caption": "Use the divider or switch between the earlier view and the four-tree trial. Positions are based on measured canopy peaks. Species, trunk centres and browser silhouettes are estimates.",
+      "type": "iframe"
     },
     {
       "milestone": 4,

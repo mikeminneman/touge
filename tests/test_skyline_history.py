@@ -213,3 +213,19 @@ def test_path_fence_archive_inferred_label_matches_run(tmp_path, log):
     write_json(file, {**paths, "path_fence": "measured"})
     with pytest.raises(ValueError, match="path fence"):
         log.rows(tmp_path, [file])
+
+
+def test_archived_finish_requires_tin_and_review(tmp_path, log):
+    file, _ = fixture_files(tmp_path, log)
+    archive = tmp_path / "history/b9/index.json"
+    data = json.loads(archive.read_bytes())
+    run = json.loads(file.read_bytes())
+    write_json(file, {**run, "island_finish": True, "island_finish_sha256": "a" * 64})
+    data["island_finish"] = {"sha256": "a" * 64, "binary_sha256": "b" * 64}
+    data["hashes"]["render/touge_island_finish.json"] = "a" * 64
+    write_json(archive, data)
+    with pytest.raises(ValueError, match="island finish"):
+        log.rows(tmp_path, [file])
+    data["hashes"]["render/touge_island_finish.bin"] = "b" * 64
+    write_json(archive, data)
+    assert "Welded island turf" in log.rows(tmp_path, [file])[0]["features"]

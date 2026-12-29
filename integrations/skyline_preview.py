@@ -59,6 +59,7 @@ def save(out, prepared, meshes, name, kind, points, faces, uv=None, color=None):
             "road",
             "paint",
             "touge_flank",
+            "touge_island_setback",
             "touge_approach_paint",
             "ground",
             "touge_apron",
@@ -205,7 +206,7 @@ def backdrop(prepared, h, hashes, outer, z0, visuals):
     return xyz, vista.faces[exterior], uv
 
 
-def strips(objects, instances, meta, z0, visuals):
+def strips(objects, instances, meta, z0, visuals, *, turf=None):
     expected = {"touge_lake": meta["horizon"]["water_strips"] * 4}
     for key, prefix in (
         ("roadside", "touge_side_"),
@@ -249,6 +250,15 @@ def strips(objects, instances, meta, z0, visuals):
     _require(layers.keys() == expected.keys(), "Missing strip layers")
     for name, parts in sorted(layers.items()):
         vertices, faces, uv = preview.double_sided(parts)
+        if name == "touge_island_grass" and turf is not None:
+            from integrations import island_finish
+
+            _require(
+                len(faces) == turf[0]["input_grass"] == expected[name],
+                "Changed island strip inventory",
+            )
+            vertices, faces, uv = island_finish.preview_mesh(turf[1], z0)
+            expected[name] = turf[0]["grass"]
         asset = f"render/{name}.dds"
         _require(len(faces) == expected[name], "Incorrect strip triangle count")
         if visuals is not None:
@@ -535,6 +545,31 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         add("touge_apron", "road", preview.local(ground, z0), side, color="#666467")
     elif visuals:
         _require("touge_apron_sha256" not in visuals, "Missing side paving")
+    turf = None
+    if (prepared / "render/touge_island_finish.json").is_file():
+        from integrations import island_finish
+
+        info, mesh, _ = island_finish.replay(prepared)
+        if visuals:
+            island_finish._balance(info, visuals)
+        for filename in (island_finish.MANIFEST, island_finish.TIN):
+            hashes["render/" + filename] = preview.sha(prepared / "render" / filename)
+        slots = np.asarray(info["faces"], int)
+        selected = (
+            np.r_[ids, gutter, slots, white]
+            if has_approach
+            else np.r_[ids, gutter, slots]
+        )
+        grass, _ = partition_grass(faces, selected)
+        _require(len(grass) == info["ground"], "Incorrect island setback partition")
+        add(
+            "touge_island_setback",
+            "lining",
+            preview.local(ground, z0),
+            faces[slots],
+            color="#948e84",
+        )
+        turf = info, mesh
     add("ground", "ground", preview.local(ground, z0), grass, color="#818246")
     add(
         "touge_vista",
@@ -568,7 +603,9 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
     objects = stage["objects"]
     instances = {i["id"]: i for i in objects["instances"]}
     _require(len(instances) == len(objects["instances"]), "Duplicate stage object")
-    for name, vertices, faces, uv in strips(objects, instances, meta, z0, visuals):
+    for name, vertices, faces, uv in strips(
+        objects, instances, meta, z0, visuals, turf=turf
+    ):
         file = f"render/{name}.dds"
         hashes[file] = preview.sha(prepared / file)
         add(name, MATERIALS[name], vertices, faces, uv)
@@ -644,9 +681,16 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             "Marker boxes are visual proxies." if boxes else "No marker plan shown.",
         ],
     }
+    if report and "touge_park_control_sha256" in build.get("service_park", {}):
+        index["park_control_sha256"] = build["service_park"][
+            "touge_park_control_sha256"
+        ]
+        index["notes"].append(
+            "Service grading changes in the private package. This viewer uses the original survey terrain."
+        )
     if finish:
         index["marker_finish"] = finish
-        index["notes"][-1] = (
+        index["notes"][2] = (
             "Marker positions and finish are procedural driving aids. The muted insert has no verified reflector colour."
         )
     if paving in hashes and "slip_review" in reviewed:
@@ -682,6 +726,20 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             ],
         }
         index["notes"].append(info["warning"])
+    if turf is not None:
+        index["island_finish"] = {
+            k: turf[0][k]
+            for k in (
+                "sha256",
+                "binary_sha256",
+                "input_grass",
+                "grass",
+                "setback",
+                "exposed_setback_m2",
+                "max_drop_m",
+            )
+        }
+        index["notes"].append(turf[0]["warning"])
     if "path_fence" in meta:
         from integrations import path_fence
 
@@ -874,6 +932,27 @@ def review_flanks(prepared, paths, visuals):
         )
 
 
+def review_island_finish(prepared, paths, visuals):
+    from integrations import island_finish
+
+    active = (prepared / "render" / island_finish.MANIFEST).is_file()
+    _require(
+        paths.get("island_finish", False) is active
+        and active
+        == ("island_finish_sha256" in paths)
+        == (prepared / "render" / island_finish.TIN).is_file()
+        == (island_finish.LAYER in visuals),
+        "Wrong island finish selection",
+    )
+    if active:
+        info = island_finish.registration(prepared, visuals)
+        _require(
+            info["sha256"] == paths["island_finish_sha256"], "Different island finish"
+        )
+        return info
+    return None
+
+
 def review_approach(prepared, paths, visuals):
     """Require matching package, surface and metadata even for an opt-out."""
     file = prepared / "render/touge_approach_paint.json"
@@ -986,6 +1065,7 @@ def review(manifest, *, reference=False):
     data = json.loads(report.read_bytes())
     review_checks(data, reference=reference)
     review_flanks(prepared, paths, data["cell"]["visuals"])
+    review_island_finish(prepared, paths, data["cell"]["visuals"])
     review_approach(prepared, paths, data["cell"]["visuals"])
     sign_finish.check_manifest(prepared, paths, data["cell"]["visuals"])
     from integrations import delineator
@@ -994,6 +1074,9 @@ def review(manifest, *, reference=False):
     meta = json.loads((prepared / "stage.json").read_bytes())["validation"]
     review_fence(paths, meta)
     review_utility(paths, meta)
+    from integrations import park_control
+
+    park_control.review(manifest, paths, data)
     review_plants(manifest.parent, paths, meta)
     _require(
         ("touge_post_width_m" in data["cell"]["visuals"]) == bool(markers),

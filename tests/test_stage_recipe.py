@@ -187,7 +187,8 @@ def test_missing_parameter_blocks_steps_and_dependents(repo):
 
 def test_sign_finish_requires_the_survey_and_stays_off_by_default(repo):
     assert all(
-        "-SignFinish" not in step["argv"] for step in recipe.plan("skyline")["steps"]
+        "-SignFinish" not in step["argv"]
+        for step in recipe.plan("skyline", "b24")["steps"]
     )
     options = "[options]\nsign_finish = true\n"
     control = '[[step]]\nname="dry"\nmode="review"'
@@ -403,9 +404,9 @@ def test_approach_recipe_is_opt_in_and_needs_its_register(repo):
         recipe._options({"approach_paint": True})
     path = repo / "routes/skyline.recipe.toml"
     path.write_text(
-        path.read_text(encoding="utf-8").replace(
-            "[options]", "[options]\napproach_paint = true"
-        ),
+        path.read_text(encoding="utf-8")
+        .replace("approach_paint = true\n", "")
+        .replace("[options]", "[options]\napproach_paint = true"),
         encoding="utf-8",
     )
     plan = recipe.plan("skyline")
@@ -563,3 +564,122 @@ chord_control = "dry"
     )
     with pytest.raises(ValueError, match="Dry controls"):
         recipe.plan("hill-2")
+
+
+def test_display_island_uses_reviewed_branch_and_gutters(repo):
+    path = repo / "routes/skyline.recipe.toml"
+    current = path.read_text("utf8")
+    proposal = (
+        current + '\n[[step]]\nname="island"\nmode="review"\nisland_finish=true\n'
+    )
+    path.write_text(proposal, encoding="utf8")
+    run = recipe.plan("skyline", "island")["steps"][-1]
+    assert "-IslandFinish" in run["argv"] and not run["unsupported_parameters"]
+    assert "routes/skyline.island-finish.toml" in run["missing_inputs"]
+    path.write_text(
+        proposal.replace("island_finish=true", 'island_finish="auto"'), encoding="utf8"
+    )
+    with pytest.raises(ValueError, match="island_finish"):
+        recipe.plan("skyline", "island")
+
+
+@pytest.mark.parametrize("dry", [False, True])
+@pytest.mark.parametrize("trial", [False, True])
+def test_flank_comparison_preserves_island_budget(repo, dry, trial):
+    path = repo / "routes/skyline.recipe.toml"
+    text = path.read_text("utf8")
+    for name, active in [("dry", dry), ("trial", trial)]:
+        text += f'\n[[step]]\nname="{name}"\nmode="review"\npark_control="b20"\n'
+        if active:
+            text += "island_finish=true\n"
+    text += 'flank_reference="dry"\nflank_trial="extended"\n'
+    path.write_text(text, encoding="utf8")
+    if dry != trial:
+        with pytest.raises(ValueError, match="Island finish must match"):
+            recipe.plan("skyline", "trial")
+        return
+    runs = recipe.plan("skyline", "trial")["steps"][-2:]
+    assert [s["name"] for s in runs] == ["dry", "trial"]
+    for run in runs:
+        assert ("-IslandFinish" in run["argv"]) == trial
+        assert "-ParkControl" in run["argv"]
+
+
+def test_kojiri_control_selection(repo):
+    steps = recipe.plan("skyline", "b31")["steps"]
+    assert [s["name"] for s in steps] == ["b27", "b28", "b29", "b30", "b31"]
+    assert all("-SlipRoad" in s["argv"] for s in steps)
+    assert all(not s["unsupported_parameters"] for s in steps)
+    assert "routes/skyline.landing.toml" in steps[0]["missing_inputs"]
+    for flag in (
+        "-MarkerFinish",
+        "-SignFinish",
+        "-PathFence",
+        "-IslandFinish",
+        "-ApproachPaint",
+        "-UtilitySpans",
+    ):
+        assert [flag in s["argv"] for s in steps] == [False, False, True, True, True]
+    assert "-FlankReference" not in steps[2]["argv"]
+    assert "<b29.paths.json>" in steps[3]["argv"]
+    assert "<b30.plant-plan.json>" in steps[4]["argv"]
+    assert "routes/skyline.approach-paint.toml" in steps[2]["missing_inputs"]
+    assert "routes/skyline.approach-paint.toml" not in steps[1]["missing_inputs"]
+
+
+@pytest.mark.parametrize(
+    ("step", "key", "msg"),
+    [
+        ("b28", "slip_road", "Access paving"),
+        ("b30", "marker_finish", "Visible finish"),
+        ("b30", "sign_finish", "Visible finish"),
+        ("b31", "approach_paint", "Visible finish"),
+        ("b31", "island_finish", "Island finish must match"),
+    ],
+)
+def test_control_reference_must_reproduce_treatments(repo, step, key, msg):
+    p = repo / "routes/skyline.recipe.toml"
+    prefix, rest = p.read_text("utf8").split(f'name = "{step}"')
+    p.write_text(
+        prefix + f'name = "{step}"' + rest.replace(f"{key} = true", "", 1),
+        encoding="utf8",
+    )
+    with pytest.raises(ValueError, match=msg):
+        recipe.plan("skyline", "b31")
+
+
+@pytest.mark.parametrize("key", recipe.STEP_FINISH)
+def test_step_cannot_disable_shared_switches_or_skip_requirements(repo, key):
+    for value in ["true", "false", '"true"', "1"]:
+        write(repo, f'[[step]]\nname="sample"\nmode="package"\n{key}={value}\n')
+        with pytest.raises(ValueError, match=key):
+            recipe.plan("hill-2")
+
+
+def test_island_required_even_when_planting_without_flanks(repo):
+    path = repo / "routes/skyline.recipe.toml"
+    text = (
+        path.read_text("utf8")
+        + '\n[[step]]\nname="bad"\nmode="review"\nplant_from="b20"\nisland_finish=true\n'
+    )
+    path.write_text(text, encoding="utf8")
+    with pytest.raises(ValueError, match="Planting must match"):
+        recipe.plan("skyline", "bad")
+
+
+def test_nagao_fringe_uses_only_the_registered_profile(repo):
+    for tag, number, suffix in [("b24", 11, "fringe"), ("b31", 15, "fringe15")]:
+        item = recipe.plan("skyline", tag)["steps"][-1]
+        req = next(r for r in item["requires"] if r["kind"] == "plant_from")
+        assert req["fringe_cap"] == number
+        assert req["register"] == f"routes/skyline.{suffix}.toml"
+    p = repo / "routes/skyline.recipe.toml"
+    s = p.read_text("utf8")
+    for old, new in [
+        ("fringe_cap = 15", "fringe_cap = 14"),
+        ('"nagao"', '"alternate"'),
+        ("green_banks = true", "green_banks = false"),
+    ]:
+        p.write_text(s.replace(old, new), encoding="utf8")
+        with pytest.raises(ValueError, match="Nagao"):
+            recipe.plan("skyline", "b31")

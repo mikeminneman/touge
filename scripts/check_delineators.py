@@ -153,7 +153,34 @@ def _strip_triangles(strip, transform, place):
     return triangles
 
 
-def _furniture(stage, objects, mapping, place):
+def _island(prepared, paths, visuals, place):
+    """Replay the packed replacement for the source turf strips, one side per face."""
+    from integrations import island_finish
+
+    selected = paths.get("island_finish", False)
+    registered = island_finish.LAYER in visuals
+    _require(
+        selected is registered
+        and ("island_finish_sha256" in paths) == registered
+        and (prepared / "render" / island_finish.MANIFEST).exists() == registered
+        and (prepared / "render" / island_finish.TIN).exists() == registered,
+        "Island finish selection disagrees with the stage",
+    )
+    if not registered:
+        return None
+    info = island_finish.registration(prepared, visuals)
+    replay, (xyz, _, indices), _ = island_finish.replay(prepared)
+    _require(
+        replay == info
+        and info["sha256"] == paths["island_finish_sha256"]
+        and len(indices) * 2 == info["grass"],
+        "Unregistered island turf in marker audit",
+    )
+    placed = place(xyz.astype("f4")).astype(float)[indices] / 100
+    return island_finish.GRASS, info["input_grass"], placed
+
+
+def _furniture(stage, objects, mapping, place, *, island=None):
     obj = stage["objects"]
     tris, labels, records = [], [], []
     counts = Counter()
@@ -167,8 +194,9 @@ def _furniture(stage, objects, mapping, place):
         faces = _strip_triangles(strip, item["transform"], place)
         texture = strip["texture"]
         counts["strip:" + texture] += len(faces) * 2
-        labels.extend([len(records)] * len(faces))
-        tris.append(faces)
+        if island is None or texture != island[0]:
+            labels.extend([len(records)] * len(faces))
+            tris.append(faces)
         records.append(
             {
                 "instance": item["id"],
@@ -181,6 +209,17 @@ def _furniture(stage, objects, mapping, place):
         k: int(v.split()[0]) for k, v in objects.items() if k.startswith("strip:")
     }
     names = {r["template"] for r in records}
+    if island is not None:
+        texture, before, placed = island
+        _require(
+            counts["strip:" + texture] == before > 0
+            and placed.ndim == 3
+            and placed.shape[1:] == (3, 3)
+            and len(placed) > 0
+            and np.isfinite(placed).all(),
+            "Incompatible turf replacement",
+        )
+        counts["strip:" + texture] = len(placed) * 2
     _require(
         records
         and len(records) == len({r["instance"] for r in records})
@@ -190,6 +229,17 @@ def _furniture(stage, objects, mapping, place):
         and {k for k in names if k.startswith("touge_side_")} == mapping.keys(),
         "Mismatched strip instances, materials or triangle counts",
     )
+    if island is not None:
+        labels.extend([len(records)] * len(placed))
+        tris.append(placed)
+        records.append(
+            {
+                "instance": "welded:touge_island_finish",
+                "template": "touge_island_finish",
+                "texture": texture,
+                "source": "registered island turf",
+            }
+        )
     return np.vstack(tris), np.asarray(labels), records
 
 
@@ -327,7 +377,10 @@ def check(manifest, *, details=False):
     low, high = _boxes(stage, plan, visuals, place)
     finish = delineator.manifest(paths, visuals)
     mapping = _roadside(prepared, stage)
-    triangles, labels, records = _furniture(stage, visuals["objects"], mapping, place)
+    island = _island(prepared, paths, visuals, place)
+    triangles, labels, records = _furniture(
+        stage, visuals["objects"], mapping, place, island=island
+    )
     nearest, hits = _nearest(triangles, low, high)
 
     def describe(i, label, d):
@@ -349,7 +402,7 @@ def check(manifest, *, details=False):
         "marker_sha256": marker_hash,
         "report_sha256": report_hash,
         "markers": len(rows),
-        "strip_instances": len(records),
+        "strip_instances": len(records) - int(island is not None),
         "unique_strip_triangles": len(triangles),
         "roadside_sources": len(set(mapping.values())),
         "inferred_rail_sources": sum(
@@ -366,6 +419,12 @@ def check(manifest, *, details=False):
         )
         + "Closed marker volumes including buried stems vs placed strip triangles. Native meshes, terrain and visibility excluded.",
     }
+    if island is not None:
+        result["welded_turf"] = {
+            "source_instances": sum(r["texture"] == island[0] for r in records[:-1]),
+            "input_two_sided_triangles": island[1],
+            "placed_unique_triangles": len(island[2]),
+        }
     if details:
         result["nearest_by_marker"] = rows
     return result

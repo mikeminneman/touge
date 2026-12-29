@@ -41,6 +41,17 @@ uv run --frozen python scripts/stage_recipe.py skyline --step b21
 | b22 | Can guarded wall coping follow the registered roadside? | Use b20 as the untreated coping control. Verify the dry archive, marker, paving, gutter and wall hashes. |
 | b23 | How do the two changes look together? | Keep b20 for coping and use the unpainted b22 for flanks. Preserve this combined dry preview before any subsequent review. |
 | b24 | Does low cover and the surveyed fringe improve the view? | Keep b23's exact b20 and b22 references. Generate a fresh plant plan against b23. |
+| b25 | Can the approach paint, sign finish and utility span treatment coexist? | Use b20 for coping and camera checks, b22 for cable chords. |
+| b26 | Do the fence and narrower post shapes keep every clearance? | Keep the b25 controls and add the reviewed path fence and post finish. |
+| b27 | What changes with the second Kojiri approach? | Make a new, untreated [access control](SLIP_ROAD.md). Retain the mobile grid and original holds. |
+| b28 | Can the wall caps still meet the same clearances? | Use b27 as the new coping control. |
+| b29 | How do the access, kerb finish, pole spacing, paint and fence look together? | Use b27 for coping and camera checks, b28 for chords. No amber flanks or extra planting. |
+| b30 | How much budget remains after adding the amber side stripes? | Use the same controls and b29 as the dry flank reference. |
+| b31 | Does the new vegetation clear all registered assets? | Keep b30's b27, b28 and b29 controls, then build a fresh planting plan against b30 with the fifteen-cell Nagao register. |
+
+Generate the ordered dependency list with `uv run --frozen python scripts/stage_recipe.py skyline --step b31`. It selects b27 through b31. Step names identify recipes and say nothing about install or drive status. The controls change when the junction mesh changes. Avoid carrying a plan from the earlier b20 family into this chain.
+
+A package or review step can add `slip_road`, `sign_finish`, `marker_finish` or `approach_paint` with a boolean true. Use shared options for the underlying requirements, including the branch, survey fixtures, slim marker plan and gutters. All references must agree on the access repair. The flank reference and the dry planting reference must also keep the same finish and service placement. The optional `island_finish` uses the [kerb register](ISLAND_FINISH.md). Keep the [alternative service park](PARK_PLACEMENT.md) in a separate comparison.
 
 For b24, use the [lean planting process](PLANTING.md) with both reviewed banks, the registered stand, matching cloud inputs, summit target, `--stable-sites --check-feet --tall --green-banks` and the [fringe step](BANKS.md) capped at eleven. The final slot takes the checked fringe output built from green `lean.json`. Check every exclusion, footprint, sightline and rejection again. The procedural vegetation requires visual review. Never reuse a plan after changing the survey, registration or dry scene.
 

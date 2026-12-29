@@ -258,6 +258,8 @@ def _recipe(run, report, meta, active):
         utility_spans="utility" in meta,
     )
     values = {}
+    if "park_control" in run:
+        values["park_trial"] = True
     if (
         "marker_finish" in run
         or "marker_finish_sha256" in run
@@ -434,7 +436,13 @@ def inspect(manifest):
     v = cell["visuals"]
     skyline_preview.review_flanks(folder, run, v)
     skyline_preview.review_approach(folder, run, v)
+    island_review = skyline_preview.review_island_finish(folder, run, v)
+    if island_review:
+        hashes["render/touge_island_finish.bin"] = island_review["binary_sha256"]
     skyline_preview.review_utility(run, meta)
+    from integrations import park_control
+
+    park_control.review(manifest, run, report)
     finish = sign_finish.check_manifest(folder, run, v)
     if finish:
         _require(
@@ -465,6 +473,11 @@ def inspect(manifest):
     number, sources = _archive(stage["id"], hashes, cost)
     physics = _physics(folder, stage, report)
     geometry, masks, active = _render(folder, stage, v, hashes)
+    if island_review:
+        active["island_finish"] = True
+        geometry["island_turf"] = island_review["binary_sha256"]
+        geometry["island_setback"] = _hash(island_review["faces"])
+        masks["island_setback"] = island_review["setback"]
     if finish:
         active["sign_finish"] = True
     if "touge_flank" in v:
@@ -494,6 +507,7 @@ def inspect(manifest):
         "templates": _hash(stage["objects"]["templates"]),
         "references": _hash(v["objects"]["by_reference"].get("component_list")),
         "markers": _hash(markers),
+        "marker_shape": _hash(v.get("touge_marker_finish")),
         "cameras": _hash(cell.get("replay_cameras")),
         "respawn": _hash(cell.get("respawn")),
         "pace_notes": _hash(stage["pacenotes"]),
@@ -532,6 +546,12 @@ def inspect(manifest):
     }
     totals = cost["builder"]
     textures = _textures(cost)
+    if markers is not None and v["edge_posts"]:
+        from integrations import marker_cost
+
+        textures["embedded_posts"] = marker_cost.measure(
+            dist, run["id"], finished=bool(run.get("marker_finish"))
+        )
     metrics = {
         "package_bytes": cost["package_bytes"],
         "prepared_bytes": cost["prepared_bytes"],

@@ -78,13 +78,18 @@ REGISTERS = {
     "gutters": "gutters.toml",
 }
 REFERENCES = {
+    "park_control": "ParkControl",
     "coping_control": "CopingControl",
     "chord_control": "ChordControl",
     "utility_camera_control": "UtilityCameraControl",
     "flank_reference": "FlankReference",
     "plant_from": "PlantPlan",
 }
+# Optional additions. A step cannot turn off the recipe's shared controls.
+STEP_FINISH = ("slip_road", "sign_finish", "marker_finish", "approach_paint")
 STEP_KEYS = {
+    *STEP_FINISH,
+    "island_finish",
     "path_fence",
     "utility_spans",
     "name",
@@ -92,6 +97,7 @@ STEP_KEYS = {
     "flank_trial",
     "green_banks",
     "fringe_cap",
+    "fringe_profile",
     *REFERENCES,
 }
 
@@ -153,6 +159,18 @@ def _steps(rows, opts, target):
         require(name not in steps, "Duplicate step")
         mode = row.get("mode", "fit")
         require(mode in ("fit", "package", "review"), "Invalid mode")
+        for key in STEP_FINISH:
+            if key in row:
+                require(
+                    row[key] is True
+                    and mode in ("review", "package")
+                    and not opts.get(key),
+                    f"{key} must be a new true switch on a package or review",
+                )
+                require(
+                    all(opts.get(k) for k in NEEDS[key]),
+                    f"{key} needs {sorted(NEEDS[key])}",
+                )
         steps[name] = row
         deps[name] = list(dict.fromkeys(_name(row[k]) for k in REFERENCES if k in row))
         if deps[name]:
@@ -166,7 +184,7 @@ def _steps(rows, opts, target):
             )
         else:
             require("flank_trial" not in row, "flank_trial needs flank_reference")
-        if "coping_control" in row or "chord_control" in row:
+        if "coping_control" in row or "chord_control" in row or "park_control" in row:
             require(
                 opts.get("gutters"),
                 "Wall and cable controls need registered gutters and markers",
@@ -175,6 +193,14 @@ def _steps(rows, opts, target):
             type(row.get("utility_spans", False)) is bool,
             "Expected boolean utility_spans",
         )
+        if "island_finish" in row:
+            require(
+                row["island_finish"] is True
+                and mode in ("package", "review")
+                and opts.get("branch_apron")
+                and opts.get("gutters"),
+                "island_finish requires true on a package or review with branch_apron and gutters",
+            )
         if "path_fence" in row:
             require(
                 row["path_fence"] in ("measured", "survey")
@@ -195,6 +221,13 @@ def _steps(rows, opts, target):
                 type(row["fringe_cap"]) is int and 1 <= row["fringe_cap"] <= 32,
                 "Invalid fringe_cap",
             )
+        if "fringe_profile" in row:
+            require(
+                row["fringe_profile"] == "nagao"
+                and row.get("fringe_cap") == 15
+                and row.get("green_banks") is True,
+                "The Nagao fringe needs green banks and a cap of 15",
+            )
         if "plant_from" not in row:
             require(
                 not ({"green_banks", "fringe_cap"} & row.keys()),
@@ -212,6 +245,12 @@ def _steps(rows, opts, target):
             if role not in row:
                 continue
             control = steps[row[role]]
+            if role == "park_control":
+                require(
+                    control.get("mode") == "review" and "park_control" not in control,
+                    "Park control needs a reviewed stock placement",
+                )
+                continue
             require(
                 control.get("mode") in ("package", "review")
                 and "plant_from" not in control,
@@ -220,6 +259,25 @@ def _steps(rows, opts, target):
             if role != "flank_reference":
                 require(
                     control["mode"] == "review", "A matching dry review is required"
+                )
+            require(
+                row.get("slip_road") == control.get("slip_road"),
+                "Access paving must match every control",
+            )
+            if role in ("flank_reference", "plant_from", "park_control"):
+                require(
+                    all(row.get(k) == control.get(k) for k in STEP_FINISH),
+                    "Visible finish must match the dry control",
+                )
+            if role == "plant_from":
+                require(
+                    row.get("island_finish") == control.get("island_finish"),
+                    "Planting must match the island finish",
+                )
+            if role in ("flank_reference", "plant_from"):
+                require(
+                    row.get("park_control") == control.get("park_control"),
+                    "Placement must match the dry control",
                 )
             if role in ("chord_control", "coping_control", "utility_camera_control"):
                 require(
@@ -275,6 +333,11 @@ def _steps(rows, opts, target):
             if role == "flank_reference":
                 require(
                     "flank_reference" not in control, "Flank reference already painted"
+                )
+                # The flank budget reconciles against this exact dry triangle count.
+                require(
+                    row.get("island_finish") == control.get("island_finish"),
+                    "Island finish must match the flank reference",
                 )
             if role == "plant_from":
                 require(
@@ -375,6 +438,16 @@ def _controls(project, row, flags):
             flags["FlankTrial"] = row["flank_trial"]
             evidence["register"] = f"routes/{project}.flank-paint.toml"
             evidence["verify"] += ["no_flanks", "matching_road_paint"]
+        if role == "park_control":
+            slot = f"<{source}.park-plan.json>"
+            evidence["verify"] += [
+                "stock_placement",
+                "private_floor_survey",
+                "supported_blend",
+                "approach_sightlines",
+                "park_objects",
+                "relocated_targets",
+            ]
         if role == "utility_camera_control":
             evidence["register"] = f"routes/{project}.utility-camera.toml"
             evidence["verify"] += [
@@ -403,7 +476,8 @@ def _controls(project, row, flags):
                     "registered_banks",
                 ]
             if "fringe_cap" in row:
-                evidence["register"] = f"routes/{project}.fringe.toml"
+                profile = "fringe15" if "fringe_profile" in row else "fringe"
+                evidence["register"] = f"routes/{project}.{profile}.toml"
                 evidence["fringe_cap"] = row["fringe_cap"]
         flags[flag] = slot
         needs.append({**evidence, "slot": slot})
@@ -432,6 +506,18 @@ def plan(project, target=None, allocations=(), compare=()):
         "Sign finish is registered only for Skyline",
     )
     rows = _steps(recipe.get("step"), opts, target)
+    require(
+        project == "skyline" or not any("park_control" in row for row, _ in rows),
+        "Park control is registered only for Skyline",
+    )
+    require(
+        project == "skyline" or not any(row.get("sign_finish") for row, _ in rows),
+        "Sign finish is registered only for Skyline",
+    )
+    require(
+        project == "skyline" or not any(row.get("fringe_profile") for row, _ in rows),
+        "Nagao planting is registered only for Skyline",
+    )
     archives = _archive_map(project, rows, allocations, compare)
     builder = _source(BUILDER)
     parameters = _parameters(builder)
@@ -464,6 +550,40 @@ def plan(project, target=None, allocations=(), compare=()):
         name, mode = row["name"], row.get("mode", "fit")
         flags = base.copy()
         needs = _controls(project, row, flags)
+        for key in STEP_FINISH:
+            if not row.get(key):
+                continue
+            flags[SWITCHES[key]] = None
+            if key in REGISTERS:
+                needs.append(
+                    {"kind": key, "register": f"routes/{project}.{REGISTERS[key]}"}
+                )
+            if key == "slip_road":
+                needs.append(
+                    {
+                        "kind": "landing",
+                        "register": f"routes/{project}.landing.toml",
+                        "verify": [
+                            "registered_surface",
+                            "mobile_grid",
+                            "display_contact",
+                        ],
+                    }
+                )
+        if row.get("island_finish"):
+            flags["IslandFinish"] = None
+            needs.append(
+                {
+                    "kind": "island_finish",
+                    "register": f"routes/{project}.island-finish.toml",
+                    "verify": [
+                        "setback_faces",
+                        "undisturbed_kerb",
+                        "welded_turf",
+                        "placement",
+                    ],
+                }
+            )
         if "path_fence" in row:
             flags["PathFence"] = row["path_fence"]
             needs.append(

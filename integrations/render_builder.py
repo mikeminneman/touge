@@ -136,6 +136,7 @@ def main():
     parser.add_argument("--slip-road", action="store_true")
     parser.add_argument("--fork-paint", action="store_true")
     parser.add_argument("--center-dashes", action="store_true")
+    parser.add_argument("--island-finish", action="store_true")
     parser.add_argument("--approach-paint", action="store_true")
     parser.add_argument("--flank-reference", type=Path)
     parser.add_argument("--flank-trial", choices=("core", "extended"))
@@ -143,8 +144,11 @@ def main():
     parser.add_argument("--grove", action="store_true")
     parser.add_argument("--slim", action="store_true")
     parser.add_argument("--marker-finish", action="store_true")
+    parser.add_argument("--park-control", type=Path)
     parser.add_argument("--margin", type=int, default=400)
     args = parser.parse_args()
+    if args.park_control and not args.gutters:
+        parser.error("--park-control needs --gutters")
     if args.marker_finish and not args.slim:
         parser.error("--marker-finish requires --slim")
     if args.terrain_guard and not args.compact:
@@ -161,6 +165,10 @@ def main():
         parser.error("--fork-paint requires --aprons and --compact")
     if args.center_dashes and not (args.aprons and args.compact):
         parser.error("--center-dashes requires --aprons and --compact")
+    if args.island_finish:
+        if not (args.branch_apron and args.gutters):
+            parser.error("--island-finish requires --branch-apron and --gutters")
+        from integrations import island_finish
     if args.approach_paint and not (args.branch_apron and args.gutters):
         parser.error("--approach-paint requires --branch-apron and --gutters")
     if args.approach_paint:
@@ -199,6 +207,18 @@ def main():
 
         report = json.loads(args.report.read_bytes())
         delineator.verify(report["cell"]["visuals"], args.marker_finish)
+        if args.park_control:
+            from integrations import park_control
+
+            print(
+                "Service placement",
+                park_control.check(
+                    args.park_control,
+                    args.stage,
+                    args.report.parents[2] / "touge-markers.json",
+                    report,
+                )[0],
+            )
         _require(
             ("touge_flank" in report["cell"]["visuals"]) == bool(args.flank_reference),
             "Flank selection and private report disagree",
@@ -241,6 +261,12 @@ def main():
                     args.stage, report, reference=args.flank_reference, trial=trial
                 ),
             )
+        _require(
+            ("touge_island_finish" in report["cell"]["visuals"]) == args.island_finish,
+            "Island finish selection mismatch",
+        )
+        if args.island_finish:
+            print("Island finish", island_finish.verify(args.stage, report))
         if args.approach_paint:
             print("Approach paint", approach_paint.verify(args.stage, report))
         print(
@@ -323,6 +349,15 @@ def main():
     if args.approach_paint:
         info = approach_paint.prepare(args.stage, args.survey)
         approach_paint.patch(private.with_name("Visuals.cs"), info)
+    if args.island_finish:
+        info = island_finish.prepare(args.stage)
+        island_finish.patch(private.with_name("Visuals.cs"), info)
+    if args.park_control:
+        from integrations import park_control
+
+        park_control.patch(
+            private, args.stage, args.work / "touge-markers.json", args.park_control
+        )
     horizon_builder.publish_project(args.builder, args.work, private)
 
 
