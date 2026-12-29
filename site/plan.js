@@ -212,6 +212,9 @@ export const milestones = [
             ["4.117", "Map the other sudden shoulder drops and compare them against measured ground"],
             ["4.118", "Trace the white line, stop marking and arrow on the second Kojiri approach"],
             ["4.119", "Count the embedded reflector texture and compare marker shape in package reviews"],
+            ["4.120", "Compare the two measured kerb edges on the right of Kojiri with the generic raised strip"],
+            ["4.121", "Keep the real triangular grass verge and trace its white border from vehicle scans"],
+            ["4.122", "Verify the full build recipe from the access controls through painted flanks and planting"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

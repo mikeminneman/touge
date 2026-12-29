@@ -195,11 +195,26 @@
     "4.114": "done",
     "4.115": "active",
     "4.116": "active",
-    "4.117": "active",
+    "4.117": "done",
     "4.118": "active",
-    "4.119": "active"
+    "4.119": "active",
+    "4.120": "active",
+    "4.121": "active",
+    "4.122": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Seven shoulder sections need a closer look",
+      "text": "The new map checks both edges of the 14 km route. It pairs 1,303 airborne readings with the collision mesh and a simple tyre model. Inspect all 22 flagged sections or filter to the seven with a median mesh difference of at least 15 cm and enough survey support. No shoulder or barrier was changed."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] Nagao in motion · 4.VQ.020",
+      "text": "Compare the same ridge from the launch, on the reverse approach and against Fuji. Filtering reduces streaks, but the lower edge still looks too straight. The artist is testing four measured canopy peaks below that edge. The installed trees are unchanged."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -683,6 +698,22 @@
       "type": "iframe",
       "requires": "generated/kojiri/v1/index.json",
       "caption": "Slide the divider near the sign at 4,974 m. Play past the crest to see how much water stays visible. This is a separate proposal over the Build 23 archive. The plant shape is approximate."
+    },
+    {
+      "milestone": 4,
+      "title": "The shoulder survey · 22 sections",
+      "src": "edges.html",
+      "requires": "generated/projects/skyline/edge.json",
+      "caption": "Compare the ground mesh with rigid-tyre support, then open each section in Build 27. High priority means stronger evidence for further inspection.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Nagao in motion · 4.VQ.020",
+      "src": "generated/crown/v2/index.html?take=edge&look=cedar&split=.31",
+      "requires": "generated/crown/v2/index.json",
+      "caption": "Play the moving comparison or drag the divider. The Build 24 ridge and the trial use the same forest triangle count. The car view uses tree proxies and local browser lighting.",
+      "type": "iframe"
     },
     {
       "milestone": 4,
