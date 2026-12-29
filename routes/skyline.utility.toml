@@ -1,0 +1,131 @@
+# Shizuoka Prefecture, Virtual Shizuoka FY2019 LP Ground via AIGID.
+# Processed by Touge, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+# OSM-based guide © OpenStreetMap contributors https://www.openstreetmap.org/copyright
+# EPSG:6676 east, north and original LAS elevation in metres.
+guide = "skylines"
+guide_sha256 = "89a51c9fbfc187d2a8d44aaec8b030fa54a470bcf94d5a14570440dff567814d"
+lanes_sha256 = "daa2480f8e016537ef8fcfed18202e34b802a362f5e06e4637792eb1b8dfc905"
+frame = "a4d5ebe7fbf8424ccc68"
+credit = "Virtual Shizuoka FY2019 LP Ground, Shizuoka Prefecture via AIGID, processed by Touge, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+tile = "08MF7047"
+archive_sha256 = "35c5e8ef66d10e7c3b96d884855aebbf897147ee3cd8fa103cb20c148090a139"
+flights = [140, 141]
+# Keep pole 4 and the final three wire observations in the evidence.
+# Its shaft conflicts with replay camera 2. End all drawn wires at pole 3.
+last_drawn_pole = 3
+
+# Ordered line of five vertically supported point clusters. The first is
+# on the far right. The others are left of the southbound carriageway.
+# station_m projects onto the fitted road. guide_m projects directly
+# onto the source guide. The two differ most far from the road.
+# Hits above foot + 0.8 m by flight, within 0.29 m of the surveyed foot.
+
+[[pole]]
+foot = [42909.26, -82268.38, 920.86]
+cap_m = 931.1
+guide_m = 213.857
+station_m = 215.984
+hits = [18, 15]
+
+[[pole]]
+foot = [42916.08, -82311.08, 922.5]
+cap_m = 933.64
+guide_m = 245.717
+station_m = 245.695
+hits = [32, 14]
+
+[[pole]]
+foot = [42894.68, -82345.7, 925.33]
+cap_m = 936.83
+guide_m = 286.392
+station_m = 286.378
+hits = [10, 20]
+
+[[pole]]
+foot = [42873.12, -82379.87, 928.7]
+cap_m = 940.17
+guide_m = 326.790
+station_m = 326.782
+hits = [9, 21]
+
+[[pole]]
+foot = [42863.6, -82408.81, 931.27]
+cap_m = 942.77
+guide_m = 360.885
+station_m = 360.812
+hits = [16, 17]
+
+# Each wire connects pole i to i+1, numbered from zero.
+# offset_m is left of the pole chord at the two ends. level_m is
+# absolute attachment elevation. sag_m is midpoint drop from the chord.
+# Paired flight support required. Additional traces are withheld.
+
+[[wire]]
+i = 0
+offset_m = [0.006148, 0.065786]
+level_m = [931.047674, 933.343808]
+sag_m = 1.360797
+hits = [68, 63]
+
+[[wire]]
+i = 1
+offset_m = [0.038268, -0.293064]
+level_m = [933.263103, 936.450123]
+sag_m = 1.049671
+hits = [42, 46]
+
+[[wire]]
+i = 1
+offset_m = [0.065324, -0.311839]
+level_m = [930.114519, 933.472516]
+sag_m = 1.096331
+hits = [62, 81]
+
+[[wire]]
+i = 1
+offset_m = [0.047107, -0.261242]
+level_m = [928.603354, 930.649333]
+sag_m = 0.54595
+hits = [26, 32]
+
+[[wire]]
+i = 2
+offset_m = [-0.284829, -0.011607]
+level_m = [936.453089, 939.879078]
+sag_m = 0.905037
+hits = [37, 52]
+
+[[wire]]
+i = 2
+offset_m = [-0.303817, 0.012198]
+level_m = [933.459376, 936.697407]
+sag_m = 0.913741
+hits = [58, 74]
+
+[[wire]]
+i = 2
+offset_m = [-0.243944, -0.109572]
+level_m = [930.644944, 934.255675]
+sag_m = 0.465606
+hits = [31, 37]
+
+[[wire]]
+i = 3
+offset_m = [-0.05493, 0.00104]
+level_m = [939.744101, 942.449454]
+sag_m = 0.460428
+hits = [31, 41]
+
+[[wire]]
+i = 3
+offset_m = [-0.043592, -0.039813]
+level_m = [936.703843, 939.383882]
+sag_m = 0.772794
+hits = [57, 60]
+
+[[wire]]
+i = 3
+offset_m = [-0.165989, 0.000901]
+level_m = [934.276642, 936.880588]
+sag_m = 0.186975
+hits = [29, 36]

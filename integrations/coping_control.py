@@ -287,6 +287,14 @@ def verify(folder, markers, survey):
     """Recheck regenerated output, including a fresh setback search."""
     stage = _read(folder / "stage.json")
     check = stage["validation"]["roadside"]["coping"]
+    if "chords" in stage["validation"]["roadside"]:
+        # The chord pass first proves all five original wall pins on the exact
+        # pre-edit copy. Verify both ends of the transition, including every
+        # post-fit strip, the full review and all marker choices.
+        from integrations import chord_control
+
+        chord_control.verify(folder, markers, survey)
+        return dict(Counter(check["walls"].values()))
     _require(
         check["collision"] == sha(folder / "collision.glb")
         and check["review"] == sha(folder / "roadside-review.json")

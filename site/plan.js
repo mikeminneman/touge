@@ -271,6 +271,7 @@ export const milestones = [
             ["4.VQ.013", "[Visual] Extend evidence-based vegetation across the corridor and protect turnout views"],
             ["4.VQ.016", "[Visual] Check coping jumps and wall toe exposure against both survey and display ground"],
             ["4.VQ.017", "[Visual] Break up the Nagao tree line and pale repeating grass seen in Build 15"],
+            ["4.VQ.019", "[Visual] Test measured crowns below Kojiri at 4,974 m while keeping the footpath and lake opening clear"],
           ]],
           ["Performance", [
             ["4.VQ.004", "[Visual] Measure packages and three moving passes per version, including the runoff"],

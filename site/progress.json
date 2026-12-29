@@ -118,10 +118,11 @@
     "4.VQ.012": "done",
     "4.VQ.013": "done",
     "4.VQ.014": "active",
-    "4.VQ.015": "active",
-    "4.VQ.016": "blocked",
+    "4.VQ.015": "todo",
+    "4.VQ.016": "done",
     "4.VQ.017": "blocked",
     "4.VQ.018": "done",
+    "4.VQ.019": "todo",
     "4.2": "active",
     "4.3": "done",
     "4.4": "active",
@@ -186,9 +187,15 @@
     "4.108": "active",
     "4.109": "active",
     "4.110": "active",
-    "4.111": "todo"
+    "4.111": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] Cable cost and the Kojiri opening · 4.VQ.014, 016 and 019",
+      "text": "The wall check held on Build 22 with 15 continuous runs and two fallbacks. In a separate replay, removing intermediate cable knots between fixed supports saved 31,584 triangles and exposed 37 cm of upper cable. All 502 markers stayed put. The combined build needs a final check. At 4,974 m looking left 70°, tall survey returns lie mainly below the turnoff. Test a few crowns below the crest. Leave the path and possible fence clear. Shakushi awaits another material trial."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",

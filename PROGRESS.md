@@ -243,3 +243,9 @@ Read [the roadmap](ROADMAP.md), [validation](VALIDATION.md) and [builder notes](
 * [A versioned recipe](docs/STAGE_RECIPE.md) now describes the common settings for a new road and the five comparisons from Build 20 through the planted candidate. The planner emits argument lists and tracks prior evidence. Game installation is separate.
 * [Continuous wall panels](docs/CONTINUOUS_COPING.md) changed the cap and block meshes on 15 of 17 eligible retaining walls in Build 22. Two kept their earlier shape. A gap near 4,056.8 m still warrants review.
 * The archive checks found identical textures, road surface, wheel collision, trees and byte count to Build 20. The 502 markers cleared all 4,931 roadside strip instances.
+
+## 2026-12-29 · [Visual] Fixed supports on Skyline
+
+* Build 22 carries the 15 continuous and two fallback retaining walls through the combined checks. 4.VQ.016 closes for this offline comparison. Keep the fallback joint near 4,056.8 m on the engineering review.
+* [4.VQ.014 cable trial](docs/CHORDS.md) removed 31,584 two-sided triangles on private copies of Builds 20–22 with matching selections and all 502 markers retained. The 37 cm improvement in exposed top cable leaves most burial unresolved for 4.101. The lock check, 1,483 Python tests, 26 required dashboard and 106 site tests passed before the standalone control integration.
+* [4.VQ.019](http://127.0.0.1:8711/pass.html?project=skyline&layer=stage&b=20&m=4974&yaw=-70&pitch=-12&map=0) concerns the left view across the Kojiri landing. Only 12 of 61,205 visible bare ground pixels correspond to upper canopy cells in this 1,920 × 1,080 projection. Most upper returns are below the lip. An elevated line beside the path is consistent with a fence or guard. Keep the paving and path clear. The two visible slivers of water need a separate sightline check. 4.VQ.015 will resume after the combined clearance pass.
