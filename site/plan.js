@@ -195,6 +195,12 @@ export const milestones = [
             ["4.100", "Check repaired shoulders against both the wheel surface and previous display"],
             ["4.101", "Recheck plant roots and guardrail clearance after the shoulder changes"],
             ["4.102", "Check the warm paint near the start and the new Kojiri turn in Free Practice"],
+            ["4.103", "Compare two private builds for changed meshes, tyres, markers and notes"],
+            ["4.104", "Fit Nagao power lines and poles to the two airborne surveys"],
+            ["4.105", "Check the painted arrows and toll markings against the survey and final asphalt"],
+            ["4.106", "Turn the sequence of dependent ACR builds into a reusable recipe"],
+            ["4.107", "Check the narrow shoulder and sudden drop on the right near 9,948 m"],
+            ["4.108", "Trace the second approach to the Kojiri turn near 4,960 m"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

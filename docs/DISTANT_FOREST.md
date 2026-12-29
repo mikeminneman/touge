@@ -74,3 +74,7 @@ Build 18 changes only the regional and five roadside textures relative to Build 
 Build 19 adds `-GroveDetail` to the registered grove. Allocate more of the same 512 × 512 atlas to faces that subtend larger angles from the route. Keep the underlying 12,775 triangles. Reproject the texture using barycentric coordinates on the actual faces. The crown heights come from survey and the smaller branch shapes are procedural. Preserve the colour near the original low-frequency average, fill outside the islands and generate ten BC1 mip levels in 174,904 bytes. This cannot add gaps to the silhouette.
 
 Compare the same two directions at guide 246 m and 404 m. Include Fuji and the road below the trees. Check for a moving speckle pattern and for a ragged edge when switching mip levels. A stationary screenshot cannot certify motion or frame time. Repeat the [shoulder check](TERRAIN_GUARD.md) independently if changing terrain in the same build.
+
+### Motion trial
+
+Select `-GroveDetail -LeafStrength 0.73` to lower only the high-frequency part of this texture from the Build 19 default of 0.93. The registration, silhouette and materials stay fixed. A software projection found fewer changes above two brightness codes between samples. Keep the profile choice explicit in the private build manifest. Motion in ACR still depends on its mip filtering, lighting, shadows and antialiasing. See the [bank and crown experiments](BANKS.md).

@@ -1,0 +1,686 @@
+"""Compare two completed private Touge package manifests without building or installing."""
+
+import argparse
+import hashlib
+import json
+import math
+import re
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+
+from touge import acr, paint_ir, terrain_ir
+from touge.acr import _require
+from touge.project import sha
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+try:
+    from integrations import render_builder, skyline_preview, visual_cost
+    from scripts import check_delineators
+finally:
+    sys.path.pop(0)
+
+
+def _read(path):
+    return json.loads(path.read_bytes())
+
+
+def _hash(value):
+    data = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
+def _local(parent, value):
+    _require(
+        isinstance(value, str) and not value.startswith(("//", "\\\\")),
+        "Expected local input",
+    )
+    return (parent / value).resolve(strict=True)
+
+
+def _physics(folder, stage, report):
+    """Validate the actual collision vertices, triangle split and builder totals."""
+    _, doc, raw = terrain_ir._read(folder)
+    meta = stage["validation"]
+    codes = (acr.CODE, terrain_ir.GRASS, paint_ir.PAINT)
+    layers = [terrain_ir._arrays(doc, raw, i, name) for i, name in enumerate(codes)]
+    counts = {k: len(data[1]) for k, data in zip(codes, layers, strict=True)}
+    baked = report["baked"]
+    _require(
+        len(doc["meshes"][0]["primitives"]) == len(stage["surfaces"]) == len(codes)
+        and counts
+        == {s["code"]: s["triangles"] for s in stage["surfaces"]}
+        == baked["dr2_triangles_per_material"]
+        and sum(counts.values())
+        == stage["collision"]["triangles"]
+        == baked["dr2_triangles"],
+        "Physical material or triangle mismatch",
+    )
+    road, ground, paint = [v for v, _ in layers]
+    size = (meta["gate_rows"][-1] + 1) * meta["columns"]
+    _require(
+        0 < size <= len(road)
+        and np.array_equal(road, paint)
+        and np.array_equal(stage["centreline"], [g["crossing"] for g in stage["gates"]])
+        and acr._position_digest(road[:size]) == meta["position_sha256"]
+        and acr._position_digest(road) == meta["paint"]["position_sha256"]
+        and acr._position_digest(ground) == meta["terrain"]["position_sha256"],
+        "Stale driving mesh or gates",
+    )
+    return {
+        "survey_grid": meta["position_sha256"],
+        "road_vertices": meta["paint"]["position_sha256"],
+        "terrain_vertices": meta["terrain"]["position_sha256"],
+        "road_indices": hashlib.sha256(layers[0][1]).hexdigest(),
+        "paint_indices": hashlib.sha256(layers[2][1]).hexdigest(),
+        "physical_materials": _hash([stage["surfaces"], stage.get("surface_segments")]),
+        "route": _hash(
+            [
+                stage.get(k)
+                for k in (
+                    "direction",
+                    "coordinates",
+                    "centreline",
+                    "gates",
+                    "road_line",
+                    "triggers",
+                    "respawn",
+                )
+            ]
+        ),
+    }
+
+
+def _render(folder, stage, v, hashes):
+    """Check the chain from collision to the final displayed layer, without live route files."""
+    base = hashes["collision.glb"]
+    final = base
+    stage_hash = hashes["stage.json"]
+    meta = stage["validation"]
+    render = folder / "render"
+    values, masks, counts = {}, {}, {}
+    active = dict.fromkeys(
+        ("terrain_guard", "apron_edges", "apron_review", "branch_apron"), False
+    )
+    if "touge_surface_sha256" in v:
+        grid = render_builder.surface_info(folder)
+        final = grid["visual_sha256"]
+        _require(
+            final == v["touge_surface_sha256"]
+            and grid["source_triangles"] == stage["collision"]["triangles"],
+            "Wrong compact render",
+        )
+        values["compact_surface"] = final
+        counts["display_rows"] = grid["road"]["retained_rows"]
+        active["terrain_guard"] = bool(grid["terrain"].get("guard"))
+    active["compact"] = final != base
+    for layer in ("apron", "gutter", "fork_paint", "center_dashes"):
+        name = "touge_" + layer
+        path = render / (name + ".json")
+        active[{"apron": "aprons", "gutter": "gutters"}.get(layer, layer)] = (
+            path.exists()
+        )
+        if not path.exists():
+            _require(
+                name not in v and name + "_sha256" not in v, "Missing display register"
+            )
+            continue
+        info = _read(path)
+        key = "render/" + path.name
+        digest = hashes[key]
+        n = info["triangles"]
+        _require(
+            info["stage"] == stage["id"]
+            and info["stage_sha256"] == stage_hash
+            and info["collision_sha256"] == base
+            and info["collision_changed"] is False
+            and n == len(info["faces"]) > 0
+            and len(set(info["faces"])) == n,
+            "Unregistered layer or changed collision",
+        )
+        masks[layer] = info["faces"]
+        counts[layer + "_faces"] = n
+        if layer in ("apron", "gutter"):
+            if layer == "apron":
+                _require(
+                    info["surface_sha256"] == final
+                    and all(
+                        hashes["render/" + name + ext] == info["outputs"][ext]
+                        for ext in (".dds", ".glb", ".geojson")
+                    ),
+                    "Stale apron",
+                )
+                active.update(
+                    apron_edges="edge_alignment" in info,
+                    apron_review="material_review" in info,
+                    branch_apron="branch_review" in info,
+                )
+                refined = info["refined_sha256"]
+                seams = info["refinement"]
+            else:
+                _require(
+                    info["input_sha256"] == final
+                    and info["apron_sha256"] == hashes["render/touge_apron.json"]
+                    and info["marker_sha256"] == hashes["markers"],
+                    "Stale gutter",
+                )
+                refined, seams = info["surface_sha256"], info
+            final = hashes["render/" + name + "_surface.glb"]
+            _require(
+                refined == final == v[name + "_surface_sha256"]
+                and v[name + "_sha256"] == digest
+                and v[name + "_triangles"] == n
+                and seams["open_interior_edges"] == seams["max_shared_gap_m"] == 0,
+                "Unverified paving surface",
+            )
+        else:
+            _require(
+                info["surface_sha256"] == final and info["open_interior_edges"] == 0,
+                "Stale paint",
+            )
+            if layer == "center_dashes":
+                _require(
+                    info.get("fork_sha256")
+                    == hashes.get("render/touge_fork_paint.json"),
+                    "Wrong fork mask",
+                )
+            # The combined mask incorporates the earlier fork decisions.
+            if layer != "fork_paint" or "touge_center_dashes" not in v:
+                record = v[name]
+                _require(
+                    record["sha256"] == digest
+                    and record["triangles"] == n
+                    and record["collision_changed"] is False,
+                    "Wrong paint mask",
+                )
+    active["grove"] = "touge_grove_glb_sha256" in v
+    if active["grove"]:
+        _require(
+            hashes["render/touge_grove.glb"]
+            == v["touge_grove_glb_sha256"]
+            == meta["grove"]["glb_sha256"]
+            and v["touge_grove_stage_sha256"] == stage_hash
+            and meta["grove"]["triangles"] == v["touge_grove_triangles"],
+            "Stale forest",
+        )
+    _require(
+        hashes["render/vista.glb"] == meta["horizon"]["vista_sha256"],
+        "Stale vista geometry",
+    )
+    values.update(
+        display_surface=final,
+        display_masks=_hash(masks),
+        vista=hashes["render/vista.glb"],
+        forest=hashes.get("render/touge_grove.glb"),
+        object_mesh=hashes.get("render/objects.glb"),
+    )
+    return values, counts, active
+
+
+def _recipe(run, report, meta, active):
+    """Allow only known options and values. Older omissions use actual layer presence."""
+    h = meta["horizon"]
+    active.update(
+        fixtures=meta.get("fixtures", {}).get("enabled", False),
+        island=meta.get("island", {}).get("enabled", False),
+        slim_markers="markers" in run,
+        foothills=bool(h.get("foothills")),
+        canopy_shade=bool(h.get("canopy_shade")),
+        planting="plant_plan" in run,
+    )
+    values = {}
+    for key, value in active.items():
+        _require(
+            type(value) is bool and run.get(key, value) is value,
+            "Recipe conflicts with prepared layers",
+        )
+        values[key] = value
+    if "grove_detail" in run:
+        _require(type(run["grove_detail"]) is bool, "Invalid texture detail")
+        values["grove_detail"] = run["grove_detail"]
+    for key, choices, actual in (
+        (
+            "walls",
+            ("source", "lean", "balanced", "weathered", "compact"),
+            meta.get("roadside", {}).get("wall_profile"),
+        ),
+        ("ridge", ("source", "lean", "balanced"), h.get("ridge_profile")),
+        (
+            "relief",
+            ("off", "lean", "balanced", "refined"),
+            (h.get("relief") or {}).get("profile"),
+        ),
+    ):
+        value = run.get(key, actual)
+        _require(
+            value in (*choices, None) and (actual is None or value == actual),
+            "Unknown material profile",
+        )
+        values[key] = value
+    margin = report["options"].get("bounds_margin_m")
+    _require(run.get("margin_m", margin) == margin, "Wrong world margin")
+    values.update(margin_m=margin, maximum_m=run.get("maximum_m"))
+    _require(
+        all(n is None or type(n) is int for n in (margin, values["maximum_m"])),
+        "Invalid distance options",
+    )
+    upstream = run.get("upstream")
+    _require(
+        upstream is None or re.fullmatch("[a-f0-9]{40}", upstream),
+        "Invalid upstream revision",
+    )
+    return {**values, "upstream": upstream}
+
+
+def _archive(stage, hashes, cost):
+    """Match report content, never build timestamps or last modified times."""
+    folder = ROOT / "site/generated/projects" / stage / "history"
+    for file in sorted(folder.glob("b*/index.json")):
+        data = _read(file)
+        records = data["hashes"]
+        if records.get("report") != hashes["report"]:
+            continue
+        number = data["archive"]
+        _require(
+            data["project"] == stage
+            and type(number) is int
+            and file.parent.name == f"b{number}"
+            and data["build"]["package_bytes"] == cost["package_bytes"]
+            and data["build"]["triangles"] == cost["builder"]["merged_triangles"]
+            and all(records[k] == hashes[k] for k in ("collision.glb", "stage.json"))
+            and all(
+                records[k] == hashes.get(k)
+                for k in records
+                if k.startswith("render/") or k == "markers"
+            ),
+            "Archive differs from package",
+        )
+        sources = {}
+        for key in ("mesh", "road"):
+            value = records.get(key + ".npz")
+            if value is not None:
+                _require(
+                    re.fullmatch("[0-9a-f]{64}", value),
+                    "Invalid archived survey digest",
+                )
+                sources["source_" + key] = value
+        return number, sources
+    return None, {}
+
+
+def _textures(cost):
+    known = set(skyline_preview.MATERIALS) | {
+        "touge_vista",
+        "touge_apron",
+        "touge_gutter",
+        "touge_grove",
+    }
+    result = {}
+    for key, layer in cost["textures"].items():
+        name = Path(key).stem
+        label = (
+            name.removeprefix("touge_") if name in known else "other_" + _hash(key)[:12]
+        )
+        _require(
+            label not in result
+            and layer["packed_match"] is True
+            and re.fullmatch("[0-9a-f]{64}", layer["sha256"]),
+            "Unexpected DDS entry",
+        )
+        result[label] = {
+            k: layer[k] for k in ("sha256", "width", "mips", "payload_bytes")
+        }
+    return result
+
+
+def inspect(manifest):
+    manifest = _local(Path.cwd(), str(manifest))
+    run = _read(manifest)
+    root = manifest.parent
+    files = {
+        k: _local(root, run[k])
+        for k in ("prepared", "report", "source", "markers", "plant_plan")
+        if k in run
+    }
+    folder, dist = files["prepared"], files["source"]
+    report = _read(files["report"])
+    stage = _read(folder / "stage.json")
+    options = report["options"]
+    skyline_preview.review_checks(report, reference=True)
+    _require(
+        stage["id"] == report["stage"]
+        and re.fullmatch("[A-Za-z][A-Za-z0-9]*", run["id"])
+        and options["package_root"].split("/")[-1] == run["id"]
+        and files["report"].parent == dist.parent
+        and options.get("additive") is True
+        and not report["checks"].get("fail"),
+        "Inconsistent package, stage or report",
+    )
+    meta = stage["validation"]
+    skyline_preview.review_plants(root, run, meta)
+    # Re-read the packed BC1 chains and package digest. Never trust cached costs alone.
+    cost = visual_cost.audit(manifest)
+    receipt = manifest.with_suffix(".cost.json")
+    _require(not receipt.exists() or _read(receipt) == cost, "Cost receipt mismatch")
+    hashes = {
+        name: sha(folder / name)
+        for name in cost["prepared_files"]
+        if name != "collision.glb" and name.endswith((".glb", ".json", ".geojson"))
+    }
+    hashes.update({name: info["sha256"] for name, info in cost["textures"].items()})
+    hashes["report"] = sha(files["report"])
+    hashes["collision.glb"] = cost["collision_sha256"]
+    cell = report["cell"]
+    v = cell["visuals"]
+    _require(
+        ("markers" in files) == ("touge_post_width_m" in v),
+        "Missing marker registration",
+    )
+    markers = None
+    if "markers" in files:
+        markers = _read(files["markers"])
+        hashes["markers"] = sha(files["markers"])
+        _require(markers.pop("stage_sha256") == hashes["stage.json"], "Stale markers")
+        check_delineators._boxes(
+            stage, markers, v, check_delineators._placement(report["placement"])
+        )
+    number, sources = _archive(stage["id"], hashes, cost)
+    physics = _physics(folder, stage, report)
+    geometry, masks, active = _render(folder, stage, v, hashes)
+    recipe = _recipe(run, report, meta, active)
+    instances = stage["objects"]["instances"]
+    notes = report["tables"]["pacenotes"]
+    payload = stage["pacenotes"]["tokens"]
+    _require(
+        len(instances) == v["objects"]["instances"]
+        and len(payload) == notes["dr2_tokens"]
+        and len(v["sections"]) == len(v["materials"])
+        and 0 < v["triangles_total"],
+        "Incorrect placement, notes or render totals",
+    )
+    # Only stable semantic fields belong in the equality tests. The report also
+    # contains machine-specific paths and regenerated stage bindings.
+    controls = {
+        **physics,
+        "collision": hashes["collision.glb"],
+        **geometry,
+        "world_placement": _hash(
+            [report["placement"], report.get("service_park", {}).get("placement")]
+        ),
+        "objects": _hash(instances),
+        "templates": _hash(stage["objects"]["templates"]),
+        "references": _hash(v["objects"]["by_reference"].get("component_list")),
+        "markers": _hash(markers),
+        "cameras": _hash(cell.get("replay_cameras")),
+        "respawn": _hash(cell.get("respawn")),
+        "pace_notes": _hash(stage["pacenotes"]),
+        "pace_rows": _hash(
+            [
+                notes.get(k)
+                for k in (
+                    "rows_preview",
+                    "corner_placement",
+                    "distance_calls",
+                    "rows",
+                    "dr2_tokens_mapped",
+                )
+            ]
+        ),
+        "timing": _hash([stage["timing"], stage["length_m"], notes.get("spline_m")]),
+        "builder_geometry": _hash(
+            [v.get(k) for k in ("road", "terrain", "triangles_total", "edge_posts")]
+        ),
+    }
+    material = {
+        "slots": _hash([v["materials"], v["sections"]]),
+        "uv_and_color": _hash([v.get("textured"), v.get("uv_wrap")]),
+        "terrain_sections": _hash(v.get("native_ground", {}).get("sections")),
+        "render_options": _hash(
+            [
+                options.get(k)
+                for k in (
+                    "visuals_style",
+                    "visuals_terrain_uv",
+                    "visuals_textured",
+                    "visuals_vegetation",
+                )
+            ]
+        ),
+    }
+    totals = cost["builder"]
+    textures = _textures(cost)
+    metrics = {
+        "package_bytes": cost["package_bytes"],
+        "prepared_bytes": cost["prepared_bytes"],
+        "merged_triangles": totals["merged_triangles"],
+        "collision_triangles": stage["collision"]["triangles"],
+        "gate_count": len(stage["gates"]),
+        "distance_m": stage["total_distance_m"],
+        "timed_m": stage["length_m"],
+        "timing_gates": len(stage["timing"]),
+        "pace_tokens": len(payload),
+        "pace_rows": notes["rows"],
+        "corners": notes["corner_tokens"],
+        "unmapped_tokens": len(payload) - notes["dr2_tokens_mapped"],
+        "objects": len(instances),
+        "posts": v["edge_posts"],
+        "textures": len(textures),
+        "texture_payload_bytes": sum(t["payload_bytes"] for t in textures.values()),
+        **{
+            k: totals[k]
+            for k in (
+                "vista_triangles",
+                "decor_triangles",
+                "reference_instances",
+                "material_slots",
+                "unique_materials",
+                "visual_export_bytes",
+                "baked_export_bytes",
+            )
+        },
+        **masks,
+    }
+    _require(
+        all(
+            type(n) in (int, float) and math.isfinite(n) and n >= 0
+            for n in metrics.values()
+        ),
+        "Invalid build totals",
+    )
+    package = {}
+    for name in cost["package_files"]:
+        is_stage = name.startswith("zz_touge_s_")
+        ext = Path(name).suffix
+        package[("stage" if is_stage else "registry") + ext] = (
+            cost["stage_ucas_sha256"]
+            if is_stage and ext == ".ucas"
+            else sha(dist / name)
+        )
+    return {
+        "archive": number,
+        "cost_receipt": receipt.is_file(),
+        "recipe": recipe,
+        "metrics": metrics,
+        "controls": controls,
+        "material": material,
+        "textures": textures,
+        "files": package,
+        "registration": {
+            "stage_ir": hashes["stage.json"],
+            "report": hashes["report"],
+            **sources,
+        },
+    }
+
+
+def _pairs(a, b, changed_only=False):
+    return {
+        k: [a.get(k), b.get(k)]
+        for k in sorted(a.keys() | b.keys())
+        if not changed_only or a.get(k) != b.get(k)
+    }
+
+
+def compare(before, after, *, max_triangles=3_000_000, max_mib=None):
+    a, b = inspect(before), inspect(after)
+    controls = _pairs(a["controls"], b["controls"])
+    unexpected = [k for k, (first, second) in controls.items() if first != second]
+    registration = _pairs(a["registration"], b["registration"])
+    for key in ("source_mesh", "source_road"):
+        pair = registration.get(key)
+        if pair and all(pair) and pair[0] != pair[1]:
+            unexpected.append(key)
+    metrics = _pairs(a["metrics"], b["metrics"])
+    limits = {"merged_triangles": max_triangles}
+    if max_mib is not None:
+        limits["package_bytes"] = int(max_mib * (1 << 20))
+    _require(all(type(n) is int and n > 0 for n in limits.values()), "Invalid budget")
+    return {
+        "schema": "touge/compare-stages/1",
+        "archive": [a["archive"], b["archive"]],
+        "cost_receipt": [a["cost_receipt"], b["cost_receipt"]],
+        "material_only_compatible": not unexpected,
+        "unexpected_for_material_only": unexpected,
+        "budget_remaining": {
+            k: [limit - value for value in metrics[k]] for k, limit in limits.items()
+        },
+        "metrics": metrics,
+        "recipe": _pairs(a["recipe"], b["recipe"]),
+        "texture_changes": _pairs(a["textures"], b["textures"], True),
+        "material_changes": _pairs(a["material"], b["material"], True),
+        "controls": controls,
+        "containers": _pairs(a["files"], b["files"]),
+        "registration": registration,
+    }
+
+
+def markdown(data):
+    def label(value):
+        if value is None:
+            return "unknown"
+        if isinstance(value, bool):
+            return "on" if value else "off"
+        if isinstance(value, float):
+            return f"{value:,.2f}"
+        if isinstance(value, int):
+            return f"{value:,}"
+        return value[:12]
+
+    def changes(items):
+        return ", ".join(k for k, (a, b) in items.items() if a != b) or "none"
+
+    a, b = [f"B{n}" if n else "unindexed" for n in data["archive"]]
+    alerts = ", ".join(data["unexpected_for_material_only"]) or "none"
+    lines = [
+        f"# Stage comparison from {a} to {b}",
+        "",
+        f"- **Changes beyond materials** | {alerts}",
+        f"- **Changed textures** | {changes(data['texture_changes'])}",
+        f"- **Changed material settings** | {changes(data['material_changes'])}",
+        f"- **Changed package files** | {changes(data['containers'])}",
+        "",
+        "| Measure | Before | After | Change |",
+        "|---|---:|---:|---:|",
+    ]
+    for group, suffix in (("metrics", ""), ("budget_remaining", " remaining")):
+        for key, (first, second) in data[group].items():
+            delta = (
+                label(second - first)
+                if first is not None and second is not None
+                else "-"
+            )
+            lines.append(
+                f"| {key}{suffix} | {label(first)} | {label(second)} | {delta} |"
+            )
+    lines += ["", "## Recipe", "", "| Setting | Before | After |", "|---|---|---|"]
+    for key, (first, second) in data["recipe"].items():
+        if first != second or first:
+            lines.append(f"| {key} | {label(first)} | {label(second)} |")
+    lines += [
+        "",
+        "## Input and package checks",
+        "",
+        "| SHA-256 prefix | Before | After |",
+        "|---|---|---|",
+    ]
+    for key, pair in (data["registration"] | data["controls"]).items():
+        if (
+            key in ("collision", "survey_grid", "source_mesh", "source_road", "report")
+            or pair[0] != pair[1]
+        ):
+            lines.append(f"| {key} | {label(pair[0])} | {label(pair[1])} |")
+    if not all(data["cost_receipt"]):
+        lines += [
+            "",
+            "At least one build has no saved cost receipt. Its costs were recomputed only.",
+        ]
+    lines += [
+        "",
+        "Counts and hashes describe offline inputs and reports. Runtime behaviour requires a drive.",
+    ]
+    return "\n".join(lines)
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        # Avoid echoing a path accidentally supplied as an option or extra argument.
+        self.exit(2, "Invalid comparison arguments. Run compare_stages.py --help.\n")
+
+
+def main(argv=None):
+    parser = _Parser(prog="compare_stages.py", description=__doc__)
+    parser.add_argument("before", type=Path, help="First paths.json")
+    parser.add_argument("after", type=Path, help="Second paths.json")
+    parser.add_argument(
+        "--json", action="store_true", help="Show full digests and metric pairs"
+    )
+    parser.add_argument(
+        "--material-only",
+        action="store_true",
+        help="Fail on changed geometry, placements, notes or timing",
+    )
+    parser.add_argument("--max-mib", type=float, help="Optional package budget in MiB")
+    parser.add_argument(
+        "--max-triangles",
+        type=int,
+        default=3_000_000,
+        help="Merged visual triangle limit",
+    )
+    args = parser.parse_args(argv)
+    try:
+        data = compare(
+            args.before,
+            args.after,
+            max_triangles=args.max_triangles,
+            max_mib=args.max_mib,
+        )
+        print(
+            json.dumps(data, indent=2, allow_nan=False) if args.json else markdown(data)
+        )
+        exceeded = any(new < 0 for _, new in data["budget_remaining"].values())
+        return int(
+            exceeded or (args.material_only and not data["material_only_compatible"])
+        )
+    except (
+        OSError,
+        ValueError,
+        TypeError,
+        KeyError,
+        IndexError,
+        AttributeError,
+        OverflowError,
+        struct.error,
+    ):
+        # Local paths, process names and builder output must never reach shared logs.
+        print(
+            "Comparison stopped. Check the two package reports, costs, registered surfaces and budget options.",
+            file=sys.stderr,
+        )
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

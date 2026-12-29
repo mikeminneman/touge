@@ -361,7 +361,7 @@ def strip_digest(obj):
     ).hexdigest()
 
 
-def check_surface(summary, v, f, ids):
+def check_surface(summary, v, f, ids, *, branch_faces=()):
     """The display ground and apron selector arrive after placement."""
     if __package__:
         from .trees import _heights
@@ -370,11 +370,28 @@ def check_surface(summary, v, f, ids):
     rim = np.array(summary["rim_x_y_z"])
     footprint = sh.Polygon(rim[:, [0, 2]])
     paving = sh.polygons(v[f[ids]][:, :, [0, 2]])
-    clearance = float(sh.distance(paving, footprint).min())
-    _require(clearance > 0.05, "Island intersects apron paving")
+    distances = sh.distance(paving, footprint)
+    branch = np.isin(ids, branch_faces)
+    _require(
+        len(branch_faces) == len(set(branch_faces)) == int(branch.sum())
+        and (~branch).any()
+        and np.all(distances[~branch] > 0.05),
+        "Island intersects apron paving or branch faces changed",
+    )
+    if len(branch_faces):
+        from integrations.branch_apron import INSET
+
+        _require(np.all(distances[branch] >= INSET), "Branch violates kerb inset")
     floor = _heights(rim[:, [0, 2]], v, f)
     lip = check_lip(rim, floor, summary["review"])
-    return {"apron_clearance_m": round(clearance, 3), "display_kerb_m": lip}
+    result = {
+        "apron_clearance_m": round(float(distances.min()), 6),
+        "display_kerb_m": lip,
+    }
+    if len(branch_faces):
+        result["prior_clearance_m"] = round(float(distances[~branch].min()), 6)
+        result["branch_clearance_m"] = round(float(distances[branch].min()), 6)
+    return result
 
 
 def verify_island(stage, report, stage_dir=None):
@@ -443,7 +460,22 @@ def verify_island(stage, report, stage_dir=None):
             from .apron import read_surface
         else:
             from apron import read_surface
-        result.update(check_surface(summary, *read_surface(stage_dir)))
+        register = Path(stage_dir) / "render/touge_apron.json"
+        added = []
+        if register.exists() and "branch_review" in json.loads(register.read_bytes()):
+            from integrations import branch_apron
+
+            # Only a complete replay of the position, assignment and package
+            # checks may designate the individually reviewed kerb faces.
+            data = branch_apron.verify(stage_dir, report)
+            added = [
+                i
+                for role in branch_apron.ROLES[:4]
+                for i in data["groups"][role]["faces"]
+            ]
+        result.update(
+            check_surface(summary, *read_surface(stage_dir), branch_faces=added)
+        )
     return result
 
 

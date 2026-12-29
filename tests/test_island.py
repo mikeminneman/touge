@@ -119,6 +119,38 @@ def test_verify_apron_faces_not_selected_under_island():
         island.check_surface(summary, v, f, [0])
 
 
+def test_branch_inset_excludes_only_its_own_faces():
+    review = {"sections": [[0], [1], [2]], "lp": [0.2] * 3, "mms": [0.2] * 3}
+    summary = {"rim_x_y_z": [[0, 1.2, 0], [1, 1.2, 0], [0, 1.2, 1]], "review": review}
+    v = np.array(
+        [
+            [-1.0, 1.0, -1.0],
+            [3.0, 1.0, -1.0],
+            [-1.0, 1.0, 3.0],
+            [3.0, 1.0, 3.0],
+            [-0.006, 1.0, 0.0],
+            [-0.006, 1.0, 1.0],
+            [-0.4, 1.0, 0.5],
+        ]
+    )
+    f = np.array([[0, 1, 2], [1, 3, 2], [4, 5, 6]])
+
+    def test_faces(ids):
+        return island.check_surface(summary, v, f, [1, 2], branch_faces=ids)
+
+    assert test_faces([2])["branch_clearance_m"] == 0.006
+    assert test_faces([2])["prior_clearance_m"] > 0.05
+    for ids in ([], [1], [2, 2], [0], [1, 2]):
+        with pytest.raises(ValueError, match="apron"):
+            test_faces(ids)
+    v[4, 0] = -0.0049
+    with pytest.raises(ValueError, match="inset"):
+        test_faces([2])
+    v[4, 0] = 0.15
+    with pytest.raises(ValueError, match="inset"):
+        test_faces([2])
+
+
 def test_only_reviewed_sign_feet_fit_inside_raised_grass():
     p, _ = island.outline(CFG)
     settings = config("fixtures")

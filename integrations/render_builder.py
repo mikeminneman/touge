@@ -132,6 +132,7 @@ def main():
     parser.add_argument("--aprons", action="store_true")
     parser.add_argument("--apron-edges", action="store_true")
     parser.add_argument("--apron-review", action="store_true")
+    parser.add_argument("--branch-apron", action="store_true")
     parser.add_argument("--fork-paint", action="store_true")
     parser.add_argument("--center-dashes", action="store_true")
     parser.add_argument("--gutters", action="store_true")
@@ -145,6 +146,8 @@ def main():
         parser.error("--apron-edges requires --aprons")
     if args.apron_review and not (args.apron_edges and args.compact):
         parser.error("--apron-review requires --apron-edges and --compact")
+    if args.branch_apron and not args.apron_review:
+        parser.error("--branch-apron requires --apron-review")
     if args.fork_paint and not (args.aprons and args.compact):
         parser.error("--fork-paint requires --aprons and --compact")
     if args.center_dashes and not (args.aprons and args.compact):
@@ -161,6 +164,8 @@ def main():
         from integrations import apron
     if args.apron_review:
         from integrations import apron_review
+    if args.branch_apron:
+        from integrations import branch_apron
     if args.fork_paint:
         from integrations import fork_paint
     if args.center_dashes:
@@ -179,7 +184,10 @@ def main():
                 "Approach paving",
                 apron.verify(args.stage, report, align_edges=args.apron_edges),
             )
-        if args.apron_review:
+        if args.branch_apron:
+            branch = branch_apron.verify(args.stage, report)
+            print("Branch apron", {k: v for k, v in branch.items() if k != "groups"})
+        elif args.apron_review:
             print("Reviewed approaches", apron_review.verify(args.stage, report))
         if args.center_dashes:
             print(
@@ -230,6 +238,8 @@ def main():
         info = apron.prepare(args.stage, args.survey, align_edges=args.apron_edges)
         if args.apron_review:
             info = apron_review.prepare(args.stage, args.survey, info)
+        if args.branch_apron:
+            info = branch_apron.prepare(args.stage, args.survey, info)
         apron.patch(private.with_name("Visuals.cs"), info)
     if args.gutters:
         plan = args.stage.parent.parent / "plant-plan.json"

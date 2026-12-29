@@ -20,12 +20,14 @@ param(
     [switch]$Fixtures,
     [switch]$ApronEdges,
     [switch]$ApronReview,
+    [switch]$BranchApron,
     [switch]$ForkPaint,
     [switch]$CenterDashes,
     [switch]$Island,
     [switch]$Grove,
     [switch]$CanopyShade,
     [switch]$GroveDetail,
+    [ValidateSet("0.73","0.93")][string]$LeafStrength = "0.93",
     [switch]$TerrainGuard,
     [switch]$Gutters,
     [string]$PlantPlan,
@@ -44,6 +46,9 @@ if ($CompareInstalled -and (-not $ArchiveNumber -or $Id -ne "TougeSkylinePilot")
     throw "Use -CompareInstalled with a numbered Skyline archive"
 }
 if ($ApronEdges -and -not $Aprons) { throw "-ApronEdges requires -Aprons" }
+if ($BranchApron -and -not $ApronReview) {
+    throw "-BranchApron requires -ApronReview"
+}
 if ($ApronReview -and -not ($ApronEdges -and $Island -and $CompactSurface)) {
     throw "-ApronReview requires -ApronEdges, -Island and -CompactSurface"
 }
@@ -58,6 +63,9 @@ if ($Gutters -and -not ($SlimMarkers -and $CompactSurface -and $Aprons)) {
 }
 if ($Island -and -not ($Fixtures -and $Aprons)) { throw "-Island requires -Fixtures and -Aprons" }
 if ($GroveDetail -and -not $Grove) { throw "-GroveDetail requires -Grove" }
+if ($PSBoundParameters.ContainsKey("LeafStrength") -and -not $GroveDetail) {
+    throw "-LeafStrength requires -GroveDetail"
+}
 if ($TerrainGuard -and -not $CompactSurface) {
     throw "-TerrainGuard requires -CompactSurface"
 }
@@ -129,7 +137,7 @@ try {
     if ($Fixtures) { $prepareOptions += '--fixtures' }
     if ($Island) { $prepareOptions += '--island' }
     if ($Grove) { $prepareOptions += '--grove' }
-    if ($GroveDetail) { $prepareOptions += '--grove-detail' }
+    if ($GroveDetail) { $prepareOptions += @('--grove-detail','--leaf-strength',$LeafStrength) }
     if ($CanopyShade) { $prepareOptions += '--canopy-shade' }
     if ($PlantPlan) { $prepareOptions += @('--plant-plan', $PlantPlan) }
     & $python (Join-Path $root "integrations/prepare_stage.py") $source $prepared `
@@ -193,6 +201,7 @@ try {
         if ($Aprons) { $renderOptions += '--aprons' }
         if ($ApronEdges) { $renderOptions += '--apron-edges' }
         if ($ApronReview) { $renderOptions += '--apron-review' }
+        if ($BranchApron) { $renderOptions += '--branch-apron' }
         if ($ForkPaint) { $renderOptions += '--fork-paint' }
         if ($CenterDashes) { $renderOptions += '--center-dashes' }
         if ($Gutters) { $renderOptions += '--gutters' }
@@ -246,9 +255,11 @@ try {
             island=[bool]$Island; grove=[bool]$Grove; gutters=[bool]$Gutters
             canopy_shade=[bool]$CanopyShade
             grove_detail=[bool]$GroveDetail
+            leaf_strength=$(if ($GroveDetail) { $LeafStrength } else { $null })
             terrain_guard=[bool]$TerrainGuard
             apron_edges=[bool]$ApronEdges
             apron_review=[bool]$ApronReview; fork_paint=[bool]$ForkPaint
+            branch_apron=[bool]$BranchApron
             center_dashes=[bool]$CenterDashes
             compact=[bool]$CompactSurface; slim_markers=[bool]$SlimMarkers; aprons=[bool]$Aprons
         }

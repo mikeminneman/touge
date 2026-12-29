@@ -59,6 +59,12 @@ async function openStudy(){
       $("heading").textContent="Only the finish changes";
       $("method").textContent="These are decoded BC1 textures on the original strips. Compare the joints, cable colour and pale posts. The wire gauge, pattern scale and positions are unchanged. The treatment remains a material trial.";
       facts([[(versions.before/1024).toFixed(1)+" KiB","Existing DDS"],[(choice.bytes/1024).toFixed(1)+" KiB","Trial DDS"],["0","Extra faces"],["0","Extra slots"]]);
+    }else if(index.groveFinish){
+      $("before").textContent="Overhead colour";$("after").textContent="Branch detail";
+      const m=index.meshes.find(m=>m.name==="touge_grove");
+      $("heading").textContent="Where the texture goes";
+      $("method").textContent="The same 512-pixel texture budget covers the whole forest. The new layout gives more detail to slopes that face the road. Small branch clusters are inferred from the surface. The ridge still has a continuous outline and the colour of the ground beneath it is unchanged.";
+      facts([[fmt(m.indices/3),"Forest triangles"],[String(index.groveFinish.size)+"²","BC1 on both"],[(index.groveFinish.bytes/1024).toFixed(1)+" KiB","Each DDS"],["0","Extra faces"]]);
     }else if(state.compare==="grove"){
       $("before").textContent="Steep edge";$("after").textContent="Tapered crowns";
       const count=name=>index.meshes.find(m=>m.name===name).indices/3;

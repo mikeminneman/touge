@@ -109,7 +109,7 @@ def _field(xyz, period, seed):
     )
 
 
-def _colour(vertices, faces, xy0, extent, uv, base):
+def _colour(vertices, faces, xy0, extent, uv, base, strength=0.93):
     """Keep low-frequency LP and satellite variation behind the new sprays."""
     size = len(base)
     valid, xyz = _locate(vertices, faces, uv, size)
@@ -152,7 +152,7 @@ def _colour(vertices, faces, xy0, extent, uv, base):
     flat = fill(colour)
     image = fill(colour * (1 + detail)[:, None])
     smooth = ndi.gaussian_filter(image, (4, 4, 0))
-    rgb = flat + 0.93 * (image - smooth) + 0.20 * (smooth - flat)
+    rgb = flat + strength * (image - smooth) + 0.20 * (smooth - flat)
     rgb = np.clip(rgb, flat * 0.44, flat * 1.66)
     rgb += ((rgb[..., 1] - flat[..., 1]) / 30)[..., None] * [2, 1, -4]
     return np.rint(np.clip(rgb, 0, 255)).astype(np.uint8)
@@ -228,8 +228,10 @@ def _layout(vertices, faces, box, step, guide):
     return np.column_stack([u, 1 - v]).astype("<f4")
 
 
-def finish(points, triangles, cfg, guide, rgb):
+def finish(points, triangles, cfg, guide, rgb, *, strength=0.93):
     """Return UVs and one atlas. Do not change any vertices, faces or materials."""
+    if not 0 <= strength <= 1:
+        raise ValueError("Leaf strength must be between zero and one")
     box = np.asarray(cfg["box"], dtype=float)
     step = cfg["step_m"]
     vertices = np.asarray(points, dtype=float)
@@ -260,4 +262,4 @@ def finish(points, triangles, cfg, guide, rgb):
     ):
         raise ValueError("Mismatched grove, source bounds or guide")
     uv = _layout(vertices, faces, box, step, guide)
-    return uv, _colour(vertices, faces, box[:2], box[2:] - box[:2], uv, rgb)
+    return uv, _colour(vertices, faces, box[:2], box[2:] - box[:2], uv, rgb, strength)

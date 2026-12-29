@@ -56,3 +56,13 @@ The first trial used edge subdivision alone. It introduced three errors above 20
 Rebuild dependent outputs from the new surface hash. In this replay all 47,348 approved apron triangles survived, with 55 separate material changes on review. All 305 gutter triangles, the 65-face paint mask and the 502 marker plans matched the control. The additional 632 centre dash faces validated with zero open interior edges. All 3,393 static tree centres retained their heights. Six of 1,416 native planting sites changed height by more than 0.1 mm, including a 15.69 cm rise. Regenerate the native planting plan and check ground contact. Resample rails too. On a 5 cm interval check, bottom cable burial increased from 147.41 to 148.61 m and top burial from 13.73 to 13.98 m. One buried post remained.
 
 The steep left bank near guide 5597 m illustrates a separate limit. Airborne ground returns show a depressed channel and a steep face. Both meshes bridge much of the depression. Preserving the collision surface cannot recreate missing measured relief. Keep the channel and uncertain rail classifications open for a separate survey review. See [survey provenance and limitations](../DATA_SOURCES.md).
+
+## Inspect the paired builds
+
+Regenerate the [local comparison](http://127.0.0.1:8711/shoulders.html) from the original Build 18 and Build 19 manifests after publishing both private previews. The archive checks bind this page to those builds. The slider reports signed differences from the collision surface. A lower visible surface has a negative gap.
+
+```powershell
+uv run --frozen python scripts/shoulder_profiles.py $build18 $build19
+```
+
+See [wheel contact](WHEEL_CONTACT.md) for the rigid tyre experiment and [package comparisons](COMPARE_STAGES.md) for separate checks on gameplay and materials.

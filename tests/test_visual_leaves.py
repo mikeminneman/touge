@@ -62,6 +62,25 @@ def test_shared_lattice_keeps_mip_zero_registration(step):
     assert np.all(np.diff(uv[v[:, 1] == v[0, 1], 0]) > 0)
 
 
+@pytest.mark.parametrize("strength", [np.nan, -0.05, 1.1, np.inf])
+def test_strength_bounds(strength):
+    with pytest.raises(ValueError, match="strength"):
+        leaves.finish(*patch(), None, strength=strength)
+
+
+def test_soft_finish_preserves_layout_and_is_repeatable():
+    args = (*patch(), np.full((512, 512, 3), [64, 78, 55], dtype=np.uint8))
+    uv, default = leaves.finish(*args)
+    assert np.array_equal(default, leaves.finish(*args, strength=0.93)[1])
+    softer_uv, softer = leaves.finish(*args, strength=0.73)
+    assert np.array_equal(uv, softer_uv)
+    assert not np.array_equal(softer, default)
+    assert np.array_equal(softer, leaves.finish(*args, strength=0.73)[1])
+    assert np.std(np.diff(softer.astype(float), axis=0)) < np.std(
+        np.diff(default.astype(float), axis=0)
+    )
+
+
 def test_original_vertex_and_texel_inputs_remain_unchanged():
     v, t, cfg, guide = patch()
     base = np.full((512, 512, 3), [64, 78, 55], dtype=np.uint8)

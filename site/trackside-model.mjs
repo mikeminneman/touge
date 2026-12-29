@@ -29,7 +29,13 @@ const banks=[
   ["fuji","Fuji window",3675,false,30,"cover","The distant summit is a control. No new trees should interrupt the view here. Follow the snow line as the road rises."],
   ["north","Northbound",5945,true,0,"cover","A second view of Fuji through the foothills. The two sides should agree on the silhouette and haze."],
 ];
+const leafViews=[
+  ["crest","Nagao crest",245.93,false,18,"grove","Look above the cable fence. The original canopy stretches one overhead texture down a steep slope. The new texture gives more space to the foliage facing the road."],
+  ["climb","Over the rise",324,false,18,"grove","Look through the foreground trees as the road rises. Check the fine patches of light and shade for flicker."],
+  ["edge","Fuji beyond",404,true,-10,"grove","Look across the upper forest toward Fuji. The snow, skyline and lower edge stay fixed. The treatment changes how the foliage catches your eye on the slope."],
+];
 export function available(index){
+  if(index.groveFinish)return leafViews;
   if(index.earlier)return banks;
   return takes.filter(t=>t[5]==="cover"||t[5]==="grove"&&index.previous||t[5]==="finish"&&index.coatings);
 }
@@ -63,7 +69,7 @@ export function variant(q){
 export function motion(index,compare){
   const keys={
     cover:index.earlier?["start","screen","return","ash","fuji"]:["start","ash","reverse","north","check"],
-    grove:["crest","edge"],
+    grove:index.groveFinish?["crest","climb","edge"]:["crest","edge"],
     finish:["wall","farwall","northwire","southwire"],
   }[compare];
   const versions=compare==="finish"?Object.keys(index.coatings.versions):["after"];

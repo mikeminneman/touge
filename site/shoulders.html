@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touge · Shoulder profiles</title>
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="shoulders.css">
+<script type="module" src="shoulders.mjs"></script>
+</head>
+<body>
+<header>
+  <div>
+    <a id="back" href="index.html#m/4" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; MILESTONE 04 ↗</a>
+    <h1>Roadside heights</h1>
+    <p>Hakone and Ashinoko Skylines · Compact terrain before and after refinement</p>
+  </div>
+  <a href="skylines.html">Open route survey ↗</a>
+</header>
+<p id="status" role="status">Loading the paired build records…</p>
+<main hidden>
+  <section class="overview" aria-label="Route summary">
+    <div><span>Matched positions</span><strong id="count"></strong><small>Both sides of the road</small></div>
+    <div><span>Gap above 20 cm</span><strong id="over20"></strong><small>Build 18 → Build 19</small></div>
+    <div><span>99th percentile gap</span><strong id="p99"></strong><small>Absolute height difference</small></div>
+    <div><span>Largest sampled gap</span><strong id="worst"></strong><small>On the fixed probe grid</small></div>
+  </section>
+  <div class="workspace">
+    <aside><h2>Check a cross-section</h2><div id="sites"></div></aside>
+    <section class="profile">
+      <div class="line">
+        <div><p id="station"></p><h2 id="location"></h2></div>
+        <nav aria-label="Chart scale">
+          <button id="height" aria-pressed="true">Height</button>
+          <button id="error" aria-pressed="false">Gap to collision</button>
+        </nav>
+      </div>
+      <p id="note"></p>
+      <strong id="flag" hidden>Road width needs review here</strong>
+      <figure>
+        <figcaption id="axis"></figcaption>
+        <div class="chart-key" aria-hidden="true">
+          <span>Collision</span><span>Build 18</span><span>Build 19</span>
+        </div>
+        <svg id="chart" role="img" aria-labelledby="axis"></svg>
+      </figure>
+      <label class="line" for="offset">Distance out from the pavement edge <output id="position" for="offset"></output></label>
+      <input id="offset" type="range" min="0" max="24" step="1" value="0">
+      <table aria-label="Height comparison at the selected distance">
+        <thead><tr><th>Surface</th><th>Height</th><th>Gap to collision</th></tr></thead>
+        <tbody>
+          <tr><th>Collision</th><td id="z0"></td><td>Baseline</td></tr>
+          <tr><th>Build 18</th><td id="z1"></td><td id="e1"></td></tr>
+          <tr><th>Build 19</th><td id="z2"></td><td id="e2"></td></tr>
+        </tbody>
+      </table>
+      <div class="links">
+        <a id="open18" target="_blank" rel="noopener">View Build 18 ↗</a>
+        <a id="open19" target="_blank" rel="noopener">View Build 19 ↗</a>
+        <a id="permalink">Link to this check</a>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <p>Each cross-section samples 5–245 cm beyond the pavement in 10 cm steps. Heights use the pavement edge as zero. A positive gap puts the visible ground above the collision mesh. Lines connect the samples. Larger differences can occur in between.</p>
+    <p>The comparison uses compact ground before paving and gutter materials. Agreement with collision cannot verify the real bank or channel. The linked previews include later material passes and may hide a shoulder behind the road.</p>
+    <p>Virtual Shizuoka FY2019 · Shizuoka Prefecture via AIGID · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Processed by Touge · Guide © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+  </footer>
+</main>
+</body>
+</html>

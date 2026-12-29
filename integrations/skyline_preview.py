@@ -438,7 +438,12 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         if report:
             apron.verify(prepared, build)
         hashes[paving] = preview.sha(prepared / paving)
-        if report and "material_review" in json.loads((prepared / paving).read_bytes()):
+        reviewed = json.loads((prepared / paving).read_bytes())
+        if report and "branch_review" in reviewed:
+            from integrations import branch_apron
+
+            branch_apron.verify(prepared, build)
+        elif report and "material_review" in reviewed:
             from integrations import apron_review
 
             apron_review.verify(prepared, build)

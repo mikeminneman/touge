@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "route": "route.geojson",
   "stats": [
     {
@@ -117,10 +117,10 @@
     "4.VQ.011": "done",
     "4.VQ.012": "done",
     "4.VQ.013": "done",
-    "4.VQ.014": "todo",
-    "4.VQ.015": "todo",
-    "4.VQ.016": "active",
-    "4.VQ.017": "active",
+    "4.VQ.014": "active",
+    "4.VQ.015": "active",
+    "4.VQ.016": "blocked",
+    "4.VQ.017": "blocked",
     "4.2": "active",
     "4.3": "done",
     "4.4": "active",
@@ -173,12 +173,42 @@
     "4.96": "done",
     "4.97": "done",
     "4.98": "done",
-    "4.99": "active",
-    "4.100": "active",
+    "4.99": "done",
+    "4.100": "done",
     "4.101": "active",
-    "4.102": "todo"
+    "4.102": "todo",
+    "4.103": "done",
+    "4.104": "active",
+    "4.105": "active",
+    "4.106": "active",
+    "4.107": "blocked",
+    "4.108": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Kojiri · pavement all the way to the island",
+      "text": "Build 20 extends the visible turnoff to the left and keeps the original driveable route. The first attempt failed an island clearance check. The new check verifies the exact faces along the kerb and retains the larger setback everywhere else. There is still a short patch near 4,960 m where the asphalt stops abruptly. Build 15 remains installed."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Two drainage channels remain under review",
+      "text": "The new shoulder viewer shows the largest repair, the largest remaining gap and five places that need closer inspection. A trial reconstruction of two drainage channels fits the measured floors better, but a simulated tyre can lose 10 cm of support close to the road. These trials remain separate from the driving mesh."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] Cable clearance across both passes · 4.VQ.014 and 4.101",
+      "text": "An independent triangle intersection test finds 14.05 m of hidden upper cable in Build 19, against 13.98 m with 5 cm samples. The largest run is on the right at 13,915 m. Most of the conflict also appears in the wheel surface. Check the airborne returns before adjusting any inferred run. Recheck plant roots against the final ground."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] Forest motion and coping handoff · 4.VQ.017 and 4.VQ.016",
+      "text": "The new branch layout kept the same 12,775 faces and 512² colour map. Six 720p browser passes had no intervals over 33.4 ms. Reducing contrast to 0.73 halved changes above two luma levels in a separate motion test. Recheck native trees in the next registered build. The continuous coping pass smoothed 15 of 17 walls on the earlier control. Two keep their original shapes to protect marker and terrain clearance. Both tasks await engineering controls."
+    },
     {
       "milestone": 4,
       "date": "2026-12-28",
@@ -202,6 +232,18 @@
       "date": "2026-12-28",
       "title": "Kojiri turn · Build 16 in the viewer",
       "text": "At 4,966 m switch to Build 14 to see what changed. The mobile survey supports two breaks in the edge paint and 10.10 m² of additional asphalt. A thin green strip beside the kerb still needs investigation. Build 15 remains installed. All 502 freestanding marker clearances match across the two builds."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] The dark hillside at Shakushi · 4.VQ.015",
+      "text": "At 9,473 m in reverse, 45,331 projected samples matched the regional texture within 9.1 cm. In the first 36 m beyond the survey, the nearby grass colour gives way to cooler satellite colour. The browser also draws bright, finely textured turf on a bank about a kilometre away. Separate the package colour test from the browser response. Keep Fuji, lake and foreground control views."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] A more detailed forest within the same budget · 4.VQ.017",
+      "text": "The new texture places small branch clusters on the surveyed canopy. The 12,775 triangles, single 512² BC1 image and crest profile stay fixed. The reverse view at 404 m shows Fuji beyond the forest. Check motion in both directions before choosing a final contrast. The continuous outline remains visible."
     },
     {
       "milestone": 4,
@@ -567,6 +609,22 @@
   "demos": [
     {
       "milestone": 4,
+      "title": "Build 20 · the lake road at Kojiri",
+      "src": "pass.html?project=skyline&map=0&layer=reference&vs=20&m=4974&pitch=-12&yaw=-70",
+      "type": "iframe",
+      "requires": "generated/projects/skyline/history/b20/index.json",
+      "caption": "Look across the new asphalt toward the island. The side road now reaches 24.8 m from the guide. Stay on the through route in ACR. The side road has no added driving surface."
+    },
+    {
+      "milestone": 4,
+      "title": "Do the tyres and the driver see the same shoulder?",
+      "src": "shoulders.html",
+      "type": "iframe",
+      "requires": "generated/projects/skyline/shoulders/b19.json",
+      "caption": "Compare the old and new shoulders at seven cross-sections. Move the slider away from the edge to see where the wheel and display surfaces diverge. Both still miss parts of the measured drainage channels."
+    },
+    {
+      "milestone": 4,
       "title": "Shakushi · evidence for each break in the line",
       "src": "dashes.html?b=17",
       "type": "iframe",
@@ -844,6 +902,14 @@
       "type": "iframe",
       "caption": "Drag the divider or ride from the cable toward the runoff. Compare grass and mixed scrub, then look right at 411 m and switch the valley map separately. WebGL proposals only. Contains modified Copernicus Sentinel data 2023.",
       "requires": "generated/verge/v2/sites.json"
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Branch detail with Fuji beyond",
+      "src": "trackside.html?v=v4&take=edge&split=.38",
+      "type": "iframe",
+      "caption": "Move the divider across the hill and follow the snow line. Nagao crest and Over the rise show the same treatment from the other side. Only the canopy texture layout and branch colour change. Contains modified Copernicus Sentinel data 2023.",
+      "requires": "generated/trackside/v4/index.json"
     },
     {
       "milestone": 4,

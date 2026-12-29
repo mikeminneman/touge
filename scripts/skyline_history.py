@@ -89,6 +89,7 @@ def rows(root, manifests, live=None):
                 ("foothills", "Surveyed slopes"),
                 ("apron_edges", "Paving edges"),
                 ("apron_review", "Surveyed inlets"),
+                ("branch_apron", "Branch paving"),
                 ("fork_paint", "Fork paint"),
                 ("center_dashes", "Centre dashes"),
                 ("fixtures", "Signs"),

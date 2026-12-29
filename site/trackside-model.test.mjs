@@ -3,6 +3,17 @@ import assert from "node:assert/strict";
 import {available,settings,share,variant,motion,summary} from "./trackside-model.mjs";
 
 const bank={total:13996.757};
+test("a matched grove finish only exposes the registered forest views",()=>{
+  const data={...bank,earlier:{},previous:true,groveFinish:{size:512}};
+  const rows=available(data);
+  assert.deepEqual(rows.map(t=>t[0]),["crest","climb","edge"]);
+  assert.equal(settings(data,"?take=ash").key,"crest");
+  assert.equal(settings(data,"?take=edge").back,true);
+  for(const r of motion(data,"grove")){
+    assert.deepEqual(r.views.map(p=>p.d),[245.93,324,404]);
+    assert.ok(r.views.every(p=>p.compare==="grove"));
+  }
+});
 const full={...bank,previous:true,coatings:{versions:{weathered:{},compact:{}}}};
 test("paired banks retain the calibrated start, side, reverse and summit views",()=>{
   const paired={...bank,earlier:{swaps:110}};
