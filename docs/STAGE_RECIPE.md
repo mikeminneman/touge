@@ -57,6 +57,8 @@ For b24, use the [lean planting process](PLANTING.md) with both reviewed banks, 
 
 For the [fifth Nagao pole and replay adjustment](UTILITY_CAMERA.md), set `utility_spans = true` and `utility_camera_control = "b20"` on a new package or review step with slim markers. Keep the same camera reference on its paint and planting steps. The reference must be a dry review with automatic cameras, before fitting cables or adding utilities or flanks. A pre-coping control can fill both slots. A chord fit reserves all five poles before the camera file is generated. The private wrapper checks the route and rejects existing camera overrides.
 
+For the [Kojiri path fence](PATH_FENCE.md), add `path_fence = "measured"` to a compact package or review step for the 14 mobile-surveyed posts. Use `"survey"` to include two southern sections with 28 inferred posts. Omit the field on the original dry coping, chord and replay camera references. Select the identical mode in downstream flank and planting steps. The private flag is `-PathFence measured` or `-PathFence survey`. Each run checks original LP and MMS archives and preserves a gap in airborne support.
+
 ## Act on the evidence
 
 The plan shows recipe and builder SHA-256 digests, common `requires`, then each step's evidence and `argv`. `blocked` means a required project file is missing or redirected, a parameter is unsupported by the local builder, an earlier control is blocked, or a private slot remains unbound. The plan retains the proposed arguments for inspection. `requires_review` still requires checking hashes, registration, survey coverage, permissions, private tools and fresh destinations. The planner checks file presence and parameter declarations only. It cannot validate game outputs, or certify a drive.

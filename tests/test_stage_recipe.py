@@ -494,3 +494,71 @@ flank_trial = "extended"
         path.write_text(initial + reviewed + painted.replace(old, new), encoding="utf8")
         with pytest.raises(ValueError, match=reason):
             recipe.plan("skyline")
+
+
+@pytest.mark.parametrize("choice", ["measured", "survey"])
+def test_path_fence_per_step_respects_dry_and_flank_controls(repo, choice):
+    path = repo / "routes/skyline.recipe.toml"
+    initial = path.read_text("utf8")
+    first = f"""
+[[step]]
+name = "fence"
+mode = "review"
+coping_control = "b20"
+chord_control = "b22"
+utility_spans = true
+utility_camera_control = "b20"
+path_fence = "{choice}"
+"""
+    later = (
+        first.replace('"fence"', '"painted"')
+        + """
+flank_reference = "fence"
+flank_trial = "extended"
+"""
+    )
+    path.write_text(initial + first + later, encoding="utf8")
+    items = recipe.plan("skyline", "painted")["steps"]
+    assert all("-PathFence" not in i["argv"] for i in items[:-2])
+    for i in items[-2:]:
+        assert i["argv"][i["argv"].index("-PathFence") + 1] == choice
+        assert "routes/skyline.path-fence.toml" in i["missing_inputs"]
+        assert not i["unsupported_parameters"]
+    path.write_text(
+        initial + first + later.replace(f'path_fence = "{choice}"', ""), encoding="utf8"
+    )
+    with pytest.raises(ValueError, match="Path fence treatment"):
+        recipe.plan("skyline", "painted")
+
+
+@pytest.mark.parametrize("bad", ["true", '"raw"', '"survey -Package"'])
+def test_path_fence_reject_unknown_choice(repo, bad):
+    write(
+        repo,
+        f'[options]\ncompact_surface = true\n[[step]]\nname = "fence"\nmode = "package"\npath_fence = {bad}',
+    )
+    with pytest.raises(ValueError, match="Choose path_fence"):
+        recipe.plan("hill-2")
+
+
+def test_path_fence_not_in_registration_control(repo):
+    write(
+        repo,
+        """
+[options]
+compact_surface = true
+slim_markers = true
+aprons = true
+gutters = true
+[[step]]
+name = "dry"
+mode = "review"
+path_fence = "measured"
+[[step]]
+name = "fit"
+mode = "review"
+chord_control = "dry"
+""",
+    )
+    with pytest.raises(ValueError, match="Dry controls"):
+        recipe.plan("hill-2")

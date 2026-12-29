@@ -141,8 +141,11 @@ def main():
     parser.add_argument("--gutters", action="store_true")
     parser.add_argument("--grove", action="store_true")
     parser.add_argument("--slim", action="store_true")
+    parser.add_argument("--marker-finish", action="store_true")
     parser.add_argument("--margin", type=int, default=400)
     args = parser.parse_args()
+    if args.marker_finish and not args.slim:
+        parser.error("--marker-finish requires --slim")
     if args.terrain_guard and not args.compact:
         parser.error("--terrain-guard requires --compact")
     if args.apron_edges and not args.aprons:
@@ -187,7 +190,10 @@ def main():
         from integrations import center_dashes
 
     if args.report:
+        from integrations import delineator
+
         report = json.loads(args.report.read_bytes())
+        delineator.verify(report["cell"]["visuals"], args.marker_finish)
         _require(
             ("touge_flank" in report["cell"]["visuals"]) == bool(args.flank_reference),
             "Flank selection and private report disagree",
@@ -247,6 +253,10 @@ def main():
         private = marker_builder.prepare(
             args.builder, args.work, args.stage, args.survey, aprons=args.aprons
         )
+        if args.marker_finish:
+            from integrations import delineator
+
+            delineator.patch(private)
     else:
         private = horizon_builder.prepare(args.builder, args.work)
     if args.margin != 400:

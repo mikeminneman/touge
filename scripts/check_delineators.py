@@ -17,7 +17,7 @@ from touge.acr import _require
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
-    from integrations import marker_builder
+    from integrations import delineator, marker_builder
 finally:
     sys.path.pop(0)
 
@@ -325,6 +325,7 @@ def check(manifest, *, details=False):
         )
     place = _placement(report["placement"])
     low, high = _boxes(stage, plan, visuals, place)
+    finish = delineator.manifest(paths, visuals)
     mapping = _roadside(prepared, stage)
     triangles, labels, records = _furniture(stage, visuals["objects"], mapping, place)
     nearest, hits = _nearest(triangles, low, high)
@@ -358,7 +359,12 @@ def check(manifest, *, details=False):
         "touching_markers": len({i for i, _ in hits}),
         "contact_triangle_pairs": len(hits),
         "contacts": [describe(i, label, 0.0) for i, label in contacts],
-        "limits": "Closed marker volumes including buried stems vs placed strip triangles. Native meshes, terrain and visibility excluded.",
+        "limits": (
+            "15 cm conservative envelopes for narrower procedural stems. Distances are lower bounds. "
+            if finish
+            else ""
+        )
+        + "Closed marker volumes including buried stems vs placed strip triangles. Native meshes, terrain and visibility excluded.",
     }
     if details:
         result["nearest_by_marker"] = rows

@@ -251,12 +251,34 @@ def _recipe(run, report, meta, active):
         utility_spans="utility" in meta,
     )
     values = {}
+    if (
+        "marker_finish" in run
+        or "marker_finish_sha256" in run
+        or "touge_marker_finish" in report.get("cell", {}).get("visuals", {})
+    ):
+        from integrations import delineator
+
+        values["marker_finish"] = bool(
+            delineator.manifest(run, report["cell"]["visuals"])
+        )
     for key, value in active.items():
         _require(
             type(value) is bool and run.get(key, value) is value,
             "Recipe conflicts with prepared layers",
         )
         values[key] = value
+    if "path_fence" in run or "path_fence_sha256" in run or "path_fence" in meta:
+        choice = run.get("path_fence")
+        review = meta.get("path_fence", {})
+        _require(
+            choice in ("measured", "survey")
+            and choice == review.get("mode")
+            and review.get("collision") is False
+            and review.get("strip_sha256") == run.get("path_fence_sha256")
+            and re.fullmatch("[0-9a-f]{64}", review.get("strip_sha256", "")),
+            "Path fence differs from prepared layers",
+        )
+        values["path_fence"] = choice
     if "grove_detail" in run:
         _require(type(run["grove_detail"]) is bool, "Invalid texture detail")
         values["grove_detail"] = run["grove_detail"]

@@ -139,6 +139,43 @@ def rows(root, manifests, live=None):
                 "Archived sign finish differs from its package",
             )
             flags.append("Kojiri sign finish")
+        if (
+            "marker_finish" in run
+            or "marker_finish_sha256" in run
+            or "marker_finish" in data
+        ):
+            _require(
+                run.get("marker_finish") is True
+                and data.get("marker_finish", {}).get("kind") == "procedural"
+                and run.get("marker_finish_sha256")
+                == data["marker_finish"].get("sha256")
+                and re.fullmatch(
+                    "[0-9a-f]{64}", data["marker_finish"].get("sha256", "")
+                ),
+                "Missing archived marker finish",
+            )
+            flags.append("Slender markers")
+        if "path_fence" in run or "path_fence_sha256" in run or "path_fence" in data:
+            fence = data.get("path_fence", {})
+            _require(
+                run.get("path_fence") == fence.get("mode")
+                and fence.get("mode") in ("measured", "survey")
+                and fence.get("sha256") == run.get("path_fence_sha256")
+                and re.fullmatch("[0-9a-f]{64}", fence.get("sha256", ""))
+                and all(
+                    type(fence.get(k)) is int and fence[k] > 0
+                    for k in ("measured_posts", "triangles")
+                )
+                and type(fence.get("inferred_posts")) is int
+                and fence["inferred_posts"] >= 0
+                and (fence["inferred_posts"] > 0) == (fence["mode"] == "survey"),
+                "Archived path fence differs from its package",
+            )
+            flags.append(
+                "Path fence + inferred posts"
+                if fence["inferred_posts"]
+                else "Measured path fence"
+            )
         if "utility_spans" in run or "utility_sha256" in run or "utility_spans" in data:
             utility = data.get("utility_spans", {})
             _require(

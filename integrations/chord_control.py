@@ -11,6 +11,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
+import shapely as sh
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -77,8 +78,22 @@ def _utilities(stage, survey, *, camera=False):
     return obstacles, expected
 
 
-def _postfit(stage, count, utility):
-    """Reject additions outside the registered utility or native passes."""
+def _fence(stage, mode):
+    from integrations import path_fence
+
+    cfg, stamp = path_fence._review(stage)
+    runs = path_fence._runs(cfg, mode)
+    local = path_fence._local(runs, stage["coordinates"]["origin"])
+    layout, _ = path_fence.generate(local)
+    # Reserve each full projected strip independently, including the open gap.
+    obstacles = []
+    for group in utility_spans._quads(layout):
+        obstacles.extend(sh.convex_hull(sh.multipoints(group[:, :, ::2])))
+    return obstacles, {"mode": mode, "source": stamp, "geometry": _digest(layout)}
+
+
+def _postfit(stage, count, utility, fence=None):
+    """Reject additions outside the registered fence, utility and native passes."""
     obj = stage["objects"]
     meta = stage["validation"]
     items = obj["instances"]
@@ -88,6 +103,24 @@ def _postfit(stage, count, utility):
     )
     after = items[count:]
     allowed = set()
+    if fence:
+        from integrations import path_fence
+
+        registered = path_fence._registered(stage)
+        _require(registered is not None, "Missing planned path fence")
+        selected, _ = registered
+        receipt = meta["path_fence"]
+        group, after = after[: len(selected)], after[len(selected) :]
+        _require(
+            receipt["mode"] == fence["mode"]
+            and receipt["source_sha256"] == fence["source"]
+            and _digest(selected) == fence["geometry"]
+            and {r["template"] for r in group} == selected.keys(),
+            "Wrong path fence layout after chord fit",
+        )
+        allowed.update(selected)
+    else:
+        _require("path_fence" not in meta, "Unplanned path fence")
     if utility:
         selection = utility_spans._selection(obj)
         receipt = meta.get("utility", {})
@@ -159,7 +192,7 @@ def _fixed(stage, count, additions):
     checks = {
         k: v
         for k, v in meta.items()
-        if k not in ("native_cover", "native_canopy", "utility")
+        if k not in ("native_cover", "native_canopy", "utility", "path_fence")
     }
     checks["roadside"] = {k: v for k, v in meta["roadside"].items() if k != "chords"}
     sources = {k: v for k, v in stage["sources"].items() if k != "attribution"}
@@ -188,6 +221,7 @@ def apply(
     *,
     history=None,
     obstacles=(),
+    path_fence=None,
     utility=False,
     utility_camera=False,
 ):
@@ -221,7 +255,9 @@ def apply(
         and paths.get("slim_markers")
         and survey.name == stage["id"] == index["project"]
         and [origin["easting"], origin["northing"]] == index["origin"][:2]
-        and not ({"native_cover", "native_canopy", "utility"} & meta.keys())
+        and not (
+            {"native_cover", "native_canopy", "utility", "path_fence"} & meta.keys()
+        )
         and "chords" not in meta["roadside"]
         and all(sha(target / k) == v for k, v in controls.items())
         and all(controls[k] == pins[k] for k in (STAGE, "collision.glb"))
@@ -242,6 +278,9 @@ def apply(
     extra, expected = (
         _utilities(stage, survey, camera=utility_camera) if utility else ([], None)
     )
+    if path_fence is not None:
+        reserve, fence = _fence(stage, path_fence)
+        extra.extend(reserve)
     review = _read(target / REVIEW)
     edits, result = visual_chords.plan(
         stage,
@@ -279,6 +318,8 @@ def apply(
             "fixed": _fixed(stage, count, set()),
             "result": result,
         }
+        if path_fence is not None:
+            receipt["path_fence"] = fence
         meta["roadside"]["chords"] = {**receipt, "digest": _digest(receipt)}
         write_json(tmp / STAGE, stage)
         _require(
@@ -299,7 +340,7 @@ def _validate(stage, receipt, review, posts, materials, collision):
     proof = {k: v for k, v in receipt.items() if k != "digest"}
     _require(receipt["digest"] == _digest(proof), "Changed chord receipt")
     count = receipt["count"]
-    additions = _postfit(stage, count, receipt["utility"])
+    additions = _postfit(stage, count, receipt["utility"], receipt.get("path_fence"))
     _require(
         receipt["review"] == review
         and receipt["strips"] == wall._strip_digest(stage)

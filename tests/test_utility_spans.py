@@ -250,3 +250,17 @@ def test_refuse_inventory_drift(change):
         obj["instances"].append({"template": "new", "id": "new"})
     with pytest.raises(ValueError):
         us.verify_utility(stage, report)
+
+
+def test_fence_can_share_the_cable_section_without_adding_utility_shares():
+    base = {
+        "roadside": {"triangles": {"cable": 4, "cap": 8}},
+        "path_fence": {"triangles": {"cable": 24}},
+    }
+    assert us.combined_totals(base) == {"cable": 28, "cap": 8}
+    assert us.combined_totals(
+        {**base, "utility": {"triangles": {"cable": 12, "cap": 4}}}
+    ) == {"cable": 40, "cap": 12}
+    for bad in [{"cap": 1}, {"cable": 0}, {"cable": True}, {}]:
+        with pytest.raises(ValueError, match="path fence"):
+            us.combined_totals({**base, "path_fence": {"triangles": bad}})

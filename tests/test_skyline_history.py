@@ -190,3 +190,26 @@ def test_utility_label_requires_the_same_verified_strips(tmp_path, log):
     write_json(file, {**paths, "utility_sha256": "6" * 64})
     with pytest.raises(ValueError, match="utility spans"):
         log.rows(tmp_path, [file])
+
+
+def test_path_fence_archive_inferred_label_matches_run(tmp_path, log):
+    file, _ = fixture_files(tmp_path, log)
+    archive = tmp_path / "history/b9/index.json"
+    data = json.loads(archive.read_bytes())
+    paths = json.loads(file.read_bytes())
+    paths.update(path_fence="survey", path_fence_sha256="7" * 64)
+    write_json(file, paths)
+    with pytest.raises(ValueError, match="path fence"):
+        log.rows(tmp_path, [file])
+    data["path_fence"] = {
+        "mode": "survey",
+        "sha256": "7" * 64,
+        "measured_posts": 14,
+        "inferred_posts": 28,
+        "triangles": 2928,
+    }
+    write_json(archive, data)
+    assert "Path fence + inferred posts" in log.rows(tmp_path, [file])[0]["features"]
+    write_json(file, {**paths, "path_fence": "measured"})
+    with pytest.raises(ValueError, match="path fence"):
+        log.rows(tmp_path, [file])

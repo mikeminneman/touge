@@ -55,6 +55,7 @@ def save(out, prepared, meshes, name, kind, points, faces, uv=None, color=None):
         in (
             "touge_vista",
             "markers",
+            "touge_delineator",
             "road",
             "paint",
             "touge_flank",
@@ -81,6 +82,12 @@ def save(out, prepared, meshes, name, kind, points, faces, uv=None, color=None):
     }
     if color:
         entry["color"] = color
+    elif name == "touge_delineator":
+        from integrations import delineator
+
+        png = out / (name + ".png")
+        Image.fromarray(delineator.atlas()).convert("RGB").save(png, compress_level=2)
+        entry.update(texture=png.name, texture_sha256=preview.sha(png))
     else:
         _require(
             name in MATERIALS or name in ("touge_vista", "touge_grove"),
@@ -210,7 +217,7 @@ def strips(objects, instances, meta, z0, visuals):
         expected.update(
             {prefix + k: v for k, v in meta.get(key, {}).get("triangles", {}).items()}
         )
-    if "utility" in meta:
+    if "utility" in meta or "path_fence" in meta:
         from integrations.utility_spans import combined_totals
 
         expected.update(
@@ -582,7 +589,18 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         )
     elif visuals and "touge_post_width_m" not in visuals:
         boxes = preview.markers(stage, visuals["edge_posts"], z0, angle)
-    if boxes:
+    finish = None
+    if visuals and "touge_marker_finish" in visuals:
+        from integrations import delineator
+
+        _require(markers and boxes, "Missing procedural marker plan")
+        finish = delineator.verify(visuals, True)
+        add(
+            "touge_delineator",
+            "post",
+            *delineator.preview(stage, json.loads(markers.read_bytes()), z0),
+        )
+    elif boxes:
         add(
             "markers",
             "post",
@@ -622,6 +640,11 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             "Marker boxes are visual proxies." if boxes else "No marker plan shown.",
         ],
     }
+    if finish:
+        index["marker_finish"] = finish
+        index["notes"][-1] = (
+            "Marker positions and finish are procedural driving aids. The muted insert has no verified reflector colour."
+        )
     if has_approach:
         raw = (prepared / approach).read_bytes()
         _require(
@@ -642,6 +665,24 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             ],
         }
         index["notes"].append(info["warning"])
+    if "path_fence" in meta:
+        from integrations import path_fence
+
+        verified = (
+            path_fence.check_files(prepared, report, markers)
+            if report
+            else meta["path_fence"]
+        )
+        index["path_fence"] = fence_summary(verified)
+        if verified["inferred_posts"]:
+            index["notes"].append(
+                "Kojiri path fence includes inferred southern posts and lower rail. "
+                "An unsupported interval remains open."
+            )
+        if verified["ground"]["outside_display_tolerance"]:
+            index["notes"].append(
+                "Collision terrain at northern fence posts drops below the displayed grass."
+            )
     if "utility" in meta:
         from integrations import utility_spans
 
@@ -837,6 +878,42 @@ def review_approach(prepared, paths, visuals):
         )
 
 
+def fence_summary(info):
+    mode = info["mode"]
+    _require(
+        info["enabled"] is True
+        and info["collision"] is False
+        and re.fullmatch("[0-9a-f]{64}", info["strip_sha256"])
+        and mode in ("measured", "survey")
+        and type(info["measured_posts"]) is int
+        and info["measured_posts"] > 0
+        and type(info["inferred_posts"]) is int
+        and info["inferred_posts"] >= 0
+        and (info["inferred_posts"] > 0) == (mode == "survey")
+        and type(info["triangles"]["cable"]) is int
+        and info["triangles"]["cable"] > 0,
+        "Invalid path fence inventory",
+    )
+    return {
+        "mode": mode,
+        "sha256": info["strip_sha256"],
+        "measured_posts": info["measured_posts"],
+        "inferred_posts": info["inferred_posts"],
+        "triangles": info["triangles"]["cable"],
+    }
+
+
+def review_fence(paths, meta):
+    if "path_fence" in paths or "path_fence_sha256" in paths or "path_fence" in meta:
+        _require(
+            "path_fence" in meta
+            and paths.get("path_fence") == meta["path_fence"]["mode"]
+            and paths.get("path_fence_sha256")
+            == fence_summary(meta["path_fence"])["sha256"],
+            "Different path fence selection",
+        )
+
+
 def utility_summary(info):
     """Archive placement provenance and counts only, without private paths."""
     _require(
@@ -894,7 +971,11 @@ def review(manifest, *, reference=False):
     review_flanks(prepared, paths, data["cell"]["visuals"])
     review_approach(prepared, paths, data["cell"]["visuals"])
     sign_finish.check_manifest(prepared, paths, data["cell"]["visuals"])
+    from integrations import delineator
+
+    delineator.manifest(paths, data["cell"]["visuals"])
     meta = json.loads((prepared / "stage.json").read_bytes())["validation"]
+    review_fence(paths, meta)
     review_utility(paths, meta)
     review_plants(manifest.parent, paths, meta)
     _require(

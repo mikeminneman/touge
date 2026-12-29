@@ -292,3 +292,20 @@ def test_rejected_arguments_do_not_echo_local_paths(tmp_path, capsys):
         compare.main(["first", "second", "--max-mib", private])
     assert exc.value.code == 2
     assert "Private user" not in capsys.readouterr().err
+
+
+def test_path_fence_recipe_links_placement_identity_and_mode():
+    run = {"path_fence": "survey", "path_fence_sha256": "2" * 64}
+    meta = {
+        "horizon": {},
+        "path_fence": {"mode": "survey", "collision": False, "strip_sha256": "2" * 64},
+    }
+    report = {"options": {}}
+    assert compare._recipe(run, report, meta, {})["path_fence"] == "survey"
+    for row in [
+        {},
+        {**run, "path_fence": "measured"},
+        {**run, "path_fence_sha256": "1" * 64},
+    ]:
+        with pytest.raises(ValueError, match="Path fence"):
+            compare._recipe(row, report, meta, {})

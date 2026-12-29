@@ -16,6 +16,7 @@ BUILDER = "scripts/build-stage.ps1"
 # environment values or executable names are accepted from the recipe.
 SWITCHES = {
     "slim_markers": "SlimMarkers",
+    "marker_finish": "MarkerFinish",
     "compact_surface": "CompactSurface",
     "aprons": "Aprons",
     "foothills": "Foothills",
@@ -45,6 +46,7 @@ RANGES = {
     "world_margin_m": ("WorldMarginM", 400, 800),
 }
 NEEDS = {
+    "marker_finish": {"slim_markers"},
     "sign_finish": {"fixtures"},
     "apron_edges": {"aprons"},
     "apron_review": {"apron_edges", "island", "compact_surface"},
@@ -80,6 +82,7 @@ REFERENCES = {
     "plant_from": "PlantPlan",
 }
 STEP_KEYS = {
+    "path_fence",
     "utility_spans",
     "name",
     "mode",
@@ -169,6 +172,13 @@ def _steps(rows, opts, target):
             type(row.get("utility_spans", False)) is bool,
             "Expected boolean utility_spans",
         )
+        if "path_fence" in row:
+            require(
+                row["path_fence"] in ("measured", "survey")
+                and opts.get("compact_surface")
+                and row.get("mode") in ("package", "review"),
+                "Choose path_fence measured or survey on a compact package or review",
+            )
         if "utility_camera_control" in row:
             require(
                 row.get("utility_spans") and opts.get("slim_markers"),
@@ -207,6 +217,15 @@ def _steps(rows, opts, target):
             if role != "flank_reference":
                 require(
                     control["mode"] == "review", "A matching dry review is required"
+                )
+            if role in ("chord_control", "coping_control", "utility_camera_control"):
+                require(
+                    "path_fence" not in control, "Dry controls must precede path_fence"
+                )
+            else:
+                require(
+                    row.get("path_fence") == control.get("path_fence"),
+                    "Path fence treatment must match",
                 )
             if role == "utility_camera_control":
                 # A pre-coping review can also serve as a replay control.
@@ -440,6 +459,21 @@ def plan(project, target=None, allocations=(), compare=()):
         name, mode = row["name"], row.get("mode", "fit")
         flags = base.copy()
         needs = _controls(project, row, flags)
+        if "path_fence" in row:
+            flags["PathFence"] = row["path_fence"]
+            needs.append(
+                {
+                    "kind": "path_fence",
+                    "mode": row["path_fence"],
+                    "register": f"routes/{project}.path-fence.toml",
+                    "verify": [
+                        "mobile_and_airborne_returns",
+                        "measured_and_inferred_counts",
+                        "display_and_collision_clearance",
+                        "replay_sightlines",
+                    ],
+                }
+            )
         if row.get("utility_spans"):
             flags["UtilitySpans"] = None
             needs.append(

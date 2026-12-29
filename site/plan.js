@@ -207,6 +207,8 @@ export const milestones = [
             ["4.112", "Keep drive notes and review status separate for each archived build"],
             ["4.113", "Trace the thin grass strips at the Kojiri island and along the paint"],
             ["4.114", "Test narrower roadside markers without changing their anchor points"],
+            ["4.115", "Compare service park positions against the survey, approach and replay views"],
+            ["4.116", "Test a joined turf mesh around the Kojiri island without moving the kerb"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

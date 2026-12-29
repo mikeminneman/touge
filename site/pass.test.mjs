@@ -1,7 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
-import {buildRows, comparison, gutterAt, gutterEvidence, laneOffset, plot, reviewCamera, routeFiles, sample, sameScene, stripeAt, traces} from "./pass.js";
+import {buildRows, comparison, gutterAt, gutterEvidence, laneOffset, plot, reviewCamera, rightDropAt, routeFiles, sample, sameScene, stripeAt, traces} from "./pass.js";
+
+test("the local shoulder notice uses the surveyed route and guide, including both approaches", () => {
+  const model = {project:"skyline",guide:"skylines",frame:"a4d5ebe7fbf8424ccc68"};
+  for (const m of [9909,9929,9947.6,9954,9974]) assert.ok(rightDropAt(model,m));
+  for (const m of [9908.99,9974.01,NaN,"9948"]) assert.equal(rightDropAt(model,m),false);
+  for (const changed of [{frame:"changed"},{project:"koji"},{guide:"another"}])
+    assert.equal(rightDropAt({...model,...changed},9947.6),false);
+  const page = readFileSync(new URL("pass.html",import.meta.url),"utf8");
+  assert.match(page,/id="right-drop" href="right-drop.html"[^>]*hidden/);
+  const evidence = readFileSync(new URL("right-drop.html",import.meta.url),"utf8");
+  assert.match(evidence,/m=9947\.6/);
+  assert.match(evidence,/48\.6 cm/);
+});
 
 test("a camera can follow an archived playtest and only a local numbered folder",()=>{
   assert.equal(comparison(new URLSearchParams()).dir,"reference/");

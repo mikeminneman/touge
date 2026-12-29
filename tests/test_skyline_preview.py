@@ -388,3 +388,28 @@ def test_pooled_utility_preview_counts_preserve_render_sections():
     del instances["touge_utility_4"]
     with pytest.raises(ValueError, match="strip triangle"):
         rendered()
+
+
+def test_path_fence_preview_pins_mode_and_identity():
+    info = {
+        "mode": "measured",
+        "enabled": True,
+        "collision": False,
+        "strip_sha256": "a" * 64,
+        "measured_posts": 14,
+        "inferred_posts": 0,
+        "triangles": {"cable": 960},
+    }
+    paths = {"path_fence": "measured", "path_fence_sha256": "a" * 64}
+    meta = {"path_fence": info}
+    view.review_fence(paths, meta)
+    assert view.fence_summary(info)["triangles"] == 960
+    for run in [
+        {},
+        {**paths, "path_fence": "survey"},
+        {**paths, "path_fence_sha256": "b" * 64},
+    ]:
+        with pytest.raises(ValueError, match="path fence"):
+            view.review_fence(run, meta)
+    with pytest.raises(ValueError, match="path fence"):
+        view.fence_summary({**info, "inferred_posts": 1})

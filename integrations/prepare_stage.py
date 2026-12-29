@@ -36,6 +36,7 @@ def prepare(
     foothills=False,
     fixtures=False,
     sign_finish=False,
+    path_fence: str | None = None,
     utility_spans=False,
     utility_camera_control: Path | None = None,
     grove=False,
@@ -148,10 +149,15 @@ def prepare(
             target,
             cloud.parent,
             chord_control,
+            path_fence=path_fence,
             utility=utility_spans,
             utility_camera=utility_camera_control is not None,
         )
         print("Checked cable intervals", result["bays"])
+    if path_fence is not None:
+        from path_fence import add_path_fence
+
+        print("Path fence", add_path_fence(target, cloud.parent, path_fence))
     if utility_spans:
         # The coping control pins the previous unplanted stage. Its wall
         # adjustment precedes utility clearance and the planting snapshot.
@@ -189,6 +195,7 @@ if __name__ == "__main__":
     parser.add_argument("--foothills", action="store_true")
     parser.add_argument("--fixtures", action="store_true")
     parser.add_argument("--sign-finish", action="store_true")
+    parser.add_argument("--path-fence", choices=("measured", "survey"))
     parser.add_argument("--utility-spans", action="store_true")
     parser.add_argument("--utility-camera-control", type=Path)
     parser.add_argument("--grove", action="store_true")

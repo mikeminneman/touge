@@ -99,6 +99,13 @@ export function plot(path) {
   return {plan, profile, span};
 }
 
+// Guide metres. Leave 20 m either side for approach and reverse review.
+export function rightDropAt(model, guide) {
+  return model.project === "skyline" && model.guide === "skylines" &&
+    model.frame === "a4d5ebe7fbf8424ccc68" && Number.isFinite(guide) &&
+    guide >= 9909 && guide <= 9974;
+}
+
 export function gutterAt(runs, s) {
   const here = runs.filter(r => r.samples[0][0] <= s && r.samples.at(-1)[0] >= s);
   const next = runs.find(r => r.samples[0][0] > s + .001) ?? runs[0];
@@ -280,6 +287,9 @@ async function main() {
     $("spot").setAttribute("cx", plan(row)[0]);
     $("spot").setAttribute("cy", plan(row)[1]);
     const marks = warnings.filter(([a,b]) => s>=a-.25 && s<=b+.25).map(w=>w[2]);
+    const drop = rightDropAt(model, guide);
+    $("right-drop").hidden = !drop;
+    if (drop) marks.push("Check the right shoulder at guide 9,929–9,954 m");
     if (gutters.length) {
       $("sides").textContent = gutterEvidence(gutters,s);
     }
@@ -301,6 +311,7 @@ async function main() {
     if (options.distance >= span) pause();
     else animation = requestAnimationFrame(tick);
   }
+  $("right-drop").onclick = pause;
   $("play").onclick = () => {
     if (animation) return pause();
     if (options.distance >= span) seek(0);

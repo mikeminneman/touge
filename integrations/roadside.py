@@ -777,7 +777,7 @@ def verify_roadside(stage, report):
     # Templates remain separate. The private renderer groups only the
     # final texture sections, including verified utility shafts and wires.
     sections = summary["triangles"]
-    if "utility" in stage["validation"]:
+    if {"utility", "path_fence"}.intersection(stage["validation"]):
         if __package__:
             from .utility_spans import combined_totals
         else:

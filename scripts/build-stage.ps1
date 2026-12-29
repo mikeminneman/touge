@@ -14,11 +14,13 @@ param(
     [ValidateRange(1, 15000)][int]$MaxLengthM = 9000,
     [string]$Retoc = $env:RETOC,
     [switch]$SlimMarkers,
+    [switch]$MarkerFinish,
     [switch]$CompactSurface,
     [switch]$Aprons,
     [switch]$Foothills,
     [switch]$Fixtures,
     [switch]$SignFinish,
+    [ValidateSet("measured","survey")][string]$PathFence,
     [switch]$UtilitySpans,
     [string]$UtilityCameraControl,
     [switch]$ApronEdges,
@@ -49,6 +51,13 @@ param(
 )
 $ErrorActionPreference = "Stop"
 if ($Review -and -not $Package) { throw "Use -Review with -Package for a verified stage" }
+if ($MarkerFinish -and -not $SlimMarkers) { throw "-MarkerFinish requires -SlimMarkers" }
+if ($PathFence) {
+    if (-not ($CompactSurface -and $Package)) {
+        throw "-PathFence needs -CompactSurface and -Package for display and replay checks"
+    }
+    $PathFence = $PathFence.ToLowerInvariant()
+}
 if ($UtilityCameraControl) {
     if (-not ($UtilitySpans -and $SlimMarkers -and $CompactSurface -and $Package)) {
         throw "-UtilityCameraControl requires -Package, -UtilitySpans, -SlimMarkers and -CompactSurface for final camera checks"
@@ -181,6 +190,7 @@ try {
     if ($Foothills) { $prepareOptions += '--foothills' }
     if ($Fixtures) { $prepareOptions += '--fixtures' }
     if ($SignFinish) { $prepareOptions += '--sign-finish' }
+    if ($PathFence) { $prepareOptions += @('--path-fence', $PathFence) }
     if ($UtilitySpans) { $prepareOptions += '--utility-spans' }
     if ($UtilityCameraControl) { $prepareOptions += @('--utility-camera-control', $UtilityCameraControl) }
     if ($Island) { $prepareOptions += '--island' }
@@ -250,6 +260,7 @@ try {
         $customVista = Test-Path -LiteralPath (Join-Path $prepared "render/touge_vista.dds")
         $renderOptions = @()
         if ($SlimMarkers) { $renderOptions += '--slim' }
+        if ($MarkerFinish) { $renderOptions += '--marker-finish' }
         if ($CompactSurface) { $renderOptions += '--compact' }
         if ($TerrainGuard) { $renderOptions += '--terrain-guard' }
         if ($Aprons) { $renderOptions += '--aprons' }
@@ -294,6 +305,7 @@ try {
         if ($LASTEXITCODE) { throw "Tree placement verification failed" }
         $adapters = @("roadside", "horizon", "plaza", "landmarks")
         if ($Fixtures) { $adapters += "fixtures" }
+        if ($PathFence) { $adapters += "path_fence" }
         if ($UtilitySpans) { $adapters += "utility_spans" }
         if ($Island) { $adapters += "island" }
         foreach ($adapter in $adapters) {
@@ -336,6 +348,12 @@ try {
             $run['approach_sha256'] = (Get-FileHash -LiteralPath $paintFile -Algorithm SHA256).Hash.ToLowerInvariant()
         }
         if ($SlimMarkers) { $run['markers']=Join-Path $env:ACRXS_WORK 'touge-markers.json' }
+        if ($MarkerFinish) {
+            $markerHash=(Get-Content -LiteralPath $reportFile -Raw | ConvertFrom-Json).cell.visuals.touge_marker_finish.sha256
+            if ($markerHash -cnotmatch '^[0-9a-f]{64}$') { throw "Missing marker finish digest" }
+            $run['marker_finish']=$true
+            $run['marker_finish_sha256']=$markerHash
+        }
         if ($SignFinish) {
             & $python (Join-Path $root "integrations/sign_finish.py") $prepared $reportFile --verify
             if ($LASTEXITCODE) { throw "Final sign finish registration failed" }
@@ -344,6 +362,14 @@ try {
             }
             $run['sign_finish']=$true
             $run['sign_finish_sha256']=$signHash
+        }
+        if ($PathFence) {
+            $fence = (Get-Content -Raw -LiteralPath (Join-Path $prepared 'stage.json') | ConvertFrom-Json).validation.path_fence
+            if (-not $fence.enabled -or $fence.mode -cne $PathFence -or $fence.strip_sha256 -cnotmatch '^[0-9a-f]{64}$') {
+                throw "Missing or invalid path fence inventory"
+            }
+            $run['path_fence']=$PathFence
+            $run['path_fence_sha256']=$fence.strip_sha256
         }
         if ($UtilitySpans) {
             $utility = (Get-Content -Raw -LiteralPath (Join-Path $prepared 'stage.json') | ConvertFrom-Json).validation.utility

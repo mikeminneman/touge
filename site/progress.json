@@ -182,19 +182,33 @@
     "4.101": "done",
     "4.102": "active",
     "4.103": "done",
-    "4.104": "active",
-    "4.105": "active",
+    "4.104": "done",
+    "4.105": "done",
     "4.106": "done",
     "4.107": "blocked",
     "4.108": "active",
-    "4.109": "active",
-    "4.110": "active",
-    "4.111": "active",
+    "4.109": "done",
+    "4.110": "done",
+    "4.111": "done",
     "4.112": "done",
     "4.113": "active",
-    "4.114": "active"
+    "4.114": "active",
+    "4.115": "active",
+    "4.116": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Nagao and Kojiri · five poles and two signs",
+      "text": "Build 25 adds five utility poles, approach arrows, toll hatching and surveyed sign colours. It leaves unverified lettering blank. The camera check found no new pole obstruction across 5,304 sightlines. The toll plaza post still obscures six. The unplanted comparison saved 6.24 MB versus Build 22. Check Build 24 in the drive log for the last in-game views."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "The right edge near 9,948 m needs a drive check",
+      "text": "The tyre mesh falls nearly half a metre just 15 cm beyond the estimated edge. Two airborne passes indicate a shallow lip. Open the shoulder chart to compare the profiles. The position is still uncertain and the drive surface is unchanged."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -663,6 +677,21 @@
     },
     {
       "milestone": 4,
+      "title": "Right shoulder · where does the drop begin?",
+      "src": "right-drop.html",
+      "caption": "Move the cross-section probe to compare the wheel surface with both airborne profiles. The model likely drops too soon. The road viewer flags this section from either direction.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 4,
+      "title": "Build 25 · paint at Kojiri",
+      "src": "pass.html?project=skyline&map=0&layer=reference&vs=25&m=4954&pitch=-9&yaw=0",
+      "requires": "generated/projects/skyline/history/b25/index.json",
+      "caption": "Look past the unfinished left approach toward the blue sign. The new arrow fragments follow the mobile survey. The extra paving and the path fence are separate experiments.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 4,
       "title": "Build 20 · the lake road at Kojiri",
       "src": "pass.html?project=skyline&map=0&layer=reference&vs=20&m=4974&pitch=-12&yaw=-70",
       "type": "iframe",
@@ -691,7 +720,7 @@
       "src": "drive-check.html",
       "type": "iframe",
       "requires": "generated/projects/skyline/drive/b8/start.jpg",
-      "caption": "Slide between the same stationary start in Builds 8 and 15. The opening sequence and service park have moving cameras. Follow ten checkpoints in the viewer and save your own drive notes on this device."
+      "caption": "Slide between the stationary starts. Check the opening sequence and service park separately. Follow the 14 stops and save your own notes for each build on this device."
     },
     {
       "milestone": 4,

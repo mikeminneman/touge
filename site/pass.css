@@ -16,6 +16,9 @@ body[data-view=stage] canvas { height:clamp(240px,49vh,680px); background:linear
 #through button {font-size:13px; padding:5px 9px}
 #runs {max-width:min(64vw,320px)}
 #message { max-width:92%; width:max-content; text-align:center }
+#right-drop {position:absolute; top:12px; left:12px; max-width:calc(100% - 130px); border-left:3px solid var(--ember); border-radius:5px; padding:7px 10px; background:#071315ed; color:var(--paper); text-decoration:none; font-size:13px; line-height:1.4}
+#right-drop b {display:block; color:var(--ember)}
+#right-drop u {color:var(--mint); white-space:nowrap}
 #live { color:var(--mint); font:600 13px Consolas,monospace }
 #location { font-size:16px }
 #profile { position:relative; margin:8px 0 4px; height:58px }
@@ -44,6 +47,7 @@ dd {font-size:clamp(16px,1.6vw,21px); margin:0; font-weight:600}
 .review {font-size:13px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:10px 0}
 .review .buttons {gap:16px}
 @media(max-width:660px){
+  #right-drop {top:6px; left:6px; max-width:calc(100% - 104px); padding:5px 7px; font-size:12px}
   dl { grid-template-columns:repeat(3,1fr); gap:6px }
   dt {font-size:11px}
   #mapBox { width:84px;right:6px;top:6px }

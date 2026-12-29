@@ -201,3 +201,56 @@ def test_planned_utility_objects_match_the_reserved_geometry(cc, change):
         receipt["utility"] = None
     with pytest.raises(ValueError, match="utility"):
         cc._postfit(stage, 2, receipt["utility"])
+
+
+def test_planned_fence_layout_precedes_utility_and_planting(cc):
+    from integrations import path_fence as fence
+
+    stage, *_ = _dry(cc)
+    stage["objects"]["templates"]["touge_side_block"]["acr_strip"]["texture"] = (
+        "render/touge_side_blocks.dds"
+    )
+    stage.update(
+        id="skyline",
+        coordinates={
+            "origin": {"easting": 43590.0, "northing": -85215.0, "crs": "EPSG:6676"}
+        },
+    )
+    meta = stage["validation"]
+    meta["roadside"]["scenery_sha256"] = "registered"
+    obj = stage["objects"]
+    dry = cc._fixed(stage, 2, set())
+    cfg, stamp = fence._review(stage)
+    mode = "survey"
+    runs = fence._runs(cfg, mode)
+    obstacles, proof = cc._fence(stage, mode)
+    assert obstacles and all(g.is_valid for g in obstacles)
+    selected, cost = fence.generate(fence._local(runs, stage["coordinates"]["origin"]))
+    meta["path_fence"] = {
+        "enabled": True,
+        "collision": False,
+        "source_sha256": stamp,
+        "scenery_sha256": "registered",
+        **fence._summary(cfg, mode, runs),
+        "support": fence._expected(cfg, True),
+        "furniture_sha256": cc.utility_spans._digest(fence._furniture(obj)),
+        "strip_sha256": cc.utility_spans._digest(selected),
+        "triangles": cost,
+        "strips": len(selected),
+    }
+    stage["sources"]["attribution"].append(cfg["credit"])
+    for k, (tpl, i) in selected.items():
+        obj["templates"][k] = tpl
+        obj["instances"].append(i)
+    for key in ("instances_total", "instances_in_corridor"):
+        obj[key] += len(selected)
+    extra = cc._postfit(stage, 2, None, proof)
+    assert extra == selected.keys()
+    assert dry == cc._fixed(stage, 2, extra)
+    for changed in [
+        None,
+        {**proof, "mode": "measured"},
+        {**proof, "geometry": "stale"},
+    ]:
+        with pytest.raises(ValueError, match="path fence"):
+            cc._postfit(stage, 2, None, changed)

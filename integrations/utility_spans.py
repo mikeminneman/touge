@@ -547,6 +547,16 @@ def combined_totals(meta):
         "Invalid pooled utility triangles",
     )
     result.update(extra)
+    if "path_fence" in meta:
+        counts = meta["path_fence"].get("triangles", {})
+        _require(
+            set(counts) == {"cable"}
+            and "cable" in result
+            and type(counts["cable"]) is int
+            and counts["cable"] > 0,
+            "Invalid pooled path fence triangles",
+        )
+        result.update(counts)
     return dict(result)
 
 
