@@ -41,6 +41,7 @@ def prepare(
     leaf_strength=0.93,
     island=False,
     plant_plan: Path | None = None,
+    coping_control: Path | None = None,
 ):
     if canopy_shade and not (
         grove and foothills and ridge == "balanced" and relief != "off"
@@ -128,6 +129,10 @@ def prepare(
         )
     photo = import_photos(cloud.parents[3], cloud.parent.name, menu_only=True)
     print("Menu preview", prepare_preview(target, cloud, photo))
+    if coping_control is not None:
+        from coping_control import apply as fit_walls
+
+        print("Wall coping", fit_walls(target, cloud.parent, coping_control))
     if plant_plan is not None:
         from visual_native import attach
 
@@ -154,4 +159,5 @@ if __name__ == "__main__":
     )
     parser.add_argument("--island", action="store_true")
     parser.add_argument("--plant-plan", type=Path)
+    parser.add_argument("--coping-control", type=Path)
     prepare(**vars(parser.parse_args()))

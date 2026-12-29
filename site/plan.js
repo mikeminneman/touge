@@ -201,6 +201,9 @@ export const milestones = [
             ["4.106", "Turn the sequence of dependent ACR builds into a reusable recipe"],
             ["4.107", "Check the narrow shoulder and sudden drop on the right near 9,948 m"],
             ["4.108", "Trace the second approach to the Kojiri turn near 4,960 m"],
+            ["4.109", "Check power poles across the entire replay camera shot"],
+            ["4.110", "Fit sign colours to the Kojiri survey and keep unconfirmed lettering blank"],
+            ["4.111", "Identify the low fence or rail beside the Kojiri path"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

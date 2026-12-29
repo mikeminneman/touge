@@ -230,6 +230,7 @@ def _recipe(run, report, meta, active):
         foothills=bool(h.get("foothills")),
         canopy_shade=bool(h.get("canopy_shade")),
         planting="plant_plan" in run,
+        coping="coping" in meta.get("roadside", {}),
     )
     values = {}
     for key, value in active.items():

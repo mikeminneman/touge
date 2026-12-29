@@ -1,0 +1,64 @@
+# Private comparison labels are independent of fresh review archive numbers.
+# Keep each reference manifest and its matched preview before the next review.
+schema = 1
+project = "skyline"
+
+[options]
+max_length_m = 15000
+world_margin_m = 600
+ridge = "balanced"
+walls = "weathered"
+relief = "refined"
+slim_markers = true
+compact_surface = true
+terrain_guard = true
+aprons = true
+foothills = true
+fixtures = true
+apron_edges = true
+grove = true
+grove_detail = true
+leaf_strength = "0.73"
+canopy_shade = true
+gutters = true
+island = true
+fork_paint = true
+center_dashes = true
+apron_review = true
+branch_apron = true
+
+# White centre paint, no amber flanks and no native planting.
+[[step]]
+name = "b20"
+mode = "review"
+
+# Experiments below require the named parameters in the local builder.
+# Compare paint and coping separately against the same dry control.
+[[step]]
+name = "b21"
+mode = "review"
+flank_reference = "b20"
+flank_trial = "extended"
+
+[[step]]
+name = "b22"
+mode = "review"
+coping_control = "b20"
+
+[[step]]
+name = "b23"
+mode = "review"
+coping_control = "b20"
+flank_reference = "b22"
+flank_trial = "extended"
+
+# Rebuild the lean plan and reviewed fringe from the combined dry control.
+[[step]]
+name = "b24"
+mode = "review"
+coping_control = "b20"
+flank_reference = "b22"
+flank_trial = "extended"
+plant_from = "b23"
+green_banks = true
+fringe_cap = 11

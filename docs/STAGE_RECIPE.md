@@ -1,0 +1,61 @@
+# Repeat a private stage build
+
+A recipe records the options shared by a set of comparison builds and which dry controls they depend on. The planner emits JSON. It never runs PowerShell, generates a stage, reads an installed game, installs files or changes a receipt. Existing `touge build` and [private build commands](ACR.md) work independently.
+
+## Start with a road
+
+1. Follow [Import](IMPORT.md) to register a guide and licensed surveys. Review the route, widths, road surface, seams and scenery overrides. For a connected route, also review its [junctions](JUNCTIONS.md).
+2. Run the normal generation and validation steps. Keep `data/processed/ID/generation.json`, the project survey and `build/ID/stage` together. Recheck their hashes after a change. A single-road receipt uses `export_sha256`. A connected road records `artifacts_sha256`.
+3. For an example project named `ridge`, add `routes/ridge.recipe.toml` with the following contents. Version 1 targets forward exports and uses the same project-derived IDs as `touge build`.
+
+```toml
+schema = 1
+project = "ridge"
+
+[[step]]
+name = "placement"
+```
+
+From the repository root, inspect the plan.
+
+```powershell
+uv run --frozen python scripts/stage_recipe.py ridge
+```
+
+This example requests an offline fit. It inherits the builder's 9,000 m cap and 400 m margin. Choose any changes from this road's own survey and placement report. New projects inherit no Skyline lighting, planting, branch, island or marking choices.
+
+## Read the Skyline comparison
+
+```powershell
+$plan = uv run --frozen python scripts/stage_recipe.py skyline | ConvertFrom-Json
+$plan.steps | Format-Table name, status, depends_on, missing_inputs, unbound_slots
+uv run --frozen python scripts/stage_recipe.py skyline --step b21
+```
+
+[Skyline's recipe](../routes/skyline.recipe.toml) records one baseline and alternative trials. Names identify comparisons. They make no claim about completed packages or drives. A dry build has no plant plan. It may still include measured trees, the grove and white road paint.
+
+| Step | Question | Private evidence to keep |
+| --- | --- | --- |
+| b20 | What do the ordinary white markings and existing wall tops look like? | Matched dry `paths.json`, report, marker plan and uniquely archived preview. |
+| b21 | What changes with [extended amber flanks](FLANK_PAINT.md)? | Use b20 as the unpainted flank reference. Inspect inferred edges and gaps. |
+| b22 | Can guarded wall coping follow the registered roadside? | Use b20 as the untreated coping control. Verify the dry archive, marker, paving, gutter and wall hashes. |
+| b23 | How do the two changes look together? | Keep b20 for coping and use the unpainted b22 for flanks. Preserve this combined dry preview before any subsequent review. |
+| b24 | Does low cover and the surveyed fringe improve the view? | Keep b23's exact b20 and b22 references. Generate a fresh plant plan against b23. |
+
+For b24, use the [lean planting process](PLANTING.md) with both reviewed banks, the registered stand, matching cloud inputs, summit target, `--stable-sites --check-feet --tall --green-banks` and the [fringe step](BANKS.md) capped at eleven. The final slot takes the checked fringe output built from green `lean.json`. Check every exclusion, footprint, sightline and rejection again. The procedural vegetation requires visual review. Never reuse a plan after changing the survey, registration or dry scene.
+
+## Options and dependencies
+
+* Place an optional `[options]` before the steps. It applies to every step. Use `max_length_m` from 1 to 15,000, `world_margin_m` from 400 to 800, `ridge` from source, lean or balanced, `walls` from source, lean, balanced, weathered or compact and `relief` from off, lean, balanced or refined. `leaf_strength` is a quoted `"0.73"` or `"0.93"` with `grove_detail`. The other [Skyline options](../routes/skyline.recipe.toml) are individually optional booleans. Missing prerequisites are errors.
+* Each `[[step]]` has a unique `name` and optional `mode` of `fit` (default), `package` or `review`. Review includes private packaging. Use local names of letters, digits, underscores and hyphens starting with a letter or digit. Unknown fields, arbitrary flags, paths and commands are rejected.
+* References name other steps in the same recipe. Use `flank_reference` with `flank_trial = "core"` or `"extended"`, `coping_control` for a registered dry review, or `plant_from` for a matching dry review. Planting accepts optional `green_banks` and `fringe_cap` from 1 to 32 within the approved cell count. Each referenced build needs matching base options, compact ground and paving. The planner checks that paint and coping references agree. It rejects cycles, missing controls and planted controls.
+* `--step` includes only the requested step and its transitive controls, in dependency order. For example, b24 requires b20, b22 and b23. The paint-only b21 comparison is independent.
+* Numbering is deliberately separate. For a new review, add `--archive b21=41` only if 41 is unused. Repeat the option with distinct numbers for other reviews. The planner checks the history directory and reserves nothing. The builder checks again. An optional `--compare-installed b21` requests read-only comparison for that numbered Skyline review when manually built. Omit it for other roads. Keep a unique matching dry archive before any coping trial.
+
+## Act on the evidence
+
+The plan shows recipe and builder SHA-256 digests, common `requires`, then each step's evidence and `argv`. `blocked` means a required project file is missing or redirected, a parameter is unsupported by the local builder, an earlier control is blocked, or a private slot remains unbound. The plan retains the proposed arguments for inspection. `requires_review` still requires checking hashes, registration, survey coverage, permissions, private tools and fresh destinations. The planner checks file presence and parameter declarations only. It cannot validate game outputs, or certify a drive.
+
+Use the manifest printed by the exact matching private job for a slot such as `<b20.paths.json>`. Use the final reviewed planting JSON for `<b23.plant-plan.json>`. A label alone cannot identify a compatible job. Reuse an existing control only after checking its report, inputs and required archived preview. Otherwise build and review a fresh control first.
+
+For a separately approved manual build, keep each `argv` item as one argument. Replace a whole slot locally with its verified absolute path, without embedded quotes. A path containing spaces remains one item. Never join the array into a shell string or evaluate recipe text. The wrapper takes `ACR_GAME_DIR`, `ACR_USMAP` and `RETOC` from the private environment. Keep their values, substituted arguments, package files, manifests and previews out of Git. The planner has no execution or private binding mode.

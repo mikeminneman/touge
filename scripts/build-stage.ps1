@@ -24,6 +24,7 @@ param(
     [switch]$ForkPaint,
     [switch]$CenterDashes,
     [string]$FlankReference,
+    [string]$CopingControl,
     [ValidateSet("core", "extended")][string]$FlankTrial = "extended",
     [switch]$Island,
     [switch]$Grove,
@@ -59,6 +60,13 @@ if ($ForkPaint -and -not ($Aprons -and $CompactSurface)) {
 }
 if ($CenterDashes -and -not ($Aprons -and $CompactSurface)) {
     throw "-CenterDashes requires -Aprons and -CompactSurface"
+}
+if ($CopingControl) {
+    if (-not ($Package -and $Gutters -and $Aprons -and $SlimMarkers -and $CompactSurface)) {
+        throw "-CopingControl needs a registered, compact build with gutters, paving and slim markers"
+    }
+    $CopingControl = (Resolve-Path -LiteralPath $CopingControl).Path
+    $copingHash = (Get-FileHash -LiteralPath $CopingControl -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 if ($PSBoundParameters.ContainsKey("FlankTrial") -and -not $FlankReference) {
     throw "-FlankTrial needs a matching -FlankReference"
@@ -152,6 +160,7 @@ try {
     if ($GroveDetail) { $prepareOptions += @('--grove-detail','--leaf-strength',$LeafStrength) }
     if ($CanopyShade) { $prepareOptions += '--canopy-shade' }
     if ($PlantPlan) { $prepareOptions += @('--plant-plan', $PlantPlan) }
+    if ($CopingControl) { $prepareOptions += @('--coping-control', $CopingControl) }
     & $python (Join-Path $root "integrations/prepare_stage.py") $source $prepared `
         --ridge $Ridge.ToLowerInvariant() --walls $Walls.ToLowerInvariant() --relief $Relief.ToLowerInvariant() @prepareOptions
     if ($LASTEXITCODE) { throw "IR preparation failed" }
@@ -260,6 +269,14 @@ try {
             & $python (Join-Path $root "integrations/render_builder.py") $prepared --report $reportFile @renderOptions
             if ($LASTEXITCODE) { throw "Visual geometry or marker verification failed" }
         }
+        if ($CopingControl) {
+            & $python (Join-Path $root "integrations/coping_control.py") $prepared `
+                (Join-Path $env:ACRXS_WORK 'touge-markers.json') (Join-Path $root "data/processed/$projectId")
+            if ($LASTEXITCODE) { throw "Final coping registration failed" }
+            if ((Get-FileHash -LiteralPath $CopingControl -Algorithm SHA256).Hash.ToLowerInvariant() -ne $copingHash) {
+                throw "Coping control changed during packaging"
+            }
+        }
         $manifest = Join-Path $job 'paths.json'
         $run = [ordered]@{
             prepared=$prepared; report=$reportFile; source=(Join-Path $env:ACRXS_WORK 'acr/additive/dist')
@@ -279,6 +296,11 @@ try {
             compact=[bool]$CompactSurface; slim_markers=[bool]$SlimMarkers; aprons=[bool]$Aprons
         }
         if ($SlimMarkers) { $run['markers']=Join-Path $env:ACRXS_WORK 'touge-markers.json' }
+        if ($CopingControl) {
+            $run['coping']=$true
+            $run['coping_control']=$CopingControl
+            $run['coping_control_sha256']=$copingHash
+        }
         if ($FlankReference) {
             if ((Get-FileHash -LiteralPath $FlankReference -Algorithm SHA256).Hash.ToLowerInvariant() -ne $flankHash) {
                 throw "Flank reference changed during packaging"

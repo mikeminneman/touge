@@ -287,7 +287,7 @@ def _world(feature, origin):
     )
 
 
-def _geometry(feature, base, floor, road, forbidden, joins=(None, None)):
+def _geometry(feature, base, floor, road, forbidden, joins=(None, None), *, guard=None):
     p = feature["properties"]
     category = p["category"]
     styles = STYLES[category]
@@ -350,6 +350,18 @@ def _geometry(feature, base, floor, road, forbidden, joins=(None, None)):
         if np.min(np.sum(normals[1:] * normals[:-1], axis=1)) < 0.65:
             return skip("abrupt_turn")
         parts = _wall(base, heights, batter, outward, floor)
+        if guard is not None:
+            from integrations import visual_coping
+
+            _require(
+                p.get("method") == "steep_ground_profile"
+                and not p.get("override")
+                and "heights_m" in p,
+                "Coping requires an unedited measured wall profile",
+            )
+            parts, result["coping"] = visual_coping.continuous(
+                base, heights, batter, outward, parts, guard
+            )
     # The builder deliberately permits strips crossing the road. Test every swept
     # segment, including the rotated coping and the post perimeter, in plan.
     for _, points, delta, _ in parts:

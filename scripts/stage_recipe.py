@@ -1,0 +1,470 @@
+"""Emit private stage build plans as data. Never invoke a command or read a game path."""
+
+import argparse
+import graphlib
+import hashlib
+import json
+import re
+import tomllib
+from pathlib import Path
+
+from touge.project import builder_ids
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILDER = "scripts/build-stage.ps1"
+# The TOML vocabulary is closed. In particular, no paths, passthrough arguments,
+# environment values or executable names are accepted from the recipe.
+SWITCHES = {
+    "slim_markers": "SlimMarkers",
+    "compact_surface": "CompactSurface",
+    "aprons": "Aprons",
+    "foothills": "Foothills",
+    "fixtures": "Fixtures",
+    "apron_edges": "ApronEdges",
+    "apron_review": "ApronReview",
+    "branch_apron": "BranchApron",
+    "fork_paint": "ForkPaint",
+    "center_dashes": "CenterDashes",
+    "island": "Island",
+    "grove": "Grove",
+    "canopy_shade": "CanopyShade",
+    "grove_detail": "GroveDetail",
+    "terrain_guard": "TerrainGuard",
+    "gutters": "Gutters",
+}
+CHOICES = {
+    "ridge": ("Ridge", ("source", "lean", "balanced")),
+    "walls": ("Walls", ("source", "lean", "balanced", "weathered", "compact")),
+    "relief": ("Relief", ("off", "lean", "balanced", "refined")),
+    "leaf_strength": ("LeafStrength", ("0.73", "0.93")),
+}
+RANGES = {
+    "max_length_m": ("MaxLengthM", 1, 15000),
+    "world_margin_m": ("WorldMarginM", 400, 800),
+}
+NEEDS = {
+    "apron_edges": {"aprons"},
+    "apron_review": {"apron_edges", "island", "compact_surface"},
+    "branch_apron": {"apron_review"},
+    "fork_paint": {"compact_surface", "aprons"},
+    "center_dashes": {"compact_surface", "aprons"},
+    "gutters": {"slim_markers", "compact_surface", "aprons"},
+    "island": {"fixtures", "aprons"},
+    "grove": {"aprons", "foothills"},
+    "grove_detail": {"grove"},
+    "leaf_strength": {"grove_detail"},
+    "canopy_shade": {"grove"},
+    "terrain_guard": {"compact_surface"},
+}
+REGISTERS = {
+    "aprons": "aprons.toml",
+    "fixtures": "fixtures.toml",
+    "apron_review": "apron-review.toml",
+    "branch_apron": "branch.toml",
+    "fork_paint": "fork-paint.toml",
+    "center_dashes": "center-dashes.toml",
+    "island": "island.toml",
+    "grove": "grove.toml",
+    "gutters": "gutters.toml",
+}
+REFERENCES = {
+    "coping_control": "CopingControl",
+    "flank_reference": "FlankReference",
+    "plant_from": "PlantPlan",
+}
+STEP_KEYS = {"name", "mode", "flank_trial", "green_banks", "fringe_cap", *REFERENCES}
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def _table(data, allowed):
+    require(
+        type(data) is dict and data.keys() <= allowed, "Unknown field or invalid table"
+    )
+
+
+def _name(value):
+    require(
+        type(value) is str
+        and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", value)
+        and not re.fullmatch(r"(?i)CON|PRN|AUX|NUL|(?:COM|LPT)[0-9]", value),
+        "Expected a local project or step ID",
+    )
+    return value
+
+
+def _options(opts):
+    _table(opts, {*SWITCHES, *CHOICES, *RANGES})
+    flags = {}
+    for key, (flag, lo, hi) in RANGES.items():
+        if key in opts:
+            require(type(opts[key]) is int and lo <= opts[key] <= hi, f"Invalid {key}")
+            flags[flag] = str(opts[key])
+    for key, (flag, values) in CHOICES.items():
+        if key in opts:
+            require(opts[key] in values, f"Invalid {key}")
+            flags[flag] = opts[key]
+    for key, flag in SWITCHES.items():
+        require(type(opts.get(key, False)) is bool, f"Expected boolean {key}")
+        if opts.get(key):
+            flags[flag] = None
+    for key, required in NEEDS.items():
+        if opts.get(key):
+            require(
+                all(opts.get(k) for k in required), f"{key} needs {sorted(required)}"
+            )
+    if opts.get("grove"):
+        require(opts.get("ridge") == "balanced", "grove needs balanced ridge")
+    if opts.get("canopy_shade"):
+        require(opts.get("relief", "off") != "off", "canopy_shade needs relief")
+    return flags
+
+
+def _steps(rows, opts, target):
+    require(type(rows) is list and rows, "Expected one or more [[step]] tables")
+    steps, deps = {}, {}
+    for row in rows:
+        _table(row, STEP_KEYS)
+        name = _name(row.get("name"))
+        require(name not in steps, "Duplicate step")
+        mode = row.get("mode", "fit")
+        require(mode in ("fit", "package", "review"), "Invalid mode")
+        steps[name] = row
+        deps[name] = [_name(row[k]) for k in REFERENCES if k in row]
+        if deps[name]:
+            require(
+                mode != "fit" and opts.get("compact_surface") and opts.get("aprons"),
+                "References require a package, compact_surface and aprons",
+            )
+        if "flank_reference" in row:
+            require(
+                row.get("flank_trial") in ("core", "extended"), "Choose a flank_trial"
+            )
+        else:
+            require("flank_trial" not in row, "flank_trial needs flank_reference")
+        if "coping_control" in row:
+            require(opts.get("gutters"), "Coping needs registered gutters and markers")
+        require(
+            type(row.get("green_banks", False)) is bool, "Expected boolean green_banks"
+        )
+        if "fringe_cap" in row:
+            require(
+                type(row["fringe_cap"]) is int and 1 <= row["fringe_cap"] <= 32,
+                "Invalid fringe_cap",
+            )
+        if "plant_from" not in row:
+            require(
+                not ({"green_banks", "fringe_cap"} & row.keys()),
+                "Plant options need plant_from",
+            )
+    require(all(d in steps for ds in deps.values() for d in ds), "Unknown control step")
+    try:
+        order = list(graphlib.TopologicalSorter(deps).static_order())
+    except graphlib.CycleError:
+        raise ValueError("Cyclic control references") from None
+    # All controls inherit exactly the same base options. A dry comparison must
+    # isolate the requested change, and a plant plan must bind to that exact view.
+    for row in rows:
+        for role in REFERENCES:
+            if role not in row:
+                continue
+            control = steps[row[role]]
+            require(
+                control.get("mode") in ("package", "review")
+                and "plant_from" not in control,
+                "A control must be a dry package",
+            )
+            if role != "flank_reference":
+                require(
+                    control["mode"] == "review", "A matching dry review is required"
+                )
+            if role == "coping_control":
+                require(
+                    "coping_control" not in control
+                    and "flank_reference" not in control,
+                    "Coping needs an untreated control",
+                )
+            else:
+                require(
+                    control.get("coping_control") == row.get("coping_control"),
+                    "Mismatched coping control",
+                )
+            if role == "flank_reference":
+                require(
+                    "flank_reference" not in control, "Flank reference already painted"
+                )
+            if role == "plant_from":
+                require(
+                    all(
+                        control.get(k) == row.get(k)
+                        for k in ("flank_reference", "flank_trial")
+                    ),
+                    "Planting must match dry paint",
+                )
+    if target is not None:
+        require(target in steps, "Unknown target step")
+        selected = {target}
+        for name in reversed(order):
+            if name in selected:
+                selected.update(deps[name])
+        order = [name for name in order if name in selected]
+    return [(steps[name], deps[name]) for name in order]
+
+
+def _archive_map(project, rows, allocations, compare):
+    reviews = {r["name"] for r, _ in rows if r.get("mode") == "review"}
+    archives = {}
+    for item in allocations:
+        name, _, number = item.partition("=")
+        require(
+            name in reviews and re.fullmatch(r"[1-9][0-9]{0,3}", number),
+            "Use --archive REVIEW_STEP=NUMBER from 1 to 9999",
+        )
+        require(
+            name not in archives and number not in archives.values(),
+            "Duplicate archive allocation",
+        )
+        path = ROOT / "site/generated/projects" / project / "history" / ("b" + number)
+        require(
+            path.resolve() == path and not path.exists(),
+            "Archive exists or path redirected",
+        )
+        archives[name] = number
+    require(len(set(compare)) == len(compare), "Duplicate comparison request")
+    require(
+        not compare or (project == "skyline" and set(compare) <= archives.keys()),
+        "Installed comparison needs a numbered Skyline review",
+    )
+    return archives
+
+
+def _source(relative):
+    path = ROOT / relative
+    require(
+        path.resolve() == path and path.is_file(), "Missing or redirected project file"
+    )
+    return path.read_bytes()
+
+
+def _missing(paths):
+    # Check only project-relative file presence. Never open a survey, manifest,
+    # private control or game file, or accept a path from the recipe.
+    return [
+        item
+        for item in paths
+        if (ROOT / item).resolve() != ROOT / item or not (ROOT / item).is_file()
+    ]
+
+
+def _parameters(script):
+    """Read the builder's typed parameter block only. Never source PowerShell."""
+    block = re.search(r"(?ms)^param\(\s*(.*?)^\)", script.decode("utf-8-sig"))
+    require(block, "Unrecognized builder parameter block")
+    return {
+        name: kind
+        for kind, name in re.findall(
+            r"(?m)^[ \t]*(?:\[Validate(?:Set|Range|Pattern)\([^\n]*?\)\])?\[(string|int|switch)\]\$(\w+)",
+            block[1],
+        )
+    }
+
+
+def _controls(project, row, flags):
+    needs = []
+    for role, flag in REFERENCES.items():
+        if role not in row:
+            continue
+        source = row[role]
+        slot = f"<{source}.paths.json>"
+        evidence = {
+            "kind": role,
+            "from": source,
+            "verify": ["manifest", "report", "collision", "survey"],
+        }
+        if role == "coping_control":
+            evidence["verify"] += [
+                "unique_archived_preview",
+                "markers",
+                "gutter_surface",
+                "roadside_review",
+            ]
+        if role == "flank_reference":
+            flags["FlankTrial"] = row["flank_trial"]
+            evidence["register"] = f"routes/{project}.flank-paint.toml"
+            evidence["verify"] += ["no_flanks", "matching_road_paint"]
+        if role == "plant_from":
+            slot = f"<{source}.plant-plan.json>"
+            evidence["verify"] += [
+                "matching_preview",
+                "surface",
+                "footprints",
+                "clearance",
+            ]
+            evidence["density"] = "lean"
+            evidence["green_banks"] = row.get("green_banks", False)
+            if evidence["green_banks"]:
+                evidence["verify"] += [
+                    "stable_sites",
+                    "check_feet",
+                    "tall",
+                    "registered_banks",
+                ]
+            if "fringe_cap" in row:
+                evidence["register"] = f"routes/{project}.fringe.toml"
+                evidence["fringe_cap"] = row["fringe_cap"]
+        flags[flag] = slot
+        needs.append({**evidence, "slot": slot})
+    return needs
+
+
+def plan(project, target=None, allocations=(), compare=()):
+    """Compile an ordered plan without inspecting private manifests or resolving slots."""
+    raw = _source(f"routes/{_name(project)}.recipe.toml")
+    try:
+        recipe = tomllib.loads(raw.decode("utf-8-sig"))
+    except (UnicodeError, tomllib.TOMLDecodeError):
+        raise ValueError("Invalid recipe TOML") from None
+    _table(recipe, {"schema", "project", "options", "step"})
+    require(
+        type(recipe.get("schema")) is int and recipe["schema"] == 1,
+        "Expected schema = 1",
+    )
+    require(recipe.get("project") == project, "Project mismatch")
+    opts = recipe.get("options", {})
+    location, identity = builder_ids(project, False)
+    ir = f"build/{project}/stage"
+    base = {"Ir": ir, "Id": identity, "LocationRow": location, **_options(opts)}
+    rows = _steps(recipe.get("step"), opts, target)
+    archives = _archive_map(project, rows, allocations, compare)
+    builder = _source(BUILDER)
+    parameters = _parameters(builder)
+    registers = [
+        f"routes/{project}.{suffix}" for k, suffix in REGISTERS.items() if opts.get(k)
+    ]
+    if opts.get("relief", "off") != "off":
+        registers.append(f"routes/{project}.relief.json")
+    generation = [
+        f"routes/{project}.toml",
+        f"{ir}/stage.json",
+        f"{ir}/collision.glb",
+        *(
+            f"data/processed/{project}/{item}"
+            for item in (
+                "generation.json",
+                "report.json",
+                "road.npz",
+                "mesh.npz",
+                "cloud.npz",
+                "scenery.geojson",
+            )
+        ),
+    ]
+    missing = _missing(generation + registers)
+    results, blocked = [], set()
+    for row, deps in rows:
+        name, mode = row["name"], row.get("mode", "fit")
+        flags = base.copy()
+        needs = _controls(project, row, flags)
+        if mode != "fit":
+            flags["Package"] = None
+            needs.append(
+                {
+                    "kind": "private_package",
+                    "approval": "manual",
+                    "environment": ["ACR_GAME_DIR", "ACR_USMAP", "RETOC"],
+                }
+            )
+        if mode == "review":
+            flags["Review"] = None
+        if name in archives:
+            flags["ArchiveNumber"] = archives[name]
+        if name in compare:
+            flags["CompareInstalled"] = None
+            needs.append({"kind": "installed_receipt", "approval": "manual"})
+        argv = ["pwsh", "-NoProfile", "-File", BUILDER]
+        unsupported = []
+        for flag, value in flags.items():
+            kind = (
+                "switch"
+                if value is None
+                else "int"
+                if flag in ("MaxLengthM", "WorldMarginM", "ArchiveNumber")
+                else "string"
+            )
+            if parameters.get(flag) != kind:
+                unsupported.append(flag)
+            argv.append("-" + flag)
+            if value is not None:
+                argv.append(value)
+        blockers = [d for d in deps if d in blocked]
+        unbound = [item["slot"] for item in needs if "slot" in item]
+        absent = missing + _missing(
+            item["register"] for item in needs if "register" in item
+        )
+        if unsupported or blockers or unbound or absent:
+            blocked.add(name)
+        results.append(
+            {
+                "name": name,
+                "mode": mode,
+                "depends_on": deps,
+                "requires": needs,
+                "unsupported_parameters": unsupported,
+                "missing_inputs": absent,
+                "unbound_slots": unbound,
+                "blocked_by": blockers,
+                "status": "blocked" if name in blocked else "requires_review",
+                "argv": argv,
+            }
+        )
+    return {
+        "schema": 1,
+        "project": project,
+        "plan_only": True,
+        "recipe_sha256": hashlib.sha256(raw).hexdigest(),
+        "builder_sha256": hashlib.sha256(builder).hexdigest(),
+        "requires": [
+            {
+                "kind": "validated_generation",
+                "receipt": f"data/processed/{project}/generation.json",
+                "paths": generation,
+                "verify": [
+                    "current_inputs",
+                    "stage.json",
+                    "collision.glb",
+                    "survey_frame",
+                    "seams",
+                ],
+            },
+            {"kind": "route_registers", "paths": registers},
+            {"kind": "pinned_builder", "script": BUILDER},
+        ],
+        "steps": results,
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("project")
+    parser.add_argument("--step", help="Include only this target and its controls")
+    parser.add_argument("--archive", action="append", default=[], metavar="STEP=NUMBER")
+    parser.add_argument(
+        "--compare-installed", action="append", default=[], metavar="STEP"
+    )
+    args, extra = parser.parse_known_args(argv)
+    if extra:
+        parser.error("Unknown arguments. Keep private paths out of the plan.")
+    try:
+        output = plan(args.project, args.step, args.archive, args.compare_installed)
+    except OSError:
+        parser.error("Cannot read project files")
+    except ValueError as error:
+        parser.error(str(error))
+    print(json.dumps(output, indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -237,3 +237,9 @@ Read [the roadmap](ROADMAP.md), [validation](VALIDATION.md) and [builder notes](
 * Build 21 adds two continuous bands near Nagao over a 328 m trial. Survey support is strongest from 102 to 340 m. Widths, spacing, continuity and the 430 m cut remain estimates. [Evidence, alternatives and checks](docs/FLANK_PAINT.md).
 * The private B20 to B21 comparison found 14,052 extra display triangles, one new texture and a 2,185,935 byte increase. The 4,746,359 collision triangles, gate placement, centre stripe and earlier fork choices are unchanged. All 502 road markers clear the recorded structures.
 * The archived preview at 246 and 424 m shows the treatment on both sides of the white. The smallest split face still warrants a moving check for shimmer. Item 4.102 tracks Free Practice separately.
+
+## 2026-12-29 · Reusable build sequence and wall joints
+
+* [A versioned recipe](docs/STAGE_RECIPE.md) now describes the common settings for a new road and the five comparisons from Build 20 through the planted candidate. The planner emits argument lists and tracks prior evidence. Game installation is separate.
+* [Continuous wall panels](docs/CONTINUOUS_COPING.md) changed the cap and block meshes on 15 of 17 eligible retaining walls in Build 22. Two kept their earlier shape. A gap near 4,056.8 m still warrants review.
+* The archive checks found identical textures, road surface, wheel collision, trees and byte count to Build 20. The 502 markers cleared all 4,931 roadside strip instances.
