@@ -11,11 +11,13 @@ export const stops = [
   [4954,"Side road","Stay on the main route. Look left across the junction for a detached wedge of asphalt, a bare slope or a floating kerb. Record which opening and how far from the island."],
   [5760,"Cable rails","Check the right shoulder and the short gap between two candidate runs. Their material and endpoints remain uncertain."],
   [6186,"Buried cable","Check the cable to the left as you head south. The model partly buries it in a steep bank. A drainage channel may be missing here. Its true depth is unresolved."],
+  [7495,"Ashinoko overlap","Check the road between 7,491 and 7,499 m for a visible kink, bump or change in steering. The flight strips differ in height. The model joins the road continuously."],
   [7900,"Middle join","Check for a steering kick, bump or missing road surface at the join. About 330 m later, look for the start of the measured dashes. Note any late calls."],
   [9948,"Right shoulder","Watch the drop on the right from the through lane. Note daylight through the terrain or a sudden change of bank. Do not drive onto the verge to test it."],
   [10300,"South join","Check the road edge, camber and sense of speed. Note any sudden change in grip or frame rate."],
   [11447,"Minami descent","Check whether the road markings remain readable over the crest and through the left bend. Note a broken or flashing stripe."],
   [12206,"Left drainage","Watch the left edge of the road. Look for a missing shoulder, daylight or a flat strip crossing the grass. Stay in the lane."],
+  [12495,"Minami grade","Check for a change in pitch or banking over the next four metres. Sparse ground coverage leaves eight interpolated stations. Watch for an uneven right edge from the through lane."],
   [12857,"Toll approach","Look at the bank above the offices on the left, then the transition under the toll roof. Check whether the lane stays legible."],
   [12890,"South toll","Look for grass slivers across the forecourt, signs floating over the bank or a roof clipping the car."],
   [13840,"Finish","Check timing and the end call. Keep enough room to stop. Record any recovery or frame-time problems from the drive."],
@@ -41,6 +43,14 @@ export function promptAt(m,build){
   if(!base)throw Error("Unknown checkpoint");
   const checks=[base[2]], references=[];
   if(!build)return {checks,references};
+  if(m===7495)references.push(
+    ["Compare the two flight strips","generated/projects/skyline/road-gap/ashinoko.png"],
+    ["Read the Ashinoko note","generated/projects/ashinoko/sections.html?id=climb-border"]
+  );
+  if(m===12495)references.push(
+    ["Inspect the excluded returns","generated/projects/skyline/road-gap/minami.png"],
+    ["Read the Minami note","generated/projects/minami/sections.html?id=southern-gap"]
+  );
   const {features,number}=build;
   const has=s=>features.includes(s);
   const red=features.some(label=>/^\d+ red panels$/.test(label));
@@ -65,6 +75,9 @@ export function promptAt(m,build){
     if(red)checks.push("Use the red bands to locate the bend. The centre stripe should stay continuous here.");
   }
   if(m===11447 && red)checks.push("The red bands should sit inside the left lane. Report any shimmer or paint covering the white lines.");
+  if(red && (m===9948 || m===11447)){
+    references.push(["Check the red bands","panels.html?m="+m+"&build="+number]);
+  }
   if((m===7900 || m===11447) && has("Southern dashes")){
     if(m===7900)checks[0]="Check for a bump at the join and the first breaks in the white stripe just after it. Note any late calls.";
     else checks.push("The centre line breaks between some of the red bands. Some white strokes may still look too long.");

@@ -65,14 +65,14 @@ test("checkpoints use increasing guide stations and preserve station in each vie
   }
 });
 test("drive notes follow stations and no static screenshot counts as a drive",()=>{
-  for(const raw of [null,"bad","{}","false"])assert.match(summary(restore(raw)),/^0 \/ 18 reviewed/);
+  for(const raw of [null,"bad","{}","false"])assert.match(summary(restore(raw)),/^0 \/ 20 reviewed/);
   const copy=restore(JSON.stringify([
     {guide_m:710,notes:"test",result:"flag"},{guide_m:250,result:"pass"},
     {guide_m:4915,notes:"a".repeat(3010),result:"maybe"}
   ]));
   assert.equal(copy.find(row=>row.guide_m===710).notes,"test");
   assert.equal(copy.find(row=>row.guide_m===4915).notes.length,3000);
-  assert.equal(summary(copy),"2 / 18 reviewed · 1 flagged");
+  assert.equal(summary(copy),"2 / 20 reviewed · 1 flagged");
   assert.deepEqual(restore(JSON.stringify(copy)),copy);
 });
 
@@ -119,10 +119,31 @@ test("drive instructions use actual feature receipts and preserve the selected a
 });
 
 test("extra stops never move previous notes",()=>{
-  const old=stops.filter(([m])=>![6186,11447,12206,12857].includes(m));
+  const old=stops.filter(([m])=>![6186,7495,11447,12206,12495,12857].includes(m));
   assert.equal(old.length,14);
   const saved=old.map(([guide_m])=>({guide_m,notes:"at "+guide_m,result:"pass"}));
   const current=restore(JSON.stringify(saved));
-  assert.equal(summary(current),"14 / 18 reviewed · 0 flagged");
+  assert.equal(summary(current),"14 / 20 reviewed · 0 flagged");
   for(const row of current)assert.equal(row.notes,row.result?"at "+row.guide_m:"");
+});
+
+test("survey stops open the individual notebooks and unpainted drives lack panel links",()=>{
+  const dry={number:55,features:[]}, ready={number:59,features:["62 red panels"]};
+  for(const [m,project,id] of [[7495,"ashinoko","climb-border"],[12495,"minami","southern-gap"]]){
+    const [[,chart],[,notebook]]=promptAt(m,dry).references;
+    assert.equal(chart,"generated/projects/skyline/road-gap/"+project+".png");
+    assert.equal(notebook,"generated/projects/"+project+"/sections.html?id="+id);
+  }
+  for(const m of [9948,11447]){
+    assert.ok(promptAt(m,dry).references.every(([,href])=>!href.startsWith("panels")));
+    assert.ok(promptAt(m,ready).references.some(([,href])=>href==="panels.html?m="+m+"&build=59"));
+  }
+  const old=stops.filter(([m])=>![7495,12495].includes(m));
+  const saved=old.map(([guide_m])=>({guide_m,notes:String(guide_m),result:"flag"}));
+  assert.equal(old.length,18);
+  for(const item of restore(JSON.stringify(saved))){
+    const added=[7495,12495].includes(item.guide_m);
+    assert.equal(item.notes,added?"":String(item.guide_m));
+    assert.equal(item.result,added?"":"flag");
+  }
 });

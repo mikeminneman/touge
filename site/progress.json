@@ -204,22 +204,31 @@
     "4.123": "blocked",
     "4.124": "active",
     "4.125": "done",
-    "4.126": "active",
-    "4.127": "active",
+    "4.126": "done",
+    "4.127": "done",
     "4.128": "active",
     "4.129": "active",
-    "4.130": "active",
+    "4.130": "done",
     "4.131": "done",
-    "4.132": "active",
+    "4.132": "done",
     "4.133": "active",
     "4.134": "blocked",
     "4.VQ.022": "active",
     "4.135": "active",
     "4.136": "active",
     "4.137": "blocked",
-    "4.138": "blocked"
+    "4.138": "blocked",
+    "4.139": "active",
+    "4.140": "active",
+    "4.141": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Find the red bands and read the toll warning",
+      "text": "Build 37 restores 62 red bands in the left lane, five white characters and 211 gaps in the centre line. Open Red bands to check the seven faintest paint readings or the 12 larger disagreements. All 376 road warnings in those runs remain visible. The drive log includes two new checks where survey height is uncertain."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -1442,6 +1451,37 @@
       "src": "generated/projects/skyline/road-gap/toll-edge-35.png",
       "caption": "Build 35, driver’s right. Laser intensity and grade give partial evidence. Five shadowed aerial cells trigger the original material holds.",
       "type": "image"
+    },
+    {
+      "milestone": 4,
+      "title": "Southern centre line · 211 gaps",
+      "key": "south-dashes",
+      "tasks": [
+        "4.130",
+        "4.138",
+        "4.139"
+      ],
+      "src": "dashes.html?set=south&b=37&control=36&gap=105",
+      "label": "Inspect the centre line",
+      "requires": "generated/projects/skyline/history/b37/index.json",
+      "caption": "Gap 105 crosses the red bands near 11,463 m. Both sources support 4.2 m of exposed asphalt. The current mesh shows 2.4 m. Short gaps make some white strokes look too long.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 4,
+      "title": "Shakushi and Minami · 62 red bands",
+      "key": "red-bands",
+      "short": "Red bands",
+      "order": 4,
+      "label": "Inspect the red bands",
+      "tasks": [
+        "4.126",
+        "4.133"
+      ],
+      "src": "panels.html?build=37&panel=40",
+      "requires": "generated/projects/skyline/panels/index.json",
+      "caption": "Switch between 22 Shakushi and 40 Minami panels. Compare aerial colour to the laser intensity in each half. The aerial peak on panel 40 comes 42 cm before the fitted centre. Open the driver view to see the band in Build 37.",
+      "type": "iframe"
     }
   ],
   "pilot": {

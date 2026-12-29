@@ -231,6 +231,9 @@ export const milestones = [
             ["4.136", "Check the cost and visibility of the proposed hillside trees in the packaged route"],
             ["4.137", "Investigate the three notches where asphalt opens into the south toll apron"],
             ["4.138", "Check two apparent centre-line breaks that lack the full sequence of survey evidence"],
+            ["4.139", "Measure how much the visible white strokes extend into real gaps and test shorter ends"],
+            ["4.140", "Inspect the retaining wall joint near 4,053 m and check why the cap stayed in place"],
+            ["4.141", "Compare a muted forest texture with the original from the same in-game start view"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

@@ -21,7 +21,7 @@
       "state": "open",
       "step": "Surface fit",
       "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 12495–12498.5 m. Touge survey review.",
-      "note": "The current fit interpolates eight consecutive half-metre stations. Check vegetation, occlusion and pavement position on each side before approving. Smooth geometry cannot verify the missing heights."
+      "note": "The current fit interpolates eight consecutive half-metre stations. Check vegetation, occlusion and pavement position on each side before approving. Smooth geometry cannot verify the missing heights.\n\nTask 4.43 · At linked guide 12,495–12,498.5 m (viewer stripe 12,480.37–12,483.83 m), the eight windows have 281–456 classified training points each. They span 23.8–55.9% of the local width, below the required 65%. Other returns cover the centre and right lane. The 1,167 unclassified points in the fit limits sit a median 1.77 mm above the linked triangles. The 95th percentile absolute difference is 17.79 mm. These observations support retaining the interpolation. They come from the same survey. No local mobile scan independently checks height or width. Keep the warning and classifications. Check the centre and right lane for changes of pitch, bank or edge continuity. See the Minami ground returns chart on the Milestone 4 page."
     },
     {
       "id": "southern-drain",

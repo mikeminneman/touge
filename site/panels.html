@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touge · Red bands on the southern bends</title>
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="panels.css">
+<script type="module" src="panels.mjs"></script>
+</head>
+<body>
+<header>
+  <div><a href="index.html#m/4" id="back" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; MILESTONE 04 ↗</a>
+    <h1>Red bands on the southern bends</h1>
+  </div>
+  <div class="right"><strong id="summary">FY2019 survey</strong><p id="review"></p></div>
+</header>
+<p id="notice" role="status">Reading local panel measurements…</p>
+<main hidden>
+  <section aria-label="Choose a panel" class="overview">
+    <div class="line">
+      <p>Each bar is one panel. Taller bars show stronger red in the fainter half.</p>
+      <div class="buttons">
+        <button type="button" id="weak" title="Next panel with red contrast below 7 levels"></button>
+        <button type="button" id="apart" title="Next panel with aerial and laser centres at least 30 cm apart"></button>
+      </div>
+    </div>
+    <div id="runs"></div>
+  </section>
+  <div class="line current">
+    <div aria-live="polite"><h2 id="place"></h2><p id="spacing"></p></div>
+    <div class="buttons">
+      <button type="button" id="prev" aria-label="Previous panel">←</button>
+      <b id="counter"></b>
+      <button type="button" id="next" aria-label="Next panel">→</button>
+    </div>
+  </div>
+  <div class="split">
+    <section>
+      <div class="plots">
+        <figure>
+          <figcaption>Aerial red excess <small>20 cm pixels</small></figcaption>
+          <canvas id="aerial" role="img" aria-label="Red excess relative to nearby asphalt"></canvas>
+        </figure>
+        <figure>
+          <figcaption>LiDAR intensity <small id="sample-name">Ground returns</small></figcaption>
+          <canvas id="laser" role="img" aria-label="Classified ground returns relative to nearby asphalt"></canvas>
+        </figure>
+      </div>
+      <div class="legend">
+        <span>Southbound ↑</span><span><i class="crop"></i>Display crop</span>
+        <span><i class="peak"></i>Aerial peak</span><span><i class="hold"></i>Held return</span>
+      </div>
+      <div class="controls">
+        <label><input type="checkbox" id="outline" checked>Show outline</label>
+        <label><input type="checkbox" id="both">Both lanes</label>
+        <label><input type="checkbox" id="held">Held returns only</label>
+      </div>
+      <p id="lateral"></p>
+      <div class="links">
+        <a id="driver" target="_blank" rel="noopener">Driver’s view ↗</a>
+        <a id="above" target="_blank" rel="noopener">Overhead ↗</a>
+        <a id="map" target="_blank" rel="noopener">Survey map ↗</a>
+      </div>
+      <p class="muted" id="preview"></p>
+      <p class="muted">The charts use comparison colours. The survey leaves paint wear, purpose and grip uncertain.</p>
+    </section>
+    <aside aria-label="Panel measurements">
+      <div class="line"><h2>How well do they line up?</h2><span id="cue"></span></div>
+      <p id="offset"></p>
+      <div id="tracks" aria-label="Apparent width along the road"></div>
+      <p class="micro">Apparent length along the road · earlier ← centre → later</p>
+      <table>
+        <caption>Contrast against the adjoining asphalt</caption>
+        <thead><tr><th scope="col">Sample</th><th scope="col">Red Δ</th><th scope="col">LiDAR</th><th scope="col">Points<br>before / on / after</th></tr></thead>
+        <tbody id="scores"></tbody>
+      </table>
+      <p id="height"></p>
+      <p id="flags"></p>
+      <details class="nearby"><summary id="near-label"></summary><ul id="near-rows"></ul></details>
+    </aside>
+  </div>
+  <details>
+    <summary>How to read the survey</summary>
+    <div class="explanation">
+      <div><h2>Two survey signals</h2>
+        <p>The left plot colours the red excess in each aerial sample relative to nearby asphalt. Red excess is red minus the average of green and blue on an 8-bit scale. Sampling every 10 cm across a 20 cm pixel adds no detail. Brighter laser points returned more light.</p>
+        <p>For each half we compare against the stronger of two neighbouring patches. Each needs at least 3.5 red levels and 1.50× laser intensity. The opposite lane uses the weaker background and must stay at or below 3.5 levels and 1.28×. Held points come from the same airborne survey and test repeatability.</p>
+      </div>
+      <div><h2>What remains uncertain</h2>
+        <p>The amber marker highlights red contrast below 7 levels. Blue marks centres at least 30 cm apart. These shortcuts help find less certain cases. Every displayed panel passed the same source checks, including less than 46 cm of disagreement.</p>
+        <p>Positions identify fitted locations along the guide. The outline shows an estimated 50 cm slice inside each band. The plots use comparison colours. Paint wear, original material, purpose, present condition and grip remain unknown. A visual panel leaves driving physics unchanged.</p>
+      </div>
+    </div>
+  </details>
+</main>
+<footer>Virtual Shizuoka FY2019 LP Ground and Ortho · Shizuoka Prefecture via AIGID · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · processed by Touge. Guide © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL.</footer>
+</body>
+</html>

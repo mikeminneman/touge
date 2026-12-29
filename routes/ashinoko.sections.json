@@ -51,7 +51,7 @@
       "state": "open",
       "step": "Surface continuity",
       "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 7491–7499 m. Touge survey review.",
-      "note": "At stripe 2394.85 m, one-sided ground predictions differ by 32–38 mm across northing −87000 m. The mesh shares vertices and the local change of height increment is 0.23 mm. Investigate survey alignment or a real feature before any correction. Do not shift the entire sheet."
+      "note": "At stripe 2394.85 m, one-sided ground predictions differ by 32–38 mm across northing −87000 m. The mesh shares vertices and the local change of height increment is 0.23 mm. Investigate survey alignment or a real feature before any correction. Do not shift the entire sheet.\n\nTask 4.43 · At linked guide 7,495.25 m (viewer stripe 7,496.24 m), the northern fit predicts heights 32.0–37.6 mm below the southern fit. Nineteen pairs of mutually nearest ground returns from different flight strips on the northern sheet differ by a median 40 mm at less than 10 cm horizontal separation. This suggests different survey alignment or acquisition conditions. The reference height and any smaller physical change remain unresolved. The available mobile survey does not reach this crossing. Keep the warning and both sheet heights unchanged. Check for a visible kink or repeatable bump between guide 7,491 and 7,499 m. See the Ashinoko overlap chart on the Milestone 4 page."
     }
   ]
 }
