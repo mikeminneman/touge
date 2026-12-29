@@ -122,3 +122,26 @@ def test_mismatches_stop_publication(registered, invalid):
         (output / "compact/touge_side_blocks.dds").write_bytes(b"stale trial")
     with pytest.raises(ValueError):
         study.attach(base, output, scene, layers)
+
+
+@pytest.mark.parametrize("profile", ["weathered", "compact"])
+def test_artist_treatment_uses_each_original_slot(finish, profile):
+    from integrations import roadside
+
+    assigned = roadside._finishes(profile, {k: 1 for k in (*finish.ROLES, "beam")})
+    assert set(assigned) == set(finish.ROLES)
+    for role, pixels in assigned.items():
+        np.testing.assert_array_equal(pixels, finish.albedo(role, profile))
+    with pytest.raises(ValueError, match="five active"):
+        roadside._finishes(profile, {"blocks": 1, "cap": 1})
+
+
+def test_original_wall_options_keep_their_slots(finish):
+    from integrations import roadside
+
+    totals = {k: 1 for k in finish.ROLES}
+    assert not roadside._finishes("source", totals)
+    for kind in ("lean", "balanced"):
+        assert set(roadside._finishes(kind, totals)) == {"cap", "blocks"}
+    with pytest.raises(ValueError, match="Unknown wall finish"):
+        roadside._finishes("typo", totals)

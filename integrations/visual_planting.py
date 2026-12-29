@@ -81,17 +81,29 @@ def _check_banks(extras, spans, plan):
     """Later native checks may reject a footprint but must identify every loss."""
     actual = set(map(tuple, plan["sites"]))
     checks = plan["checks"]
+    remapped = checks.get("green_banks", {})
+    current = (
+        {visual_native.digest(row): row for row in plan["sites"]} if remapped else {}
+    )
+
+    def present(row):
+        if tuple(row) in actual:
+            return True
+        if not remapped:
+            return False
+        from integrations.visual_banks import _choice
+
+        changed = current.get(remapped.get(visual_native.digest(row)))
+        return row[5] == 2 and changed == _choice(row)
+
     rejected = set(checks.get("obstacle_rejections", ())) | set(
         checks.get("footprint_rejections", ())
     )
     _require(
-        all(
-            tuple(row) in actual or visual_native.digest(row) in rejected
-            for row in extras
-        ),
+        all(present(row) or visual_native.digest(row) in rejected for row in extras),
         "Native planning lost an approved bank placement",
     )
-    retained = [row[7] for row in extras if tuple(row) in actual]
+    retained = [row[7] for row in extras if present(row)]
     _require(
         all(any(start <= s <= end for s in retained) for start, end, _, _ in spans),
         "No supported placements remain in a requested bank",
@@ -121,9 +133,14 @@ def generate(
     dual=False,
     stable_sites=False,
     check_feet=False,
+    green_banks=False,
 ):
     """Stage all results privately. Publish the new folder only after rechecking."""
     _require(not output.exists(), "Choose a new output directory")
+    _require(
+        not green_banks or (tall and check_feet and stable_sites),
+        "Use --green-banks with --tall --stable-sites --check-feet",
+    )
     upper = upper_start is not None or upper_end is not None
     if banks:
         _require(
@@ -218,6 +235,11 @@ def generate(
                 tall=tall,
                 stable_sites=stable_sites,
                 check_feet=check_feet,
+                **(
+                    {"green_banks": True, "bank_ceiling": bank_triangles or 16000}
+                    if green_banks
+                    else {}
+                ),
             )
             if allow_refined:
                 result = visual_native.allow_refined(result, prepared, allow_refined)
@@ -300,6 +322,11 @@ def main():
     parser.add_argument("--allow-refined", type=Path)
     parser.add_argument("--stable-sites", action="store_true")
     parser.add_argument("--check-feet", action="store_true")
+    parser.add_argument(
+        "--green-banks",
+        action="store_true",
+        help="Spend up to 3456 remaining bank triangles on smaller same-root green cover",
+    )
     parser.add_argument(
         "--tall", action="store_true", help="Enable tall low-cover clumps"
     )

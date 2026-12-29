@@ -14,7 +14,7 @@ function randomAt(x,y) {
   };
 }
 
-export function canopy(trees) {
+export function canopy(trees,openCrown=false) {
   const near=[],far=[],branches=[];
   for(const [x,y,z,h,r] of trees){
     if(![x,y,z,h,r].every(Number.isFinite)||h<=0||r<=0)
@@ -23,7 +23,7 @@ export function canopy(trees) {
     const lean=tau*rnd(), phase=tau*rnd();
     const slim=Math.min(1,Math.max(0,(h/r-2.8)/3));
     // Stagger the low limb so a hillside group has no horizontal cut line.
-    const floor=.085+.105*rnd()+.025*slim;
+    const floor=(openCrown?.255:.085)+.105*rnd()+.025*slim;
     const arms=3+Math.floor(.63+1.72*rnd()); // favour four, with three or five on either side
     const sector=tau/arms;
 
@@ -63,7 +63,7 @@ export function canopy(trees) {
       const end=top-.57*depth;
       const base=Math.max(.075,Math.min(.52,end-.16-.13*rnd()));
       const rise=h*(end-base);
-      const wood=Math.min(.28,.083*r)*(.20+.19*rnd());
+      const wood=Math.min(.28,.083*r)*(.20+.19*rnd())*(openCrown?.7:1);
       branches.push([x,y,z+h*base,wood,rise,a,r*travel/rise,rnd()]);
 
       // A low hanging tip and an upward fan on opposite sides of each limb.

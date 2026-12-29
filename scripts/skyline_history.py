@@ -95,9 +95,12 @@ def rows(root, manifests, live=None):
                 ("island", "Island"),
                 ("gutters", "Gutters"),
                 ("grove", "Distant forest"),
+                ("canopy_shade", "Shaded verge"),
             )
             if run.get(key) is True
         ]
+        if run.get("walls") in ("weathered", "compact"):
+            flags.append(run["walls"].capitalize() + " roadsides")
         if index.get("ground_cover"):
             flags.append("Understory")
         out.append(

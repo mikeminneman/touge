@@ -50,3 +50,19 @@ The technical artist checked the prepared triangles in a matched 501-column view
 | 95th percentile stretch | 17.52 | 9.03 |
 
 The minimum angular gap to the Fuji summit from the sampled sightlines that cross the grove was 6.277°. No new summit occlusions appeared in 13,997 sampled positions. A separate perimeter check found no exposed boundary among 54,786 samples. These checks concern the registered trial patch. Game lighting, mip selection, native tree coverage and motion can change what a driver sees.
+
+## The bright band under the trees
+
+The stationary Build 15 capture shows an apparently bare strip below the forest. In a camera fitted to the posts, an audit of 9,408 rays found 2,554 hitting the regional ground ahead of the displayed tree mass. Every hit had a valid upper return in the FY2019 canopy grid. The median supported height was 10.75 m. The median distance was 191.4 m from the camera, but the road bends back towards these trees. The original 105 m centreline exclusion hid some nearer trees.
+
+Repeat from the root with the matching prepared directory in `$ir`. The crop uses the stored 1,920 × 1,080 camera and half-open pixel bounds. Change the camera and crop for another view.
+
+```powershell
+uv run --frozen python -m scripts.check_verge site/generated/projects/skyline/history/b15 $ir routes/skyline.grove.camera.json routes/skyline.grove.toml --box 1290 350 1486 446 --stride 2
+```
+
+This depth test covers the ground, regional terrain and combined tree crowns. It uses the nearest intersection at full precision, with perspective-correct sampling of the decoded diffuse texture. Small coordinate changes at the outline can change a few rays. Multiple rays can share one survey cell. The count does not indicate independent observations. Native trees, game lighting, shadows, mip selection and haze are absent.
+
+Use `-CanopyShade` only alongside a registered `-Grove -Foothills -Ridge balanced -Relief refined` build. On this hillside the regional atlas covers approximately 7 m east by 18 m north per texel. Apply nine canopy support probes per texel in the reviewed grove bounds. Fade the response near the bounds and between 15 and 38 m from the regional rim. Exclude lake centres before writing the same BC1 image. The three colour multipliers are an artistic adjustment to the lighter material response in the noon capture. They do not estimate a surface colour from LiDAR. Inspect the public data credits and the local fitted view before applying this treatment elsewhere.
+
+The optional `-Walls weathered` treatment uses the five original roadside slots for diamond block, coping, kerb, cable and post. The `compact` option halves their texture width and height. Both require all five registered roles. The default options retain their existing textures. See the [private comparison](http://127.0.0.1:8711/trackside.html?v=v2).

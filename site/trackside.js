@@ -66,6 +66,12 @@ async function openStudy(){
       $("heading").textContent="Forest above the start";
       $("method").textContent="Only the distant forest changes. The early version stretched its top-down texture across a steep edge. The revised shape follows the measured canopy more gradually. The same satellite image supplies the muted foliage and the distant ridges.";
       facts([[fmt(old),"Original triangles"],[fmt(next),"Revised triangles"],["512²","BC1 on both"],["0","Extra materials"]]);
+    }else if(index.earlier){
+      const base=index.earlier;
+      $("before").textContent="Tall grasses";$("after").textContent="Greener banks";
+      $("heading").textContent="Break up the pale rows";
+      $("method").textContent="Both sides use the same road and plant locations. On the right, clusters of pale grass give way to shorter green cover. Eleven proposed trees interrupt the bright strip on the hillside near the start. The colours approximate the midday game capture. Leaf density and distant visibility remain uncertain.";
+      facts([[fmt(base.swaps),"Clumps swapped"],[String(native.trees.length-base.trees.length),"Trees added"],["+"+fmt(native.lod0-base.lod0),"Nominal LOD0 tris"],["0","New plant maps"]]);
     }else{
       $("before").textContent="Existing trees";$("after").textContent="Bank planting";
       $("heading").textContent="Under the crowns";
@@ -174,7 +180,7 @@ async function openStudy(){
   }
   $("perf").onclick=timing;$("perf").disabled=false;
   for(const entry of [viewer.renderer+" · "+loaded+" ms to prepare the scene · "+(viewer.bytes/1048576).toFixed(1)+" MiB estimated browser buffers and textures for all versions together",
-    "Stage "+index.hashes["stage.json"],"Plant plan "+native.digest,...new Set([...index.sources,...native.credit])]){
+    "Stage "+index.hashes["stage.json"],"Plant plan "+native.digest,...(index.earlier?["Before "+index.earlier.digest]:[]),...new Set([...index.sources,...native.credit])]){
     const p=document.createElement("p");p.textContent=entry;$("credits").append(p);
   }
   resize();sync();save();new ResizeObserver(resize).observe(canvas);status("");

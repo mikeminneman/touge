@@ -166,6 +166,8 @@ const plantFs=`#version 300 es
 precision highp float;
 uniform sampler2D atlas;
 uniform bool aa;
+uniform bool calibrated;
+uniform bool nativePlant;
 uniform vec3 eye;
 uniform highp int kind;
 in vec2 uv;
@@ -185,6 +187,13 @@ void main(){
   if(a<.02||(!aa&&a<.5))discard;
   vec3 rgb=texel.rgb/max(texel.a,.01)*tint;
   rgb=mix(rgb,vec3(dot(rgb,vec3(.213,.715,.072))),.23);
+  // The stationary midday comparison separates pale tall culms and lower
+  // green shoots. Both sides use these approximations in the paired study.
+  if(calibrated&&nativePlant){
+    float l=dot(rgb,vec3(.213,.715,.072));
+    if(kind==2)rgb=vec3(1.15,1.,.89)*(.17+.92*l);
+    if(kind==1)rgb=vec3(.94,1.08,.68)*(.09+1.10*l);
+  }
   float lit=visibility(eye+delta+lightAxis*.09,delta);
   rgb*=mix(vec3(.62,.69,.75),vec3(1.),lit);
   pixel=vec4(atmosphere(rgb,delta),aa?a:1.);
@@ -197,7 +206,7 @@ export async function scene(canvas,dir,index,update) {
   function program(a,b){
     const p=compileScene(gl,a,b);
     return {p,...Object.fromEntries(["forward","eye","right","up","focal","atlas","kind","haze","aa","nativePlant",
-      "baseShade","trialShade","divider","lightOrigin","shadows"].map(k=>[k,gl.getUniformLocation(p,k)]))};
+      "baseShade","trialShade","divider","lightOrigin","shadows","calibrated"].map(k=>[k,gl.getUniformLocation(p,k)]))};
   }
   const ground=program(vs,fs),plants=program(plantVs,plantFs),sky=program(skyVs,skyFs);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.GEQUAL);gl.clearDepth(0);
@@ -254,7 +263,7 @@ export async function scene(canvas,dir,index,update) {
     }
     meshes.push({...spec,vao,tex:textures.get(spec.texture)});
   }
-  const leaf=texture(sprigs(),true), groups=[];
+  const leaf=texture(sprigs(!!index.earlier),true), groups=[];
   const sites=index.plants?readSites(await load(index.plants.file,index.plants.sha256),index.plants):[];
   function vegetation({points,cards,kind},level){
     if(!points.length)return;
@@ -278,25 +287,25 @@ export async function scene(canvas,dir,index,update) {
     groups.push({vao,buffer:gl.getParameter(gl.ARRAY_BUFFER_BINDING),ranges,cards,kind,level});
   }
   function grove(trees,level) {
-    const timber=trees.map(([x,y,z,h,r])=>[x,y,z-.2,Math.min(.28,r*.083),.7*h,.61,.13,Math.abs(Math.cos(x))]);
+    const timber=trees.map(([x,y,z,h,r])=>[x,y,z-.2,Math.min(.28,r*.083)*(index.earlier?.60:1),.7*h,.61,.13,Math.abs(Math.cos(x))]);
     const shade=trees.map(([x,y,z,h,r])=>[x,y,z+.14,1.4*r,0,0,0,0]);
-    const {near,far,branches}=canopy(trees), permanent=new Set(far);
+    const {near,far,branches}=canopy(trees,!!index.earlier), permanent=new Set(far);
     const wood=(rows,kind,cards)=>vegetation({points:new Float32Array(rows.flat()),cards,kind},level);
     wood(shade,5,1);wood(timber,4,3);wood(branches,6,2);
     for (const [rows,kind] of [[far,3],[near.filter(r=>!permanent.has(r)),7]]) {
       const points=new Float32Array(rows.length*8);
       rows.forEach(([x,y,z,r,h,,id],i)=>points.set([x,y,z,r,h,
         id%997/997,(id>>>6)%941/941,(id>>>12)%883/883],i*8));
-      vegetation({points,cards:5,kind},level);
+      vegetation({points,cards:index.earlier?3:5,kind},level);
     }
   }
   grove(index.trees,0);
   for(const group of batches(sites.filter(s=>s[7])))vegetation(group,1);
   for(const group of batches(sites.filter(s=>!s[7])))vegetation(group,2);
-  if(index.native) {
-    const spec=index.native,rows=readSites(await load(spec.file,spec.sha256),spec);
-    for(const group of batches(rows))vegetation(group,3);
-    grove(spec.trees,4);
+  for(const [spec,level] of [[index.native,3],[index.earlier,5]])if(spec){
+    const rows=readSites(await load(spec.file,spec.sha256),spec);
+    for(const group of batches(rows))vegetation(group,level);
+    grove(spec.trees,level+1);
   }
   const lighting=shadowMap(gl,plantVs,project,leaf,meshes,groups);
   bytes+=lighting.bytes;
@@ -362,20 +371,25 @@ export async function scene(canvas,dir,index,update) {
     }
     gl.disable(gl.SCISSOR_TEST);
     apply(plants);gl.uniform1i(plants.aa,+aa);gl.bindTexture(gl.TEXTURE_2D,leaf);
+    gl.uniform1i(plants.calibrated,+!!index.earlier);
     const pairedPlants=!snow&&!finish&&!grove;
     for(const group of groups) {
       const {kind,cards,level,ranges}=group;
-      if(!groupVisible(level,settings.plants,settings.trees)||level&&pairedPlants&&split===w)continue;
+      const prior=level===5||level===6;
+      if(prior&&(!pairedPlants||!split))continue;
+      if(!groupVisible(level,prior?0:settings.plants,settings.trees))continue;
+      if(!prior&&level&&pairedPlants&&split===w)continue;
       if(kind===5&&shade.enabled)continue;
-      gl.uniform1i(plants.nativePlant,+(level===3));
-      if(level&&pairedPlants){gl.enable(gl.SCISSOR_TEST);gl.scissor(split,0,w-split,h);}
+      const low=level===3||level===5;
+      gl.uniform1i(plants.nativePlant,+low);
+      if(level&&pairedPlants){gl.enable(gl.SCISSOR_TEST);gl.scissor(prior?0:split,0,prior?split:w-split,h);}
       if(kind===5){
         gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
       }else if(aa)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       gl.uniform1i(plants.kind,kind);gl.bindVertexArray(group.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER,group.buffer);
       for(const [a,count,x,y,z,r] of ranges){
-        if(!sees(x,y,z,r,level===3?150:[110,174,258,6500,6500,6500,170,170][kind]))continue;
+        if(!sees(x,y,z,r,low?150:[110,174,258,6500,6500,6500,170,170][kind]))continue;
         for(let i=0;i<2;i++)gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,a*32+i*16);
         gl.drawArraysInstanced(gl.TRIANGLES,0,6*cards,count);triangles+=2*cards*count;calls++;
       }

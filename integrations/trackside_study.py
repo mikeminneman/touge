@@ -62,11 +62,47 @@ def _previous(index, previous, output):
     return layer
 
 
+def _swaps(before, after):
+    """Make it impossible for a new tree solution to masquerade as a retype."""
+    from integrations.visual_banks import _choice
+
+    trees = before["stand"]["stems"]
+    later = after["stand"]["stems"]
+    _require(
+        before["proposals_sha256"] == after["proposals_sha256"]
+        and len(before["sites"]) == len(after["sites"])
+        and later[: len(trees)] == trees
+        and len(later) - len(trees) == after["stand"].get("fringe", {}).get("added", 0),
+        "Different roots, proposals or starting trees",
+    )
+    count = 0
+    for old, new in zip(before["sites"], after["sites"], strict=True):
+        if old != new:
+            _require(
+                old[5] == 2 and new == _choice(old), "Changed site in matched pair"
+            )
+            count += 1
+    _require(
+        count and count == len(after["checks"]["green_banks"]), "Missing bank swaps"
+    )
+    return count
+
+
 def export(
-    manifest, preview, survey, plans, destination, *, previous=None, coatings=None
+    manifest,
+    preview,
+    survey,
+    plans,
+    destination,
+    *,
+    previous=None,
+    coatings=None,
+    earlier=None,
+    fringe=None,
 ):
     """Verify all inputs before publishing a fresh snapshot, never replace one."""
     _require(not destination.exists(), "Use a new review version")
+    _require(not fringe or earlier, "Provide the matching planting comparison")
     prepared, hashes = visual_planting._control(manifest, preview, survey)
     index = _read(preview / "index.json")
     stage = _read(prepared / "stage.json")
@@ -102,10 +138,18 @@ def export(
             scene.append(_previous(index, previous, work))
         path.astype("<f4").tofile(work / "path.bin")
         origin = "upper" if (plans / "upper").is_dir() else "wide"
+        plan = fringe or plans / "lean.json"
+        if earlier:
+            control = skyline_study.native_sites(
+                prepared, preview, plans / origin, earlier, work
+            )
+            (work / "native.bin").rename(work / "earlier.bin")
+            control["file"] = "earlier.bin"
+            control["swaps"] = _swaps(_read(earlier)["plan"], _read(plan)["plan"])
         native = skyline_study.native_sites(
-            prepared, preview, plans / origin, plans / "lean.json", work
+            prepared, preview, plans / origin, plan, work
         )
-        stats = _read(plans / "lean.json")["plan"]["checks"]
+        stats = _read(plan)["plan"]["checks"]
         result = {
             **index,
             "meshes": scene,
@@ -122,6 +166,8 @@ def export(
             from integrations.finish_study import attach
 
             result["coatings"] = attach(prepared, coatings, work, scene)
+        if earlier:
+            result["earlier"] = control
         _require(
             visual_planting._control(manifest, preview, survey) == (prepared, hashes),
             "Control changed during export",
@@ -150,4 +196,6 @@ if __name__ == "__main__":
         cli.add_argument(name, type=Path)
     cli.add_argument("--previous", type=Path)
     cli.add_argument("--coatings", type=Path)
+    cli.add_argument("--earlier", type=Path)
+    cli.add_argument("--fringe", type=Path)
     print(export(**vars(cli.parse_args())))

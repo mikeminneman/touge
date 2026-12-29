@@ -104,3 +104,32 @@ def test_corrupted_prior_streams_cannot_replace_current(scenes, file):
     with pytest.raises(ValueError, match="Preview mesh|preview texture"):
         study._previous(current, prior, out)
     assert [p.name for p in out.iterdir()] == ["grove.png"]
+
+
+def test_matched_bank_study_rejects_moved_plants_or_trees(scenes):
+    from integrations.visual_banks import _choice
+
+    study, *_ = scenes
+    row = [2, 3, 1.3, 1.2, 1.5, 2, 132, 10.4, 0]
+    old = {
+        "proposals_sha256": "same",
+        "sites": [row],
+        "stand": {"stems": [{"position": [1, 2, 3]}]},
+    }
+    new = {
+        **old,
+        "sites": [_choice(row)],
+        "checks": {"green_banks": {"first": "second"}},
+        "stand": {
+            "stems": [{"position": [1, 2, 3]}, {"position": [2, 3, 4]}],
+            "fringe": {"added": 1},
+        },
+    }
+    assert study._swaps(old, new) == 1
+    new["sites"][0][1] += 0.1
+    with pytest.raises(ValueError, match="Changed site"):
+        study._swaps(old, new)
+    new["sites"] = [_choice(row)]
+    new["stand"]["stems"][0]["position"][2] += 0.1
+    with pytest.raises(ValueError, match="starting trees"):
+        study._swaps(old, new)

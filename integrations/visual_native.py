@@ -246,6 +246,8 @@ def plan(
     tall=False,
     stable_sites=False,
     check_feet=False,
+    green_banks=False,
+    bank_ceiling=16000,
 ):
     from integrations import verge_corridor as vc
     from integrations import visual_footprint as footprint
@@ -283,6 +285,22 @@ def plan(
     for name, distance in distances.items():
         checks["min_" + name + "_m"] = float(distance[keep].min())
     sites = [sites[i] for i in np.flatnonzero(keep)]
+    if green_banks:
+        from integrations.visual_banks import PREMIUM, allowance, remix
+
+        _require(
+            tall and stable_sites and check_feet,
+            "Green banks require tall, stable, foot-checked sites",
+        )
+        cap = allowance(doc, bank_ceiling)
+        sites, changes = remix(sites, doc["runs"], terrain, cap)
+        checks["green_banks"] = changes
+        checks["green_bank_lod0"] = {
+            "proposal_triangles": doc.get("undergrowth", {}).get("lod0_triangles", 0),
+            "premium": len(changes) * PREMIUM,
+            "swap_limit": cap,
+            "total_limit": bank_ceiling,
+        }
     checks.update(
         _check_sites(
             stage,

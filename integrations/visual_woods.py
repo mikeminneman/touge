@@ -253,6 +253,10 @@ def generate(
     )
     valid[j] = False
     plants = np.asarray(native_plan["sites"])
+    if native_plan.get("checks", {}).get("green_banks"):
+        from integrations.visual_banks import canopy_clearances
+
+        plants = canopy_clearances(native_plan, doc)
     _i, j = sh.STRtree(sh.points(xy)).query(
         sh.points(plants[:, :2]), predicate="dwithin", distance=plants[:, 3] + 0.25
     )

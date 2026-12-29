@@ -36,9 +36,14 @@ def prepare(
     foothills=False,
     fixtures=False,
     grove=False,
+    canopy_shade=False,
     island=False,
     plant_plan: Path | None = None,
 ):
+    if canopy_shade and not (
+        grove and foothills and ridge == "balanced" and relief != "off"
+    ):
+        raise ValueError("Canopy shade needs the registered grove and regional relief")
     print(validate(source))
     stage = json.loads((source / "stage.json").read_text(encoding="utf-8"))
     line = np.array(stage["road_line"])
@@ -103,6 +108,7 @@ def prepare(
             profile=ridge,
             relief=relief,
             sheets=support["tiles"] if foothills else None,
+            canopy_shade=canopy_shade,
         ),
     )
     if grove:
@@ -122,12 +128,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("target", type=Path)
-    for name in ("ridge", "walls"):
-        parser.add_argument("--" + name, choices=PROFILES, default="source")
+    parser.add_argument("--ridge", choices=PROFILES, default="source")
+    parser.add_argument(
+        "--walls", choices=(*PROFILES, "weathered", "compact"), default="source"
+    )
     parser.add_argument("--relief", choices=RELIEF_PROFILES, default="off")
     parser.add_argument("--foothills", action="store_true")
     parser.add_argument("--fixtures", action="store_true")
     parser.add_argument("--grove", action="store_true")
+    parser.add_argument("--canopy-shade", action="store_true")
     parser.add_argument("--island", action="store_true")
     parser.add_argument("--plant-plan", type=Path)
     prepare(**vars(parser.parse_args()))

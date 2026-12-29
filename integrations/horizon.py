@@ -102,13 +102,24 @@ def boundary(stage, doc, data):
 
 
 def add_horizon(
-    target: Path, folder: Path, *, profile="source", relief="off", sheets=None
+    target: Path,
+    folder: Path,
+    *,
+    profile="source",
+    relief="off",
+    sheets=None,
+    canopy_shade=False,
 ):
     """The presence of a route lake file opts this stage into regional scenery."""
     root = Path(__file__).resolve().parents[1]
     from touge.project import region_path
 
     source = region_path(root / "routes" / folder.name, ".lake.geojson")
+    if canopy_shade:
+        _require(
+            sheets is not None and profile == "balanced" and relief != "off",
+            "Canopy shade requires a registered balanced foothill scene and relief",
+        )
     if not source.is_file():
         _require(
             profile == "source" and relief == "off" and sheets is None,
@@ -209,6 +220,19 @@ def add_horizon(
     nearest = cKDTree(center).query(ir[:, [0, 2]])[0].min()
     _require(nearest >= 50, "Horizon too close to the centreline")
     rgb = visual.atlas(rgb, profile)
+    if canopy_shade:
+        from touge import grove, project, understory
+
+        register = config.with_suffix(".grove.toml")
+        cfg = grove.read_config(register)
+        rgb, note = understory.shade(
+            rgb, origin, stats["relief"], rim, lake, cfg["box"], grove.read_grid(cfg)
+        )
+        stats["canopy_shade"] = {
+            **note,
+            "settings_sha256": project.sha(register),
+            "sheets": cfg["sheets"],
+        }
     gltf.write_glb(target / VISTA, ir, None, uv, {"vista": faces}, mesh_name="vista")
     dds.write_bc1_dds(target / ALBEDO, rgb)
     with Image.open(target / ALBEDO) as texture:

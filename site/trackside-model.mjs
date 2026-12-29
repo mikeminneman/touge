@@ -19,7 +19,18 @@ export const takes=[
   ["southwire","Ashinoko rail",7045,false,20,"finish","Compare the line against the hillside and the spacing of the pale uprights with Hakone rail."],
 ];
 
+const banks=[
+  ["start","Start bank",245.93,false,-12,"cover","The pale row on the left was prominent in the stationary game capture. Watch how the lower green clumps break up the line while retaining a few tall tufts."],
+  ["screen","Right hillside",245.93,false,18,"cover","Follow the pale strip below the distant crowns, just above the cable fence. The extra trees are between the driver and the strip. The forest behind them is unchanged."],
+  ["approach","Over the brow",295,false,7,"cover","The same stand from 49 m further up the road. Watch the tree spacing through the gaps and check the slope behind it."],
+  ["return","Looking back",405,true,-10,"cover","The hardest view. Even with more growth at the edge, the higher forest still reads as one continuous surface."],
+  ["ash","Ashinoko bank",5536.7,false,-11,"cover","The second bank uses the same clump rule. The greener plants are lower here too. Look for bare patches above the verge."],
+  ["reverse","Back down",5659.5,true,13,"cover","Check whether the difference survives in motion on the opposite approach."],
+  ["fuji","Fuji window",3675,false,30,"cover","The distant summit is a control. No new trees should interrupt the view here. Follow the snow line as the road rises."],
+  ["north","Northbound",5945,true,0,"cover","A second view of Fuji through the foothills. The two sides should agree on the silhouette and haze."],
+];
 export function available(index){
+  if(index.earlier)return banks;
   return takes.filter(t=>t[5]==="cover"||t[5]==="grove"&&index.previous||t[5]==="finish"&&index.coatings);
 }
 export function settings(index,query){
@@ -28,13 +39,13 @@ export function settings(index,query){
   const num=(k,f,lo,hi)=>{
     const n=Number(q.get(k)??f);return Number.isFinite(n)?clamp(n,lo,hi):f;
   };
-  const bonnet=key==="start"||key==="crest";
+  const bonnet=key==="start"||key==="crest"||key==="screen";
   const finish=Object.keys(index.coatings?.versions??{});
   return {key,d:num("m",m,0,index.total),back:q.has("back")?q.get("back")==="1":back,
     yaw:num("yaw",yaw,-130,130),pitch:num("pitch",bonnet?-5.4:-3,-18,15),
     height:bonnet?.965:1.32,lateral:bonnet?.035:0,
     fov:num("fov",bonnet?75:80,40,100),
-    compare,split:num("split",key==="fuji"||key==="north"?0:compare==="grove"?.55:.32,0,1),trees:q.get("trees")!=="0",
+    compare,split:num("split",key==="fuji"||key==="north"?0:compare==="grove"?.55:key==="screen"?.51:.32,0,1),trees:q.get("trees")!=="0",
     plants:3,shadows:q.get("shade")!=="0",air:num("air",.65,.2,1.8),speed:num("speed",20,5,35),
     finish:finish.includes(q.get("finish"))?q.get("finish"):finish[0]};
 }
@@ -51,7 +62,7 @@ export function variant(q){
 
 export function motion(index,compare){
   const keys={
-    cover:["start","ash","reverse","north","check"],
+    cover:index.earlier?["start","screen","return","ash","fuji"]:["start","ash","reverse","north","check"],
     grove:["crest","edge"],
     finish:["wall","farwall","northwire","southwire"],
   }[compare];

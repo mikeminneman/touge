@@ -534,6 +534,36 @@ def _placement(
     return record, parts
 
 
+def _finishes(profile, totals):
+    """Generate only the selected textures. Reuse the original strips and UVs."""
+    if profile == "source":
+        return {}
+    if profile in ("weathered", "compact"):
+        if __package__:
+            from . import visual_finish
+        else:
+            import visual_finish
+
+        _require(
+            all(totals.get(k, 0) > 0 for k in visual_finish.ROLES),
+            "Roadside treatment needs five active materials",
+        )
+        return {k: visual_finish.albedo(k, profile) for k in visual_finish.ROLES}
+    from PIL import Image
+
+    if __package__:
+        from .visual_masonry import finish
+    else:
+        from visual_masonry import finish
+
+    _require(profile in ("lean", "balanced"), "Unknown wall finish")
+    roles = ("blocks", "cap")
+    images = finish(
+        *(Image.fromarray(texture(k)) for k in roles), lean=profile == "lean"
+    )
+    return dict(zip(roles, images, strict=True))
+
+
 def add_roadside(
     stage_dir: Path, folder: Path, *, allow_rail_offset=False, walls="source"
 ):
@@ -665,17 +695,7 @@ def add_roadside(
             for credit in feature["properties"]["attribution"].split(" | "):
                 if credit not in stage["sources"]["attribution"]:
                     stage["sources"]["attribution"].append(credit)
-        variants = {}
-        if walls != "source" and "blocks" in totals:
-            from PIL import Image
-            from visual_masonry import finish
-
-            _require(walls in ("lean", "balanced"), "Unknown wall finish")
-            roles = ("blocks", "cap")
-            images = finish(
-                *(Image.fromarray(texture(k)) for k in roles), lean=walls == "lean"
-            )
-            variants = dict(zip(roles, images, strict=True))
+        variants = _finishes(walls, totals)
         for role in totals:
             dest = stage_dir / "render" / f"{PREFIX}{role}.dds"
             _require(not dest.exists(), "Existing roadside material")

@@ -24,6 +24,7 @@ param(
     [switch]$CenterDashes,
     [switch]$Island,
     [switch]$Grove,
+    [switch]$CanopyShade,
     [switch]$Gutters,
     [string]$PlantPlan,
     [switch]$Review,
@@ -32,7 +33,7 @@ param(
     [ValidateRange(400, 800)][int]$WorldMarginM = 400,
     [ValidateSet("off", "lean", "balanced", "refined")][string]$Relief = "off",
     [ValidateSet("source", "lean", "balanced")][string]$Ridge = "source",
-    [ValidateSet("source", "lean", "balanced")][string]$Walls = "source"
+    [ValidateSet("source", "lean", "balanced", "weathered", "compact")][string]$Walls = "source"
 )
 $ErrorActionPreference = "Stop"
 if ($Review -and -not $Package) { throw "Use -Review with -Package for a verified stage" }
@@ -54,6 +55,9 @@ if ($Gutters -and -not ($SlimMarkers -and $CompactSurface -and $Aprons)) {
     throw "-Gutters requires -SlimMarkers, -CompactSurface and -Aprons"
 }
 if ($Island -and -not ($Fixtures -and $Aprons)) { throw "-Island requires -Fixtures and -Aprons" }
+if ($CanopyShade -and (-not $Grove -or $Relief -eq "off")) {
+    throw "-CanopyShade requires -Grove and a registered -Relief profile"
+}
 if ($Grove -and -not ($Aprons -and $Foothills -and $Ridge -eq "balanced")) {
     throw "-Grove requires -Aprons, -Foothills and -Ridge balanced"
 }
@@ -119,6 +123,7 @@ try {
     if ($Fixtures) { $prepareOptions += '--fixtures' }
     if ($Island) { $prepareOptions += '--island' }
     if ($Grove) { $prepareOptions += '--grove' }
+    if ($CanopyShade) { $prepareOptions += '--canopy-shade' }
     if ($PlantPlan) { $prepareOptions += @('--plant-plan', $PlantPlan) }
     & $python (Join-Path $root "integrations/prepare_stage.py") $source $prepared `
         --ridge $Ridge.ToLowerInvariant() --walls $Walls.ToLowerInvariant() --relief $Relief.ToLowerInvariant() @prepareOptions
@@ -231,6 +236,7 @@ try {
             foothills=[bool]$Foothills
             fixtures=[bool]$Fixtures
             island=[bool]$Island; grove=[bool]$Grove; gutters=[bool]$Gutters
+            canopy_shade=[bool]$CanopyShade
             apron_edges=[bool]$ApronEdges
             apron_review=[bool]$ApronReview; fork_paint=[bool]$ForkPaint
             center_dashes=[bool]$CenterDashes

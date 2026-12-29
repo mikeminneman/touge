@@ -4,6 +4,17 @@ import {available,settings,share,variant,motion,summary} from "./trackside-model
 
 const bank={total:13996.757};
 const full={...bank,previous:true,coatings:{versions:{weathered:{},compact:{}}}};
+test("paired banks retain the calibrated start, side, reverse and summit views",()=>{
+  const paired={...bank,earlier:{swaps:110}};
+  assert.equal(settings(paired,"").key,"start");
+  assert.equal(settings(paired,"?take=screen").height,.965);
+  assert.equal(settings(paired,"?take=return").back,true);
+  assert.deepEqual(motion(paired,"cover")[0].views.map(s=>s.key),["start","screen","return","ash","fuji"]);
+  for(const [k] of available(paired)){
+    const p=settings(paired,"?take="+k+"&split=.778");
+    assert.deepEqual(settings(paired,share(p)),p);
+  }
+});
 test("timing rotates three identical passes with one changed layer",()=>{
   const sequence=motion(full,"finish");
   assert.deepEqual(sequence.map(r=>r.name),["before","weathered","compact","weathered","compact","before","compact","before","weathered"]);

@@ -1,0 +1,24 @@
+# Procedural screen along the inner side of a surveyed forest margin.
+# Absolute 1 m survey cell centres in E,N. Upper returns are not surveyed stems.
+# First two rows coincide with local 7 m canopy maxima. The rest are inferred.
+project = "skyline"
+frame = "a4d5ebe7fbf8424ccc68"
+crs = "EPSG:6676"
+box = [42732, -82490, 42870, -82372]
+cells_en = [
+    [42784.5, -82411.5],
+    [42791.5, -82415.5],
+    [42795.5, -82397.5],
+    [42794.5, -82405.5],
+    [42802.5, -82395.5],
+    [42801.5, -82405.5],
+    [42781.5, -82405.5],
+    [42797.5, -82412.5],
+    [42777.5, -82411.5],
+    [42781.5, -82417.5],
+    [42809.5, -82393.5],
+]
+
+[sheets]
+"08MF7046" = "16f7d64046aa677de83a7564491f5e13b5eeb2650d722fca766ef28d325b4c71"
+"08MF7047" = "35c5e8ef66d10e7c3b96d884855aebbf897147ee3cd8fa103cb20c148090a139"

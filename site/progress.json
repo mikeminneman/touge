@@ -119,7 +119,7 @@
     "4.VQ.013": "done",
     "4.VQ.014": "todo",
     "4.VQ.015": "todo",
-    "4.VQ.016": "todo",
+    "4.VQ.016": "active",
     "4.VQ.017": "active",
     "4.2": "active",
     "4.3": "done",
@@ -187,6 +187,18 @@
       "date": "2026-12-28",
       "title": "Kojiri turn · Build 16 in the viewer",
       "text": "At 4,966 m switch to Build 14 to see what changed. The mobile survey supports two breaks in the edge paint and 10.10 m² of additional asphalt. A thin green strip beside the kerb still needs investigation. Build 15 remains installed. All 502 freestanding marker clearances match across the two builds."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Lower banks and a broken forest edge · 4.VQ.017",
+      "text": "The midday capture identifies repeated pale HighGrass clumps. The paired study uses Build 16 terrain and the Build 15 recipe on both roads. It swaps 110 clumps at identical roots and adds eleven trees between the driver and the bright strip. They clear the service park by 347 m and the five-degree Fuji cone. The change costs 17,050 nominal LOD0 triangles with no new plant maps. Compare Start bank, Right hillside and Looking back. Further work on the continuous forest and fresh terrain checks remains open."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Coping at the panel joints · 4.VQ.016",
+      "text": "The study at 2,825 and 6,824 m found steep steps between adjacent panels. A trial on 15 of 17 runs improved the projected front edge. Keep the lower lip fixed during the next trial and fall back where the cap would meet terrain or a post. Verify every marker again."
     },
     {
       "milestone": 4,
@@ -817,6 +829,14 @@
       "type": "iframe",
       "caption": "Drag the divider or ride from the cable toward the runoff. Compare grass and mixed scrub, then look right at 411 m and switch the valley map separately. WebGL proposals only. Contains modified Copernicus Sentinel data 2023.",
       "requires": "generated/verge/v2/sites.json"
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] The green banks and the Nagao tree line",
+      "src": "trackside.html?v=v3&take=start&split=.26",
+      "type": "iframe",
+      "caption": "Compare the straw and low green clumps. Choose Right hillside to see where eleven individual crowns interrupt the strip. Looking back shows both the remaining smooth forest and Fuji beyond. Original browser stand-ins, with approximate colour and density. Contains modified Copernicus Sentinel data 2023.",
+      "requires": "generated/trackside/v3/index.json"
     },
     {
       "milestone": 4,

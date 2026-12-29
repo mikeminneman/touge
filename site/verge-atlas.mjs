@@ -1,7 +1,7 @@
 // Original deterministic silhouettes. No photographs or game art are used.
 import {atlasSize} from "./verge-model.mjs";
 
-export function sprigs(){
+export function sprigs(openCrown=false){
   const canvas=document.createElement("canvas");
   canvas.width=4*atlasSize; canvas.height=2*atlasSize;
   const c=canvas.getContext("2d");
@@ -81,15 +81,17 @@ export function sprigs(){
   // Rounded clusters project finer leaves in the existing tree envelopes.
   // A spray with a heavy woody base looked like a hanging pot in the crown.
   function crown(){
-    for(let i=0;i<98;i++){
+    // Sparse upright sprays leave gaps between the limbs in the matched
+    // midday study. Keep the original silhouettes for earlier studies.
+    for(let i=0;i<(openCrown?35:98);i++){
       const a=rng()*2*Math.PI,r=98*Math.sqrt(rng());
       const x=128+Math.cos(a)*r,y=128+Math.sin(a)*r*.88;
       const s=.69+.47*rng()+.18*(128-y)/128;
-      stem(128,140,x,y,1.5,tint([64,63,39],s));
-      for(let k=0;k<19;k++){
+      stem(128,openCrown?170:140,x,y,openCrown?1:1.5,tint([64,63,39],s));
+      for(let k=0;k<(openCrown?9:19);k++){
         const angle=a+1.57+(rng()-.5)*4;
-        leaf(x+24*(rng()-.5),y+24*(rng()-.5),angle,9+14*rng(),5+6*rng(),
-          tint(rng()<.15?[125,139,75]:[94,117,59],s*(.8+.46*rng())));
+        leaf(x+24*(rng()-.5),y+24*(rng()-.5),angle,9+14*rng(),(openCrown?4:5)+6*rng(),
+          tint(rng()<.15?[125,139,75]:openCrown?[93,121,68]:[94,117,59],s*(.8+.46*rng())));
       }
     }
   }

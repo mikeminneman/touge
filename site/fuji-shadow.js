@@ -106,7 +106,7 @@ export function shadowMap(gl,plantVs,project,leaf,meshes,groups) {
     gl.bindTexture(gl.TEXTURE_2D,leaf);
     for(const g of groups) {
       if(g.kind===5||!groupVisible(g.level,level,settings.trees))continue;
-      gl.uniform1i(kind,g.kind);gl.uniform1i(native,+(g.level===3));
+      gl.uniform1i(kind,g.kind);gl.uniform1i(native,+(g.level===3||g.level===5));
       gl.bindVertexArray(g.vao);gl.bindBuffer(gl.ARRAY_BUFFER,g.buffer);
       for(const [i,n,x,y,z,r] of g.ranges)if(near(x,y,z,r)){
         for(let j=0;j<2;j++)gl.vertexAttribPointer(j,4,gl.FLOAT,false,32,i*32+j*16);
@@ -148,6 +148,8 @@ export function shadowMap(gl,plantVs,project,leaf,meshes,groups) {
 
 export function groupVisible(group,level,trees){
   if(group===0)return trees;
+  if(group===5)return level===0;
+  if(group===6)return trees&&level===0;
   if(group===4)return trees&&level===3;
   if(group===3)return level===3;
   return level!==3 && group<=level;
