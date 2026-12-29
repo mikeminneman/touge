@@ -45,12 +45,12 @@ function timeline(drive, prepared) {
   const profile = row => JSON.stringify(row.spans.map(s => [s.from, s.to, s.method, s.offset]));
   if (drive.frame && prepared?.frame === drive.frame && p && p.side === d.side &&
       Math.abs(p.length - d.length) < 0.01 && profile(d) !== profile(p)) {
-    positions.push(railTrack("Prepared build", p));
+    positions.push(railTrack(prepared.title || "Prepared build", p));
   }
   $("rails").textContent = "Guardrails · " + d.side + " side";
   $("finish").textContent = "Finish · " + metres(d.length);
   $("detail").textContent = "Bars show rail placement along the timed road. The orange mark estimates the car position from the HUD." +
-    (positions.length === 2 ? " Screenshots show the driven build only. The prepared build can include provisional visual offsets." : "");
+    (positions.length === 2 ? " Photos on this page show Drive 03. The second track can include provisional visual offsets." : "");
   return distance => positions.forEach(place => place(distance));
 }
 
@@ -126,7 +126,7 @@ async function start() {
     $("back").hidden = true;
   }
   const [drive, prepared] = await Promise.all([
-    read("drive-review.json"), read("roadside-review.json").catch(() => null),
+    read("drive-review.json"), read("drive04/review.json").catch(() => read("roadside-review.json").catch(() => null)),
   ]);
   if (!drive.shots?.length) throw Error("No screenshots");
   $("title").textContent = drive.title;

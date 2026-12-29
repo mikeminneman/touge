@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hakone · Stage preview</title>
+<link rel="stylesheet" href="stage.css">
+<script type="module" src="stage.js"></script>
+</head>
+<body>
+<header>
+  <div><a id="back" href="index.html#m/4" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; MILESTONE 04 ↗</a><h1>Hakone Skyline</h1></div>
+  <nav aria-label="Inspection mode">
+    <button data-view="stage">3D preview</button><button data-view="match">Game + 3D</button><button data-view="drives">Compare drives</button>
+  </nav>
+</header>
+<main>
+<section id="screen">
+  <figure id="prior" hidden><img id="before" alt=""><figcaption id="oldlabel"></figcaption></figure>
+  <figure id="current" hidden><img id="after" alt=""><figcaption id="newlabel"></figcaption></figure>
+  <figure id="model">
+    <canvas id="canvas" aria-label="Drive along the prepared road. Drag to look around." tabindex="0"></canvas>
+    <figcaption id="renderLabel">Local preview</figcaption>
+    <span id="message" role="status">Loading stage…</span>
+    <button id="expand" aria-label="Expand stage view" title="Full screen">⛶</button>
+  </figure>
+</section>
+<section id="gallery" hidden>
+  <div class="line">
+    <div class="buttons"><button id="prev" aria-label="Previous screenshot">←</button><b id="number"></b><button id="next" aria-label="Next screenshot">→</button></div>
+    <label id="comparison">Drive 03 <select id="older" aria-label="Drive 03 reference"></select></label>
+    <span id="pair"></span>
+  </div>
+  <div id="strip" aria-label="Drive 04 screenshots"></div>
+  <p id="note"></p>
+</section>
+<section id="travel">
+  <div class="line">
+    <div class="buttons"><button id="play">▶ Ride</button><label id="fullLabel"><input type="checkbox" id="full"> Full road</label><output id="location" for="distance"></output></div>
+    <div class="buttons" id="stops">
+      <button data-m="0">Start</button><button data-m="118">Left bend</button><button data-m="153">Ridge</button><button data-m="350">Buried cable</button><button data-m="411">Lake bearing</button><button data-m="500">Last turn</button><button data-m="562">Finish</button>
+    </div>
+    <span id="railstate"></span>
+  </div>
+  <div class="scale"><div id="railbar"></div><input type="range" min="0" max="562" step=".1" value="153" aria-label="Distance from timing start in metres" id="distance"></div>
+  <div class="line small"><span id="begin">0 m</span><span id="key">Right verge &nbsp; <i></i> Raised returns &nbsp; <i class="inferred"></i> Inferred &nbsp; <i class="gap"></i> Opening</span><span id="end"></span></div>
+</section>
+<section id="panel">
+  <div class="buttons">
+    <strong>Camera</strong>
+    <button data-camera="driver">Road</button><button data-camera="high">High</button><button data-camera="right">Verge</button>
+    <label><input id="rail" type="checkbox" checked> Rails</label><label><input id="trees" type="checkbox" checked> Tree proxies</label>
+    <label><input id="slim" type="checkbox"> Slim markers</label><label><input id="amber" type="checkbox"> Amber centre</label>
+    <small>Drag to look · scroll to zoom · ← → move</small>
+  </div>
+  <div class="line">
+    <div class="buttons"><strong>Distant hills</strong><button data-grade="original">Source</button><button data-grade="cool">Muted</button><button data-grade="slate">Slate</button><button data-grade="violet">Violet</button></div><button id="save" title="Copy the 3D camera and controls as a local link">Copy preview link</button>
+  </div>
+  <div class="line" id="colourPanel">
+    <label>Light <input id="light" type="range" min="55" max="140" value="100"><output for="light"></output></label>
+    <label>Colour <input id="colour" type="range" min="0" max="150" value="100"><output for="colour"></output></label>
+    <label>Violet tint <input id="violet" type="range" min="0" max="100" value="0"><output for="violet"></output></label>
+    <label>Haze <input id="haze" type="range" min="0" max="210" value="100"><output for="haze"></output></label>
+  </div>
+</section>
+<section id="report" hidden>
+  <h2>What changed on the ridge?</h2>
+  <p>At about 154 m the median difference between green and red rose from 7 to 35 levels out of 255. The camera shifted slightly. Sky and pavement stayed within three levels of their old brightness. <button id="sample">See this pair</button></p>
+  <p id="comparisonStats"></p>
+  <p>Watch the <a href="https://www.youtube.com/watch?v=t8QqWWLHZyM&amp;t=286s" target="_blank" rel="noreferrer">downhill approach at 4:46 ↗</a> for the twin ridge behind olive scrub. Compare the <a href="https://www.youtube.com/watch?v=ixwybNtUDGM&amp;t=232s" target="_blank" rel="noreferrer">cables and centre stripe at 3:52 ↗</a>. Both are approximate visual matches.</p>
+</section>
+</main>
+<footer><span id="limits">Preview only · approximate camera, lighting, asphalt, grass and trees. ACR controls the final appearance. Changes here stay in this page.</span>
+<div><a href="drive.html" target="_top">Drive 03 gallery</a> · <a href="stage.html?m=607&amp;grade=violet">Runoff</a> · <a href="roadside.html#inventory" target="_top">Rail evidence</a> · <a href="roadside.html#satellite" target="_top">Satellite</a> · <a href="https://www.youtube.com/watch?v=t8QqWWLHZyM&amp;t=286s" target="_blank" rel="noreferrer">Real descent · 4:46 ↗</a> · <a href="https://www.youtube.com/watch?v=ixwybNtUDGM&amp;t=232s" target="_blank" rel="noreferrer">Second descent · 3:52 ↗</a></div>
+<small>Contains modified Copernicus Sentinel data 2023 · <a href="https://registry.opendata.aws/virtual_shizuoka/">静岡県 VIRTUAL SHIZUOKA</a> FY2019 LP · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · USGS SRTM via Mapzen · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors, ODbL</a></small>
+</footer>
+</body></html>

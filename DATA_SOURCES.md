@@ -34,6 +34,8 @@ The white edge stripe, narrow paved strip beyond it, lip and barrier appear at d
 
 [Japan Drive+ at 15:48](https://www.youtube.com/watch?v=0tRaf0sMR3g&t=948s) shows the turn onto Hakone from Kojiri, uphill against the pilot direction. At [16:20](https://www.youtube.com/watch?v=0tRaf0sMR3g&t=980s) pale posts carry thin dark cables on the driver's left. At [16:48–16:51](https://www.youtube.com/watch?v=0tRaf0sMR3g&t=1008s) a sloping block face with diagonal joints stands on the right. The [white beam at 14:46](https://www.youtube.com/watch?v=0tRaf0sMR3g&t=886s) is on adjacent Ashinoko Skyline. These are visual references for separately generated materials. No video frame was used as a texture or certified as a location.
 
+The Drive 04 art review added three downhill comparisons in the player. [G10★ドライバー, 4:36–5:11](https://www.youtube.com/watch?v=t8QqWWLHZyM&t=276s) and [saso0000, 3:37–4:12](https://www.youtube.com/watch?v=ixwybNtUDGM&t=217s) show the left bend, double summit and cable run from the pilot direction. [CT9AEVO09 at 3:23](https://www.youtube.com/watch?v=hai5xIM_NM0&t=203s) offers an overcast comparison. These are approximate sequence matches only. Recording dates, survey stations and absolute colours are unverified. Only links and review observations are retained.
+
 ## Downloadable reference photographs
 
 The [Hakone reference manifest](routes/hakone.references.json) records direct Wikimedia Commons files, authors, per-file terms, source links and expected SHA-256 values. Reviewed on 2026-12-28. The full-resolution local gallery uses the original JPEGs.

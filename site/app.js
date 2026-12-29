@@ -185,6 +185,12 @@ function demoSection(m) {
 
 function missingPreview(slot) {
   const src = demos(current.id)[demoIndex]?.src;
+  if (src?.startsWith("stage.html")) {
+    $("#open-demo").hidden = true;
+    slot.innerHTML = `<div class="instructions"><h3>Private stage review</h3>
+      <p>See docs/STAGE_PREVIEW.md to export the local stage or review your screenshots. The viewer runs without launching ACR.</p></div>`;
+    return;
+  }
   if (src === "drive.html") {
     $("#open-demo").hidden = true;
     slot.innerHTML = `<div class="instructions"><h3>Private drive captures</h3>

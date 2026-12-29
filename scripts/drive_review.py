@@ -13,7 +13,7 @@ from touge.rail_review import alignment, coverage
 from touge.survey import write_json
 
 
-def publish(manifest, baseline, prepared, generated):
+def publish(manifest, baseline, prepared, generated, *, archive_only=False):
     doc = json.loads(manifest.read_bytes())
     stage = json.loads((prepared / "stage.json").read_bytes())
     old = json.loads((baseline / "roadside-review.json").read_bytes())
@@ -62,7 +62,7 @@ def publish(manifest, baseline, prepared, generated):
             shot["file"], generated / record["src"].removeprefix("generated/")
         )
     write_json(
-        generated / "drive-review.json",
+        generated / key / "review.json",
         {
             "title": doc["title"],
             "frame": frame,
@@ -70,6 +70,10 @@ def publish(manifest, baseline, prepared, generated):
             "coverage": coverage(old["rows"], axis),
         },
     )
+    if not archive_only:
+        shutil.copyfile(
+            generated / key / "review.json", generated / "drive-review.json"
+        )
     print("Local drive observations", len(selected))
 
 
@@ -77,5 +81,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for argument in ("manifest", "baseline", "prepared"):
         parser.add_argument(argument, type=Path)
+    parser.add_argument(
+        "--archive-only", action="store_true", help="Keep the existing primary gallery"
+    )
     args = parser.parse_args()
-    publish(args.manifest, args.baseline, args.prepared, Path("site/generated"))
+    publish(
+        args.manifest,
+        args.baseline,
+        args.prepared,
+        Path("site/generated"),
+        archive_only=args.archive_only,
+    )

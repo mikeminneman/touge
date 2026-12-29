@@ -4,9 +4,9 @@
 
 Touge traces two Japanese skyline roads from Nagao Pass to the Shakushi viewpoint via Kojiri. The first pilot reconstructs 860 m of Hakone Skyline with a 65.4 m drop. It combines aerial photography, a mapped route and measured laser returns, then exports a collision surface and timing layout for the 2025 rally title.
 
-Three private Free Practice drives reached the finish. In the third, isolated guardrails and a patchwork hillside stood out. [Sixteen screenshots](docs/DRIVE_REVIEW.md) helped trace the hillside to a Wales material projected onto the Japanese terrain. Pilot 04 uses [one Sentinel-2 pass](docs/SATELLITE.md) for distant colour and extends provisional [cable barriers](docs/ROADSIDE_IR.md) where weaker returns support them. Both directions passed placement checks. The forward package awaits a drive. No game files are included.
+Four private Free Practice drives reached the finish. The fourth used [one Sentinel-2 pass](docs/SATELLITE.md) for the hills and extended provisional [cable barriers](docs/ROADSIDE_IR.md) where weaker laser returns supported them. A [standalone 3D viewer](docs/STAGE_PREVIEW.md) now compares the prepared road with 34 private screenshots. Reviewers can test palette and marker changes without launching the game. No game files are included.
 
-[Compare the drives locally](http://127.0.0.1:8711/drive.html) · [View the terrain material](http://127.0.0.1:8711/roadside.html#satellite) · [Audit 60 roadside candidates](docs/ROADSIDE.md)
+[Ride the 3D preview](http://127.0.0.1:8711/stage.html?grade=violet) · [Compare the drives locally](http://127.0.0.1:8711/stage.html?view=drives&shot=5) · [View the terrain material](http://127.0.0.1:8711/roadside.html#satellite) · [Audit 60 roadside candidates](docs/ROADSIDE.md)
 
 [Import a road](docs/IMPORT.md) · [Review a section](docs/SECTIONS.md) · [See how the trees are placed](docs/TREES.md)
 

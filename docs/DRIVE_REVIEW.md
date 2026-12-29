@@ -1,8 +1,8 @@
 # Compare an offline drive with a prepared build
 
-[Open the local screenshot viewer](http://127.0.0.1:8711/drive.html) · [Roadside evidence](http://127.0.0.1:8711/roadside.html) · [Section notes](SECTIONS.md)
+[Compare both drives](http://127.0.0.1:8711/stage.html?view=drives&shot=5) · [Open the original gallery](http://127.0.0.1:8711/drive.html) · [Roadside evidence](http://127.0.0.1:8711/roadside.html) · [Section notes](SECTIONS.md)
 
-Use the left and right arrow keys or select a thumbnail. Select an area of the image to inspect it at full size. The two tracks compare the driven package with the newly prepared forward stage in the same survey frame. Hover over a segment for its extent and any visual offset. The orange mark estimates where the car was. The camera can see much farther along the road.
+Use the left and right arrow keys or select a thumbnail. Select an area of the image to inspect it at full size. The original gallery compares the first recorded drive with the next archived drive or the latest prepared build in the same survey frame. Hover over a segment for its extent and any visual offset. The orange mark estimates where the car was. The camera can see much farther along the road.
 
 ## Preserve a baseline
 
@@ -44,6 +44,45 @@ Map survey station to distance on the prepared road midpoint, clip placed right-
 | Forward timed section | Right-side rail | Longest opening |
 | --- | --- | --- |
 | Drive 03 | 114.08 m of 561.67 m (20.3%) | 139.24 m |
-| Pilot 04 prepared | 408.05 m of 561.67 m (72.7%) | 37.52 m |
+| Drive 04 | 408.05 m of 561.67 m (72.7%) | 37.52 m |
 
 The seven remaining openings, rounded to a tenth of a metre from the timing start, are 0–22.0, 86.7–105.1, 147.5–156.2, 210.7–241.8, 324.4–361.9, 419.1–425.6 and 434.2–463.7 m. Preserve real openings. Look for registered roadside evidence before extending them. The next drive can check appearance, while georeferenced field evidence is needed to validate the locations.
+
+## Drive 04 observations
+
+The finish clock reads **28.087 s**. The first 15 of 18 screenshots have usable HUD positions. Three show the stopped clock in the runoff. The driver completed the run. These captures alone do not settle which openings are real, or whether the glimpse between hills is Lake Ashi.
+
+| Local comparison | What the frames show |
+| --- | --- |
+| [Start](http://127.0.0.1:8711/stage.html?view=drives&shot=1) | The wall toe follows a smoother grade. Repeating panels remain obvious. |
+| [First cable](http://127.0.0.1:8711/stage.html?view=drives&shot=2) | Posts and four wires continue through the right foreground where the older run stopped. |
+| [Left bend](http://127.0.0.1:8711/stage.html?view=drives&shot=3) | Stretched fields disappear from the facing slope. A large smooth green area replaces them. |
+| [Ridge and straight](http://127.0.0.1:8711/stage.html?view=drives&shot=5) | Drive 03 at 20.668 s and Drive 04 at 11.935 s show a very similar hill and pair of trees, with the new cable extending along the verge. The view dips into deep shadow at right. |
+| [Wall exit](http://127.0.0.1:8711/stage.html?view=match&shot=11) | Cable appears to enter a mound. [Turn the preview camera toward the terminal](http://127.0.0.1:8711/stage.html?m=350). |
+| [Runoff](http://127.0.0.1:8711/stage.html?view=drives&shot=16) | Several wires kink in parallel. The clock has stopped. Compare by landmark only. |
+
+### How green is the ridge?
+
+At about 154 m timed, corresponding patches on the facing ridge in the original 1920 × 1080 captures give the figures below. Coordinates use the top left origin. Each rectangle is 278 × 45 px. Brightness is the median of 0.2126 R + 0.7152 G + 0.0722 B in encoded 8-bit display values. Subtract red from green per pixel before taking the median.
+
+| Drive and frame | Upper left | Median R, G, B | Green minus red | Brightness | Brightness p05–p95 |
+| --- | --- | --- | ---: | ---: | ---: |
+| 03 / 06 | 495, 300 | 92, 99, 108 | 7 | 97.9 | 71.6–131.2 |
+| 04 / 05 | 645, 300 | 87, 122, 120 | 35 | 114.8 | 105.1–125.6 |
+
+For a rough exposure check, the sky patch from (1200,195) to (1500,270) changed from 121 to 118. Pavement from (540,600) to (720,675) changed from 61.1 to 60.1. Bounds exclude the last row and column. The sampled ridge grew brighter, greener and less varied. The camera moved, the scenes differ and the patches were chosen by eye. This is a local comparison of game renders. It cannot calibrate a real mountain or establish a universal grade.
+
+### Environment art review
+
+The [downhill recording at 4:36–51](https://www.youtube.com/watch?v=t8QqWWLHZyM&t=276s) shows chevrons, broken vegetation, a slate twin summit, a stained wall with a lighter cap and a fence. In a [second descent at 3:52](https://www.youtube.com/watch?v=ixwybNtUDGM&t=232s), a row of pale cable supports and an amber centre stripe lead toward that summit. An [overcast descent](https://www.youtube.com/watch?v=hai5xIM_NM0&t=203s) shows softer blue-green hills. The visible ground cover varies from leafy to ochre. Shooting dates and exact camera stations remain unverified.
+
+1. Check a neutral ramp through the private material before baking colour compensation. Test low saturation and a restrained violet cast on sunlit mid-distance foliage. Hold detail in the already dark right hollow. Let haze reduce contrast on the last ridge. The [local trials](STAGE_PREVIEW.md) are design references only.
+2. Break up the smooth grass-to-forest boundary with irregular low scrub and varied small crowns behind the cable. Keep measured clearings and verify sightlines. Check the fixed dark band separately for shadow and material transitions.
+3. Repair the one buried terminal, then handle wire bends bay by bay. Test slender white reflectors, an amber centre stripe, weathered coping and fencing only where supported by evidence. Separate construction details from placement and collision.
+4. For the next drive keep the hood camera, clear noon weather and the same car. Capture the start, outside of the first left, double summit, wall exit and runoff. Change one material family at a time.
+
+### Guardrail geometry
+
+The [repeatable check](STAGE_PREVIEW.md#repeat-the-review) sampled the exported cable edges at vertices and horizontal intervals up to 10 cm. Across 43 runs, 7,085 samples showed one buried end. At survey 539.76 m, about 361.88 m timed, the lowest edge starts 34.5 cm below the modelled bank. About 0.67 m of its length is buried. The top wire starts only 4.8 cm above the surface. The camera sees this from earlier on the road. All 241 support centres entered ground. Exposure varies from 14 cm to 1.23 m. Sampling can miss narrow extrema.
+
+With supports fixed, the largest timed departures from a straight post-to-post chord were 4.74 cm vertically and 14.67 cm horizontally. A blanket replacement would bring 16 of 152 timed spans inside the provisional 25 cm pavement margin. The closest would pass at 18.7 cm. Test extra supports at bends and check each strand against both road and ground. Nothing in this review changed the installed geometry.

@@ -108,7 +108,7 @@ async function init() {
   }
   if (data.coverage) {
     const c = data.coverage;
-    $("timed").textContent = "Cables cover " + c.percent + "% of the timed right verge in the new package. The longest opening is " + c.longest.toFixed(1) + " m. Hatched sections in the drive comparison are inferred from sparse returns. Some rail positions were shifted outward for clearance.";
+    $("timed").textContent = "Cables cover " + c.percent + "% of the timed right verge in Pilot 04. The longest opening is " + c.longest.toFixed(1) + " m. Hatched sections in the drive comparison are inferred from sparse returns. Some rail positions were shifted outward for clearance.";
   }
   inventory(data.rows.sort((a,b) => a.start_m - b.start_m));
   horizon(data);

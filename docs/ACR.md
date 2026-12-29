@@ -1,6 +1,6 @@
 # Assetto Corsa Rally integration
 
-**Status on 2026-12-28** · Three private drives reached the finish. Pilot 04 passed forward packaging and both placement checks. It awaits a drive. The default command stops after placement.
+**Status on 2026-12-28** · Four private drives reached the finish. Pilot 04 passed forward packaging and both placement checks. [Review it in the browser](STAGE_PREVIEW.md) without launching ACR. The default build command stops after placement.
 
 | Pilot check | Southbound | Reverse |
 | --- | ---: | ---: |

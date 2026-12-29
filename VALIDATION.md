@@ -88,3 +88,7 @@ The [16 private captures](docs/DRIVE_REVIEW.md) showed a real interruption in th
 | Repeatability | Independent preparation from cached sources reproduced all 16 files byte for byte. The forward package verifier and reverse fit passed. Container repeatability was not tested in this pass. |
 
 Inspect the 60 m colour transition and lower rim, baked shadows, distant texture filtering and water visibility from the car. Guardrails remain visual and their exact locations are provisional. The new package has not been driven. Contains modified Copernicus Sentinel data 2023.
+
+## After the fourth drive
+
+Pilot 04 reached a Free Practice finish at 28.087 s. See [paired screenshots, sample coordinates and cable checks](docs/DRIVE_REVIEW.md#drive-04-observations). The local stage exporter verified the road, terrain and texture registration. Its decoded geometry matched at 8,706 road perimeter edges and 689 regional rim edges. The browser uses the prepared rim, prior to engine adjustments. [The preview](docs/STAGE_PREVIEW.md) is a diagnostic. Dark valley detail, precise openings, lake visibility, cable repairs and the proposed colour transfer need further checks. The installed build is unchanged by this review.

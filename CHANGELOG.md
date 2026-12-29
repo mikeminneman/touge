@@ -2,6 +2,7 @@
 
 ## Unreleased · 2026-12-28
 
+- Recorded Drive 04, compared 34 captures and six driving references, and added [3D stage review](docs/STAGE_PREVIEW.md) with colour and roadside trials. Added a repeatable cable clearance check.
 - Added the private [Drive 03 comparison](docs/DRIVE_REVIEW.md), timed guardrail coverage, provisional continuations, optional visual offsets and a more even curb trim.
 - Registered a [single Sentinel-2 pass](docs/SATELLITE.md) on the regional terrain, verified the package material and recorded the source checks in the local demo.
 - Recorded Free Practice drive 02 and its scenery issues. Imported four credited location references into the local dashboard.

@@ -78,9 +78,27 @@
     "4.21": "done",
     "4.22": "done",
     "4.23": "done",
-    "4.24": "todo"
+    "4.24": "active",
+    "4.25": "done",
+    "4.26": "done",
+    "4.27": "done",
+    "4.28": "todo",
+    "4.29": "active",
+    "4.30": "todo"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Inspect the stage without launching ACR",
+      "text": "Ride the prepared road, park at a screenshot, or compare both drives. Try the Slate and Violet presets at 15% colour. The camera, lighting and local ground finishes are approximate. The preview leaves the game unchanged."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Drive 04 finished in 28.087 s",
+      "text": "18 captures show longer cable runs and a smoother wall toe. Two downhill references show a cooler, darker ridge. The right cable dips into the bank near 362 m. Seven openings still need field evidence. Water visibility remains unresolved."
+    },
     {
       "milestone": 4,
       "date": "2026-12-28",
@@ -373,10 +391,26 @@
     },
     {
       "milestone": 4,
+      "title": "Stage preview",
+      "src": "stage.html?grade=violet&m=153",
+      "type": "iframe",
+      "caption": "Ride the prepared mesh in your browser. Compare Source, Slate and Violet in the same light. Full screen gives more room for the controls. Contains modified Copernicus Sentinel data 2023.",
+      "requires": "generated/stage-preview/index.json"
+    },
+    {
+      "milestone": 4,
+      "title": "Drive 04 vs 03",
+      "src": "stage.html?view=drives&shot=5",
+      "type": "iframe",
+      "caption": "Compare the right verge and facing hill at about 154 m. The estimated positions differ by about 2 m. No driving video or private captures are published.",
+      "requires": "generated/drive04/review.json"
+    },
+    {
+      "milestone": 4,
       "title": "Drive 03",
       "src": "drive.html",
       "type": "iframe",
-      "caption": "Explore the 16 local Steam screenshots. The timelines show actual and proposed rail coverage at the same place along the timed road.",
+      "caption": "Explore the original 16 private screenshots and compare rail placement on the two drives.",
       "requires": "generated/drive-review.json"
     },
     {

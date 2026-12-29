@@ -1,0 +1,251 @@
+import {camera, unpack} from "./stage-model.mjs";
+
+const vertex = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec2 tex;
+uniform vec3 eye, forward, right, up;
+uniform vec2 focal;
+uniform bool slim;
+uniform highp int material;
+out vec2 uv;
+out vec3 n, point;
+void main() {
+  vec3 local = pos;
+  if (slim && material==6) local.xy-=tex*.64;
+  vec3 p = local - eye;
+  float z = dot(p,forward);
+  // Reversed depth, near plane 12 cm and no far clip.
+  gl_Position = vec4(vec2(dot(p,right),dot(p,up))*focal,0.24-z,z);
+  point=local; uv=tex; n=normal;
+}`;
+
+const fragment = `#version 300 es
+precision highp float;
+in vec2 uv;
+in vec3 n, point;
+uniform vec3 eye, tint;
+uniform sampler2D image;
+uniform bool mapped, amber, shaded;
+uniform sampler2D shadows;
+uniform vec3 footprint;
+uniform highp int material;
+uniform vec4 grade;
+out vec4 pixel;
+
+float random2(vec2 p) {
+  vec3 a = fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
+  a += dot(a,a.yzx+19.19);
+  return fract((a.x+a.y)*a.z);
+}
+float noise(vec2 p) {
+  vec2 i=floor(p), f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(random2(i),random2(i+vec2(1,0)),f.x),
+             mix(random2(i+vec2(0,1)),random2(i+vec2(1)),f.x),f.y);
+}
+void main(){
+  vec3 normal=normalize(n);
+  if (material==5 && !gl_FrontFacing) normal=-normal;
+  float dist = length(point-eye);
+  float sun = max(dot(normal,normalize(vec3(-.41,-.54,.73))),0.);
+  float light=.68+.43*sun;
+  vec3 rgb=mapped ? texture(image,uv).rgb : tint;
+  vec2 p=point.xy+point.z*vec2(.19,.28);
+  if (material==0) { // Prepared vista. The experimental grade is isolated to this layer.
+    float w=smoothstep(90.,450.,dist);
+    float y=dot(rgb,vec3(.2126,.7152,.0722));
+    // Preserve detail in shadowed hollows and reserve the coolest tint for distant slopes.
+    w*=smoothstep(.08,.25,y);
+    vec3 neutral=vec3(y)*mix(vec3(.97,1.,1.02),vec3(.84,.97,1.13),smoothstep(450.,2300.,dist));
+    // Shift distant sky-lit slopes toward muted violet at nearly constant display luma.
+    float veil=grade.w*smoothstep(250.,1900.,dist);
+    vec3 violet=vec3(.235,-.093,.23)*veil*y;
+    rgb=mix(rgb,(mix(neutral,rgb,grade.y)+violet)*grade.x,w);
+    light=.79+.34*sun;
+  } else if(material==1){ // Tarmac and the survey ground use preview finishes.
+    float grit=.5*noise(p*41.)+.35*noise(p*4.)+.15*noise(p*.5);
+    rgb=vec3(.249,.241,.257)+.105*(grit-.5);
+  } else if(material==2) {
+    float rough=noise(p*.14)*.47+noise(p*1.75)*.28+noise(p*18.)*.25;
+    float bank=1.-smoothstep(.54,.86,abs(normal.z)+.18*(rough-.5));
+    rgb=mix(vec3(.34,.35,.197),vec3(.31,.26,.235),bank);
+    rgb+=.23*(rough-.52)+.065*(noise(p*34.)-.5);
+  } else if(material==3) {
+    if (amber && uv.x>.5) rgb=vec3(.94,.63,.19);
+    rgb*=.92+.12*noise(p*32.);
+  } else if(material==4) {
+    float density=noise(p*5.)*.48+noise(p*14.)*.52;
+    float facing=abs(dot(normal,normalize(eye-point)));
+    if (density < .45-.34*facing) discard;
+    rgb*=.64+.66*density+.23*noise(p*.7);
+  }
+  if (shaded && (material==1 || material==2 || material==3)) {
+    vec2 tc=(point.xy-footprint.xy)/footprint.z;
+    if (all(greaterThan(tc,vec2(0.))) && all(lessThan(tc,vec2(1.))))
+      light*=1.-.38*texture(shadows,tc).r;
+  }
+  rgb*=light;
+  // Mild aerial perspective, with a shadow floor and lower contrast in the distance.
+  float fog=1.-exp(-.000095*dist);
+  if (material==0) fog=1.-exp(-.000095*dist*grade.z);
+  vec3 air=vec3(.58,.674,.765);
+  if(material==0) air+=grade.w*vec3(.105,-.038,.065);
+  rgb=mix(rgb,air,min(.865,fog));
+  pixel=vec4(rgb,1.);
+}`;
+
+function pipeline(gl) {
+  const program=gl.createProgram();
+  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
+    const s=gl.createShader(type);
+    gl.shaderSource(s,source); gl.compileShader(s);
+    if (!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(program,s);
+    gl.deleteShader(s);
+  }
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  return key=>gl.getUniformLocation(program,key);
+}
+
+// A deterministic canopy proxy only. No host tree geometry or assets.
+function trees(rows) {
+  const wood=[], leaf=[], woodFaces=[], leafFaces=[];
+  let seed=819;
+  const rnd=()=> (seed = Math.imul(seed,1664525)+1013904223 >>> 0)/4294967296;
+  function lobe(points,faces,x,y,z,r,h,steps,levels) {
+    const start=points.length/8;
+    for (let j=0;j<=levels;j++) {
+      const v=Math.PI*(j/levels-.5), w=Math.cos(v), nz=Math.sin(v);
+      for(let i=0;i<steps;i++) {
+        const angle=2*Math.PI*i/steps;
+        const nx=w*Math.cos(angle), ny=w*Math.sin(angle);
+        const scale=levels>2 ? .79+.39*rnd() : 1;
+        points.push(x+r*nx*scale,y+r*ny*scale,z+h*nz,nx,ny,nz,0,0);
+        const a=start+j*steps+i,b=start+j*steps+(i+1)%steps;
+        if(j<levels) faces.push(a,b,a+steps,b,b+steps,a+steps);
+      }
+    }
+  }
+  for(const [x,y,z,h,r] of rows) {
+    lobe(wood,woodFaces,x,y,z+h*.28,.055*r,h*.5,6,2);
+    lobe(leaf,leafFaces,x,y,z+h*.73,.73*r,h*.27,8,5);
+    for(let j=0;j<5;j++) {
+      const a=j*1.257+rnd()*.7;
+      lobe(leaf,leafFaces,x+.48*r*Math.cos(a),y+.48*r*Math.sin(a),z+h*(.47+.33*rnd()),r*(.4+.19*rnd()),h*.19,7,4);
+    }
+  }
+  return [[wood,woodFaces,"#534840"],[leaf,leafFaces,"#364c32"]].map(([p,f,color])=>({
+    spec:{kind:"tree",color}, points:new Float32Array(p),faces:new Uint32Array(f)
+  }));
+}
+
+// Plan-view ambient shadow under tree estimates. Preview lighting only.
+function canopyShade(gl,rows,uniforms){
+  const size=1024, data=new Uint8Array(size*size);
+  const xs=rows.map(r=>r[0]),ys=rows.map(r=>r[1]);
+  const x0=rows.length?Math.min(...xs)-30:0, y0=rows.length?Math.min(...ys)-30:0;
+  const span=Math.max(60,Math.max(...xs)-x0+30,Math.max(...ys)-y0+30);
+  const scale=size/span;
+  for(const [x,y,,h,r] of rows){
+    const cx=(x+.1*h-x0)*scale, cy=(y+.13*h-y0)*scale, radius=1.5*r*scale;
+    for(let i=Math.max(0,Math.floor(cx-radius));i<=Math.min(size-1,cx+radius);i++)
+      for(let j=Math.max(0,Math.floor(cy-radius));j<=Math.min(size-1,cy+radius);j++){
+        const w=1-((i-cx)**2+(j-cy)**2)/(radius*radius);
+        if (w>0) data[j*size+i]=Math.max(data[j*size+i],Math.round(255*w));
+      }
+  }
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,size,size,0,gl.RED,gl.UNSIGNED_BYTE,data);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.uniform1i(uniforms.shadows,1);
+  gl.uniform3f(uniforms.footprint,x0,y0,span);
+  gl.activeTexture(gl.TEXTURE0);
+}
+
+export async function stageRenderer(canvas, index, dir, update) {
+  const gl=canvas.getContext("webgl2",{alpha:true,antialias:true,premultipliedAlpha:true});
+  if(!gl) throw Error("WebGL 2 unavailable. Open this page in a browser with hardware acceleration.");
+  const loc=pipeline(gl), batches=[], images=new Map();
+  const anisotropic=gl.getExtension("EXT_texture_filter_anisotropic");
+  const uniforms=Object.fromEntries(["eye","forward","up","right","focal","grade","tint","mapped","material","slim","amber","shaded","shadows","footprint"].map(k=>[k,loc(k)]));
+  function asset(name) {
+    if (!/^[a-z\d_-]+\.(bin|png)$/i.test(name)) throw Error("Unexpected preview filename");
+    return dir+name;
+  }
+  async function texture(file) {
+    if (images.has(file)) return images.get(file);
+    const img=new Image();
+    img.src=asset(file); await img.decode();
+    const t=gl.createTexture(); images.set(file,t);
+    gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    if (anisotropic) gl.texParameterf(gl.TEXTURE_2D,anisotropic.TEXTURE_MAX_ANISOTROPY_EXT,
+      Math.min(4,gl.getParameter(anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    return t;
+  }
+  async function upload({spec,points,faces}) {
+    const vao=gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    function send(type,data) {
+      gl.bindBuffer(type,gl.createBuffer());
+      gl.bufferData(type,data,gl.STATIC_DRAW);
+    }
+    send(gl.ARRAY_BUFFER,points);
+    send(gl.ELEMENT_ARRAY_BUFFER,faces);
+    for (const [i,n,offset] of [[0,3,0],[1,3,12],[2,2,24]]) {
+      gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,offset);
+    }
+    const color=spec.color||"#f2f2ee";
+    batches.push({kind:spec.kind,name:spec.name,vao,count:faces.length,
+      rgb:[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255),
+      texture:spec.texture?await texture(spec.texture):null});
+  }
+  const placeholder=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,placeholder);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
+  for(const spec of index.meshes) {
+    update("Loading "+spec.kind+" · "+(batches.length+1)+" / "+index.meshes.length);
+    const r=await fetch(asset(spec.file));
+    if (!r.ok) throw Error("Missing local mesh · "+spec.kind);
+    await upload({spec,...unpack(await r.arrayBuffer(),spec)});
+  }
+  if (index.trees?.length) for (const group of trees(index.trees)) await upload(group);
+  canopyShade(gl,index.trees||[],uniforms);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.GEQUAL); gl.clearDepth(0);
+  const types={vista:0,road:1,ground:2,paint:3,tree:4};
+  return function draw(settings) {
+    const rect=canvas.getBoundingClientRect();
+    if(!rect.width || !rect.height) return;
+    const ratio=Math.min(devicePixelRatio, 1800/rect.width, 1060/rect.height);
+    const w=Math.round(rect.width*ratio),h=Math.round(rect.height*ratio);
+    if(w!==canvas.width||h!==canvas.height) {canvas.width=w;canvas.height=h;}
+    gl.viewport(0,0,w,h); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    const pose=camera(index.path,settings.distance,settings);
+    for(const [key,axis] of Object.entries(pose)) gl.uniform3fv(uniforms[key],axis);
+    const f=1/Math.tan(settings.fov*Math.PI/360);
+    gl.uniform2f(uniforms.focal,f,f*w/h);
+    gl.uniform4fv(uniforms.grade,settings.grade);
+    gl.uniform1i(uniforms.slim,+settings.slim);
+    gl.uniform1i(uniforms.amber,+settings.amber);
+    gl.uniform1i(uniforms.shaded,+settings.trees);
+    for (const b of batches) {
+      if (!settings.trees && b.kind==="tree" || !settings.rail && (b.kind==="rail" || b.name==="touge_side_post")) continue;
+      gl.uniform3fv(uniforms.tint,b.rgb);
+      gl.uniform1i(uniforms.mapped,+!!b.texture);
+      gl.uniform1i(uniforms.material,b.name==="markers"?6:types[b.kind]??5);
+      gl.bindTexture(gl.TEXTURE_2D,b.texture||placeholder);
+      if (b.kind==="paint") {
+        gl.enable(gl.POLYGON_OFFSET_FILL);
+        gl.polygonOffset(1,2);
+      } else gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.bindVertexArray(b.vao);
+      gl.drawElements(gl.TRIANGLES,b.count,gl.UNSIGNED_INT,0);
+    }
+  };
+}

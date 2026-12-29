@@ -4,6 +4,8 @@ From the repository root, start the loopback-only server with `uv run python scr
 
 ## Following a build
 
+[Stage preview](http://127.0.0.1:8711/stage.html?grade=violet) loads the private geometry and generated textures into WebGL 2. [Compare both drives](http://127.0.0.1:8711/stage.html?view=drives&shot=5) or [match the camera](http://127.0.0.1:8711/stage.html?view=match&shot=5). See [export, calibration and controls](../docs/STAGE_PREVIEW.md).
+
 [Drive review](http://127.0.0.1:8711/drive.html) pairs private screenshots with two guardrail tracks. The lower track represents prepared geometry. See [baseline capture and refresh](../docs/DRIVE_REVIEW.md). [Satellite](http://127.0.0.1:8711/roadside.html#satellite) shows the decoded distant material and overlap statistics. Contains modified Copernicus Sentinel data 2023. See [input and quality checks](../docs/SATELLITE.md).
 
 - [The route explorer](http://127.0.0.1:8711/) follows the OpenStreetMap centerline. Use **Explore route** and move the slider to read approximate distance and coordinates. **Jump to pilot** locates the highlighted survey section.

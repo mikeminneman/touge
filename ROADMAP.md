@@ -12,6 +12,6 @@
 
 ## Next experiments
 
-- **Fourth drive.** Compare the [Drive 03 captures](http://127.0.0.1:8711/drive.html) with the prepared [satellite material](http://127.0.0.1:8711/roadside.html#satellite). Check the start curb, remaining rail gaps, outward offsets, ground transition, service park camera and performance. Look for water 30° right about 411 m after timing starts.
+- **After Drive 04.** Compare the [ridge colour studies](docs/STAGE_PREVIEW.md), check the material transfer in game and inspect low vegetation behind the cables. Fix the buried terminal near 362 m and test additional supports before changing cable spans. Inspect the seven openings against registered evidence. The possible view of Lake Ashi remains open.
 - **Independent width control.** Find georeferenced measurements of both pavement edges, prioritizing 252–258 m, the wide section near 290 m and the bends around 690–790 m. Compare distances along the same survey normals and keep the sign of each edge's residual. Do not use junction stripes as pilot ground truth.
 - **Build reproducibility.** Compare the private builder's container ordering and metadata between runs. Road and prepared stage files matched on this PC. Tests on another machine are outstanding.

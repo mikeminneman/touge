@@ -5,6 +5,7 @@ import test from "node:test";
 import { milestones, tasks, statuses, effectiveStatus, taskSummary } from "./plan.js";
 import { prepareRoute, cursorAt } from "./map.js";
 import { bounds, localMap, projectFeature, scaleStep } from "./geography.js";
+import {camera, closest, position, railAt, trackMatch, unpack} from "./stage-model.mjs";
 import { measurements } from "./measurements.js";
 
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url)));
@@ -177,5 +178,69 @@ test("private drive frames and terrain belong to the prepared pilot", {
   if (build.satellite) {
     assert.deepEqual(build.satellite.scenes, read("../routes/hakone.satellite.json").scenes);
     assert.ok(existsSync(new URL("generated/terrain-material.png", import.meta.url)));
+  }
+});
+
+test("stage camera follows the graded midpoint in ENU with positive yaw to the right", () => {
+  const p=[[-4, 0,-4,-1], [0,0,0,0], [8,0,8,2]];
+  assert.deepEqual(position(p,2),[0,2,.5]);
+  assert.deepEqual(position(p,-10),[0,-4,-1]);
+  const c=camera(p,2,{height:1.5,yaw:0,pitch:0,lateral:1});
+  assert.ok(Math.abs(c.eye[0]-1)<1e-9 && c.eye[2]===2);
+  assert.ok(Math.abs(c.forward[2]/c.forward[1]-.25)<1e-9);
+  const dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0);
+  assert.ok(Math.abs(dot(c.forward,c.up))<1e-9 && Math.abs(dot(c.forward,c.right))<1e-9);
+  assert.ok(camera(p,0,{height:2,yaw:90,pitch:0,lateral:0}).forward[0]>.95);
+});
+
+test("frame pairing respects the HUD stop, tolerance, route identity and placement gaps", () => {
+  const shots=[{timed_m:38},{timed_m:155},{timed_m:null}];
+  assert.equal(closest(shots,153),1);
+  assert.equal(closest(shots,null),-1);
+  assert.equal(closest(shots,300),-1);
+  const coverage={length:300,spans:[{from:10,to:23,method:"raised_return_continuation",offset:.1}],gaps:[[0,10],[23,300]]};
+  assert.match(railAt(coverage,15),/Inferred rail · shifted/);
+  assert.match(railAt(coverage,38),/Opening/);
+  const d={frame:"surveyA",coverage};
+  assert.equal(trackMatch(d,{frame:"surveyB",length:300}),false);
+  assert.equal(trackMatch(d,{frame:d.frame,length:301}),false);
+  assert.equal(trackMatch(d,{frame:d.frame,length:300.001}),true);
+});
+
+test("viewer rejects incomplete stage buffers and unknown vertex indices", () => {
+  const data=new ArrayBuffer(3*32+12), spec={vertices:3,indices:3};
+  new Uint32Array(data,96).set([0,1,2]);
+  assert.equal(unpack(data,spec).points.length,24);
+  assert.throws(()=>unpack(data.slice(0,-1),spec),/size/);
+  new Uint32Array(data,96)[2]=3;
+  assert.throws(()=>unpack(data,spec),/index/);
+});
+
+const previewDir = "generated/stage-preview/";
+const currentDrive = "generated/drive04/review.json";
+test("local 3D layers and both capture sets match the prepared survey", {
+  skip: ![previewDir+"index.json",currentDrive,driveReview].every(p=>existsSync(new URL(p,import.meta.url))),
+}, async () => {
+  const {createHash}=await import("node:crypto");
+  const idx=read(previewDir+"index.json"), drive=read(currentDrive);
+  assert.ok(trackMatch(drive,idx) && trackMatch(drive,read(driveReview)));
+  assert.ok(idx.path[0][0]<0 && idx.path.at(-1)[0]>idx.length);
+  assert.equal(idx.axes,"ENU");
+  assert.equal(idx.hashes["scenery.geojson"],read(roadside).summary.scenery_sha256);
+  assert.ok(idx.path.every((v,i)=>v.length===4 && v.every(Number.isFinite) && (!i || v[0]>idx.path[i-1][0])));
+  const kinds = new Set(idx.meshes.map(m=>m.kind));
+  for(const kind of ["ground","road","paint","wall","rail","vista","water"]) assert.ok(kinds.has(kind));
+  for(const m of idx.meshes) {
+    for(const [name,hash] of [[m.file,m.sha256],[m.texture,m.texture_sha256]]) {
+      if(!name) continue;
+      assert.match(name,/^[a-z0-9_-]+\.(bin|png)$/i);
+      const buf=readFileSync(new URL(previewDir+name,import.meta.url));
+      assert.equal(createHash("sha256").update(buf).digest("hex"),hash);
+      if(name===m.file) assert.equal(buf.length,m.vertices*32 + m.indices*4);
+    }
+  }
+  for(const shot of drive.shots) {
+    assert.match(shot.src,/^generated\/drive04\/[0-9]+\.(jpg|png)$/);
+    assert.ok(existsSync(new URL(shot.src,import.meta.url)));
   }
 });
