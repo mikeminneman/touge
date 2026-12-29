@@ -3,6 +3,7 @@
 import json
 import shutil
 import sys
+import tomllib
 from pathlib import Path
 
 import numpy as np
@@ -58,7 +59,14 @@ def prepare(source: Path, target: Path):
         add_paint(target, cloud.parent, reverse=stage["id"].endswith("Reverse")),
     )
     print("Trees", add_trees(target, cloud.parent))
-    print("Roadside", add_roadside(target, cloud.parent))
+    config = cloud.parents[3] / "routes" / (cloud.parent.name + ".toml")
+    settings = (
+        tomllib.loads(config.read_text(encoding="utf8")) if config.is_file() else {}
+    )
+    allow = settings.get("stage", {}).get("allow_rail_offset", False)
+    if type(allow) is not bool:
+        raise ValueError("stage.allow_rail_offset must be a boolean")
+    print("Roadside", add_roadside(target, cloud.parent, allow_rail_offset=allow))
     print("Horizon", add_horizon(target, cloud.parent))
     photo = import_photos(cloud.parents[3], cloud.parent.name, menu_only=True)
     print("Menu preview", prepare_preview(target, cloud, photo))

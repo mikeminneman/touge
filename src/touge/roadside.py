@@ -1,5 +1,7 @@
 """Map raised roadside lines and steep cuts in the forward survey frame."""
 
+from itertools import pairwise
+
 import numpy as np
 import shapely as sh
 
@@ -130,6 +132,55 @@ def _runs(arc, distance, max_gap=2.6):
             yield ids
 
 
+def _sparse_rail(r, side, j, offset, dz, classes):
+    """Find individual thin-barrier echoes with local ground, even between scans."""
+    arc = r["arc"]
+    paint = r["line"][:, side]
+    low = (classes == 2) & (abs(dz) <= 0.30)
+    above = (classes != 2) & (dz >= 0.48) & (dz <= 0.95)
+    high = (classes != 2) & (dz > 0.95) & (dz < 2.5)
+    hits = above & (offset > paint[j] - 0.10) & (offset < paint[j] + 1.8)
+    dist = np.full(len(arc), np.nan)
+    base = np.zeros_like(dist)
+    height = np.zeros_like(dist)
+    if not hits.any():
+        return dist, base, height
+
+    # Count only raw strikes here. Rolling windows can test the local
+    # background, but must never generate a station without a return.
+    bins = int(np.ceil(RADIUS / margins.BIN))
+    col = (offset / margins.BIN).astype(int)
+    cell = j * bins + col
+    index = j[hits], col[hits]
+
+    def local(mask, radius, weights=None):
+        count = np.bincount(cell[mask], weights, minlength=len(arc) * bins)
+        cross = margins._across(count.reshape(-1, bins), -radius, radius + 1)
+        return margins._along(cross, arc, 1.75)[index]
+
+    ground = local(low, 2)
+    floor = local(low, 2, dz[low]) / np.maximum(ground, 1)
+    rise = dz[hits] - floor
+    close = local(above, 2)
+    valid = (
+        (ground >= 4)
+        & (abs(floor) < 0.28)
+        & (rise >= 0.40)
+        & (rise <= 0.95)
+        & (close >= 0.60 * local(above, 5))
+        & (local(high, 1) <= close * 0.50)
+    )
+    # Choose the nearest qualifying band on this scan. A single hit is
+    # not yet a rail.
+    row, off = j[hits], offset[hits]
+    order = np.lexsort((-close, col[hits], row))
+    keep = order[valid[order]]
+    rows, first = np.unique(row[keep], return_index=True)
+    k = keep[first]
+    dist[rows], base[rows], height[rows] = off[k], floor[k], rise[k]
+    return dist, base, height
+
+
 def _median(s, x, radius=1.1):
     """Suppress isolated scatter in detected structure dimensions only."""
     start = np.searchsorted(s, s - radius)
@@ -137,25 +188,46 @@ def _median(s, x, radius=1.1):
     return np.array([np.median(x[a:b]) for a, b in zip(start, end)])
 
 
-def _feature(r, frame, normal, side, ids, offset, ground, height, wall=None):
+def _feature(
+    r, frame, normal, side, ids, offset, ground, height, wall=None, anchors=None
+):
     """Convert one trace into a forward geographic polyline at its base."""
     sign = (-1, 1)[side]
     label = ("right", "left")[side]
     kind = "guardrail" if wall is None else "retaining_wall"
     s = r["arc"][ids]
+    spacing = np.diff(s).max()
+    rows = np.arange(ids[0], ids[-1] + 1)
     dist = _median(s, offset[ids], 0.7)
     base = _median(s, ground[ids], 0.7)
     heights = _median(s, height[ids], 1.6)
+    inferred = anchors is not None
+    support = len(ids)
+    if inferred:
+        # Do not filter through an existing trace's endpoints. These have
+        # already been estimated independently by the stronger detector.
+        for i in [0, -1]:
+            k = ids[i]
+            if k in anchors:
+                dist[i], base[i], heights[i] = offset[k], ground[k], height[k]
+        echo_stations = [round(float(r["arc"][i]), 4) for i in ids if i not in anchors]
+        support = len(echo_stations)
+        # Follow the road frame, including its grade and curvature, through
+        # each short interpolation. Preserve actual support separately.
+        stations = r["arc"][rows]
+        dist = np.interp(stations, s, dist)
+        base = r["z"][rows] + np.interp(stations, s, base - r["z"][ids])
+        heights = np.interp(stations, s, heights)
+        ids, s = rows, stations
     pos = r["xy"][ids] + normal[ids] * (sign * dist[:, None])
     xy = np.array(survey.INV.transform(*pos.T, errcheck=True)).T.round(8)
     path = sh.LineString(np.column_stack((xy, base.round(3))))
-    coverage = len(ids) / (ids[-1] - ids[0] + 1)
-    rows = np.arange(ids[0], ids[-1] + 1)
+    coverage = support / len(rows)
     margin = np.interp(r["arc"][rows], s, dist) - r["edges"][rows, side]
     conflicts = []
     if margin.min() < 0.25:
         conflicts.append("pavement_clearance")
-    if coverage < 0.60:
+    if not inferred and coverage < 0.60:
         conflicts.append("sparse_trace")
     if not path.is_simple:
         conflicts.append("self_intersection")
@@ -184,13 +256,30 @@ def _feature(r, frame, normal, side, ids, offset, ground, height, wall=None):
         )
     else:
         method = "raised_return_trace"
-        details["height_basis"] = (
-            "Mean raised return above local ground, post top uncertain"
+        details.update(
+            height_basis="Mean raised return above local ground, post top uncertain",
+            outward=(sign * normal[ids]).round(8).tolist(),
+            margin_m=(dist - r["edges"][ids, side]).round(4).tolist(),
         )
+        # Keep the geographic conflict and line intact. The visual adapter
+        # can separately check contiguous pieces, including the swept strips.
+        if conflicts == ["pavement_clearance"]:
+            details["partial_preview"] = True
         score = 0.23 + 0.33 * coverage + 0.20 * np.clip((s[-1] - s[0]) / 20, 0, 1)
+        if inferred:
+            method = "raised_return_continuation"
+            score = 0.20 + 0.15 * coverage + 0.05 * len(anchors)
+            details.update(
+                inferred=True,
+                anchor_ids=list(anchors.values()),
+                echo_rows=support,
+                echo_stations_m=echo_stations,
+                height_basis="Sparse elevated echoes over nearby ground, inferred span",
+            )
     # An opaque id combines the ordered survey, side, type and onset.
     # A changed survey or shifted start leaves an explicit unmatched override.
-    uid = f"lp/roadside/{frame}/{kind}/{label}/{round(1000 * s[0])}"
+    prefix = f"lp/roadside/{frame}/{kind}/{label}/"
+    uid = prefix + ("inferred/" if inferred else "") + str(round(1000 * s[0]))
     dx, dy = pos[1] - pos[0]
     length = np.linalg.norm(np.diff(pos, axis=0), axis=1).sum()
     return scenery.candidate(
@@ -218,8 +307,8 @@ def _feature(r, frame, normal, side, ids, offset, ground, height, wall=None):
         vertical_reference="Original LP Z (m)",
         minimum_margin_m=round(float(margin.min()), 3),
         support_fraction=round(float(coverage), 3),
-        unsupported_rows=int(len(rows) - len(ids)),
-        max_spacing_m=round(float(np.diff(s).max()), 3),
+        unsupported_rows=int(len(rows) - support),
+        max_spacing_m=round(float(spacing), 3),
         flagged_width_rows=int(r["flags"][rows].astype(bool).sum())
         if "flags" in r
         else None,
@@ -227,6 +316,47 @@ def _feature(r, frame, normal, side, ids, offset, ground, height, wall=None):
         conflicts=conflicts,
         **details,
     )
+
+
+def _continuations(r, frame, normal, side, measured, sparse, cross):
+    """Trace remaining sparse echoes only, never filling a measured interval twice."""
+    arc = r["arc"]
+    dist, base, height = sparse
+    floor = r["z"] + cross(dist) + base
+    ends = {}
+    for ids, feature, offsets in measured:
+        dist[ids[0] : ids[-1] + 1] = np.nan
+        for i in [0, -1]:
+            k = ids[i]
+            ends[k] = feature["id"]
+            # Same footprint and local median as the measured trace, with
+            # its already published elevation and height at the shared node.
+            near = ids[abs(arc[ids] - arc[k]) <= 0.7]
+            dist[k] = np.median(offsets[near])
+            floor[k] = feature["geometry"]["coordinates"][i][2]
+            height[k] = feature["properties"]["heights_m"][i]
+
+    possible = np.flatnonzero(np.isfinite(dist))
+    gap = np.diff(arc[possible])
+    jump = abs(np.diff(dist[possible])) > np.minimum(0.65, 0.18 + 0.13 * gap)
+    # Break between endpoints of the same measured interval. A trace can
+    # be anchored at either end, both ends or neither.
+    interior = np.array(
+        [i in ends and ends[i] == ends.get(j) for i, j in pairwise(possible)],
+        dtype=bool,
+    )
+    cuts = (gap > 5.1) | jump | interior
+    for ids in np.split(possible, np.flatnonzero(cuts) + 1):
+        anchors = {i: ends[i] for i in ids if i in ends}
+        count = len(anchors)
+        n = len(ids) - count
+        if n < (6, 3, 2)[count] or arc[ids[-1]] - arc[ids[0]] < (8, 4, 2.6)[count]:
+            continue
+        if np.std(height[ids]) > 0.12:
+            continue
+        yield _feature(
+            r, frame, normal, side, ids, dist, floor, height, anchors=anchors
+        )
 
 
 def _detect_projected(r, j, y, dz, classes, intensity):
@@ -270,8 +400,13 @@ def _detect_projected(r, j, y, dz, classes, intensity):
                 )
         rail, base, h = _rails(r, side, row, off, height, cls, power)
         floor = r["z"] + cross(rail) + base
+        measured = []
         for ids in _runs(arc, rail):
-            result.append(_feature(r, frame, normal, side, ids, rail, floor, h))
+            feature = _feature(r, frame, normal, side, ids, rail, floor, h)
+            result.append(feature)
+            measured.append((ids, feature, rail))
+        sparse = _sparse_rail(r, side, row, off, height, cls)
+        result.extend(_continuations(r, frame, normal, side, measured, sparse, cross))
     return sorted(result, key=lambda f: f["id"])
 
 

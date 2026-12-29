@@ -27,13 +27,27 @@ Use the [road import workflow](IMPORT.md), then the [private build instructions]
 5. Inspect `roadside-review.json` inside the private preparation folder for accepted lengths and exclusions. The package wrapper verifies each strip, empty collider list and textured section triangle count. The same check can be run independently.
 
 ```powershell
-uv run --frozen pytest -q tests/test_roadside_ir.py
+uv run --frozen pytest -q tests/test_roadside_ir.py tests/test_roadside_demo.py
 uv run --frozen python integrations/roadside.py $prepared $reportFile
 ```
+
+## Continuity and rejected intervals
+
+The renderer consumes measured traces and weaker, separately identified continuations from the detector. It never adds a line across a gap. A continuation can reuse a support only when it names an accepted measured anchor, the endpoint coincides in three dimensions, and side and style match. The cable heights interpolate to the heights of these shared posts. The measured feature owns the post. A missing anchor leaves the continuation with its own support.
+
+If the detector sets `partial_preview` on an unedited rail whose sole conflict is pavement clearance, the adapter may display safe portions even when the full line fails. It checks every line segment against the actual pavement polygon, then keeps continuous groups of whole intervals at least four metres long. It applies the normal ground, shape and swept clearance tests separately to each group. Any manual override disables automatic clipping and shifting. To accept an edited geometry, set `preview` to true and supply a line that passes in full.
+
+The route setting `stage.allow_rail_offset` defaults to false. Opting in allows **visual placement only** on those same partial candidates. The adapter uses the signed survey margins to target 28 cm from the estimated edge, capped at 70 cm of outward movement per point. Compliant endpoints stay fixed. The original traces, heights, confidence, pavement and collision geometry stay unchanged. A 28 cm target gives a small allowance for curvature. Any interval still within 25 cm of the pavement is excluded.
+
+Each accepted rail in `roadside-review.json` lists the displayed `segments` in forward survey metres, each with minimum clearance, maximum lateral offset and count of shared posts. Station limits are null after a manual geometry replacement without survey correspondence. `omitted_m` measures the dropped portion of the original line. `observed_clearance_m` is the unsigned original distance to the pavement polygon, zero for intersections. Use the detector's signed margins to diagnose overlap.
 
 ## Pilot checks
 
 The initial forward preparation accepted 16 cable groups spanning 215.31 m and four wall groups spanning 214.96 m. It generated 95 post bodies, 551 strips and 19,412 two-sided triangles. Seventeen other candidates remained review-only. These figures describe planned visual placement. In-game inspection should check for soil covering the lower cables, visible panel laps, clipping into the bank, floating coping, interrupted rails and over-regular spacing. Preserve real openings when reviewing gaps.
+
+[Drive 03](http://127.0.0.1:8711/drive.html) showed long open sections and a jagged concrete lip at the start. The revised lip uses a continuous front edge across panel overlaps, with a local linear grade fitted over 2.5 m on either side. The lip height adjustment is limited to 9 cm down and 12 cm up. It affects only the decorative trim. The largest deviation of a start lip vertex from the mean of its two neighbours fell from 109 mm to 5.3 mm in the prepared geometry. Check the result again from the car.
+
+On the full pilot survey, the revised detector and adapter produced 503.27 m of rail with offsets disabled and 634.16 m with the visual option enabled. The latter includes 20 measured lines, 23 inferred lines, 15 lines with visual offsets and 32 shared supports. These are plan lengths across the survey including the approach and runoff. The drive page compares coverage only along the timed section and shows original screenshots from the installation that was driven.
 
 [dds]: https://github.com/icq4ever/ACRMapGenerator/blob/a956e4851bda3d8bf821878a00b4a785a4122e81/src/acr_map_generator/export/dds.py
 [strips]: https://github.com/icq4ever/ACRMapGenerator/blob/a956e4851bda3d8bf821878a00b4a785a4122e81/builder/tools/acr-ref/VisualObjects.Strips.cs

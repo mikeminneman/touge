@@ -240,7 +240,7 @@ function inspect(item, center = false) {
   for (const [key,value] of Object.entries(p)) {
     if (["id","category","width_m","depth_m","height_m","ground_z_m","heading_deg","vegetation",
       "source","attribution","source_url","method","confidence","footprint","asset","clipped",
-      "note","override","stations_m","heights_m","source_year","zone_year","role"].includes(key)) continue;
+      "note","override","stations_m","heights_m","echo_stations_m","outward","margin_m","source_year","zone_year","role"].includes(key)) continue;
     field(extra, display(key), typeof value === "object" ? JSON.stringify(value) : value);
   }
   if (extra.childElementCount) details.append(extra);

@@ -17,9 +17,10 @@ function inventory(rows) {
     table.replaceChildren();
     for (const r of rows) {
       const placed = r.status === "placed";
-      if (($("open").checked && placed) || ($("kind").value && r.category !== $("kind").value)) continue;
+      const provisional = r.inferred || r.offset_max_m > 0 || r.omitted_m > 0;
+      if (($("open").checked && placed && !provisional) || ($("kind").value && r.category !== $("kind").value)) continue;
       const tr = table.insertRow();
-      tr.classList.toggle("open", !placed);
+      tr.classList.toggle("open", !placed || provisional);
       tr.insertCell().append(link(distance(r), inspect(r)));
       for (const value of [r.category === "guardrail" ? "Guardrail" : "Wall", r.side,
         r.height_m == null ? "—" : r.height_m.toFixed(2)+" m", r.confidence.toFixed(2)]) {
@@ -29,7 +30,10 @@ function inventory(rows) {
       if (r.start_m != null) evidence.append(link("Cross-section", "width.html?s=" + (r.start_m + r.end_m)/2));
       else evidence.textContent = r.source;
       const reason = r.conflicts?.join(", ") || r.status;
-      tr.insertCell().textContent = placed ? "In package" : reason.replaceAll("_", " ");
+      const choices = [r.inferred ? "Inferred" : "In package"];
+      if (r.offset_max_m > 0) choices.push("offset up to " + Math.round(r.offset_max_m*100) + " cm");
+      if (r.omitted_m > 0) choices.push(r.omitted_m.toFixed(1) + " m omitted");
+      tr.insertCell().textContent = placed ? choices.join(" · ") : reason.replaceAll("_", " ");
     }
     $("count").textContent = table.rows.length + " of " + rows.length + " observations";
   };
@@ -75,7 +79,7 @@ async function init() {
     const r = data.rows.find(row => row.id === data.samples[file]);
     if (!r) { $(type).hidden = true; continue; }
     $(type).src = "generated/" + file;
-    $(type + "Text").append(link(distance(r) + " m · " + r.side + " side", inspect(r)), " · 1 m reference grid");
+    $(type + "Text").append(link(distance(r) + " m · " + r.side + " side" + (r.inferred ? " · Inferred" : ""), inspect(r)), " · 1 m reference grid");
   }
   for (const p of (await refs.json()).photos) {
     const figure = document.createElement("figure");
@@ -88,6 +92,23 @@ async function init() {
     credit.append(external(p.title, p.source), " · " + p.creator + " · ", external(p.license, p.terms));
     figure.append(original, credit, el("p", p.note));
     $("gallery").append(figure);
+  }
+  if(!data.satellite) $("satellite").append(el("p", "No satellite source was used in this package."));
+  if(data.satellite) {
+    const s = data.satellite, q = s.quality;
+    $("material").hidden = false;
+    $("sceneDate").textContent = s.scenes[0].time.slice(0,10);
+    if (s.scenes.length === 1) $("sceneSummary").textContent =
+      "A single satellite tile supplies the mountain colours. The image fades into the local terrain along the LiDAR boundary.";
+    const overlap = q.common_pixels ? q.common_pixels.toLocaleString() + " shared pixels were compared. The median channel difference fell from " + q.before + " to " + q.after + " levels out of 255. " : "";
+    $("satStats").textContent = overlap + "The cloud and quality masks left " + q.filled_cells + " cells to fill out of " + q.mask_cells.toLocaleString() + " in the wider crop.";
+    $("credit").textContent = s.credit.split(" · ")[0];
+    $("tiles").append(...s.scenes.map(item => external(item.id, "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/" + item.id)));
+    $("terrainPreview").src = "generated/terrain-material.png";
+  }
+  if (data.coverage) {
+    const c = data.coverage;
+    $("timed").textContent = "Cables cover " + c.percent + "% of the timed right verge in the new package. The longest opening is " + c.longest.toFixed(1) + " m. Hatched sections in the drive comparison are inferred from sparse returns. Some rail positions were shifted outward for clearance.";
   }
   inventory(data.rows.sort((a,b) => a.start_m - b.start_m));
   horizon(data);

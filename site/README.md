@@ -4,6 +4,8 @@ From the repository root, start the loopback-only server with `uv run python scr
 
 ## Following a build
 
+[Drive review](http://127.0.0.1:8711/drive.html) pairs private screenshots with two guardrail tracks. The lower track represents prepared geometry. See [baseline capture and refresh](../docs/DRIVE_REVIEW.md). [Satellite](http://127.0.0.1:8711/roadside.html#satellite) shows the decoded distant material and overlap statistics. Contains modified Copernicus Sentinel data 2023. See [input and quality checks](../docs/SATELLITE.md).
+
 - [The route explorer](http://127.0.0.1:8711/) follows the OpenStreetMap centerline. Use **Explore route** and move the slider to read approximate distance and coordinates. **Jump to pilot** locates the highlighted survey section.
 - Open [LiDAR survey](http://127.0.0.1:8711/#m/1), [Road mesh](http://127.0.0.1:8711/#m/2), [First drive](http://127.0.0.1:8711/#m/3), [Full stage](http://127.0.0.1:8711/#m/4) or [Route generator](http://127.0.0.1:8711/#m/5) for the objective, recorded updates, demos and checklist. A planned demo describes future evidence.
 - [The task board](http://127.0.0.1:8711/#board) groups tasks by status. Filter by milestone or epic. Each card shows its parent story. Drag cards between columns, change the status menu or tick a checkbox. The same tasks appear under their stories on milestone pages.

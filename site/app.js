@@ -185,7 +185,13 @@ function demoSection(m) {
 
 function missingPreview(slot) {
   const src = demos(current.id)[demoIndex]?.src;
-  if (["roadside.html", "generated/location-art.png", "scenery.html?category=tree"].includes(src)) {
+  if (src === "drive.html") {
+    $("#open-demo").hidden = true;
+    slot.innerHTML = `<div class="instructions"><h3>Private drive captures</h3>
+      <p>This gallery uses local Steam screenshots. See docs/DRIVE_REVIEW.md to review a drive on your own computer.</p></div>`;
+    return;
+  }
+  if (["roadside.html", "roadside.html#satellite", "generated/location-art.png", "scenery.html?category=tree"].includes(src)) {
     $("#open-demo").hidden = true;
     slot.innerHTML = `<div class="instructions"><h3>Private build needed</h3>
       <p>After packaging the forward pilot, use its prepared folder and matching report. See docs/IMPORT.md for details.</p>

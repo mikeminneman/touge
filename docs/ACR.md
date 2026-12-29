@@ -1,6 +1,6 @@
 # Assetto Corsa Rally integration
 
-**Status on 2026-12-28** · The revised Hakone pilot passed offline placement checks in both directions. The first forward version and the latest tree version each passed two private builds. The first private Free Practice run reached the finish in 27.045 seconds. The default build command stops after placement.
+**Status on 2026-12-28** · Three private drives reached the finish. Pilot 04 passed forward packaging and both placement checks. It awaits a drive. The default command stops after placement.
 
 | Pilot check | Southbound | Reverse |
 | --- | ---: | ---: |
@@ -102,10 +102,10 @@ Run `uv run --frozen touge generate --project hakone --site` before the placemen
 | [Lines and posts](PAINT.md) | 75,914 forward paint triangles and 30 visual posts | Paint widths, colour, gaps, post locations and visibility |
 | [Trees](TREES.md) | 235 visual references, 26 clearance exclusions, no trunk collision | Species, roots, canopy density and road clearance |
 | [Menu and park](PREVIEW.md) | Kojiri Pass photograph and a relocated park with ground under its main target | The target says little about camera framing. Only 24.33% of the park footprint has survey coverage. |
-| [Retaining walls and rails](ROADSIDE_IR.md) | 20 visual runs and 95 posts | Construction types, alignment, clipping and 17 deferred traces |
-| [Regional scenery](HORIZON.md) | 24.576 km square, Lake Ashi at 723 m | Right verge, LOD, sightlines and the transition to lower-resolution elevations |
+| [Retaining walls and rails](ROADSIDE_IR.md) | 47 visual runs and 241 posts | 23 inferred lines, 15 visual offsets, clipping and 13 deferred traces |
+| [Regional scenery](HORIZON.md) | 24.576 km square, [Sentinel-2 colour](SATELLITE.md), Lake Ashi at 723 m | Right verge, LOD, sightlines and the transition to lower-resolution elevations |
 
-The 42° placement applies to both directions. Drive 02 completed in 48.054 s with the survey menu artwork and tree pass. Its right horizon was empty. The new photo, walls, rails and regional backdrop passed forward packaging and reverse placement. They await an in-game check. Keep any existing installation separate from these outputs.
+The 42° placement applies to both directions. Drive 02 completed in 48.054 s with the survey menu artwork and tree pass. Its right horizon was empty. [Drive 03](DRIVE_REVIEW.md) added walls, cable rails, a pass photograph and a regional backdrop. The ground beyond the survey used a projected host material. Pilot 04 passes its own UV coordinates and satellite texture through a [private, version-checked builder copy](HORIZON.md). Keep the last driven installation separate from these outputs.
 
 ## Private packaging
 

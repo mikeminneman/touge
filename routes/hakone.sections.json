@@ -92,6 +92,36 @@
       "source": "Prepared terrain and OSM lake · docs/HORIZON.md · drive 02",
       "state": "open",
       "note": "The right side ended in empty space in the second drive. Inspect the ridge join and water from about 291 to 491 m after timing starts. At survey station 588.93 m (about 411 m timed), check roughly 30 degrees to the right. Bare ground permits only a narrow sightline. Trees, camera height and draw distance could hide it. Keep the surveyed foreground intact."
+    },
+    {
+      "id": "rail-first-split",
+      "start": 300.8419,
+      "end": 439.2729,
+      "label": "Long exposed verge around split one",
+      "step": "Guardrails",
+      "source": "Drive 03 private Steam captures at 15.717, 20.668 and 22.184 s · FY2019 LP · Build 03 decision list",
+      "state": "open",
+      "note": "Codex review found no placed cable along this 138.43 m survey interval. The gap spans 139.24 m on the driven midpoint. Nearby white markers stand alone. Check the provisional LiDAR continuations and their offsets against both the hillside edge and a registered driving reference. Keep possible real openings and all width warnings."
+    },
+    {
+      "id": "ridge-material",
+      "start": 250,
+      "end": 420,
+      "label": "Mismatched distant ridge colour",
+      "step": "Distant terrain",
+      "source": "Drive 03 private Steam shots at 08.533 and 15.717 s · private build material report · docs/HORIZON.md",
+      "state": "open",
+      "note": "The facing hills show bright patches and stretched imagery. The stage builder assigned the host Wales material to the Japanese mesh. Check the replacement Sentinel-2 colour on the same bends, especially the join to the foreground and the valleys after split one. The captures do not date the imagery."
+    },
+    {
+      "id": "finish-view",
+      "start": 705,
+      "end": 740,
+      "label": "View below the finish arch",
+      "step": "Distant terrain",
+      "source": "Drive 03 private Steam captures at 43.101–48.484 s and finish · approximate range only",
+      "state": "open",
+      "note": "Looking down the right slope shows grassy foreground against a dark band on the opposite hillside. This off-road sequence cannot establish a rail endpoint, an exact road station or a geometry crack. Check the colour transition and visible terrain coverage separately."
     }
   ]
 }

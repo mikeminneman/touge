@@ -98,8 +98,14 @@ try {
         dotnet $checker usmap-check --usmap $env:ACR_USMAP --game $Game
         if ($LASTEXITCODE) { throw "Local game mapping validation failed. Stopping before extraction." }
         & (Join-Path $builder "mods/stage/build.ps1") -Game $Game -Retoc $Retoc -ExtractOnly
+        if ($LASTEXITCODE) { throw "Extraction failed" }
+        $customVista = Test-Path -LiteralPath (Join-Path $prepared "render/touge_vista.dds")
+        if ($customVista) {
+            & $python (Join-Path $root "integrations/horizon_builder.py") $builder $env:ACRXS_WORK
+            if ($LASTEXITCODE) { throw "Private vista builder failed" }
+        }
         & (Join-Path $builder "mods/additive/build.ps1") -Stages $spec -Game $Game -Retoc $Retoc `
-            -Prefix zz_touge -Verify
+            -Prefix zz_touge -Verify -SkipToolBuild:$customVista
         if ($LASTEXITCODE) { throw "Package verification failed" }
         $reportFile = Join-Path $env:ACRXS_WORK ("acr/additive/stage-" + $Id.ToLowerInvariant() + ".report.json")
         & $python -m touge.preview $prepared $spec --report $reportFile

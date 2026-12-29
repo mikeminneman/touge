@@ -201,3 +201,113 @@ def test_inventory_keeps_observed_and_adjusted_geometry_separate(tmp_path):
     assert scenery.generate(tmp_path, edits)["unmatched_overrides"] == [
         "lp/roadside/stale"
     ]
+
+
+def sparse_section(stations, *, mirrored=False, omit=False, tall=False):
+    """A few isolated cable-height returns amid otherwise well sampled ground."""
+    r, p, cls, power = section(mirrored=mirrored, omit=omit)
+    s = np.asarray(stations, dtype=float)
+    sign = -1 if mirrored else 1
+    z = 850 - 0.065 * s - 0.035 * 4.05 - 0.001 * 4.05**2
+    q = np.column_stack((43000 + s, np.full_like(s, -84600 - sign * 4.05), z + 0.68))
+    if tall:
+        q = np.vstack((q, q + [0, 0, 0.6], q + [0, 0, 1.3]))
+    return (
+        r,
+        np.vstack((p, q)),
+        np.r_[cls, np.ones(len(q))],
+        np.r_[power, np.full(len(q), 240)],
+    )
+
+
+def rails(*args):
+    return sorted(
+        (
+            f
+            for f in roadside.detect(*args)
+            if f["properties"]["category"] == "guardrail"
+        ),
+        key=lambda f: f["properties"]["start_m"],
+    )
+
+
+@pytest.mark.parametrize("mirrored", [False, True])
+def test_sparse_link_preserves_anchor_ids_and_seams(mirrored):
+    original = rails(*section(mirrored=mirrored))
+    samples = sparse_section([15.5, 17.5], mirrored=mirrored)
+    front, link, back = rails(*samples)
+    p = link["properties"]
+    assert p["inferred"] and p["method"] == "raised_return_continuation"
+    assert "/inferred/" in link["id"]
+    assert p["anchor_ids"] == [f["id"] for f in original] == [front["id"], back["id"]]
+    assert p["echo_stations_m"] == [15.5, 17.5]
+    assert p["echo_rows"] == 2
+    assert p["max_spacing_m"] >= 2.0
+    assert p["unsupported_rows"] == len(p["stations_m"]) - 2
+    assert p["support_fraction"] == pytest.approx(2 / len(p["stations_m"]), abs=0.001)
+    assert np.allclose(np.diff(p["stations_m"]), 0.5)
+    assert np.allclose(p["outward"], [0.0, 1.0 if mirrored else -1.0])
+    assert np.allclose(p["margin_m"], 0.5, atol=0.02)
+    for anchor, i, j in [(front, -1, 0), (back, 0, -1)]:
+        assert p["confidence"] < anchor["properties"]["confidence"]
+        assert (
+            anchor["geometry"]["coordinates"][i] == link["geometry"]["coordinates"][j]
+        )
+        for key in ["margin_m", "stations_m", "heights_m", "outward"]:
+            assert anchor["properties"][key][i] == p[key][j]
+    samples[1][road.holdout(samples[1]), 2] += 100
+    assert rails(*samples) == [front, link, back]
+
+
+def test_inferred_span_flags_width_conflict_between_echoes_without_moving_it():
+    r, p, cls, power = sparse_section([15.5, 17.5])
+    r["edges"][r["arc"] == 16.5, 0] = 4.4
+    _, link, _ = rails(r, p, cls, power)
+    props = link["properties"]
+    i = props["stations_m"].index(16.5)
+    assert props["partial_preview"] and not props["preview"]
+    assert props["conflicts"] == ["pavement_clearance"]
+    assert props["minimum_margin_m"] == props["margin_m"][i] == -0.35
+    _, y = survey.FWD.transform(*link["geometry"]["coordinates"][i][:2])
+    assert y == pytest.approx(-84604.05, abs=0.001)
+    assert r["edges"][r["arc"] == 16.5, 0].item() == 4.4
+
+
+def test_sparse_opening_survives_between_two_unguarded_traces():
+    observations = np.r_[np.arange(1, 13, 1.5), np.arange(21, 34, 1.5)]
+    before, after = rails(*sparse_section(observations, omit=True))
+    assert before["properties"]["end_m"] < 13
+    assert after["properties"]["start_m"] >= 21
+    for f in (before, after):
+        p = f["properties"]
+        assert p["anchor_ids"] == [] and p["echo_rows"] >= 6
+        assert p["max_spacing_m"] <= 5.1
+
+
+def test_single_strikes_tall_vegetation_and_missing_ground_are_not_links():
+    assert len(rails(*sparse_section([15.5]))) == 2
+    assert len(rails(*sparse_section([15.5, 15.5]))) == 2
+    assert not rails(*sparse_section(np.arange(1, 34, 2), omit=True, tall=True))
+    r, p, cls, power = sparse_section(np.arange(1, 34, 2), omit=True)
+    keep = cls != 2
+    assert not rails(r, p[keep], cls[keep], power[keep])
+
+
+def test_anchor_suppression_and_link_edit_replay_independently(tmp_path):
+    r, p, cls, intensity = sparse_section([15.5, 17.5])
+    np.savez(tmp_path / "road.npz", **r)
+    np.savez(tmp_path / "cloud.npz", p=p, cls=cls, intensity=intensity)
+    original = roadside.generate(tmp_path)
+    front, link, back = rails(r, p, cls, intensity)
+    edits = tmp_path / "test.overrides.json"
+    survey.write_json(
+        edits,
+        {front["id"]: {"skip": True}, link["id"]: {"preview": False}},
+    )
+    assert roadside.generate(tmp_path) == original
+    selected = scenery.generate(tmp_path, edits)
+    assert selected["unmatched_overrides"] == []
+    found = {f["id"]: f["properties"] for f in selected["features"]}
+    assert front["id"] not in found and back["id"] in found
+    assert found[link["id"]]["override"] and not found[link["id"]]["preview"]
+    assert found[link["id"]]["start_m"] == front["properties"]["end_m"]

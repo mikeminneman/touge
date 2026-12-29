@@ -141,7 +141,9 @@ test("private samples and build decisions match the survey and the checked photo
     assert.equal(f.properties.category, r.category);
     if (r.status === "placed") {
       assert.equal(f.geometry.type,"LineString");
-      assert.equal(f.properties.preview,true);
+      assert.ok(f.properties.preview || f.properties.partial_preview);
+      if (f.properties.partial_preview) assert.ok(r.clearance_m >= .25);
+      if (r.offset_max_m) assert.ok(!f.properties.override && r.offset_max_m <= .70);
     }
   }
   for (const [name, id] of Object.entries(samples)) {
@@ -152,4 +154,28 @@ test("private samples and build decisions match the survey and the checked photo
   const manifest = read("../routes/hakone.references.json");
   assert.deepEqual(manifest,read("generated/references.json"));
   for (const p of manifest.photos) assert.equal(sha("generated/references/" + p.file), p.sha256);
+});
+
+
+const driveReview = "generated/drive-review.json";
+test("private drive frames and terrain belong to the prepared pilot", {
+  skip: !existsSync(new URL(driveReview, import.meta.url)) || !existsSync(new URL(roadside, import.meta.url)),
+}, () => {
+  const drive = read(driveReview), build = read(roadside);
+  assert.equal(drive.frame, build.frame);
+  assert.equal(drive.coverage.side, build.coverage.side);
+  assert.ok(Math.abs(drive.coverage.length - build.coverage.length) < 0.01);
+  assert.ok(drive.shots.length > 0);
+  for (const shot of drive.shots) {
+    assert.match(shot.src, /^generated\/drive[0-9]+\/[0-9]+\.(jpg|png)$/);
+    assert.ok(existsSync(new URL(shot.src, import.meta.url)));
+    if (shot.timed_m != null) {
+      assert.ok(shot.timed_m >= 0 && shot.timed_m <= drive.coverage.length);
+      assert.ok(Number.isFinite(shot.station_m));
+    }
+  }
+  if (build.satellite) {
+    assert.deepEqual(build.satellite.scenes, read("../routes/hakone.satellite.json").scenes);
+    assert.ok(existsSync(new URL("generated/terrain-material.png", import.meta.url)));
+  }
 });

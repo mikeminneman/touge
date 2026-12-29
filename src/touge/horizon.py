@@ -8,7 +8,7 @@ from urllib.request import urlopen
 import numpy as np
 import shapely as sh
 from PIL import Image
-from scipy.ndimage import map_coordinates
+from scipy.ndimage import map_coordinates, zoom
 from scipy.spatial import Delaunay, cKDTree
 from shapely.affinity import translate
 
@@ -252,3 +252,115 @@ def validate_rim(vertices, faces, rim):
         _check(
             np.array_equal(np.sort(side), np.arange(n)), "Gap in survey-to-horizon seam"
         )
+
+
+def colour_uv(xy, center, extent):
+    """North at v=0, east at u=1. Spend more of a single atlas near the road."""
+    delta = (xy - center) * [1, -1]
+    return (0.5 + 0.495 * np.arcsinh(delta / 500) / np.arcsinh(extent / 500)).astype(
+        "<f4"
+    )
+
+
+def atlas_offset(t, extent):
+    """Inverse axis projection for texel centres and half-precision checks."""
+    return 500 * np.sinh((t - 0.5) / 0.495 * np.arcsinh(extent / 500))
+
+
+def _offsets(size, extent):
+    """Inverse map evaluated at texel centres, with half a percent edge padding."""
+    t = (np.arange(size) + 0.5) / size
+    return atlas_offset(np.clip(t, 0.005, 0.995), extent)
+
+
+def _ground_fields(vertices, faces, rim, center, extent, size):
+    """Estimate slope and transition distance on the actual visual surface."""
+    from matplotlib import tri
+
+    a = _offsets(size, extent)
+    x, y = np.meshgrid(center[0] + a, center[1] - a)
+    p = vertices[faces, :2].astype(float)
+    ab, ac = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]
+    up = ab[:, 0] * ac[:, 1] > ab[:, 1] * ac[:, 0]
+    tin = tri.Triangulation(*vertices[:, :2].T, triangles=faces[up])
+    z = tri.LinearTriInterpolator(tin, vertices[:, 2])(x, y)
+    pitch = np.maximum(0.01, np.gradient(a))
+    dy, dx = np.gradient(z)
+    grade = np.hypot(dx / pitch, dy / pitch[:, None]).filled(0)
+    d = cKDTree(rim[:, :2]).query(np.stack([x, y], axis=-1), distance_upper_bound=140)[
+        0
+    ]
+    return grade.astype("f4"), np.minimum(d, 140).astype("f4")
+
+
+def colour_layer(vertices, faces, rim, lake, size=2048, *, sampler=None, origin=None):
+    """Registered diffuse colour, with an original forest/grass fallback."""
+    center = (vertices[:, :2].min(axis=0) + vertices[:, :2].max(axis=0)) / 2
+    extent = float(np.ptp(vertices[:, 0])) / 2
+    uv = colour_uv(vertices[:, :2], center, extent)
+    _check(np.all((uv > 0) & (uv < 1)), "Vista UV outside atlas")
+    grade, distance = _ground_fields(vertices, faces, rim, center, extent, size // 4)
+    rng = np.random.default_rng(6676)
+
+    def enlarge(a):
+        return zoom(a, size / len(a), order=1, mode="nearest", grid_mode=True)
+
+    def field(n):
+        return enlarge(rng.standard_normal((n, n), dtype=np.float32))
+
+    def transition(a):
+        t = np.clip(a, 0, 1)
+        return t * t * (3 - 2 * t)
+
+    # Vary the canopy at several scales. Cover away from the survey is an
+    # artistic estimate, never used as evidence of individual tree positions.
+    slope = enlarge(grade)
+    edge = transition(enlarge(distance) / 110)
+    stands = field(44) + 0.55 * field(132)
+    crown = 0.65 * field(size // 2) + 0.45 * field(size)
+    forest = edge * transition(0.78 + 0.48 * stands + 0.4 * slope + 0.1 * crown)
+    rock = transition((slope - 0.71 + 0.09 * field(220)) / 0.36)
+    detail = 7 * field(18) + 7 * field(315) + 11 * crown
+    rgb = np.empty((size, size, 3), dtype="u1")
+    for i, (grass, trees, stone) in enumerate(
+        [(115, 50, 92), (119, 78, 86), (67, 53, 79)]
+    ):
+        vegetation = grass + (trees - grass) * forest
+        albedo = vegetation + (stone - vegetation) * rock + detail
+        rgb[:, :, i] = np.clip(albedo, 12, 180)
+    axis = _offsets(size, extent)
+    if sampler is not None:
+        border = transition(enlarge(distance) / 60)
+        for row in range(0, size, 64):
+            rows = slice(row, row + 64)
+            x, y = np.meshgrid(center[0] + axis, center[1] - axis[rows])
+            batch = np.column_stack((x.ravel(), y.ravel())) + origin
+            samples = np.asarray(sampler(batch))
+            _check(
+                samples.shape == (len(batch), 3) and samples.dtype == np.uint8,
+                "Expected one RGB uint8 triplet per projected sample",
+            )
+            photo = samples.reshape(rgb[rows].shape)
+            w = border[rows, :, None]
+            rgb[rows] = np.rint(rgb[rows] * (1 - w) + photo * w)
+    if lake is not None:
+        sh.prepare(lake)
+        water = sh.contains_xy(lake, center[0] + axis, center[1] - axis[:, None])
+        rgb[water] = [42, 78, 90]  # submerged basin under the separate water surface
+    return uv, rgb
+
+
+def atlas_overview(rgb, extent, size=1024):
+    """Reproject the packed atlas to an unwarped, north-up local map."""
+    axis = ((np.arange(2 * size) + 0.5) / size - 1) * extent
+    x, y = np.meshgrid(axis, -axis)
+    uv = colour_uv(np.stack([x, y], axis=-1), np.zeros(2), extent)
+    lookup = (uv * len(rgb) - 0.5).transpose(2, 0, 1)[::-1]
+    out = np.stack(
+        [
+            map_coordinates(band, lookup, order=1, mode="nearest")
+            for band in rgb.transpose(2, 0, 1)
+        ],
+        axis=-1,
+    )
+    return Image.fromarray(out).resize((size, size), Image.Resampling.LANCZOS)

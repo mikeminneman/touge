@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import shapely as sh
+from PIL import Image
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
 
@@ -15,6 +16,7 @@ from touge.acr import _require
 
 TEXTURE = "render/touge_lake.dds"
 VISTA = "render/vista.glb"
+ALBEDO = "render/touge_vista.dds"
 
 
 def ripples():
@@ -104,7 +106,9 @@ def add_horizon(target: Path, folder: Path):
     source = root / "routes" / (folder.name + ".lake.geojson")
     if not source.is_file():
         return {"enabled": False}
-    from acr_map_generator.export import gltf
+    from acr_map_generator.export import dds, gltf
+
+    from touge import satellite
 
     stage, doc, data = terrain_ir._read(target)
     _require(
@@ -112,6 +116,7 @@ def add_horizon(target: Path, folder: Path):
     )
     _require(
         not (target / VISTA).exists()
+        and not (target / ALBEDO).exists()
         and not (target / TEXTURE).exists()
         and not any(r.get("kind") == "vista" for r in stage["render"]),
         "Existing horizon",
@@ -134,7 +139,17 @@ def add_horizon(target: Path, folder: Path):
     nearest = cKDTree(center).query(ir[:, [0, 2]])[0].min()
     _require(nearest >= 50, "Horizon too close to the centreline")
     (target / "render").mkdir(exist_ok=True)
-    gltf.write_glb(target / VISTA, ir, None, None, {"vista": faces}, mesh_name="vista")
+    sampler = satellite.load(folder.name, root)
+    uv, rgb = horizon.colour_layer(
+        positions, faces, rim, lake, sampler=sampler, origin=origin
+    )
+    gltf.write_glb(target / VISTA, ir, None, uv, {"vista": faces}, mesh_name="vista")
+    dds.write_bc1_dds(target / ALBEDO, rgb)
+    with Image.open(target / ALBEDO) as texture:
+        overview = horizon.atlas_overview(
+            np.asarray(texture.convert("RGB")), stats["span_m"] / 2
+        )
+        overview.save((target / ALBEDO).with_suffix(".png"))
     water = add_water(stage, target, lake, level)
     stage["render"].append(
         {
@@ -156,6 +171,12 @@ def add_horizon(target: Path, folder: Path):
     stats.update(
         {
             "vista_sha256": hashlib.sha256((target / VISTA).read_bytes()).hexdigest(),
+            "albedo_sha256": hashlib.sha256((target / ALBEDO).read_bytes()).hexdigest(),
+            "atlas_bounds_en_m": [
+                *(positions[:, :2].min(axis=0) + origin),
+                *(positions[:, :2].max(axis=0) + origin),
+            ],
+            "atlas_source": "satellite" if sampler is not None else "procedural",
             "lake_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
             "water_sha256": hashlib.sha256((target / TEXTURE).read_bytes()).hexdigest(),
             "nearest_m": round(float(nearest), 2),
@@ -164,6 +185,14 @@ def add_horizon(target: Path, folder: Path):
             "water_strips": water,
         }
     )
+    if sampler is not None:
+        _require(
+            isinstance(sampler.credit, str) and sampler.credit,
+            "Missing satellite credit",
+        )
+        stats["satellite"] = getattr(sampler, "metadata", {})
+        if sampler.credit not in stage["sources"]["attribution"]:
+            stage["sources"]["attribution"].append(sampler.credit)
     for credit in [
         horizon.CREDIT,
         fields["attribution"] + " · " + fields["source"] + " · " + fields["license"],
@@ -205,6 +234,15 @@ def verify(stage, report):
         vista["triangles"] + vista.get("dropped_under_ground", 0) == stats["triangles"],
         "Unaccounted horizon faces",
     )
+    materials = visuals.get("materials", [])
+    _require(
+        bool(stats.get("albedo_sha256"))
+        and vista.get("albedo_sha256") == stats["albedo_sha256"]
+        and vista.get("uv") == "TEXCOORD_0"
+        and materials[-1:] == ["MI_touge_vista"]
+        and "MI_Terrain9MatBlend1001" not in materials,
+        "Missing, stale or host-projected vista texture",
+    )
     expected = 4 * stats["water_strips"]
     actual = visuals.get("objects", {}).get(f"strip:{TEXTURE}", "")
     _require(
@@ -215,6 +253,7 @@ def verify(stage, report):
         "vista_triangles": vista["triangles"],
         "lake_triangles": expected,
         "level_m": stats["lake_level_m"],
+        "atlas_source": stats["atlas_source"],
     }
 
 
@@ -258,6 +297,23 @@ def validate_cover(results, counts):
     _require(results["uncovered_m2"] < 1e-6, "Culling extends beyond surveyed ground")
 
 
+def uv_error(xy, uv, faces, center, extent):
+    """Simulate half-float UV storage followed by linear interpolation per face."""
+    p = xy[faces]
+    ab, ac = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]
+    up = ab[:, 0] * ac[:, 1] > ab[:, 1] * ac[:, 0]
+    rel = p[up].mean(axis=1) - center
+    q = uv.astype("f2").astype(float)[faces[up]].mean(axis=1)
+    plotted = horizon.atlas_offset(q, extent) * [1, -1]
+    error = np.linalg.norm(plotted - rel, axis=1)
+    distance = np.max(np.abs(rel), axis=1)
+    return {
+        f"{lo}-{hi}": round(float(np.percentile(error[mask], 95)), 3)
+        for lo, hi in [(0, 512), (512, 1024), (1024, 4096), (4096, int(extent))]
+        if np.any(mask := (distance > lo) & (distance <= hi))
+    }
+
+
 def check_cover(target, report):
     """Diagnostic only, independent of packaging and the sightline model."""
     import trimesh
@@ -267,12 +323,22 @@ def check_cover(target, report):
     metadata = stage["validation"]["horizon"]
     _require(
         hashlib.sha256((target / VISTA).read_bytes()).hexdigest()
-        == metadata["vista_sha256"],
-        "Stale terrain layer",
+        == metadata["vista_sha256"]
+        and hashlib.sha256((target / ALBEDO).read_bytes()).hexdigest()
+        == metadata["albedo_sha256"],
+        "Stale terrain or colour layer",
     )
     rim = boundary(stage, doc, data)
     vista = trimesh.load_scene(target / VISTA, process=False).geometry["vista"]
     horizon.validate_rim(vista.vertices[:, [0, 2, 1]] * [1, -1, 1], vista.faces, rim)
+    # trimesh uses a bottom-up V axis when importing a glTF material.
+    xy = vista.vertices[:, [0, 2]] * [1, -1]
+    center = (xy.min(axis=0) + xy.max(axis=0)) / 2
+    expected = horizon.colour_uv(xy, center, metadata["span_m"] / 2)
+    _require(
+        np.allclose(vista.visual.uv * [1, -1] + [0, 1], expected, atol=1e-7, rtol=0),
+        "Misregistered terrain colour",
+    )
     p = report["placement"]
     angle = np.deg2rad(p["theta_deg"])
     c, s = np.cos(angle), np.sin(angle)
@@ -280,6 +346,9 @@ def check_cover(target, report):
     world = relative @ np.array([[c, -s], [s, c]]) + [p["tx"], p["tz"]]
     results = cover_estimate((100 * world).astype("f4"), vista.faces, len(rim))
     validate_cover(results, report["cell"]["visuals"]["vista"])
+    results["half_uv_error_m_p95"] = uv_error(
+        xy, expected, vista.faces, center, metadata["span_m"] / 2
+    )
     return results
 
 

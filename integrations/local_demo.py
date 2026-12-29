@@ -7,12 +7,14 @@ import shutil
 from collections import Counter
 from pathlib import Path
 
+import numpy as np
 from horizon import sightlines, verify
 from horizon_map import map_data
 from roadside import verify_roadside
 from roadside_demo import render_samples
 from trees import verify_trees
 
+from touge.rail_review import alignment, coverage
 from touge.references import import_photos
 from touge.survey import write_json
 
@@ -54,6 +56,9 @@ def publish(prepared, report, generated):
     for row in rows:
         props = by_id[row["id"]]
         for key in (
+            "method",
+            "inferred",
+            "echo_rows",
             "side",
             "start_m",
             "end_m",
@@ -67,7 +72,21 @@ def publish(prepared, report, generated):
     if menu["sha256"] != stage["validation"]["menu_photo"]["sha256"]:
         raise ValueError("Rebuild after changing the reference photo")
     shutil.copy2(prepared / "menu/art.png", generated / "location-art.png")
+    metrics = stage["validation"]["horizon"]
+    albedo = prepared / "render/touge_vista.dds"
+    if hashlib.sha256(albedo.read_bytes()).hexdigest() != metrics["albedo_sha256"]:
+        raise ValueError("Background changed since packaging")
+    shutil.copyfile(
+        prepared / "render/touge_vista.png", generated / "terrain-material.png"
+    )
+    with np.load(Path("data/processed") / stage["id"] / "mesh.npz") as mesh:
+        timed = coverage(rows, alignment(stage, mesh))
+    width = json.loads((generated / "width.json").read_bytes())
     data = {
+        "frame": width["frame"],
+        "coverage": timed,
+        "satellite": metrics.get("satellite"),
+        "atlas_bounds": metrics["atlas_bounds_en_m"],
         "summary": structures,
         "horizon": {**verified, "span_m": stage["validation"]["horizon"]["span_m"]},
         "samples": render_samples(prepared, generated),

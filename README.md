@@ -4,9 +4,9 @@
 
 Touge traces two Japanese skyline roads from Nagao Pass to the Shakushi viewpoint via Kojiri. The first pilot reconstructs 860 m of Hakone Skyline with a 65.4 m drop. It combines aerial photography, a mapped route and measured laser returns, then exports a collision surface and timing layout for the 2025 rally title.
 
-Two private Free Practice runs reached the finish. The second took **48.054 s** and revealed an abrupt end to the valley, implausible retaining walls and a duplicate route graphic. The next offline build adds [cable barriers and masonry](docs/ROADSIDE_IR.md), [regional relief and Lake Ashi](docs/HORIZON.md) and a [credited pass photograph](docs/PREVIEW.md). Both directions passed placement checks. The new geometry is visual only and awaits a drive. No game files are included.
+Three private Free Practice drives reached the finish. In the third, isolated guardrails and a patchwork hillside stood out. [Sixteen screenshots](docs/DRIVE_REVIEW.md) helped trace the hillside to a Wales material projected onto the Japanese terrain. Pilot 04 uses [one Sentinel-2 pass](docs/SATELLITE.md) for distant colour and extends provisional [cable barriers](docs/ROADSIDE_IR.md) where weaker returns support them. Both directions passed placement checks. The forward package awaits a drive. No game files are included.
 
-[Compare the photos and generated structures locally](http://127.0.0.1:8711/roadside.html) · [Audit the 37 roadside observations](docs/ROADSIDE.md)
+[Compare the drives locally](http://127.0.0.1:8711/drive.html) · [View the terrain material](http://127.0.0.1:8711/roadside.html#satellite) · [Audit 60 roadside candidates](docs/ROADSIDE.md)
 
 [Import a road](docs/IMPORT.md) · [Review a section](docs/SECTIONS.md) · [See how the trees are placed](docs/TREES.md)
 
@@ -51,7 +51,7 @@ uv run --frozen touge generate --route routes/hakone.geojson --provider virtual-
 - [Compare a bend](http://127.0.0.1:8711/width.html?s=730&source=intensity) · Step through the [310 review intervals](site/reports/width-review.csv), inspect the ground profile and save a correction for regeneration.
 - [Section notes](http://127.0.0.1:8711/sections.html?id=weak-shoulders) · Save observations by generation step and try a model-assisted review.
 - [Timing](http://127.0.0.1:8711/#m/3) · Inspect the 562 m timed section, two splits and runoff.
-- [Scenery](http://127.0.0.1:8711/#m/4) · Filter 525 provisional features by source, class or confidence and export a draft correction.
+- [Scenery](http://127.0.0.1:8711/#m/4) · Filter 585 provisional features by source, class or confidence and export a draft correction.
 - [Generator](http://127.0.0.1:8711/#m/5) · Inspect [generation steps](http://127.0.0.1:8711/process.html), save a local benchmark and compare runs.
 
 The separate [MMS workflow](docs/MMS.md) downloads a 4.23 GB vehicle survey only when explicitly run. The [comparison plot](site/reports/comparison.png) is included in this checkout.

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drive review · Touge</title>
+<script type="module" src="drive.js"></script>
+<style>
+:root{color-scheme:dark;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:#f4f4ed;background:#0f1d21;--accent:#ffad8d;--muted:#b3c6c7;--line:#3d5257}
+*{box-sizing:border-box}body{margin:auto;max-width:1230px;padding:clamp(14px,3vw,36px);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}header,.row,.actions,.key,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row,nav{justify-content:space-between}header{margin-bottom:18px}a{color:#92dcd3;text-underline-offset:3px}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-.04em}h2{font-size:20px;letter-spacing:-.02em}
+small,footer,.key{color:var(--muted);font-size:13px}footer{border-top:1px solid var(--line);padding-top:12px;margin-top:22px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:650;color:var(--accent)}
+.inspect{display:grid;grid-template-columns:minmax(0,2.65fr) minmax(244px,1fr);gap:clamp(16px,2vw,28px)}
+#screen{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:auto;background:#081215;cursor:zoom-in;align-self:start}
+#photo{display:block;width:100%}#screen.full{cursor:zoom-out}#screen.full #photo{width:auto;min-width:100%}
+#missing{padding:16px;color:var(--accent)}aside{display:flex;flex-direction:column;gap:12px}
+#timer{font:600 clamp(24px,3vw,34px)/1.2 Consolas,monospace}#note{font-size:16px}
+nav{padding-bottom:12px;border-bottom:1px solid var(--line)}#count{color:var(--muted)}
+button{color:inherit;font:inherit;font-weight:600;border:1px solid #53696c;background:#1b3035;border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{background:#2a454a}button:focus-visible,a:focus-visible,#screen:focus-visible{outline:2px solid #f9ba83;outline-offset:2px}
+.actions{margin-top:auto;font-size:14px;gap:15px}
+#strip{display:flex;gap:5px;overflow-x:auto;position:relative;padding:4px 0 9px;margin:12px 0 16px}
+#strip button{flex:1 0 65px;max-width:115px;position:relative;overflow:hidden;padding:0;border:2px solid transparent;border-radius:4px;aspect-ratio:16/10}
+#strip img{width:100%;height:100%;object-fit:cover;display:block;opacity:.67}
+#strip span{position:absolute;bottom:0;left:0;background:#091315b8;padding:0 4px;font-size:11px}
+#strip button[aria-current],#strip button:hover{border-color:var(--accent)}#strip button[aria-current] img,#strip button:hover img{opacity:1}
+.key{gap:6px 16px}.key i{display:inline-block;width:12px;height:9px;margin-right:5px}
+.track{position:relative;height:18px;margin:7px 0 14px}.track span,.cursor{position:absolute;inset:0 auto 0 0}
+.gap,.track{background:#42575c}.trace{background:#98d8b2}.inferred{background:repeating-linear-gradient(120deg,#629bbd 0 3px,#95def3 3px 6px)}
+.cursor{background:#ff885c;box-shadow:0 0 0 1px #17282b;width:3px;top:-4px;bottom:-4px;pointer-events:none}
+#coverage{margin-top:12px}.railname{font-weight:650}.accent{color:var(--accent)}.embedded{padding:14px 16px}
+@media(max-width:760px){.inspect{grid-template-columns:minmax(0,1fr);gap:12px}aside{gap:9px}nav{padding-bottom:8px}#strip{margin:8px 0}.row{gap:5px}header{margin-bottom:10px}body{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="eyebrow">Hakone Skyline · Private screenshots</div><h1 id="title">Drive review</h1></div>
+  <a id="back" href="index.html#m/4" target="_top">Milestone 4 ↗</a>
+</header>
+<p id="status" role="status">Reading the local drive log…</p>
+<main hidden>
+  <section class="inspect" aria-label="Drive screenshots">
+    <div id="screen" tabindex="0" aria-label="Screenshot. Scroll to inspect at original size.">
+      <img id="photo" alt=""><p id="missing" hidden>The local screenshot is missing.</p>
+    </div>
+    <aside>
+      <nav aria-label="Choose a screenshot">
+        <button id="prev" type="button" aria-label="Previous screenshot">← Prev</button>
+        <span id="count"></span>
+        <button id="next" type="button" aria-label="Next screenshot">Next →</button>
+      </nav>
+      <div aria-live="polite" aria-atomic="true">
+        <div id="timer"></div><small id="distance"></small>
+        <p id="note" style="margin-top:10px"></p>
+      </div>
+      <a id="survey" target="_blank" rel="noopener"></a>
+      <div class="actions">
+        <button id="zoom" type="button" aria-pressed="false">Actual size</button>
+        <a id="original" target="_blank" rel="noopener">Open original ↗</a>
+      </div>
+      <small>Use ← and → to switch frames. Select a detail in the image to zoom in.</small>
+    </aside>
+  </section>
+  <div id="strip" role="group" aria-label="All screenshots"></div>
+  <section aria-labelledby="rails">
+    <div class="row"><h2 id="rails">Guardrail coverage</h2>
+      <div class="key"><span><i class="trace"></i>Raised returns</span><span id="inferred" hidden><i class="inferred"></i>Inferred</span><span><i class="gap"></i>Gap</span><span class="accent">┃ Frame estimate</span></div>
+    </div>
+    <div id="coverage"></div>
+    <div class="row"><small>Timing start · 0 m</small><small id="finish"></small></div>
+    <p style="margin-top:10px"><small id="detail"></small></p>
+    <a href="roadside.html#inventory" target="_blank" rel="noopener">Review the individual traces ↗</a>
+  </section>
+</main>
+<footer>Private ACR session · Screenshots stay on this machine. Survey positions are approximate. Guardrails are visual only.<br>
+Survey data · <a href="https://registry.opendata.aws/virtual_shizuoka/" target="_blank" rel="noopener noreferrer">静岡県 VIRTUAL SHIZUOKA</a> FY2019 LP · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></footer>
+</body>
+</html>

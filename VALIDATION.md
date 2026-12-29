@@ -73,3 +73,18 @@ The next forward build passed upstream package verification. The prepared collis
 * Of 562 resolved observations, 37 are [linear roadside candidates](docs/ROADSIDE.md). The adapter placed 16 possible rails and four faces. Thirteen possible graded banks and four traces with low clearance remain excluded. The private report accounts for all 551 decorative strips and 19,412 roadside triangles. No barrier collision is claimed.
 * The regional mesh shares 689 rim positions before building. Of 303,322 triangles, 302,999 survived. The [cover audit](docs/HORIZON.md) found no discarded area outside the survey footprint. The builder dips some overlapping vertices by a metre, including 337 on the rim. Inspect that transition in game. Water accounts for 1,236 triangles. The terrain-only sightline estimate is independent of engine culling.
 * The third build has not been installed or driven. Test the route overlay on the photo, park camera, barrier gaps, terrain joins, draw distance and frame rate. The 1,399 warning stations and independent width evidence gap remain unchanged.
+
+## After the third drive
+
+The [16 private captures](docs/DRIVE_REVIEW.md) showed a real interruption in the modelled barriers and a patchwork hillside. Package inspection found the host’s Wales material on the regional mesh. It cannot date the material's source photos.
+
+| Check | Result for Pilot 04 |
+| --- | --- |
+| Road | Drive 03 and Pilot 04 share the exact collision GLB. All 666,603 shared edges matched. Zero open interior edges and zero maximum shared gap. |
+| Right verge between timing gates | 114.08 m to 408.05 m of 561.67 m. Of the new total, 241.43 m comes from weaker continuations. Seven gaps remain. The longest measures 37.52 m. |
+| Full survey | 43 cable runs and four retaining faces placed. Thirteen other banks remain review-only. Fifteen visual runs shifted outward by up to 70 cm. [Review the placement rules](docs/ROADSIDE_IR.md). |
+| Material | [One pass](docs/SATELLITE.md) on 2023-05-17. Two adjacent tiles. Residual median channel difference 2/255 on their overlap. The private builder reported `MI_touge_vista`, matching DDS digest and `TEXCOORD_0`. |
+| Regional mesh | 302,999 retained faces, 1,236 water triangles. Coverage replay found no discarded area outside the surveyed footprint. The builder still lowered 337 rim vertices. |
+| Repeatability | Independent preparation from cached sources reproduced all 16 files byte for byte. The forward package verifier and reverse fit passed. Container repeatability was not tested in this pass. |
+
+Inspect the 60 m colour transition and lower rim, baked shadows, distant texture filtering and water visibility from the car. Guardrails remain visual and their exact locations are provisional. The new package has not been driven. Contains modified Copernicus Sentinel data 2023.

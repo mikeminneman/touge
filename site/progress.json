@@ -74,14 +74,30 @@
     "4.17": "done",
     "4.18": "done",
     "4.19": "done",
-    "4.20": "todo"
+    "4.20": "active",
+    "4.21": "done",
+    "4.22": "done",
+    "4.23": "done",
+    "4.24": "todo"
   },
   "updates": [
     {
       "milestone": 4,
       "date": "2026-12-28",
+      "title": "New satellite material and longer cable rails",
+      "text": "The new private package uses local colours from one Sentinel-2 pass. Rail coverage on the timed right verge rose from 20.3% to 72.7%. Seven gaps remain. The comparison marks inferred sections. The new package needs a drive."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Drive 03 revealed the wrong terrain material",
+      "text": "Sixteen screenshots showed isolated cables and patchwork hills. The builder had applied a Wales material to the Japanese terrain. The finish HUD showed 54.342 s with a 13 s penalty after an off-road excursion."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
       "title": "Walls, cable rails and the view across the valley",
-      "text": "The third private package includes 20 visual roadside runs, a 24.6 km terrain mesh and Lake Ashi. Seventeen other traces remain open for review. Check about 411 m after the start for a narrow view to the right. This build has not been driven."
+      "text": "The third private package includes 20 visual roadside runs, a 24.6 km terrain mesh and Lake Ashi. Seventeen other traces remain open for review. Check about 411 m after the start for a narrow view to the right. See the Drive 03 review for the in-game results."
     },
     {
       "milestone": 4,
@@ -354,6 +370,22 @@
       "type": "iframe",
       "caption": "Compare licensed photos, uphill driving references and LiDAR candidates. Check where the lake might be visible in the private build.",
       "requires": "generated/roadside-review.json"
+    },
+    {
+      "milestone": 4,
+      "title": "Drive 03",
+      "src": "drive.html",
+      "type": "iframe",
+      "caption": "Explore the 16 local Steam screenshots. The timelines show actual and proposed rail coverage at the same place along the timed road.",
+      "requires": "generated/drive-review.json"
+    },
+    {
+      "milestone": 4,
+      "title": "Satellite material",
+      "src": "roadside.html#satellite",
+      "type": "iframe",
+      "caption": "The prepared terrain uses a single Sentinel-2A pass over Hakone. Compare the mountain colours and the lake with the third drive. Contains modified Copernicus Sentinel data 2023.",
+      "requires": "generated/terrain-material.png"
     },
     {
       "milestone": 5,

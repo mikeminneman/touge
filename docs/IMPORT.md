@@ -65,10 +65,11 @@ An offline smoke test used a copy of the pilot guide with a different ID, a 3,98
 
 The ordinary `generate` and `scenery` steps rebuild [rail and wall observations](ROADSIDE.md) from the forward survey. Keep appearance decisions in `routes/ID.overrides.json`. If a course has no registered returns or fitted edges, this step emits no automatic linear structures. Record video observations with the road, direction, timestamp and confidence in the [section book](SECTIONS.md). Do not transfer a location from a neighbouring road.
 
-For every new route review source rights, coverage and units. Two optional sidecars are included in the generation receipt.
+For every new route review source rights, coverage and units. Three optional sidecars are included in the generation receipt.
 
 * `routes/ID.references.json` lists reviewed Commons JPEGs, file credits and hashes. The optional `menu_photo` selects a location photograph in place of the survey illustration. The private builder fetches only that photo when missing. The gallery can cache the complete set in advance and creates a local ZIP of the unchanged files with credits and hashes.
 * `routes/ID.lake.geojson` enables the [regional surface and water](HORIZON.md) for this builder. The current adapter supports a single lake outside the survey footprint. Preserve the Terrarium cache in `.work/relief` for repeat builds.
+* `routes/ID.satellite.json` selects [one reviewed satellite pass](SATELLITE.md) to colour the regional terrain. Run `uv run --frozen python -m touge.satellite --inspect routes/hakone.satellite.json` for the pilot. Preserve the pixel cache and credits. Without a satellite manifest the regional adapter generates procedural colour.
 
 For the Hakone pilot, run the first command after reviewing the [photo manifest](../routes/hakone.references.json). Run the last two after [private packaging](ACR.md) with the matching prepared IR directory and report from the build log. The report and game files stay private.
 
@@ -79,3 +80,5 @@ uv run --frozen python integrations/local_demo.py $prepared $reportFile
 ```
 
 [Roadside evidence](http://127.0.0.1:8711/roadside.html) is the local forward pilot demo. It checks that the scenery digest agrees with the build. The sample views render the longest included rail and wall from our generated geometry and materials on a neutral grid. The relief map shows where the road sits relative to Lake Ashi. The bar chart is a separate test of sightlines over bare ground.
+
+Before replacing an installed-stage baseline with a new demo, [save its private review files](DRIVE_REVIEW.md). A matching baseline allows the viewer to compare the original screenshots with future rail decisions.

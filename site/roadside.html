@@ -36,13 +36,13 @@ footer{border-top:1px solid #36484c;padding-top:14px;margin-top:26px;font-size:1
 </style>
 </head>
 <body>
-<header><div><div class="kicker">Hakone Skyline · Pilot 03</div><h1>Roadside evidence</h1></div>
+<header><div><div class="kicker">Hakone Skyline · Pilot 04</div><h1>Roadside evidence</h1></div>
 <a href="index.html#m/4" target="_top">Milestone 4 ↗</a></header>
-<nav aria-label="Inspect the build"><a href="#structures">Walls &amp; rails</a><a href="#horizon">Lake &amp; terrain</a><a href="#photos">Photos</a><a href="#inventory">All detections</a></nav>
+<nav aria-label="Inspect the build"><a href="#structures">Walls &amp; rails</a><a href="#horizon">Lake &amp; terrain</a><a href="#satellite">Satellite</a><a href="#photos">Photos</a><a href="#inventory">All detections</a><a href="drive.html">Drive 03 ↗</a></nav>
 <p id="message" role="status">Reading the local package checks…</p>
 <main hidden>
 <section id="structures">
-<p id="totals"></p>
+<p id="totals"></p><p id="timed"></p>
 <div class="grid">
 <figure><img id="wall" alt="Generated diagonal masonry and upper lip"><h3>Sloped retaining face</h3>
 <figcaption id="wallText"></figcaption>
@@ -50,10 +50,10 @@ footer{border-top:1px solid #36484c;padding-top:14px;margin-top:26px;font-size:1
 <a href="sections.html?id=cut-face">Review the high cut →</a></figure>
 <figure><img id="rail" alt="Generated cable rail and pale posts"><h3>Valley-side barrier</h3>
 <figcaption id="railText"></figcaption>
-<p>Compare the <a href="https://www.youtube.com/watch?v=0tRaf0sMR3g&amp;t=980s" target="_blank" rel="noopener">pale posts and cables at 16:20</a> with the <a href="https://www.youtube.com/watch?v=0tRaf0sMR3g&amp;t=886s" target="_blank" rel="noopener">white beam at 14:46</a> on neighbouring Ashinoko Skyline. Four cables and post spacing are artistic estimates.</p>
+<p>Compare the <a href="https://www.youtube.com/watch?v=0tRaf0sMR3g&amp;t=980s" target="_blank" rel="noopener">pale posts and cables at 16:20</a> with the <a href="https://www.youtube.com/watch?v=0tRaf0sMR3g&amp;t=886s" target="_blank" rel="noopener">white beam at 14:46</a> on neighbouring Ashinoko Skyline. The cable count and post spacing are estimates.</p>
 <a href="sections.html?id=close-rail">Check a gap in the rails →</a></figure>
 </div>
-<p>These are offline views of the prepared geometry and materials. The private package has yet to be driven. Both structures are visual only. Japan Drive+ shows Hakone in the opposite direction after <a href="https://www.youtube.com/watch?v=0tRaf0sMR3g&amp;t=948s" target="_blank" rel="noopener">Kojiri at 15:48</a>. The footage informs appearance without assigning a video frame to a specific survey position.</p>
+<p>These are offline views of the prepared geometry and materials. The latest revision awaits a drive. Both structures are visual only. Japan Drive+ shows Hakone in the opposite direction after <a href="https://www.youtube.com/watch?v=0tRaf0sMR3g&amp;t=948s" target="_blank" rel="noopener">Kojiri at 15:48</a>. The footage informs appearance without assigning a video frame to a specific survey position.</p>
 </section>
 <section id="horizon" hidden>
 <div class="grid">
@@ -62,14 +62,24 @@ footer{border-top:1px solid #36484c;padding-top:14px;margin-top:26px;font-size:1
 <div id="chart" role="img" aria-label="Water targets clear of terrain along the pilot"></div>
 <small>Survey approach → timed road → runoff · Blue bars count possible water sightlines.</small>
 <p id="limits"></p><a href="sections.html?id=lake-opening">Open the field note →</a></div>
-</div></section>
+</div>
+</section>
+<section id="satellite" hidden><div id="material" hidden>
+<div class="grid">
+<figure><a href="generated/terrain-material.png" target="_blank" rel="noopener"><img id="terrainPreview" alt="North-up terrain material around Lake Ashi" style="aspect-ratio:1"></a><figcaption>North up · 24.576 km across. Open the terrain preview at full size. The separate lake surface and game lighting are absent here.</figcaption></figure>
+<div><div class="kicker">Sentinel-2 · <span id="sceneDate"></span></div><h2>One pass across Hakone</h2>
+<p id="sceneSummary">Two neighbouring tiles from one satellite pass supply the colour of the mountains. We match them where they overlap, then fade the result into the local terrain along the LiDAR boundary.</p>
+<p id="satStats"></p><p>Open data at 10 m per pixel supplies distant colour. The road measurements still come from the survey.</p>
+<small><a id="credit" href="https://ewds.climate.copernicus.eu/licences/ec-sentinel" target="_blank" rel="noopener"></a> · Earth Search</small>
+<p id="tiles" style="display:grid;font-size:13px;overflow-wrap:anywhere"></p></div>
+</div></div></section>
 <section id="photos" hidden>
 <h2>Location references</h2>
 <a href="generated/references.zip" download="Touge-Hakone-references.zip">Download original photos and credits (.zip) ↓</a><p>The menu uses a crop of the first photograph. The game supplies its own route overlay. Open any original at full resolution. These older images give regional context and do not establish current road dimensions.</p>
 <div class="grid" id="gallery"></div></section>
 <section id="inventory" hidden>
 <h2>Trace a placement</h2><p>Distances follow the forward survey stripe from the beginning of the approach. Open a range to inspect the 3D trace on the map, or check the road under it. Scores measure detection support and do not certify the material.</p>
-<div class="controls"><label>Show <select id="kind"><option value="">Both types</option><option value="guardrail">Guardrails</option><option value="retaining_wall">Retaining walls</option></select></label><label><input type="checkbox" id="open"> Review only</label><small id="count" role="status"></small></div>
+<div class="controls"><label>Show <select id="kind"><option value="">Both types</option><option value="guardrail">Guardrails</option><option value="retaining_wall">Retaining walls</option></select></label><label><input type="checkbox" id="open"> Flagged or inferred</label><small id="count" role="status"></small></div>
 <div class="scroll"><table><thead><tr><th>Survey range (m)</th><th>Type</th><th>Side</th><th>Height</th><th>Score</th><th>Evidence</th><th>Build decision</th></tr></thead><tbody></tbody></table></div>
 </section>
 </main>

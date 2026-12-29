@@ -86,7 +86,13 @@ def test_verify_horizon_rejects_wrong_counts_and_absent_water():
     stage = {
         "id": "pass",
         "validation": {
-            "horizon": {"triangles": 450, "water_strips": 2, "lake_level_m": 800}
+            "horizon": {
+                "triangles": 450,
+                "water_strips": 2,
+                "lake_level_m": 800,
+                "albedo_sha256": "abc",
+                "atlas_source": "procedural",
+            }
         },
     }
     vista = {
@@ -94,6 +100,8 @@ def test_verify_horizon_rejects_wrong_counts_and_absent_water():
         "triangles": 440,
         "dropped_under_ground": 10,
         "nearest_to_centreline_m": 62,
+        "uv": "TEXCOORD_0",
+        "albedo_sha256": "abc",
     }
     objects = {
         "strip:" + adapter.TEXTURE: f"8 triangles, {adapter.TEXTURE} through a MIC"
@@ -101,19 +109,32 @@ def test_verify_horizon_rejects_wrong_counts_and_absent_water():
     report = {
         "stage": "pass",
         "options": {"visuals_vista": True},
-        "cell": {"visuals": {"vista": vista, "objects": objects}},
+        "cell": {
+            "visuals": {
+                "vista": vista,
+                "objects": objects,
+                "materials": ["MI_touge_vista"],
+            }
+        },
     }
     assert adapter.verify(stage, report)["lake_triangles"] == 8
     for field, value in [
         ("source_triangles", 410),
         ("triangles", 439),
         ("nearest_to_centreline_m", 2),
+        ("albedo_sha256", "stale"),
+        ("uv", "world"),
     ]:
         old = vista[field]
         vista[field] = value
         with pytest.raises(ValueError):
             adapter.verify(stage, report)
         vista[field] = old
+    materials = report["cell"]["visuals"]["materials"]
+    materials[0] = "MI_Terrain9MatBlend1001"
+    with pytest.raises(ValueError, match="host-projected"):
+        adapter.verify(stage, report)
+    materials[0] = "MI_touge_vista"
     objects.clear()
     with pytest.raises(ValueError, match="lake"):
         adapter.verify(stage, report)
@@ -167,3 +188,74 @@ def test_cover_check_catches_an_overhang_hidden_by_the_one_metre_mask():
     assert bad["uncovered_m2"] > 0
     with pytest.raises(ValueError, match="beyond"):
         adapter.validate_cover(bad, counts)
+
+
+def test_adaptive_uv_roundtrip_and_registered_projected_colour():
+    extent, size = 4608, 256
+    a = horizon._offsets(size, extent)
+    uv = horizon.colour_uv(np.c_[a, -a], [0, 0], extent)
+    expected = (np.arange(size) + 0.5) / size
+    np.testing.assert_allclose(uv[2:-2, 0], expected[2:-2], atol=1e-7)
+    assert np.array_equal(uv[:, 0], uv[:, 1]) and (0 < uv.min() < uv.max() < 1)
+    assert a[129] - a[128] < a[15] - a[14]
+
+    # Off-centre geometry and a nonzero projected origin catch sign errors
+    # as well as textures that drift into the host placement frame.
+    origin = np.array([43000, -84000])
+    centre = np.array([-140, 570])
+    vertices = np.array(
+        [
+            [-extent, -extent, 800],
+            [extent, -extent, 800],
+            [extent, extent, 800],
+            [-extent, extent, 800],
+        ]
+    )
+    vertices[:, :2] += centre
+    faces = np.array([[0, 1, 2], [0, 2, 3]])
+    rim = vertices.copy()
+    rim[:, :2] = (rim[:, :2] - centre) // 16 + centre
+    lake = sh.box(1100, -2300, 2700, -900)
+
+    def colour(batch):
+        assert batch.ndim == 2 and batch.shape[1] == 2
+        x, y = (batch - origin - centre).T
+        return np.c_[200 * (x > 0), 200 * (y > 0), x * 0].astype("u1")
+
+    args = (vertices, faces, rim, lake, size)
+    uv, rgb = horizon.colour_layer(*args, sampler=colour, origin=origin)
+    assert uv[0, 0] < uv[1, 0] and uv[1, 1] > uv[2, 1]
+    preview = np.asarray(horizon.atlas_overview(rgb, extent, size=128))
+    assert preview[12, 110].tolist() == [200, 200, 0]
+    assert preview[12, 20].tolist() == [0, 200, 0]
+    assert preview[100, 90].tolist() == [42, 78, 90]
+    assert np.array_equal(
+        horizon.colour_layer(*args)[1], horizon.colour_layer(*args)[1]
+    )
+    with pytest.raises(ValueError, match="RGB"):
+        horizon.colour_layer(*args, sampler=lambda batch: batch, origin=origin)
+
+
+def test_private_builder_refuses_modified_upstream_source(tmp_path):
+    spec = importlib.util.spec_from_file_location(
+        "horizon_builder", ROOT / "integrations/horizon_builder.py"
+    )
+    helper = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(helper)
+    src = tmp_path / "original/tools/acr-ref/Visuals.cs"
+    src.parent.mkdir(parents=True)
+    src.write_text("modified", encoding="utf-8")
+    with pytest.raises(ValueError, match="Unknown Visuals.cs"):
+        helper.prepare(tmp_path / "original", tmp_path / "scratch")
+    assert not (tmp_path / "scratch").exists()
+    assert src.read_text(encoding="utf-8") == "modified"
+
+
+def test_half_uv_diagnostic_separates_rendering_error_from_bad_registration():
+    xy = np.array([[121, 202], [129, 202], [129, 210]], dtype=float)
+    faces = np.array([[0, 1, 2]])
+    uv = horizon.colour_uv(xy, [0, 0], 12288)
+    good = adapter.uv_error(xy, uv, faces, [0, 0], 12288)
+    bad = adapter.uv_error(xy, uv[:, ::-1], faces, [0, 0], 12288)
+    assert 0 < good["0-512"] < 2
+    assert bad["0-512"] > 300

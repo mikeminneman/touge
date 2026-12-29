@@ -82,7 +82,7 @@ def _interp(s, p, q):
     return np.column_stack([np.interp(q, s, c) for c in p.T])
 
 
-def _rail(base, height, beam, floor):
+def _rail(base, height, beam, floor, joins=(None, None)):
     """The dark cables and off-white poles are visual hypotheses."""
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(base[:, [0, 2]], axis=0), axis=1))]
     spacing = 4.0 if beam else 3.0
@@ -90,23 +90,45 @@ def _rail(base, height, beam, floor):
     # Join the cables at the same nodes used to centre each post.
     samples = np.unique(np.round(np.r_[s, posts], 5))
     samples = samples[np.r_[True, np.diff(samples) > 0.001]]
+    samples[-1] = s[-1]
     path = _interp(s, base, samples)
+    # A continuation uses exactly the support and cable heights at its anchors.
+    ends = [height if h is None else h for h in joins]
+    rise = np.interp(samples, [0, s[-1]], ends)[:, None] * UP
     parts = []
     if beam:
-        parts.append(("beam", path + height * UP, -0.30 * UP, 2.0))
+        parts.append(("beam", path + rise, -0.30 * UP, 2.0))
     else:
         for level in np.linspace(0.31, 0.91, 4):
-            parts.append(("cable", path + height * level * UP, -0.026 * UP, 0.34))
+            parts.append(("cable", path + rise * level, -0.026 * UP, 0.34))
     angle = np.linspace(0, 2 * np.pi, 9)
     ring = 0.054 * np.column_stack([np.cos(angle), np.zeros_like(angle), np.sin(angle)])
-    for anchor, ground in zip(
-        _interp(s, base, posts), np.interp(posts, s, floor), strict=True
+    posts = posts[int(joins[0] is not None) : len(posts) - int(joins[1] is not None)]
+    for anchor, ground, h in zip(
+        _interp(s, base, posts),
+        np.interp(posts, s, floor),
+        np.interp(posts, [0, s[-1]], ends),
+        strict=True,
     ):
-        top = anchor + (height + 0.04) * UP
+        top = anchor + (h + 0.04) * UP
         parts.append(
             ("post", top + ring, -UP * (top[1] - min(anchor[1], ground) + 0.12), 0.34)
         )
     return parts
+
+
+def _curb_grade(s, toe):
+    """Fit the procedural lip only. Preserve grade and bound its overlap with the toe."""
+    result = np.empty_like(toe)
+    for i, centre in enumerate(s):
+        a, b = np.searchsorted(s, [centre - 2.5, centre + 2.5])
+        dx = s[a:b] - centre
+        weight = np.maximum(1 - (dx / 2.5) ** 2, 0) ** 2
+        line = np.column_stack((np.ones_like(dx), dx))
+        result[i] = np.linalg.lstsq(
+            line * weight[:, None], toe[a:b] * weight, rcond=None
+        )[0][0]
+    return np.clip(result, toe - 0.09, toe + 0.12)
 
 
 def _wall(base, heights, batter, outward, floor):
@@ -114,6 +136,11 @@ def _wall(base, heights, batter, outward, floor):
     parts = []
     # Keep a narrow overlap at panel joints as the normal turns around a bend.
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(base[:, [0, 2]], axis=0), axis=1))]
+    # One continuous front edge across panel lap joints. Ground triangulation
+    # can oscillate sharply at a steep toe even on a steady longitudinal grade.
+    lip = base - 0.108 * outward
+    lip[:, 1] = _curb_grade(s, np.maximum(base[:, 1], floor - 0.06)) + 0.11
+    parts.append(("curb", lip, -0.34 * UP, 2.0))
     starts = [0]
     for j in range(1, len(base) - 1):
         i = starts[-1]
@@ -136,9 +163,7 @@ def _wall(base, heights, batter, outward, floor):
             foot[-1] += 0.07 * tangent
         crest = foot + h * axis
         parts.append(("blocks", crest, -axis * (h + 0.08), np.linalg.norm(axis) * h))
-        lip = foot + 0.11 * UP - 0.018 * facing
-        parts.append(("curb", lip, -0.34 * UP, 2.0))
-        parts.append(("curb", lip, 0.14 * facing, 2.0))
+        parts.append(("curb", lip[a : b + 1], 0.14 * facing, 2.0))
         parts.append(("cap", crest - 0.025 * facing, 0.39 * facing, 1.6))
         parts.append(("cap", crest - 0.025 * facing, -UP * 0.075, 1.6))
         for end in [0, -1]:
@@ -262,7 +287,7 @@ def _world(feature, origin):
     )
 
 
-def _geometry(feature, base, floor, road, forbidden):
+def _geometry(feature, base, floor, road, forbidden, joins=(None, None)):
     p = feature["properties"]
     category = p["category"]
     styles = STYLES[category]
@@ -306,7 +331,7 @@ def _geometry(feature, base, floor, road, forbidden):
     if category == "guardrail":
         if not 0.4 <= h <= 1.5:
             return skip("rail_height")
-        parts = _rail(base, h, asset == "roadside/w_beam", floor)
+        parts = _rail(base, h, asset == "roadside/w_beam", floor, joins)
     else:
         heights = np.asarray(p.get("heights_m", np.full(len(base), h)), float)
         if heights.shape != (len(base),) or not np.all(
@@ -343,7 +368,123 @@ def _geometry(feature, base, floor, road, forbidden):
     return result, parts
 
 
-def add_roadside(stage_dir: Path, folder: Path):
+def _partial(p):
+    """A detector may authorize clipping only for this single, specific conflict."""
+    return (
+        p["category"] == "guardrail"
+        and p.get("partial_preview") is True
+        and p.get("conflicts") == ["pavement_clearance"]
+        and p.get("method") in ("raised_return_trace", "raised_return_continuation")
+        and not p.get("override")
+    )
+
+
+def _visual_path(p, observed, allow_rail_offset):
+    if not allow_rail_offset or not _partial(p):
+        return observed
+    normal = np.asarray(p["outward"], float)
+    margin = np.asarray(p["margin_m"], float)
+    _require(
+        normal.shape == (len(observed), 2)
+        and margin.shape == (len(observed),)
+        and np.all(np.isfinite(margin))
+        and np.allclose(np.linalg.norm(normal, axis=1), 1, atol=1e-6, rtol=0),
+        "Invalid rail clearance evidence",
+    )
+    # Aim 3 cm beyond the clearance gate to allow for chord error on bends.
+    # North in the survey is negative Z in the local IR.
+    shift = np.clip(0.28 - margin, 0, 0.70)
+    # Do not nudge a compliant endpoint away from a shared measured post.
+    shift[[0, -1]] = np.where(margin[[0, -1]] >= 0.25, 0, shift[[0, -1]])
+    normal = normal / np.linalg.norm(normal, axis=1)[:, None]
+    visual = observed.copy()
+    visual[:, [0, 2]] += shift[:, None] * normal * [1, -1]
+    return visual
+
+
+def _runs(base, road, partial):
+    """Use whole measured intervals. Never bridge a rejected interval or move an end."""
+    if not partial:
+        yield 0, len(base) - 1
+        return
+    points = base[:, [0, 2]]
+    spans = sh.linestrings(np.stack([points[:-1], points[1:]], axis=1))
+    safe = sh.distance(spans, road) >= 0.25
+    edges = np.flatnonzero(np.diff(np.r_[False, safe, False]))
+    for i, j in edges.reshape(-1, 2):
+        if sh.LineString(points[i : j + 1]).length >= 4:
+            yield i, j
+
+
+def _placement(feature, observed, base, floor, road, forbidden, anchors):
+    p = feature["properties"]
+    if p["category"] != "guardrail":
+        return _geometry(feature, base, floor, road, forbidden)
+    raw = observed[:, [0, 2]]
+    offsets = np.linalg.norm(base[:, [0, 2]] - raw, axis=1)
+    _require(np.max(offsets) <= 0.70 + 1e-9, "Excessive rail adjustment")
+    stations = p.get("stations_m")
+    style = p.get("asset") or STYLES["guardrail"][0]
+    side = p.get("side")
+    inferred = p.get("method") == "raised_return_continuation"
+    record = {
+        "id": feature["id"],
+        "category": "guardrail",
+        "asset": style,
+        "confidence": p["confidence"],
+        "status": "pavement_clearance",
+        "observed_clearance_m": round(sh.LineString(raw).distance(road), 3),
+    }
+    parts = []
+    segments = []
+    used = 0.0
+    for i, j in _runs(base, road, _partial(p)):
+        # Accepted measured runs own the end posts. Only declared, coincident
+        # anchors may be shared. Removing a run never removes a neighbour's post.
+        keys = [(side, style, *base[k].round(6)) for k in (i, j)]
+        joins = [None, None]
+        if inferred and not p.get("override"):
+            for idx, key in enumerate(keys):
+                for uid in p.get("anchor_ids", []):
+                    if (uid, key) in anchors:
+                        joins[idx] = anchors[uid, key]
+                        break
+        item, strips = _geometry(
+            feature, base[i : j + 1], floor[i : j + 1], road, forbidden, joins
+        )
+        if not strips:
+            record["status"] = item["status"]
+            continue
+        if not inferred:
+            for key in keys:
+                anchors[feature["id"], key] = p["height_m"]
+        parts.extend(strips)
+        used += sh.LineString(raw[i : j + 1]).length
+        segments.append(
+            {
+                "start_m": stations[i] if stations else None,
+                "end_m": stations[j] if stations else None,
+                "length_m": item["length_m"],
+                "clearance_m": item["clearance_m"],
+                "offset_max_m": round(float(offsets[i : j + 1].max()), 4),
+                "shared_posts": sum(h is not None for h in joins),
+            }
+        )
+    if parts:
+        record.update(
+            status="placed",
+            strips=len(parts),
+            posts=sum(t[0] == "post" for t in parts),
+            length_m=round(sum(x["length_m"] for x in segments), 3),
+            clearance_m=min(x["clearance_m"] for x in segments),
+            offset_max_m=max(x["offset_max_m"] for x in segments),
+            omitted_m=round(sh.LineString(raw).length - used, 3),
+            segments=segments,
+        )
+    return record, parts
+
+
+def add_roadside(stage_dir: Path, folder: Path, *, allow_rail_offset=False):
     """Consume the resolved inventory after tree placement, preserving every collider."""
     from acr_map_generator.export import dds
     from trees import _heights
@@ -363,7 +504,10 @@ def add_roadside(stage_dir: Path, folder: Path):
     collection = json.loads(raw)
     features = sorted(
         [f for f in collection["features"] if f["properties"]["category"] in STYLES],
-        key=lambda f: f["id"],
+        key=lambda f: (
+            f["properties"].get("method") == "raised_return_continuation",
+            f["id"],
+        ),
     )
     _require(
         len({f["id"] for f in features}) == len(features), "Duplicate roadside feature"
@@ -372,7 +516,7 @@ def add_roadside(stage_dir: Path, folder: Path):
     selected = []
     for feature in features:
         p = feature["properties"]
-        if p.get("preview") is not True or p.get("skip", False):
+        if (p.get("preview") is not True and not _partial(p)) or p.get("skip", False):
             review.append(
                 {
                     "id": feature["id"],
@@ -381,7 +525,10 @@ def add_roadside(stage_dir: Path, folder: Path):
                 }
             )
             continue
-        selected.append((feature, _world(feature, stage["coordinates"]["origin"])))
+        observed = _world(feature, stage["coordinates"]["origin"])
+        selected.append(
+            (feature, observed, _visual_path(p, observed, allow_rail_offset))
+        )
     totals = Counter()
     if selected:
         vertices, _ = terrain_ir._arrays(doc, data, 0, acr.CODE)
@@ -401,12 +548,19 @@ def add_roadside(stage_dir: Path, folder: Path):
             acr._position_digest(terrain) == meta["terrain"]["position_sha256"],
             "Stale terrain",
         )
-        coords = np.concatenate([b[:, [0, 2]] for _, b in selected])
+        coords = np.concatenate([b[:, [0, 2]] for _, _, b in selected])
         floor = _heights(coords, terrain, faces)
         pos = 0
-        for feature, base in selected:
-            record, parts = _geometry(
-                feature, base, floor[pos : pos + len(base)], road, forbidden
+        anchors = {}
+        for feature, observed, base in selected:
+            record, parts = _placement(
+                feature,
+                observed,
+                base,
+                floor[pos : pos + len(base)],
+                road,
+                forbidden,
+                anchors,
             )
             pos += len(base)
             review.append(record)
@@ -434,6 +588,7 @@ def add_roadside(stage_dir: Path, folder: Path):
     chosen = [r for r in review if r["status"] == "placed"]
     result = {
         "scenery_sha256": digest,
+        "allow_rail_offset": allow_rail_offset,
         "statuses": dict(Counter(r["status"] for r in review)),
         "metres": {
             k: round(sum(r["length_m"] for r in chosen if r["category"] == k), 2)

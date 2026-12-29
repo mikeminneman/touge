@@ -138,6 +138,7 @@ def receipt(path, config, folder, dest):
             ".sections.json",
             ".references.json",
             ".lake.geojson",
+            ".satellite.json",
         )
     ]
     report = plan(path, config)

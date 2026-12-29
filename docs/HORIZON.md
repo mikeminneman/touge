@@ -61,6 +61,16 @@ the driver's field of view. In-game visibility needs a drive or replay check.
 * The coarse terrain and mapped lake height are used as approximate heights
   above sea level. No vertical datum transformation to the survey has been
   established for them. They do not supply road elevations or width evidence.
+* Contains modified Copernicus Sentinel data 2023. The
+  [pilot manifest](../routes/hakone.satellite.json) selects two neighbouring
+  10 m Sentinel-2 L2A true-colour scenes from the same 17 May 2023 overpass.
+  [Copernicus Sentinel terms](https://ewds.climate.copernicus.eu/licences/ec-sentinel).
+  The [source adapter](../src/touge/satellite.py) reads the needed windows via
+  Earth Search, checks the pixel hashes, balances overlapping colours and
+  softens contrast. The source includes the original sunlight and shade.
+  Of 1,809,000 cells on the 20 m quality grid, 163 needed nearby replacement.
+  The maximum fill distance was 28.28 m. The satellite layer contributes
+  colour only.
 
 For another route in the supported survey frame, provide one valid WGS84
 Polygon Feature at `routes/<route-id>.lake.geojson` with `water` set to
@@ -89,6 +99,9 @@ The [stage adapter](../integrations/horizon.py) creates a shallow visual basin,
 densifies the banks, and places 309 horizontal, double-sided strips under the
 shoreline. The material uses an original seeded wind-streak texture. This
 provides 1,236 water triangles with static shading. No bathymetry was inferred.
+The water strips use a scale of one, a +90° rotation about local X and a
+translation back to the selected gate pivot. The builder applies the same
+stage placement to both the resulting water vertices and the terrain.
 
 The pinned [upstream cover pass](https://github.com/icq4ever/ACRMapGenerator/blob/a956e4851bda3d8bf821878a00b4a785a4122e81/builder/tools/acr-ref/Visuals.VistaCover.cs)
 removes triangles hidden under drawn ground and lowers covered vertices by 1 m.
@@ -102,6 +115,62 @@ models the outer polygon as filled and checks aggregate counts against the
 report. It cannot recover individual final triangles or certify the game render.
 The report's `gap_vertices` are points on the backdrop where the host bounds
 contain no nearer drawn terrain. They are not a count of open mesh edges.
+
+## Why Drive 03 showed roads across the hills
+
+The private package report's last material was `MI_Terrain9MatBlend1001`.
+The pinned [visual settings](https://github.com/icq4ever/ACRMapGenerator/blob/a956e4851bda3d8bf821878a00b4a785a4122e81/builder/config/visuals.toml#L151)
+point that material at the Wales S4 Hafren South environment. The
+[producer path](https://github.com/icq4ever/ACRMapGenerator/blob/a956e4851bda3d8bf821878a00b4a785a4122e81/builder/tools/acr-ref/Visuals.cs#L427)
+assigned it to the Hakone regional surface and generated coordinates from
+the placed game-world axes at 40 m per repeat. Any UVs supplied in the
+original GLB were ignored. The reported host material explains the apparent
+photographic fields and tracks at odds with the local relief. The underlying
+host images were neither inspected nor extracted for reconstruction.
+
+### Binding the correct surface colour
+
+The upstream switch for a custom vista also enables a texture mode incompatible
+with native ground. The [private compiler adapter](../integrations/horizon_builder.py)
+therefore builds a fresh copy of the pinned `acr-ref` source under the local
+build's private work folder. It checks the SHA-256 of UTF-8, LF-normalized
+`Visuals.cs` and requires three unique code locations. It enables GLB UV
+reading, uses the producer's first UV channel and binds the producer's DDS
+through the existing material writer. The rest of the stage, including ground
+materials, geometry, camera placement and culling, follows the normal path.
+The checkout stays untouched. The regular additive wrapper uses the already
+published tools for that build only. Changes to the upstream source require
+review before updating the hash.
+
+The [colour generator](../src/touge/horizon.py) gives each vertex one UV
+pair before any placement. East increases U and south increases V. Each
+axis uses a continuous inverse hyperbolic sine scale with a 500 m parameter
+about the terrain midpoint. This makes the 2,048 × 2,048 atlas about 1.92 m
+per texel near the middle and 47 m at the perimeter. The sampling interval
+describes storage density. It does not improve the input resolution. A small
+border isolates the surface from texture wrapping. All faces share the same
+coordinates at their vertices. The shader handles lighting.
+
+The cover diagnostic also estimates the cost of storing each UV as a
+half-precision float on the GPU. It compares the projected centre of each
+upward triangle with the point recovered from its interpolated UVs.
+In the pilot, the 95th percentile horizontal error is 0.88 m in the central
+1,024 m square, 1.74 m in the next band, 4.94 m between 1,024 and 4,096 m
+from the centre, and 13.82 m beyond. Band radii use the larger of the east
+and north offsets. These are texture sampling estimates, independent of
+survey accuracy and mesh geometry.
+
+For a route with a reviewed satellite source, the importer samples its RGB
+at inverse-mapped texel centres in absolute EPSG:6676 east, north metres.
+Colour blends from procedural grass and rock at the survey boundary to the
+imagery 60 m outward. The mapped lake still gets its own water surface
+and a dark basin underneath. When no source is configured, seeded synthetic
+woodland, grass and exposed rock fill the entire texture using local slope
+and distance from the survey. This fallback is an artistic estimate of cover.
+The stage records `atlas_source`, `albedo_sha256`, projected bounds, source
+credit and any supplied source metadata. The north-up local overview
+`render/touge_vista.png` resamples the compressed DDS back to a rectangular
+map. It shows the surface colour without game lighting or the water overlay.
 
 ## Reproduce the diagnostics
 
@@ -119,6 +188,9 @@ uv run --frozen pytest -q tests/test_horizon.py
 ```
 
 The regular report check accounts for all faces and the textured water strips.
-The optional cover check fails when the model cannot reproduce both counts or
+It also checks for the generated `MI_touge_vista`, the submitted DDS digest
+and `TEXCOORD_0`, rejecting the old host projection. The optional cover
+check opens the GLB, checks every UV and verifies the two files' digests.
+It fails when the model cannot reproduce both counts or
 a removed face extends beyond the survey. A discrepancy requires review of the
 actual ground footprint and upstream configuration before interpreting the result.

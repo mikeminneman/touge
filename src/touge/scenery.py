@@ -393,7 +393,8 @@ def resolve(feature, patch):
     if "geometry" in patch or "height_m" in patch:
         props.pop("heights_m", None)
     if "geometry" in patch:
-        props.pop("stations_m", None)
+        for original in ("stations_m", "margin_m", "outward", "echo_stations_m"):
+            props.pop(original, None)
     props["override"] = bool(patch)
     props["asset"] = patch.get("asset", choose_asset(props))
     if not isinstance(props.get("skip", False), bool):
