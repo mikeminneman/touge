@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ashinoko | Cable and bank cross-sections</title>
+<style>
+* {box-sizing:border-box}
+ body{margin:0;background:#10181f;color:#f3f4ef;font:16px/1.43 system-ui, sans-serif}
+ main{max-width:1310px;margin:auto;padding:1.2rem 2rem 2.5rem}
+h1{margin:0;font-size:clamp(1.7rem,3vw,2.5rem);line-height:1.1}
+p{margin:.45rem 0}
+h2{font-size:1rem;margin:.05rem 0 .25rem}
+ .eyebrow,small{color:#56e2c0;font-weight:680;font-size:.77rem;letter-spacing:.09em}
+.eyebrow{margin-bottom:.5rem}
+.muted,footer,aside p{color:#b2c4cb}
+.surface{background:#17232c;border:1px solid #31424d;border-radius:12px;padding:14px 18px;margin:1.05rem 0}
+.row,.controls,.tags{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.row{justify-content:space-between}
+.tags{font-size:.87rem}
+.tags span{font-weight:600}
+.controls{margin:.6rem 0 .1rem}
+.controls input{min-width:140px;flex:1;accent-color:#56e2c0}
+.controls output{min-width:8rem;font:600 1.15rem monospace;color:#56e2c0}
+button{font:inherit;padding:.35rem .75rem;background:#213744;color:#f0f0ed;border:1px solid #44606e;border-radius:6px;font-size:.87rem;cursor:pointer}
+button:hover{border-color:#56e2c0}
+svg{display:block;width:100%;height:auto}
+#trace{cursor:crosshair;touch-action:none}
+.lower{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(240px,1fr);gap:1.1rem}
+.lower .surface{margin:0}
+aside{padding:.25rem}
+.stat{font-weight:700;font-size:1.42rem}
+aside p{font-size:.91rem;margin:.1rem 0 .9rem}
+label{cursor:pointer;font-size:.88rem}
+input{accent-color:#56e2c0}
+.checks{margin-top:.4rem;font-size:.9rem}
+.minor{font-size:.81rem;color:#b2c4cb}
+footer{margin-top:1.1rem;font-size:.8rem}
+a{color:#82dbcd}
+span.line{display:inline-block;width:1.2rem;border-top:3px solid;vertical-align:middle;margin-right:.3rem}
+em{font-style:normal;color:#ffbd73}
+button:focus-visible,input:focus-visible{outline:2px solid #56e2c0}
+ @media(max-width:870px){
+main{padding:1rem}
+.lower{grid-template-columns:1fr}
+.surface{padding:.65rem}
+.row .tags{gap:.3rem .6rem}
+.stat{font-size:1.1rem}
+}
+
+</style></head>
+<body><main>
+<div class="eyebrow">B31 &nbsp; / &nbsp; ASHINOKO &nbsp; / &nbsp; SURVEY LEFT · REVERSE RIGHT</div>
+<p id="status" role="status">Loading the archived survey…</p>
+<div id="viewer" hidden>
+<h1>Where the inferred cable crosses the bank</h1>
+<p class="muted">The cable meets the modeled terrain in two places between posts 10 and 11. The returns leave its real clearance unresolved.</p>
+<section class="surface">
+<div class="row">
+<h2>Along the modeled upper strand</h2>
+<div class="tags"><span><span class="line"></span>Upper strand</span>
+<span style="color:#ffbd73"><span class="line"></span>Display</span>
+<span style="color:#80b8ff"><span class="line" style="border-top-style:dashed"></span>Collision</span>
+<span style="color:#ff7668">▰ Buried</span></div></div>
+<svg id="trace" viewBox="0 0 1170 166" role="img" aria-label="Longitudinal cable and terrain profile. Click or drag along this graph to move the section."></svg>
+<div class="controls"><output id="station"></output><input type="range" id="at" min="0" step="1" aria-label="Choose viewer station in metres">
+<button id="p10">Post 10</button><button id="worst">Deepest point</button><button id="p11">Post 11</button></div>
+<p class="minor">Move the slider or select the graph to compare sections. Horizontal values are viewer guide metres increasing southward. Heights use original survey metres.</p>
+</section>
+<div class="lower"><section class="surface">
+<div class="row">
+<h2>Across the bank</h2>
+<div class="tags">
+<span style="color:#78e2c6">● Ground 146</span>
+<span style="color:#aab7ff">■ Ground 147</span><span class="muted">× Class 1</span><span>● Cables</span></div></div>
+<svg id="cross" viewBox="0 0 820 404" role="img" aria-label="Survey cross-section compared with cable and ground models"></svg>
+<div class="controls checks">
+<label><input type="checkbox" id="strip146" checked> Strip 146</label>
+<label><input type="checkbox" id="strip147" checked> Strip 147</label>
+<label><input type="checkbox" id="echo" checked> Unclassified</label>
+<label><input type="checkbox" id="tin"> Interpolate each strip separately</label></div>
+<p class="minor">Laser points within ±38 cm along the road are projected onto this transverse plane with the local grade removed. Only the plotted height range is shown. Circles on the thin vertical line mark the four strand tops. Horizontal values are metres from the cable, uphill to the right.</p>
+<p class="minor" id="sensitivity" hidden>The dotted lines join classified ground using triangles from each flight strip. Each spans gaps between hits. Neither supplies a direct observation under the cable.</p>
+</section>
+<aside aria-live="polite">
+<small>TOP EDGE AGAINST DISPLAY</small>
+<div class="stat" id="height"></div>
+<p id="against"></p>
+<small>LOCAL SUPPORT</small>
+<div class="stat" id="hits"></div>
+<p id="support"></p>
+<small>WHAT THE SURVEY SHOWS</small>
+<p>At <span id="bedCount"></span> ground returns in the low strip between survey stations 6,185 and 6,188 m, the display sits a median <em><span id="bedError"></span> cm above</em> the observed surface. At the <span id="excluded"></span> returns excluded from the terrain cache the median is <span id="remaining"></span> cm. The trough’s material and any cover remain uncertain.</p>
+<small>WHY HOLD THIS FEATURE</small>
+<p>Only four returns support the inferred base at 6,185.5 m. All are <span id="baseOffset"></span> cm roadward. Using each flight strip alone to estimate the dominant bank vertex gives heights <span id="spread"></span> cm apart. This vertex contributes <span id="weight"></span>% of the interpolated height at the crossing. No registered mobile scan reaches this point. Confidence <span id="score"></span>. All <span id="flags"></span> width flags remain.</p>
+<p class="minor" id="loc"></p></aside></div></div>
+<footer>Shizuoka Prefecture, Virtual Shizuoka FY2019 LP Ground 08MF8069 via AIGID. Processed by Touge under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Guide © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL.<br>Frozen B31 geometry · EPSG:6676 easting/northing · Same-campaign flight strips · No mobile or independent height control. Private survey diagnostic.</footer>
+</main>
+
+<script>
+'use strict';
+const by=id=>document.getElementById(id);
+function renderEvidence(d) {
+if(!Array.isArray(d.stations)||!Array.isArray(d.trend)||!d.posts||!d.diagnostic||d.schema!==1 || d.archive!==31 || d.sheet!=='08MF8069' || !d.stations?.length || d.stations.length!==d.positions?.length || d.crossings?.length!==2)throw Error('Invalid survey data');
+if(!d.stations.every(s=>s.points.every(row=>row.length===6&&row.every(Number.isFinite))))throw Error('Invalid observation');
+const control=by('at'),info=d.diagnostic;
+by('bedCount').textContent=info.bed_points;
+by('bedError').textContent=(info.fill_m*100).toFixed(1);
+by('baseOffset').textContent=info.roadward_cm.map(Math.round).join('–');
+by('spread').textContent=Math.round(Math.abs(info.by_strip_m[1]-info.by_strip_m[0])*100);
+by('weight').textContent=Math.round(100*info.vertex_weight);
+by('excluded').textContent=info.uncached_points;
+by('remaining').textContent=(info.uncached_fill_m*100).toFixed(1);
+by('flags').textContent=info.flags;
+by('score').textContent=info.score.toFixed(3);
+const white='#f3f4ef',amber='#ffbd73',red='#ff7668',blue='#80b8ff',teal='#78e2c6',purple='#aab7ff',muted='#a3b6bf',grid='#344652';
+function line(x1,y1,x2,y2,color,w=1,dash=''){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'"/>'}
+function text(x,y,s,color=muted,anchor='middle',size=13){return '<text x="'+x+'" y="'+y+'" fill="'+color+'" text-anchor="'+anchor+'" font-size="'+size+'">'+s+'</text>'}
+function profile(data,X,Y,k,col,w=2,dash=''){return '<polyline points="'+data.map(r=>X(r[0])+','+Y(r[k])).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-dasharray="'+dash+'"/>'}
+const start=d.positions[0],end=d.positions.at(-1);
+const visibleHeights=d.trend.filter(q=>q[0]>=start&&q[0]<=end).flatMap(q=>q.slice(1));
+const zMin=Math.min(...visibleHeights)-0.07,zMax=Math.max(...visibleHeights)+0.23;
+const tx=v=>70+(v-start)*1080/(end-start),ty=v=>138-(v-zMin)*127/(zMax-zMin);
+
+function plan(row){
+ let h='<defs><clipPath id="tn"><rect x="70" y="5" width="1080" height="135"/></clipPath></defs>';
+ for(let k=Math.ceil(zMin/.3)*.3;k<=zMax;k+=.3)h+=line(70,ty(k),1150,ty(k),grid)+text(60,ty(k)+5,k.toFixed(1),muted,'end');
+ for(let k=Math.ceil(start/.5)*.5;k<=end;k+=.5)h+=line(tx(k),5,tx(k),138,grid)+text(tx(k),158,k.toFixed(1));
+ h+='<g clip-path="url(#tn)">';
+ for(let k=0;k<d.trend.length-1;k++){
+    const a=d.trend[k],b=d.trend[k+1],m=a[1]-a[3],n=b[1]-b[3]; if(m<=0&&n<=0)continue;
+    let left=a,right=b;
+    if(m*n<0){const hit=a.map((v,i)=>v+m/(m-n)*(b[i]-v));if(m<0)left=hit;else right=hit;}
+    h+='<polygon fill="#bd514a" points="'+[left,right].map(q=>tx(q[0])+','+ty(q[1])).join(' ')+' '+[right,left].map(q=>tx(q[0])+','+ty(q[3])).join(' ')+'"/>';
+ }
+ h+=profile(d.trend,tx,ty,3,white,2.5)+profile(d.trend,tx,ty,1,amber,3)+profile(d.trend,tx,ty,2,blue,1.8,'6 4');
+ d.posts.forEach((s,i)=>h+=line(tx(s),20,tx(s),139,muted,1,'3 3')+text(tx(s),16,'Post '+(10+i),white));
+ h+=line(tx(row.s),5,tx(row.s),140,teal,2)+'</g>';
+by('trace').innerHTML=h;
+}
+
+function section(r){
+ const Y=v=>370-(v-r.top+1.07)*150,X=v=>65+(v+1.62)*236;
+ let h='<defs><clipPath id="area"><rect x="65" y="17" width="735" height="352"/></clipPath></defs>';
+ for(let k=-1.5;k<=1.51;k+=.5)h+=line(X(k),17,X(k),369,grid)+text(X(k),393,k.toFixed(1));
+ for(let k=Math.ceil((r.top-1.06)/.4)*.4;k<r.top+1.26;k+=.4)h+=line(65,Y(k),800,Y(k),grid)+text(55,Y(k)+5,k.toFixed(1),muted,'end');
+ h+='<g clip-path="url(#area)"><rect x="'+X(-.12)+'" y="17" width="56.64" height="352" fill="#e98975" opacity=".08"/><rect x="'+X(-.70)+'" y="17" width="82.6" height="352" fill="#56e2c0" opacity=".08"/>';
+ h+=line(X(0),17,X(0),369,white,1,'5 4')+line(X(r.edge),17,X(r.edge),369,muted,1,'4 5');
+ h+=text(X(r.edge),35,'Fitted road edge')+text(X(0),35,'Cable',white);
+ h+=profile(r.terrain.display,X,Y,1,amber,3.5)+profile(r.terrain.collision,X,Y,1,blue,1.7,'7 4');
+ const chosen=k=>by('strip'+k).checked;
+ if(by('tin').checked){
+    if(chosen(146))h+=profile(r.alt,X,Y,1,teal,2,'2 4');
+    if(chosen(147))h+=profile(r.alt,X,Y,2,purple,2,'2 4');
+ }
+ by('sensitivity').hidden=!by('tin').checked;
+ for(const [a,z,k,c,p,q] of r.points){
+    if(!chosen(k)||c===1&&!by('echo').checked)continue;
+    const x=X(a),y=Y(z);
+    h+='<g><title>Strip '+k+', class '+c+', return '+p+'/'+q+', offset '+a.toFixed(2)+' m, grade-adjusted Z '+z.toFixed(3)+' m</title>';
+    if(c===1) h+=line(x-2,y-2,x+2,y+2,muted,1.4)+line(x-2,y+2,x+2,y-2,muted,1.4);
+    else if(k===146)h+='<circle cx="'+x+'" cy="'+y+'" r="3.2" fill="'+teal+'" stroke="#10181f"/>';
+    else h+='<rect x="'+(x-3)+'" y="'+(y-3)+'" width="6" height="6" fill="'+purple+'" stroke="#10181f"/>';
+    h+='</g>';
+ }
+ h+=line(X(0),Y(r.top),X(0),Y(r.display),r.top<r.display?red:teal,3.3);
+ for(const z of r.cables)h+='<circle cx="'+X(0)+'" cy="'+Y(z)+'" r="5.4" fill="'+white+'" stroke="#10181f" stroke-width="2"/>';
+ by('cross').innerHTML=h+'</g>';
+}
+function signed(v){return (Math.abs(v)*100).toFixed(1)+' cm '+(v>0?'above':'below')}
+
+function paint(){
+ const r=d.stations[+control.value];plan(r);section(r);
+ by('station').textContent=r.s.toFixed(3)+' m';
+ by('height').textContent=signed(r.top-r.display);
+by('height').style.color=r.top<r.display?red:teal;
+ by('against').textContent=signed(r.top-r.collision)+' collision. Top edge '+r.top.toFixed(3)+' m, display '+r.display.toFixed(3)+' m.';
+ by('hits').textContent=r.n0+' ground '+(r.n0===1?'hit':'hits');
+ by('support').textContent='All class 2 points within ±12 cm across and ±38 cm along track, counting both strips regardless of filters.';
+ by('loc').textContent='Survey station '+r.guide.toFixed(3)+' m. E '+r.en[0].toFixed(2)+' m, N '+r.en[1].toFixed(2)+' m. Viewer station uses the ride projection.';
+}
+function choose(value){let nearest=0;for(let j=1;j<d.positions.length;j++)if(Math.abs(d.positions[j]-value)<Math.abs(d.positions[nearest]-value))nearest=j;control.value=nearest;paint()}
+function pointer(ev){const rect=by('trace').getBoundingClientRect();choose(start+((ev.clientX-rect.left)/rect.width*1170-70)/1080*(end-start))}
+
+control.max=d.stations.length-1;
+control.value=d.focus;
+control.oninput=paint;
+for(const id of ['strip146','strip147','tin','echo'])by(id).onchange=paint;
+by('trace').onpointerdown=e=>{by('trace').setPointerCapture(e.pointerId);pointer(e)};
+by('trace').onpointermove=e=>{if(e.buttons&1)pointer(e)};
+by('worst').onclick=()=>choose(d.positions[d.focus]);
+by('p10').onclick=()=>choose(d.posts[0]);
+by('p11').onclick=()=>choose(d.posts[1]);paint();
+by('status').hidden=true;
+by('viewer').hidden=false;
+}
+fetch('./evidence.json',{cache:'no-store'}).then(r=>{
+ if(!r.ok)throw Error('Missing survey data');
+ return r.json();
+}).then(renderEvidence).catch(()=>{
+ by('status').textContent='This archived survey is unavailable. Regenerate the cable-depth review and open it from the local dashboard.';
+});
+</script></body></html>

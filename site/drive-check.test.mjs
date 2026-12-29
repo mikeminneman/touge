@@ -103,6 +103,7 @@ test("drive instructions use actual feature receipts and preserve the selected a
   assert.equal(promptAt(11447,early).references.length,0);
   assert.equal(promptAt(4954).references.length,0);
   assert.equal(promptAt(4954,late).references.length,3);
+  assert.match(promptAt(6186,late).references[1][0],/Build 31/);
   assert.match(promptAt(11447,late).checks.join(" "),/red bands/);
   assert.match(promptAt(12857,late).checks.join(" "),/five white/);
   assert.match(promptAt(7900,late).checks[0],/first breaks/);

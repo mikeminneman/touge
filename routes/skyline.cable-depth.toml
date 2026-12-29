@@ -1,0 +1,16 @@
+# Local diagnostic only. Distances in metres. The section source and the
+# ride use different forward station projections. No placement instructions.
+project = "skyline"
+frame = "a4d5ebe7fbf8424ccc68"
+archive = 31
+section = "ashinoko"
+section_frame = "a8f81d7fa28b10159c79"
+candidate = "lp/roadside/a8f81d7fa28b10159c79/guardrail/left/inferred/1060206"
+sheet = "08MF8069"
+ground_sha256 = "2564c864d1cf06eb028848562e04350fb6ea963aae36a333280bf16cc22904f4"
+strips = [146, 147]
+posts = [10, 11]
+viewer_range_m = [6183.55, 6188.55]
+survey_range_m = [6185.0, 6188.0]
+base_sample_m = 6185.5
+bed_offset_m = [-0.70, -0.35]

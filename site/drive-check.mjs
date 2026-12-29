@@ -1,3 +1,5 @@
+import {paintCheck} from "./paint-check.mjs";
+
 export const stops = [
   [250,"Nagao","Check the clock at launch. Look for a clean white centre stripe between warm bands. Check whether straw clumps still repeat on the left and whether the right crest looks bare."],
   [424,"Paint transition","Watch the two narrow bands as they end about 6 m ahead. Note shimmer, gaps in the white line or a conspicuously sharp cut. Their final 90 m are less certain."],
@@ -54,7 +56,10 @@ export function promptAt(m,build){
     checks.push("Check both edges of the taper on the right. Watch the rough grass edge near its narrow end.");
     references.push(["Median from above",archived(4958,number)+"&view=high&yaw=90&pitch=-76"]);
   }
-  if(m===6186)references.push(["Reverse view of the cable",archived(6194,number)+"&view=back&yaw=199&pitch=-3"]);
+  if(m===6186)references.push(
+    ["Reverse view of the cable",archived(6194,number)+"&view=back&yaw=199&pitch=-3"],
+    ["Build 31 bank cross-sections","generated/projects/skyline/cable-depth/index.html"]
+  );
   if(m===9948){
     references.push(["Check the shoulder survey","right-drop.html"]);
     if(red)checks.push("Use the red bands to locate the bend. The centre stripe should stay continuous here.");
@@ -249,6 +254,8 @@ function init(){
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   };
+  const measure=paintCheck($);
+  let captureLoad=0;
   const tabs=document.querySelectorAll("[data-shot]");
   let library=null, selected="start", requested, reference;
   $("divide").oninput=()=>$("full").style.setProperty("--split",$("divide").value+"%");
@@ -260,6 +267,8 @@ function init(){
   };
   $("earlier").onchange=()=>{reference=Number($("earlier").value);shot(selected);};
   function shot(id){
+    const job=++captureLoad;
+    measure();
     selected=id;
     const [alt,caption]=shots[id];
     const views=gameViews(library,id);
@@ -286,6 +295,11 @@ function init(){
     $("shot").onload=()=>{$("full").hidden=false;$("absent").hidden=true;};
     $("shot").onerror=()=>{$("full").hidden=true;$("absent").hidden=false;$("wipe").hidden=true;};
     $("shot").src=$("full").href=chosen?.src??"generated/projects/skyline/drive/b8/"+id+".jpg";
+    if(id==="start" && earlier && chosen){
+      Promise.all([$("shot").decode(),$("control").decode()]).then(()=>{
+        if(job===captureLoad)measure(earlier.number,chosen.number);
+      }).catch(()=>{if(job===captureLoad)measure();});
+    }
     tabs.forEach(tab=>tab.setAttribute("aria-pressed",String(tab.dataset.shot===id)));
   }
   tabs.forEach(tab=>tab.onclick=()=>shot(tab.dataset.shot));

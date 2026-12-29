@@ -27,6 +27,7 @@
     <a target="_blank" id="full" rel="noopener">
      <img id="shot" alt="" width="1920" height="1080">
      <div id="prior" hidden><img id="control" alt="" width="1920" height="1080"><span id="left-label"></span></div>
+     <svg id="track-guide" viewBox="0 0 1920 1080" fill="none" stroke-width="4" aria-hidden="true"></svg>
      <span id="enlarge">Full size ↗</span>
     </a>
     <div class="line" id="comparison" hidden>
@@ -38,6 +39,16 @@
     <figcaption id="caption" aria-live="polite"></figcaption>
    </figure>
    <p class="hint">Stationary checks · clear midday · Peugeot 306 Maxi. Timing stayed at zero. Camera animation may shift the view between runs.</p>
+   <details id="line-check" hidden>
+    <summary>Compare paint brightness</summary>
+    <p class="hint">The mint guides sample the three white stripes. Gold samples the asphalt in each lane. Check the guides on the left and right captures with the split slider.</p>
+    <div class="archive"><table>
+     <thead><tr><th>Surface</th><th id="left-number">Left</th><th id="right-number">Right</th><th>Change</th><th>Above road</th></tr></thead>
+     <tbody id="sample-rows"></tbody>
+    </table></div>
+    <p id="sample-status" role="status"></p>
+    <p class="hint">Values show median brightness on a 0–255 scale. The last column compares each stripe with the asphalt beside it. The 40-level flag helps spot missed samples. Exposure and compression affect the readings. Judge flicker and visibility on a drive.</p>
+   </details>
    <details id="history" hidden>
     <summary><b id="matched"></b><span id="reviewed"></span></summary>
     <p class="hint" id="verified"></p>
