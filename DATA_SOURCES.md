@@ -1,5 +1,11 @@
 # Data and attribution
 
+## Connected Skyline understory study · 29 December 2026
+
+The [Ministry of the Environment vegetation map](https://www.biodic.go.jp/ikimonomap.html) supplies broad habitat classes. Touge processed 現存植生図2024 (環境省生物多様性センター) from the [vegetation feature service](https://svr-moej.gisservice.jp/arcgis/rest/services/Hosted/veg2024bk5/FeatureServer/0) under the [centre's terms](https://www.biodic.go.jp/copyright/terms_of_service.html). The separate 100 m clip along the complete connected route has 64 polygons, five dated 2002 and 59 dated 2004. It supplements the shorter earlier Hakone clip. Keep the private queries and processed crop separate. Historical classes cannot identify an individual roadside plant today.
+
+The [field study](docs/BRUSH_ECOLOGY.md) uses the credited FY2019 laser survey and the owner's private drive for inspection. The [plant library](docs/BRUSH.md) uses original procedural geometry and colours. The reference layout uses existing ACR mesh names and placements only. No captured artwork, third-party models or textures are bundled with either study.
+
 ## Sources used
 
 | Input | What Touge uses | Credit and conditions |

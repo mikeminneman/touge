@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minami · Silvergrass field study</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="grass.css">
+<script type="module" src="grass.mjs"></script>
+</head>
+<body>
+<main>
+<div class="mast">
+  <a class="over" href="index.html#m/4" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; SKYLINE &nbsp; / &nbsp; 04</a>
+  <nav class="pilots" aria-label="Grass pilots">
+    <a id="nagao" href="grass.html?pilot=nagao">Nagao · Start</a>
+    <a id="minami" href="grass.html" aria-current="page">Minami · 11.2 km</a>
+  </nav>
+</div>
+<header>
+  <h1><span id="pilotName">Minami</span> <i>silvergrass</i></h1>
+  <nav aria-label="Camera stops">
+    <button id="driver">Driver</button><button id="bend">Bend</button>
+    <button id="meadow">Meadow</button><button id="bank">Upper bank</button>
+    <button id="close">Close up</button>
+  </nav>
+</header>
+<p id="startNote" hidden></p>
+<section id="view" aria-label="Grass comparison">
+  <canvas id="scene" aria-label="Build 43 terrain with new grass on the right"></canvas>
+  <span class="tag" id="before">Build 43</span><span class="tag" id="after">Silvergrass</span>
+  <div id="divider"><span>‹ ›</span></div>
+  <input id="wipe" type="range" aria-label="Drag to compare" min="0" max="100" step=".1" value="50">
+  <output class="tag" id="position"></output><span class="tag" id="count"></span>
+  <div id="loading" role="status">Loading the local hillside…</div>
+</section>
+<fieldset disabled id="controls">
+  <div class="ride">
+    <button id="ride">▶ &nbsp; Ride</button>
+    <output id="km" for="station"></output><input aria-label="Timed metres" type="range" id="station" min="11200" max="11400" value="11280" step=".1"><small id="finish">11.400 km</small>
+  </div>
+  <div class="adjust">
+    <label>Left view <select id="reference"><option value="stage">Build 43</option><option value="fixed">Fixed LOD 0</option></select></label>
+    <div class="segment"><button id="baseline">Left</button><button id="split">Split</button><button id="proposal">Field</button></div>
+    <label>Camera <select id="eye">
+      <option value="-21">21 m left</option><option value="-12">12 m left</option>
+      <option value="0" selected>Driver</option>
+      <option value="12">12 m right</option><option value="21">21 m right</option>
+    </select></label>
+    <label>Turn <input id="look" type="range" min="-180" max="180" value="0"><output id="degrees"></output></label>
+  </div>
+  <div class="analysis">
+    <div><h2 id="total">200 m of hillside</h2>
+      <p id="reach"></p></div>
+    <div><h2 id="cost"></h2><p id="mix"></p></div>
+    <button id="timer">Time both passes</button>
+  </div>
+</fieldset>
+<div id="result" role="status" aria-live="polite"></div>
+<details id="studio">
+  <summary>Unreal Engine 5.6.1 · Inspect the saved grass field</summary>
+  <p>These studio renders use the same grass and cameras on plain road and ground surfaces. The studio uses a separate two-sided leaf material and omits trees and distant scenery. The game shader still needs a drive check.</p>
+  <div class="studioChoices"><label>Studio view
+    <select id="still">
+      <option value="bank">Upper bank</option><option value="control">Upper bank · bare</option>
+      <option value="lod0">Upper bank · 120 triangles</option><option value="lod1">Upper bank · 56 triangles</option>
+      <option value="lod2">Upper bank · 24 triangles</option>
+      <option value="driver">Driver</option><option value="bend">Bend</option><option value="meadow">Meadow</option><option value="close">Close up</option>
+    </select>
+  </label><button id="toggleStill" hidden>Hide grass</button></div>
+  <p id="loadStill" role="status"></p>
+  <img hidden id="stillFrame" width="1280" height="720" alt="Silvergrass in Unreal Engine">
+</details>
+<details>
+  <summary>What the comparison measures</summary>
+  <p>The same local Build 43 terrain, road and tree proxies sit behind both views. The right side adds original Japanese silvergrass on surveyed slopes. Stop the ride, move the camera out of the lane and turn to inspect the recovery area. Off-road views follow ground height and can intersect trees.</p>
+  <p>Switch the left side to fixed LOD 0 to see the same patches at full detail. The three levels use 120, 56 and 24 triangles. Projected size selects a level at roughly 16 and 40 m for a full-size clump. Both passes fade between 100 and 150 m. The displayed costs count whole-view submissions before depth testing.</p>
+  <p>Timing alternates full and reduced detail along the same three paths at 1280 × 720. Frame intervals include the stage and browser. GPU queries cover the grass draw when supported. Lighting approximates foliage under the existing trees. Wind, driving physics and ACR performance need a separate game test.</p>
+  <p>Processed by Touge from the FY2019 Virtual Shizuoka survey via AIGID, CC BY 4.0 · 現存植生図2024 (環境省生物多様性センター) · © OpenStreetMap contributors · Copernicus Sentinel data 2023 · USGS SRTM via Mapzen.</p>
+</details>
+<footer><a id="vegetation" href="brush.html#minami">Stage vegetation ↗</a><a id="morning" href="drive-frames.html?run=morning43#58">Morning frame 58 ↗</a></footer>
+</main>
+</body></html>

@@ -315,6 +315,62 @@ export const milestones = [
         ],
       },
       {
+        name: "Japanese grass library and Unreal studio",
+        stories: [
+          ["Build a reusable silvergrass patch", [
+            ["4.VG.012", "Map ACR grass shader inputs, compatible variants and native field costs"],
+            ["4.VG.013", "Author original susuki leaves, seed heads and three mesh detail levels"],
+            ["4.VG.014", "Check alpha coverage, compressed colour, normal and specular maps across mip levels"],
+          ]],
+          ["Work on the hillside in Unreal", [
+            ["4.VG.015", "Generate a UE 5.6.1 project with the Minami surface, road, plants and inspection cameras"],
+            ["4.VG.016", "Open the editor, check masked leaves at each distance and run a Windows test cook"],
+          ]],
+        ],
+      },
+      {
+        name: "Continuous grass at Minami",
+        stories: [
+          ["Cover the ground from timed 11.2 to 11.4 km", [
+            ["4.VG.017", "Generate a repeatable field across suitable banks and recovery ground with a short edge"],
+            ["4.VG.018", "Measure coverage, root contact and gaps and protect pavement, exposed faces and views"],
+            ["4.VG.019", "Compare the original drive and the field from the lane and inside the grass"],
+            ["4.VG.026", "Compare a low verge at 11.212–11.245 and 11.280–11.310 km after the first drive, preserving sightlines and root contact"],
+          ]],
+          ["Keep field detail affordable", [
+            ["4.VG.020", "Measure detail transitions, visible geometry and preview cost on matched passes"],
+          ]],
+        ],
+      },
+      {
+        name: "Grass in Assetto Corsa Rally",
+        stories: [
+          ["Package one isolated field", [
+            ["4.VG.021", "Bind original maps to a masked ACR material and read back the cooked mesh and its LODs"],
+            ["4.VG.022", "Add a culled grass HISM to a disposable Build 43 cell and verify every placement"],
+            ["4.VG.023", "Have the lead independently compare packages, original instances, collision and rollback"],
+          ]],
+          ["Validate before wider planting", [
+            ["4.VG.024", "Run a paired Minami drive for cutouts, wind, vehicle response, off-road views and frame times"],
+            ["4.VG.025", "Review Minami results with the lead before selecting a wider rollout"],
+          ]],
+        ],
+      },
+      {
+        name: "Nagao grass from the start gate",
+        stories: [
+          ["Inspect the opening 200 metres", [
+            ["4.VG.027", "Fit grass to surveyed Nagao banks and keep the hollow, lane and protected views open"],
+            ["4.VG.028", "Compare the start and first bend in the browser and Unreal studio"],
+          ]],
+          ["Test both grass pilots in one drive", [
+            ["4.VG.029", "Verify both fields, the original placements, collision and a separate Build 43 rollback"],
+            ["4.VG.030", "Install the verified six-file grass trial and launch ACR"],
+            ["4.VG.031", "Drive Nagao past 55, 98 and 120 m and check the cutouts, roots, draw distance and frame timing"],
+          ]],
+        ],
+      },
+      {
         name: "Visual quality and performance",
         stories: [
           ["Driver-view comparisons", [

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touge · Hakone plant collection</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="brush.css">
+<script type="module" src="plants.mjs"></script>
+<style>
+.window{background:linear-gradient(#ddded1,#f2f0e1 66%,#d9dac9);border-radius:2px}
+canvas{height:clamp(330px,60vh,720px);cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+h1{font-family:Georgia,serif;font-weight:normal;font-size:clamp(24px,3vw,38px)}
+#controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#controls label{width:auto;flex:1;min-width:130px}
+#number{display:block;position:absolute;top:18px;left:18px;color:#3f5243;font:600 13px monospace;letter-spacing:.1em;pointer-events:none}
+#info{margin-top:10px;max-width:70ch}
+#save{white-space:nowrap}#links{padding-top:6px}
+</style>
+</head><body>
+<header><a href="brush.html#ashinoko">峠 &nbsp; TOUGE &nbsp; / &nbsp; SKYLINE</a><span>HAKONE &nbsp; / &nbsp; PLANT COLLECTION</span></header>
+<main>
+<nav id="stops" aria-label="Plant species"></nav>
+<div class="window"><canvas aria-label="Drag to rotate the original three-dimensional plant model"></canvas>
+<span id="number"></span><span id="count"></span><div id="loading" role="status">Loading plants…</div></div>
+<fieldset id="controls" disabled>
+<button id="spin">Rotate</button><label>Angle <input type="range" id="turn" min="0" max="360" value="18"></label>
+<label>Zoom <input type="range" id="zoom" min="80" max="320" value="100"></label>
+<select id="variant" aria-label="Form"><option value="0">Form A</option><option value="1">Form B</option></select>
+<select id="detail" aria-label="Level of detail"><option value="0">Close detail</option><option value="1">Distance mesh</option></select>
+</fieldset>
+<div class="readout">
+<div><h1 id="name"></h1><p id="info"></p>
+<p id="numbers">Original geometry · colours painted per vertex · static lighting study</p></div>
+<div id="links"><a id="save" download>Save GLB ↓</a><a href="brush.html?bamboo=thick#minami">Bamboo density ↗</a>
+<a href="brush.html#ashinoko">All six sections ↗</a></div></div>
+</main></body></html>

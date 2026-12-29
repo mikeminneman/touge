@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touge · Growth along the Skyline</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="brush.css">
+<script type="module" src="brush.mjs"></script>
+</head>
+<body>
+<header><a href="index.html#m/4" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; 04</a><span>HAKONE &nbsp; + &nbsp; ASHINOKO &nbsp; / &nbsp; VEGETATION</span></header>
+<main>
+<nav id="stops" aria-label="Survey sections"></nav>
+<section class="window">
+  <canvas id="scene" aria-label="Build 43 with proposed growth to the right of the divider"></canvas>
+  <div id="line"></div>
+  <div class="legend"><span id="before">Build 43</span><span id="after">Proposed brush</span></div>
+  <div id="loading" role="status">Loading local survey…</div>
+  <div id="count"></div>
+</section>
+<fieldset disabled id="controls">
+<div class="row">
+<button id="ride">Ride</button><output id="km"></output>
+<input id="station" type="range" min="0" max="13995" step="1" aria-label="Move along the stage">
+<select id="recover" aria-label="Morning recovery shots">
+<option value="">Off-road views</option><option value="5100">030 · 5.1 km</option>
+<option value="11300">058 · 11.3 km</option><option value="11800">062 · 11.8 km</option>
+<option value="13300">068 · 13.3 km</option></select>
+<select id="eye" aria-label="Camera position">
+<option value="0">Driver</option><option value="-12">Left · 12 m</option><option value="12">Right · 12 m</option>
+<option value="-21">Left · 21 m</option><option value="21">Right · 21 m</option></select>
+</div>
+<div class="row">
+<button id="baseline">Before</button><input id="wipe" type="range" min="0" max="100" value="0" aria-label="Baseline coverage">
+<button id="proposal">After</button>
+<label>Look <input id="look" type="range" min="-180" max="180" value="0" aria-label="Look left or right"></label>
+<select id="budget" aria-label="Plant budget"><option value="full">Full cover</option><option value="light">Light cover</option></select>
+<select hidden id="reference" aria-label="Left comparison"><option value="sparse">Original spacing</option><option value="mesh">Same grove in 3D</option></select>
+<button id="timer">Time passes</button>
+</div>
+</fieldset>
+<div class="readout">
+<div><h1 id="name">Skyline understory</h1><p id="caption">Visual study · local preview only</p><p id="numbers"></p></div>
+<div id="links"><a id="source" href="drive-frames.html?run=morning43" target="_top">Morning drive ↗</a>
+<a id="collection" href="plants.html">Plant collection ↗</a><a id="bambooLink" href="brush.html?bamboo=thick#minami">Bamboo density ↗</a>
+<a id="groveLink" href="brush.html?bamboo=grove#minami">Grove rendering ↗</a></div>
+</div>
+<p id="result" role="status"></p>
+<details><summary>How to read the comparison</summary>
+<p>The grove trial adds smaller shoots inside screened patches. Choose Same grove in 3D to hold all roots fixed. The cutout version uses solid leaves nearby and two crossed planes past about 19 m from the camera. Live triangle counts include both submissions when the divider is in the middle. The GPU timer covers just the bamboo pass, including the added roots’ contact shadows. Frame intervals include the whole scene.</p>
+<p>The optional Minami trial replaces 64 tall grass sprays around 11.3 km with one original bamboo mesh. Its two detail levels switch at 22 m. The section totals below the image describe the candidate game references. Live counts in the image include the custom model when selected.</p>
+<p>Open a stop, turn the camera and slide between the two finishes. Off-road eyes follow the displayed terrain 12 or 21 m from the road centre. The path can pass through trees and structures. These are inspection views. The linked HUD frames show the vicinity and use rounded distances.</p>
+<p>The same original scenery stays on both sides. Extra sprays are original WebGL artwork at proposed native roots. Counts show submissions before depth testing. The timing check rotates three paired passes at 1280 × 720, including off-road views. Browser times cannot predict game FPS.</p>
+<p>Processed Virtual Shizuoka FY2019 LP via AIGID, CC BY 4.0 · 現存植生図2024 (環境省生物多様性センター), processed by Touge · © OpenStreetMap contributors · Contains modified Copernicus Sentinel data 2023 · USGS SRTM via Mapzen</p>
+</details>
+</main>
+</body></html>
