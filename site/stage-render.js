@@ -1,4 +1,5 @@
 import {camera, unpack} from "./stage-model.mjs";
+import {groundCover} from "./cover-proxy.mjs";
 
 const vertex = `#version 300 es
 precision highp float;
@@ -247,6 +248,7 @@ export async function stageRenderer(canvas, index, dir, update) {
     await upload({spec,...unpack(await r.arrayBuffer(),spec)});
   }
   if (index.trees?.length) for (const group of trees(index.trees)) await upload(group);
+  if (index.cover?.length) for (const group of groundCover(index.cover)) await upload(group);
   canopyShade(gl,index.trees||[],uniforms);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.GEQUAL); gl.clearDepth(0);
   const types={vista:0,road:1,ground:2,paint:3,tree:4};

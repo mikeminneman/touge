@@ -411,13 +411,17 @@ def _candidates(grid, runs, lines, seed):
 
 
 def _furniture(stage, origin, xy, radius):
-    """Reject plan overlaps with real strips and any gate marker position."""
+    """Reject plan overlaps with strips, gates, buildings and optional fixtures."""
     blocks = []
+    validation = stage.get("validation", {})
+    landmarks = validation.get("landmarks")
     for item in stage["objects"]["instances"]:
         spec = stage["objects"]["templates"][item["template"]].get("acr_strip")
         if not spec:
             continue
         name = Path(spec["texture"]).stem
+        if name.startswith("touge_landmark_"):
+            _require(landmarks and landmarks.get("enabled"), "Unregistered landmark")
         if name.startswith("touge_plaza_") or name in (
             "touge_side_blocks",
             "touge_side_cap",
@@ -431,6 +435,47 @@ def _furniture(stage, origin, xy, radius):
         [g[s] for g in stage["gates"] for s in SIDES], origin[2]
     )
     keep = cKDTree(gates[:, :2]).query(xy)[0] > radius + 1.25
+
+    def reserve(items, key, label, margin):
+        # IR loops are local x/z (east/south). Preserve concave corners.
+        polygons = []
+        for item in items:
+            loop = np.asarray(item.get(key), float)
+            _require(
+                loop.ndim == 2
+                and loop.shape[1] == 2
+                and len(loop) >= 4
+                and np.isfinite(loop).all()
+                and np.array_equal(loop[0], loop[-1]),
+                f"Invalid {label} loop ({key})",
+            )
+            footprint = sh.Polygon(loop * [1, -1])
+            _require(
+                footprint.is_valid and footprint.area > 0, f"Invalid {label} footprint"
+            )
+            polygons.append(footprint)
+        if polygons:
+            overlap, _ = sh.STRtree(polygons).query(
+                sh.points(xy), predicate="dwithin", distance=radius + margin
+            )
+            keep[overlap] = False
+
+    if landmarks and landmarks.get("enabled"):
+        roofs = landmarks.get("roofs", [])
+        _require(
+            len({item["id"] for item in roofs})
+            == len(roofs)
+            == landmarks["buildings"]
+            > 0,
+            "Missing or duplicate landmark footprint",
+        )
+        # Preserve a clear margin at inferred doors and wall bases.
+        reserve(roofs, "eaves_xz", "landmark", 1.5)
+    if "fixtures" in validation:
+        # Include projecting arms and panels, with the same margin as strips.
+        reserve(
+            validation["fixtures"].get("items", []), "footprint_xz", "fixture", 0.35
+        )
     if blocks:
         tree = sh.STRtree(sh.convex_hull(sh.multipoints(np.vstack(blocks))))
         overlap, _ = tree.query(

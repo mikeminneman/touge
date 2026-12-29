@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
-import {buildRows, gutterAt, gutterEvidence, laneOffset, plot, reviewCamera, routeFiles, sample, sameScene, stripeAt, traces} from "./pass.js";
+import {buildRows, comparison, gutterAt, gutterEvidence, laneOffset, plot, reviewCamera, routeFiles, sample, sameScene, stripeAt, traces} from "./pass.js";
+
+test("a camera can follow an archived playtest and only a local numbered folder",()=>{
+  assert.equal(comparison(new URLSearchParams()).dir,"reference/");
+  assert.deepEqual(comparison(new URLSearchParams("vs=8")),{dir:"history/b8/",label:"Build 8",number:8});
+  for(const vs of ["0","08","-2","b9","3.0","../","10000"]) assert.throws(()=>comparison(new URLSearchParams({vs})));
+});
 
 test("shared review cameras restore angle, visibility and layer controls", () => {
   const opts=reviewCamera(new URLSearchParams("yaw=32.15&pitch=3&trees=0&clear=1"),{});

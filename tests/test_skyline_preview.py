@@ -1,5 +1,6 @@
 """Local stage viewer contracts with synthetic geometry and no game installation."""
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -37,6 +38,28 @@ def test_publishing_requires_complete_checks_and_uncropped_physics():
     ):
         with pytest.raises(ValueError, match="Unverified"):
             view.review_checks(report | bad, reference=True)
+
+
+def test_native_cover_review_is_tied_to_the_archived_plan(tmp_path):
+    view.review_plants(tmp_path, {}, {})
+    payload = {"a": [1, 2], "b": True}
+    digest = hashlib.sha256(b'{"a":[1,2],"b":true}').hexdigest()
+    path = tmp_path / "plants.json"
+    path.write_text(
+        json.dumps({"plan": payload, "plan_sha256": digest}), encoding="utf8"
+    )
+    paths = {"plant_plan": path.name, "plant_sha256": view.preview.sha(path)}
+    validation = {"native_cover": {"plan_sha256": digest}}
+    view.review_plants(tmp_path, paths, validation)
+    for a, b in (({}, validation), (paths, {}), ({"plant_plan": path.name}, {})):
+        with pytest.raises(ValueError, match="matching plant"):
+            view.review_plants(tmp_path, a, b)
+    path.write_text(json.dumps({"plan": {}, "plan_sha256": digest}), encoding="utf8")
+    with pytest.raises(ValueError, match="Changed plant"):
+        view.review_plants(tmp_path, paths, validation)
+    paths["plant_sha256"] = view.preview.sha(path)
+    with pytest.raises(ValueError, match="disagree"):
+        view.review_plants(tmp_path, paths, validation)
 
 
 def test_visual_paving_replaces_faces_without_reordering_corners():
@@ -146,6 +169,7 @@ def test_original_strip_layers_only_with_exact_report_counts_and_relative_files(
 ):
     meta = {"horizon": {"water_strips": 1}, "plazas": {"triangles": {"sand": 4}}}
     meta["landmarks"] = {"triangles": {"slate": 4}}
+    meta["fixtures"] = {"triangles": {"metal": 4}}
     templates = {}
     instances = {}
     report = {"objects": {}}
@@ -153,6 +177,7 @@ def test_original_strip_layers_only_with_exact_report_counts_and_relative_files(
         ("touge_lake", "Touge lake surface"),
         ("touge_plaza_sand", "Touge visual plaza proposal"),
         ("touge_landmark_slate", "Touge survey roof and inferred facade"),
+        ("touge_fixture_metal", "Touge survey fixture proposal"),
     ):
         texture = f"render/{name}.dds"
         templates[name] = {
@@ -178,7 +203,8 @@ def test_original_strip_layers_only_with_exact_report_counts_and_relative_files(
     def layers():
         return list(view.strips(objects, instances, meta, 900, report))
 
-    lake, building, plaza = layers()
+    fixture, lake, building, plaza = layers()
+    assert view.MATERIALS[fixture[0]] == "fixture"
     assert (
         building[0] == "touge_landmark_slate" and view.MATERIALS[building[0]] == "plaza"
     )

@@ -34,6 +34,8 @@ def prepare(
     walls="source",
     relief="off",
     foothills=False,
+    fixtures=False,
+    plant_plan: Path | None = None,
 ):
     print(validate(source))
     stage = json.loads((source / "stage.json").read_text(encoding="utf-8"))
@@ -84,6 +86,13 @@ def prepare(
     )
     print("Plazas", add_plazas(target, cloud.parent))
     print("Landmarks", add_landmarks(target, cloud.parent))
+    if fixtures:
+        from fixtures import add_fixtures
+
+        placed = add_fixtures(target, cloud.parent)
+        if not placed.get("enabled"):
+            raise ValueError("No registered fixtures for this project")
+        print("Surveyed fixtures", placed)
     print(
         "Horizon",
         add_horizon(
@@ -96,6 +105,10 @@ def prepare(
     )
     photo = import_photos(cloud.parents[3], cloud.parent.name, menu_only=True)
     print("Menu preview", prepare_preview(target, cloud, photo))
+    if plant_plan is not None:
+        from visual_native import attach
+
+        print("Ground cover", attach(target, plant_plan))
     print(f"Prepared {len(notes['tokens'])} draft pace note tokens in {target}")
 
 
@@ -107,4 +120,6 @@ if __name__ == "__main__":
         parser.add_argument("--" + name, choices=PROFILES, default="source")
     parser.add_argument("--relief", choices=RELIEF_PROFILES, default="off")
     parser.add_argument("--foothills", action="store_true")
+    parser.add_argument("--fixtures", action="store_true")
+    parser.add_argument("--plant-plan", type=Path)
     prepare(**vars(parser.parse_args()))

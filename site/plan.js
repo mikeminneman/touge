@@ -156,6 +156,11 @@ export const milestones = [
             ["4.63", "Separate steep walls from inferred rails and review two exposed southern spans"],
             ["4.64", "Compare local game captures and record observations at drive checkpoints"],
             ["4.65", "Check the toll paving edges for thin grass slivers and repair material boundaries"],
+            ["4.66", "Verify bushes and understory against the new building footprints"],
+            ["4.67", "Archive a local preview and compare the same view across builds"],
+            ["4.68", "Measure the Kojiri signs and tall fixtures beside the northern toll"],
+            ["4.69", "Trace buried cables and separate supported rail continuations from real openings"],
+            ["4.70", "Check if an alternate service park position reduces the earthworks visible from the road"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

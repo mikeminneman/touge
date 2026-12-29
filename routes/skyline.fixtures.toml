@@ -1,0 +1,81 @@
+# Derived observations from Virtual Shizuoka FY2019, Shizuoka Prefecture
+# via AIGID. Ground LAS, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+# Guide © OpenStreetMap contributors https://www.openstreetmap.org/copyright
+# Projected anchors are authoritative. All coordinates in metres, EPSG:6676
+# east, north and absolute LAS height. guide_m is a registration cross-check.
+# For masts the profiles follow the high arm to its tip, with an estimated
+# elbow where returns are sparse. Signs use opposite corners of a vertical
+# rectangle or the three vertices of a triangle. No text or meaning inferred.
+guide = "skylines"
+guide_sha256 = "89a51c9fbfc187d2a8d44aaec8b030fa54a470bcf94d5a14570440dff567814d"
+lanes_sha256 = "daa2480f8e016537ef8fcfed18202e34b802a362f5e06e4637792eb1b8dfc905"
+credit = "Virtual Shizuoka FY2019 LP and MMS Ground, Shizuoka Prefecture via AIGID, CC BY 4.0"
+
+# Colours, housing, thickness, tube diameters and brackets are proposals.
+# LP supports these three mast positions and their distinct height profiles.
+[[fixture]]
+id = "N3"
+kind = "mast"
+guide_m = 721.70
+source = "LP Ground, 30 shaft and 30 upper arm returns"
+confidence = "high"
+supports = [[43154.160, -82541.895, 957.84]]
+profile = [
+    [43154.156, -82541.898, 967.19], [43154.028, -82541.958, 967.50],
+    [43153.647, -82542.196, 967.88], [43153.276, -82542.416, 968.09],
+    [43152.891, -82542.740, 968.22], [43152.371, -82543.022, 968.30],
+    [43151.807, -82543.440, 968.32],
+]
+
+[[fixture]]
+id = "N5"
+kind = "mast"
+guide_m = 729.46
+source = "LP Ground, 10 shaft and 19 upper arm returns, elbow interpolated"
+confidence = "medium"
+supports = [[43140.423, -82560.760, 958.13]]
+profile = [
+    [43140.427, -82560.760, 967.10], [43140.811, -82560.544, 967.68],
+    [43141.213, -82560.172, 967.95], [43141.402, -82560.096, 968.04],
+    [43141.873, -82559.774, 968.16], [43142.391, -82559.470, 968.22],
+    [43142.729, -82559.165, 968.28],
+]
+
+[[fixture]]
+id = "N6"
+kind = "mast"
+guide_m = 770.21
+source = "LP Ground, 31 shaft and 32 upper arm returns"
+confidence = "high"
+supports = [[43162.607, -82594.190, 958.90]]
+profile = [
+    [43162.609, -82594.191, 967.46], [43162.648, -82594.141, 967.92],
+    [43163.058, -82593.836, 968.49], [43163.590, -82593.498, 968.75],
+    [43163.986, -82593.155, 968.88], [43164.460, -82592.819, 968.97],
+    [43164.990, -82592.460, 968.98],
+]
+
+# A raised island seen in both scans is absent from the prepared ground.
+# Carry the posts down to that surface. Do not shift the plates or the road.
+[[fixture]]
+id = "K4"
+kind = "rectangle"
+guide_m = 4978.44
+source = "MMS Ground 08MF8048, strip 116, 29737 panel samples plus LP cross-check"
+confidence = "high"
+supports = [[43582.490, -85221.487, 850.26], [43583.179, -85221.009, 850.26]]
+profile = [[43582.464, -85221.502, 851.15], [43583.203, -85220.981, 852.34]]
+finish = "indigo"
+
+[[fixture]]
+id = "K5"
+kind = "inverted_triangle"
+guide_m = 4976.80
+source = "MMS Ground 08MF8048, strip 116, 13151 upper samples and sparse LP"
+confidence = "medium-high"
+supports = [[43584.098, -85219.233, 850.16]]
+profile = [
+    [43583.936, -85219.083, 852.84], [43584.487, -85219.532, 852.84],
+    [43584.227, -85219.315, 852.19],
+]
+finish = "oxide"

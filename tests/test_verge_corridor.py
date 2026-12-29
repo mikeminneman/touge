@@ -112,6 +112,86 @@ def test_uphill_is_separate_from_rail_band_and_channels(corridor):
     assert ok.tolist() == [False, True, False, False, False, True, False]
 
 
+def test_roof_exclusion_uses_local_east_south_and_full_plant_radius(corridor):
+    stage = {
+        "objects": {"templates": {}, "instances": []},
+        "gates": [{"left": [100, 900, 100], "right": [100, 900, 120]}],
+    }
+    origin = np.array([43000, -82000, 900])
+    xy = np.array([[2, -12], [2, 12], [6.74, -12], [6.76, -12], [100, -100]])
+    radius = np.full(len(xy), 0.25)
+    original = corridor._furniture(stage, origin, xy, radius)
+    assert original.tolist() == [True, True, True, True, False]
+    roof = {"id": "A", "eaves_xz": [[0, 10], [5, 10], [5, 15], [0, 15], [0, 10]]}
+    stage["validation"] = {
+        "landmarks": {"enabled": True, "buildings": 1, "roofs": [roof]}
+    }
+    keep = corridor._furniture(stage, origin, xy, radius)
+    assert keep.tolist() == [False, True, False, True, False]
+
+
+def test_landmark_strips_require_unique_closed_valid_footprints(corridor):
+    spec = {"texture": "touge_landmark_wall.dds"}
+    stage = {
+        "objects": {
+            "templates": {"wall": {"acr_strip": spec}},
+            "instances": [{"template": "wall"}],
+        },
+        "gates": [{"left": [100, 900, 100], "right": [100, 900, 120]}],
+    }
+    args = (stage, np.zeros(3), np.zeros((1, 2)), np.ones(1))
+    with pytest.raises(ValueError, match="Unregistered landmark"):
+        corridor._furniture(*args)
+    roof = {"id": "A", "eaves_xz": [[0, 0], [5, 0], [0, 5], [5, 5]]}
+    metadata = {"enabled": True, "buildings": 2, "roofs": [roof, roof]}
+    stage["validation"] = {"landmarks": metadata}
+    with pytest.raises(ValueError, match="duplicate"):
+        corridor._furniture(*args)
+    metadata.update(buildings=1, roofs=[roof])
+    with pytest.raises(ValueError, match="eaves"):
+        corridor._furniture(*args)
+    roof["eaves_xz"].append([0, 0])
+    with pytest.raises(ValueError, match="footprint"):
+        corridor._furniture(*args)
+
+
+def test_optional_fixture_covers_arm_but_preserves_concave_corner(corridor):
+    stage = {
+        "objects": {"templates": {}, "instances": []},
+        "gates": [{"left": [100, 900, 100], "right": [100, 900, 120]}],
+        "validation": {"fixtures": {"items": []}},
+    }
+    xy = np.array([[5, -11], [5, 11], [2.59, -14], [2.61, -14], [7, -11]])
+    args = (stage, np.array([43000, -82000, 900]), xy, np.full(len(xy), 0.25))
+    assert corridor._furniture(*args).all()
+    # All panel, stem and arm extents are already included in this IR loop.
+    loop = [[0, 10], [6, 10], [6, 12], [2, 12], [2, 16], [0, 16], [0, 10]]
+    items = stage["validation"]["fixtures"]["items"]
+    items.append({"footprint_xz": loop})
+    keep = corridor._furniture(*args)
+    assert keep.tolist() == [False, True, False, True, True]
+    items.append({"footprint_xz": [[6, 10], [8, 10], [7, 12], [6, 10]]})
+    assert not corridor._furniture(*args)[-1]
+
+
+@pytest.mark.parametrize(
+    "loop",
+    [
+        [[1, 2], [3, 4], [1, 4], [1, 3]],
+        [[1, 2], [3, np.nan], [1, 4], [1, 2]],
+        [[1, 2], [3, 2], [5, 2], [1, 2]],
+    ],
+)
+def test_invalid_fixture_footprint_is_rejected(corridor, loop):
+    stage = {
+        "objects": {"templates": {}, "instances": []},
+        "gates": [{"left": [100, 900, 100], "right": [100, 900, 120]}],
+        "validation": {"fixtures": {"items": [{"footprint_xz": loop}]}},
+    }
+    with pytest.raises(ValueError, match="fixture"):
+        corridor._furniture(stage, np.zeros(3), np.zeros((1, 2)), np.ones(1))
+
+
 def test_five_foot_samples_reject_flat_aprons_and_below_ground_wire(corridor):
     vertices = np.array([[0, 0, 0], [30, 0, 0], [0, 30, 0], [30, 30, 0]], float)
     terrain = (vertices, np.array([[0, 1, 2], [2, 3, 1]]))

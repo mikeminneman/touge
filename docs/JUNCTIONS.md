@@ -51,6 +51,27 @@ For this route, also use `-WorldMarginM 600` on the fit-only invocation. The sto
 
 ### Inspect the private build
 
+The following switches change the prepared scene. Run a fresh control without planting whenever a new building, cable, support, apron or surface changes the candidate footprint. Keep that control in a separate folder.
+
+| Optional step | Input and checks |
+| --- | --- |
+| `-Aprons -ApronEdges` | Refine eligible triangles along the reviewed approach outline. Share each edge cut between its two neighbours. Keep accepted faces, rejections and uncertainty labels. Only the newly eligible pieces can change material. Check `render/touge_apron.json` for evidence classes and maximum error. |
+| `-Fixtures` | Read [surveyed fixture profiles](../routes/skyline.fixtures.toml) and check the anchor frame, support clearance and replay sightlines. The Kojiri panels have blank faces. Lamp arms and unlit heads are estimates. A support can extend below surveyed ground where an island is missing from the stage. |
+| `-Relief refined` | Compare the extra summit samples and snow band with the lean version using the identical terrain core. Keep the measured elevation frame. |
+| `-PlantPlan` followed by a private JSON file | Use only with the matching compact surface and apron. The script saves the plan in the private job and checks it against the scene and final package. No trees or plants add physical collision. |
+
+Generate low growth with `integrations/visual_native.py` using the prepared control, processed project folder, matching local web scene and reviewed planting proposals. Use `--tall` for supported grass clumps and `--out` with a fresh local path. An optional `--allow-refined` directory must contain the verified comparison from `integrations/visual_skyline.py`. For a measured canopy gap, `integrations/visual_woods.py` additionally requires the plant plan, the matching cloud, a bounded span, side and placement cap. A vegetation proposal is distinct from an observed tree peak. Preserve survey exclusions even when the resulting slope looks sparse.
+
+The preview uses approximate crowns and low growth at registered locations. The game draws its own vegetation by reference. The placement check inspects template IDs, counts, culling, ground hashes and the absence of copied meshes. Triangle totals for these full-detail instances are separate from the merged surface count. Only a drive measures the actual frame rate.
+
+To retain a matched viewer before the next review replaces the current scene, choose an unused local build number and run the following command from the project root. Set `$manifest` to the private `paths.json` printed by the matching build.
+
+```powershell
+uv run --frozen python integrations/archive_view.py $manifest site/generated/projects/skyline/stage 8
+```
+
+The command checks the report and the registered mesh, texture and stage hashes. It copies only the listed web files. It refuses to overwrite an earlier review. Open the [Build 8 comparison](http://127.0.0.1:8711/pass.html?project=skyline&vs=8&layer=stage&m=250&yaw=15&pitch=4&map=0&clear=1) or use your new number for `vs`. Switch builds at the same camera. Only compare scenes registered to the same survey. The [drive log](http://127.0.0.1:8711/drive-check.html) uses Build 8 as the game-tested baseline.
+
 Run `touge generate --project skyline --site` before `-Review`. Each successful package command prints a private `paths.json` next to its stage checks. It records the prepared inputs, game report, package directory and builder options. The review reads all six packages, checks the prepared texture blocks, samples the driving line and camera sightlines and exports a local WebGL scene. Its default target is the current build. Save an older verified run as a reference once and compare builds at the same station, yaw and pitch. Use separate paths for the two runs.
 
 ```powershell

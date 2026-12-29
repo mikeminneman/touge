@@ -136,9 +136,20 @@
     "4.62": "done",
     "4.63": "done",
     "4.64": "done",
-    "4.65": "active"
+    "4.65": "active",
+    "4.66": "done",
+    "4.67": "done",
+    "4.68": "active",
+    "4.69": "active",
+    "4.70": "done"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Build 10 · A matching view across builds",
+      "text": "Use the drive log to switch from the first connected drive to the latest private package. The camera stays in place. Build 10 passed the placement checks for 1,389 low plants and nine additional trees. Vegetation and the finer summit together added 0.48 MiB. Collision stayed identical. Only Build 8 has in-game captures so far."
+    },
     {
       "milestone": 4,
       "date": "2026-12-28",

@@ -1,6 +1,7 @@
 """Prepare a local ENU stage view alongside a survey ride. No game data is read."""
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -22,10 +23,12 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from integrations import stage_preview as preview
+from integrations.cover_preview import cover_points
 
 MATERIALS = (
     preview.STRIPS
     | {"touge_landmark_" + role: "plaza" for role in ("clay", "slate", "siding")}
+    | {"touge_fixture_" + role: "fixture" for role in ("indigo", "metal", "oxide")}
     | {
         "touge_plaza_" + role: "plaza"
         for role in (
@@ -185,6 +188,7 @@ def strips(objects, instances, meta, z0, visuals):
         ("roadside", "touge_side_"),
         ("plazas", "touge_plaza_"),
         ("landmarks", "touge_landmark_"),
+        ("fixtures", "touge_fixture_"),
     ):
         expected.update(
             {prefix + k: v for k, v in meta.get(key, {}).get("triangles", {}).items()}
@@ -204,6 +208,7 @@ def strips(objects, instances, meta, z0, visuals):
             in (
                 "Touge visual plaza proposal",
                 "Touge survey roof and inferred facade",
+                "Touge survey fixture proposal",
                 "Touge visual roadside",
                 "Touge lake surface",
             ),
@@ -407,6 +412,7 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
     )
     trees = preview.tree_points(prepared, scenery, instances, z0)
     _require(len(trees) == meta["trees"]["statuses"]["placed"], "Incorrect tree count")
+    trees.extend(meta.get("native_canopy", {}).get("preview", []))
     boxes = None
     if markers:
         hashes["markers"] = preview.sha(markers)
@@ -447,6 +453,7 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         else None,
         "meshes": meshes,
         "trees": trees,
+        "cover": cover_points(stage, z0),
         "hashes": hashes,
         "sources": [
             s
@@ -459,6 +466,12 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             "Marker boxes are visual proxies." if boxes else "No marker plan shown.",
         ],
     }
+    if report and "native_cover" in meta:
+        index["build"]["ground_cover"] = meta["native_cover"]["instances"]
+        index["build"]["infill"] = meta.get("native_canopy", {}).get("instances", 0)
+        index["notes"].append(
+            "Extra tree crowns and low plants use approximate shapes at the prepared locations."
+        )
     if cost is not None:
         _require(
             report
@@ -503,6 +516,29 @@ def review_checks(report, *, reference):
         _require(0 < visual["triangles_total"] <= 3_000_000, "Over visual budget")
 
 
+def review_plants(base, paths, validation):
+    """Link the package to its own snapshot, even after a planting rerun."""
+    plan = validation.get("native_cover")
+    _require(
+        ("plant_plan" in paths) == ("plant_sha256" in paths) == (plan is not None),
+        "Expected matching plant plan",
+    )
+    if plan is None:
+        return
+    path = base / paths["plant_plan"]
+    _require(preview.sha(path) == paths["plant_sha256"], "Changed plant snapshot")
+    snapshot = json.loads(path.read_bytes())
+    raw = json.dumps(
+        snapshot["plan"], sort_keys=True, separators=(",", ":"), allow_nan=False
+    )
+    _require(
+        hashlib.sha256(raw.encode()).hexdigest()
+        == snapshot["plan_sha256"]
+        == plan["plan_sha256"],
+        "Plant plan and stage disagree",
+    )
+
+
 def review(manifest, *, reference=False):
     """Rebuild the matched web view from a private, verified package manifest."""
     from integrations import drive_clearance, visual_cost
@@ -513,6 +549,11 @@ def review(manifest, *, reference=False):
     markers = manifest.parent / paths["markers"] if paths.get("markers") else None
     data = json.loads(report.read_bytes())
     review_checks(data, reference=reference)
+    review_plants(
+        manifest.parent,
+        paths,
+        json.loads((prepared / "stage.json").read_bytes())["validation"],
+    )
     _require(
         ("touge_post_width_m" in data["cell"]["visuals"]) == bool(markers),
         "Expected matching marker plan",

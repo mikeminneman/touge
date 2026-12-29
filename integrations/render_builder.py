@@ -120,16 +120,22 @@ def main():
     parser.add_argument("--report", type=Path)
     parser.add_argument("--compact", action="store_true")
     parser.add_argument("--aprons", action="store_true")
+    parser.add_argument("--apron-edges", action="store_true")
     parser.add_argument("--slim", action="store_true")
     parser.add_argument("--margin", type=int, default=400)
     args = parser.parse_args()
+    if args.apron_edges and not args.aprons:
+        parser.error("--apron-edges requires --aprons")
     if args.aprons:
         from integrations import apron
 
     if args.report:
         report = json.loads(args.report.read_bytes())
         if args.aprons:
-            print("Approach paving", apron.verify(args.stage, report))
+            print(
+                "Approach paving",
+                apron.verify(args.stage, report, align_edges=args.apron_edges),
+            )
         print(
             verify(
                 args.stage,
@@ -168,7 +174,7 @@ def main():
         source.write_text(code, encoding="utf8")
         print("Independent render surface", stats, flush=True)
     if args.aprons:
-        info = apron.prepare(args.stage, args.survey)
+        info = apron.prepare(args.stage, args.survey, align_edges=args.apron_edges)
         apron.patch(private.with_name("Visuals.cs"), info)
     horizon_builder.publish_project(args.builder, args.work, private)
 

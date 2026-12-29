@@ -32,8 +32,10 @@ export function summary(rows) {
 }
 export function links(m) {
   const path = "pass.html?project=skyline&m="+m;
+  const view=path+"&vs=8&map=0"+({250:"&clear=1&yaw=15&pitch=4",710:"&yaw=-12&pitch=3",3675:"&clear=1&pitch=3&yaw=30",5760:"&yaw=16"}[m]??"");
   return {
-    scene:path+"&layer=stage&map=0"+(m===3675?"&clear=1&pitch=3&yaw=30":""),
+    scene:view+"&layer=stage",
+    baseline:view+"&layer=reference",
     survey:path,
     aerial:"skylines.html?section=skyline&m="+m
   };

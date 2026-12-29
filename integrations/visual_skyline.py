@@ -50,16 +50,28 @@ def load(prepared):
     mesh = prepared / "render/vista.glb"
     _require(
         coord["crs"] == "EPSG:6676"
-        and "relief" not in info
         and info["lake_sha256"] == sha(water)
         and info["vista_sha256"] == sha(mesh)
         and info["albedo_sha256"] == sha(prepared / "render/touge_vista.dds"),
-        "Expected unextended registered terrain",
+        "Expected registered terrain",
     )
     origin = np.array([coord["easting"], coord["northing"]])
     m = trimesh.load_scene(mesh, process=False).geometry["vista"]
     v = (m.vertices[:, [0, 2, 1]] * [1, -1, 1]).astype("<f4")
     f = m.faces.astype("<u4")
+    if extra := info.get("relief"):
+        # Recover the original ground, then close its square edge. Verify
+        # the active extended variant byte for byte before using the study.
+        f = f[: extra["core_faces"]]
+        v = v[: int(f.max()) + 1]
+        v, f = horizon._skirts(
+            v.astype(float),
+            f,
+            np.asarray(extra["center_en_m"]),
+            extra["core_span_m"] / 2,
+        )
+        v, f = v.astype("<f4"), f.astype("<u4")
+        visual_relief._strip(v, f)
     rim = boundary(stage, doc, data)
     _require(len(rim) == info["rim_vertices"], "Survey rim length mismatch")
     horizon.validate_rim(v, f, rim)
@@ -87,7 +99,15 @@ def export(prepared, out):
     profile = info.get("ridge_profile", "source")
     for grade in dict.fromkeys([profile, "balanced"]):
         source = sampler if grade == "source" else lambda xy: visual.ridge(sampler(xy))
-        uv, rgb = horizon.colour_layer(v, f, rim, lake, sampler=source, origin=origin)
+        uv, rgb = horizon.colour_layer(
+            v,
+            f,
+            rim,
+            lake,
+            sampler=source,
+            origin=origin,
+            narrow_edge="foothills" in info,
+        )
         modes = list(visual_relief.PROFILES) if grade == "balanced" else ["off"]
         for mode in modes:
             name = (
@@ -137,7 +157,7 @@ def export(prepared, out):
             )
             with Image.open(p / "touge_vista.dds") as im:
                 decoded = np.asarray(im.convert("RGB"))
-            if name == "control":
+            if name == info.get("relief", {}).get("profile", "control"):
                 _require(
                     sha(p / "vista.glb") == info["vista_sha256"]
                     and sha(p / "touge_vista.dds") == info["albedo_sha256"],

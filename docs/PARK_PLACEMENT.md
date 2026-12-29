@@ -16,6 +16,12 @@ Both poses use the same 66° stage rotation. Radius and bearing locate the servi
 
 The alternative reduces earthworks but brings a steep artificial slope beside the launch. The selected pad still requires substantial fill. The heading comparison describes sight lines in plan only. Check the service camera, approach and first turns in offline Free Practice.
 
+## What the first stationary check changed
+
+The car and camera loaded above ground in Free Practice, with a bare graded hill visible behind the service area. A sweep of 112,896 discrete Monte Carlo poses against the prepared Build 9 ground left three that fit the entire 40 m blend and cleared the road, gates and physics boundary. They all had the original bearing and yaw. At radii of 110, 115 and 120 m, the worst fill was 66.10, 66.46 and 66.60 m respectively. The selected blend stayed outside a forward 90° cone at 61 samples in the first 300 m. On the current terrain the alternative above covers only 23.8% of the pad, and its blend enters that cone at every sample.
+
+The builder does not expose an independent service camera heading. An alternative host park needs its own measured footprint. Do not treat the Monte Carlo sweep as a comparison of other templates. New trees in the disturbed area would need ground validation after the park is leveled.
+
 ## Recheck coverage and clipping
 
 The narrow terrain covered only 15.91% of the predicted pad. The expanded terrain covers 100% to report precision **before packaging**. With a 400 m physics margin the builder cropped 2,199 ground triangles. The farthest vertex extended 133.34 m past the boundary.

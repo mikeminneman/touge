@@ -341,6 +341,22 @@ def verify_trees(stage, report):
     strips = {
         key for key, tpl in objects.get("templates", {}).items() if "acr_strip" in tpl
     }
+    cover = {}
+    if "native_cover" in stage["validation"]:
+        if __package__:
+            from .visual_native_check import verify_cover, verify_stand
+        else:
+            from visual_native_check import verify_cover, verify_stand
+
+        cover = verify_cover(stage, report)
+        _require(n > 0, "Ground cover needs a verified tree baseline")
+        n += verify_stand(stage)
+        strips.update(stage["validation"]["native_cover"]["templates"])
+    else:
+        _require(
+            "native_canopy" not in stage["validation"],
+            "Canopy infill requires a verified planting plan",
+        )
     expected = Counter(
         x["template"]
         for x in objects.get("instances", [])
@@ -364,14 +380,20 @@ def verify_trees(stage, report):
     _require(
         actual.get("decor_export_bytes") == 0, "Tree geometry copied or unreported"
     )
-    _require(actual.get("decor_instances") == n, "Tree placement count mismatch")
+    _require(
+        actual.get("decor_instances") == n + cover.get("by_reference", 0),
+        "Tree placement count mismatch",
+    )
     for tpl, count in expected.items():
         description = actual.get("decor_templates", {}).get(tpl, "")
         _require(
             f" {count} drawn ({count} by reference)" in description,
             "Missing tree references for " + tpl,
         )
-    return {"by_reference": n, "templates": len(expected), "copied_bytes": 0}
+    summary = {"by_reference": n, "templates": len(expected), "copied_bytes": 0}
+    if cover:
+        summary["native_cover"] = cover
+    return summary
 
 
 if __name__ == "__main__":

@@ -17,6 +17,9 @@ param(
     [switch]$CompactSurface,
     [switch]$Aprons,
     [switch]$Foothills,
+    [switch]$Fixtures,
+    [switch]$ApronEdges,
+    [string]$PlantPlan,
     [switch]$Review,
     [ValidateRange(400, 800)][int]$WorldMarginM = 400,
     [ValidateSet("off", "lean", "balanced", "refined")][string]$Relief = "off",
@@ -25,6 +28,14 @@ param(
 )
 $ErrorActionPreference = "Stop"
 if ($Review -and -not $Package) { throw "Use -Review with -Package for a verified stage" }
+if ($ApronEdges -and -not $Aprons) { throw "-ApronEdges requires -Aprons" }
+if ($PlantPlan) {
+    if (-not ($Package -and $CompactSurface -and $Aprons)) {
+        throw "The planting plan needs the matching packaged surface and apron"
+    }
+    $PlantPlan = (Resolve-Path -LiteralPath $PlantPlan).Path
+    $plantHash = (Get-FileHash -LiteralPath $PlantPlan -Algorithm SHA256).Hash.ToLowerInvariant()
+}
 $root = Split-Path -Parent $PSScriptRoot
 $scratch = Join-Path $root ".work/acr"
 $source = (Resolve-Path -LiteralPath $Ir).Path
@@ -41,6 +52,15 @@ $stages = Join-Path $job "ir"
 $prepared = Join-Path $stages $Id
 $specDir = Join-Path $job "spec"
 $fit = Join-Path $job "fit.json"
+if ($PlantPlan) {
+    New-Item -ItemType Directory -Path $job -ErrorAction Stop | Out-Null
+    $snapshot = Join-Path $job "plant-plan.json"
+    Copy-Item -LiteralPath $PlantPlan -Destination $snapshot
+    $PlantPlan = $snapshot
+    if ((Get-FileHash -LiteralPath $snapshot -Algorithm SHA256).Hash.ToLowerInvariant() -ne $plantHash) {
+        throw "Planting plan changed during snapshot"
+    }
+}
 $backup = @{}
 foreach ($key in @("PATH", "PYTHONPATH", "ACR_USMAP", "ACRXS_WORK", "DOTNET_ROOT",
                   "DOTNET_CLI_HOME", "NUGET_PACKAGES", "DOTNET_CLI_TELEMETRY_OPTOUT",
@@ -60,6 +80,8 @@ try {
     $env:PYTHONPATH = "$(Join-Path $root src);$(Join-Path $tree src)"
     $prepareOptions = @()
     if ($Foothills) { $prepareOptions += '--foothills' }
+    if ($Fixtures) { $prepareOptions += '--fixtures' }
+    if ($PlantPlan) { $prepareOptions += @('--plant-plan', $PlantPlan) }
     & $python (Join-Path $root "integrations/prepare_stage.py") $source $prepared `
         --ridge $Ridge.ToLowerInvariant() --walls $Walls.ToLowerInvariant() --relief $Relief.ToLowerInvariant() @prepareOptions
     if ($LASTEXITCODE) { throw "IR preparation failed" }
@@ -118,6 +140,7 @@ try {
         if ($SlimMarkers) { $renderOptions += '--slim' }
         if ($CompactSurface) { $renderOptions += '--compact' }
         if ($Aprons) { $renderOptions += '--aprons' }
+        if ($ApronEdges) { $renderOptions += '--apron-edges' }
         if ($WorldMarginM -ne 400) { $renderOptions += @('--margin', "$WorldMarginM") }
         if ($renderOptions.Count -and -not $customVista) {
             throw "Stage rendering options require the custom vista builder"
@@ -146,7 +169,9 @@ try {
         if ($LASTEXITCODE) { throw "Missing line paint or edge posts" }
         & $python (Join-Path $root "integrations/trees.py") $prepared $reportFile
         if ($LASTEXITCODE) { throw "Tree placement verification failed" }
-        foreach ($adapter in @("roadside", "horizon", "plaza", "landmarks")) {
+        $adapters = @("roadside", "horizon", "plaza", "landmarks")
+        if ($Fixtures) { $adapters += "fixtures" }
+        foreach ($adapter in $adapters) {
             & $python (Join-Path $root "integrations/$adapter.py") $prepared $reportFile
             if ($LASTEXITCODE) { throw "$adapter verification failed" }
         }
@@ -160,9 +185,18 @@ try {
             upstream=$revision; id=$Id; location=$LocationRow; maximum_m=$MaxLengthM
             margin_m=$WorldMarginM; ridge=$Ridge; walls=$Walls; relief=$Relief
             foothills=[bool]$Foothills
+            fixtures=[bool]$Fixtures
+            apron_edges=[bool]$ApronEdges
             compact=[bool]$CompactSurface; slim_markers=[bool]$SlimMarkers; aprons=[bool]$Aprons
         }
         if ($SlimMarkers) { $run['markers']=Join-Path $env:ACRXS_WORK 'touge-markers.json' }
+        if ($PlantPlan) {
+            if ((Get-FileHash -LiteralPath $PlantPlan -Algorithm SHA256).Hash.ToLowerInvariant() -ne $plantHash) {
+                throw "Planting plan changed during packaging"
+            }
+            $run['plant_plan']=$PlantPlan
+            $run['plant_sha256']=$plantHash
+        }
         $run | ConvertTo-Json | Set-Content -LiteralPath $manifest -Encoding utf8
         Write-Host "Private build manifest in $manifest"
         if ($Review) {

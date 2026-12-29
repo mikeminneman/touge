@@ -29,7 +29,8 @@ export function buildRows(first,current) {
   const labels={
     triangles:"Merged visual triangles", sections:"Render sections",
     visual_bytes:"Visual export", physics:"Collision triangles",trees:"Trees", posts:"Edge markers",
-    package_bytes:"Six local package files",decor_triangles:"Instanced decorations at full detail"
+    package_bytes:"Six local package files",decor_triangles:"Instanced decorations at full detail",
+    ...(current.ground_cover ? {ground_cover:"Low plants in game",infill:"Estimated trees included above"} : {})
   };
   const number=new Intl.NumberFormat("en-US");
   return Object.entries(labels).map(([key,label]) => [label,...[first,current].map(m=>{
@@ -38,12 +39,23 @@ export function buildRows(first,current) {
   })]);
 }
 
-async function compareCost(model,scene,base,reference) {
+export function comparison(params) {
+  const id = params.get("vs");
+  if (!id) return {dir:"reference/",label:"First build",number:null};
+  if (!/^[1-9][0-9]{0,3}$/.test(id)) throw Error("Invalid archive number.");
+  return {dir:"history/b"+id+"/",label:"Build "+id,number:Number(id)};
+}
+
+async function compareCost(model,scene,base,reference,against) {
   try {
-    const other=await fetch(base+(reference?"stage/":"reference/")+"index.json",{cache:"no-store"});
+    const other=await fetch(base+(reference?"stage/":against.dir)+"index.json",{cache:"no-store"});
     if (!other.ok) return;
     const previous=await other.json();
     if (!sameScene(model,previous) || !scene.build || !previous.build) return;
+    const earlier=reference?scene:previous;
+    if ((earlier.archive??null)!==against.number) return;
+    $("earlier").textContent=against.label;
+    $("reference-view").textContent=(reference?"Current build":against.label)+" →";
     $("reference-view").hidden=false;
     const [a,b]=reference?[scene.build,previous.build]:[previous.build,scene.build];
     const trend=(b.triangles/a.triangles-1)*100;
@@ -149,7 +161,8 @@ async function main() {
   const gutters = model.gutters ?? [];
   const linked = project === "skyline";
   const reference=params.get("layer")==="reference";
-  const stageDir = reviews+(reference ? "reference/" : "stage/");
+  const against=comparison(params);
+  const stageDir = reviews+(reference ? against.dir : "stage/");
   let scene;
   if (linked) {
     try {
@@ -157,7 +170,8 @@ async function main() {
       if (candidate.ok) scene=await candidate.json();
     } catch { /* Keep the measured ride available during a scenery export. */ }
   }
-  const available=sameScene(model,scene);
+  const available=sameScene(model,scene) && (scene.archive??null)===(reference?against.number:null);
+  if (reference && !available) throw Error("The selected comparison is missing or belongs to a different survey.");
   const prepared=available && (reference || params.get("layer")==="stage");
   const {trees}=prepared ? scene : model;
   const switcher=$("switch-view");
@@ -166,9 +180,8 @@ async function main() {
   $("rail-control").hidden=!prepared;
   $("haze-control").hidden=!prepared;
   if (prepared) {
-    $("mode").textContent=reference ? "First build" : "Scenery preview";
-    compareCost(model,scene,reviews,reference);
-    if (reference) $("reference-view").textContent="Current build →";
+    $("mode").textContent=reference ? against.label : "Scenery preview";
+    compareCost(model,scene,reviews,reference,against);
   }
   $("widthLink").hidden = $("notes").hidden = linked;
   $("through").hidden = !linked;
@@ -214,6 +227,7 @@ async function main() {
     (trees.length ? fmt(trees.length)+" estimated canopy peaks shown as stand-ins. " : "") +
     "The survey stops at the visible edges. Game lighting, barriers and distant scenery are omitted.";
   if (prepared) $("limits").textContent="Prepared scenery in WebGL. The road, plaza models, retaining walls and regional relief follow the private build. Lighting, vegetation and surface materials are approximations. In-game performance and collision need a drive.";
+  if (prepared && scene.cover?.length) $("limits").textContent+=" The canopy toggle includes "+fmt(scene.cover.length)+" low plant stand-ins.";
   if (!available && params.get("layer")==="stage") $("limits").textContent="No matching scenery export yet. "+$("limits").textContent;
   slider.max = span;
   let preset = "lane", drawing, animation, lastTime, drag;
@@ -225,6 +239,7 @@ async function main() {
   const options = {...cameras.lane, grade:[1,1,1,0], trees:!!trees.length, rail:true, distance:0};
   function currentQuery() {
     const q=new URLSearchParams({project,s:options.distance.toFixed(4),view:preset});
+    if (against.number) q.set("vs",against.number);
     if (options.yaw!==cameras[preset].yaw) q.set("yaw",options.yaw.toFixed(2));
     if (options.pitch!==cameras[preset].pitch) q.set("pitch",options.pitch.toFixed(2));
     for (const id of ["trees","rails","inset"]) if (!$(id).checked) q.set(id==="inset"?"map":id,0);

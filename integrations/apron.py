@@ -184,7 +184,7 @@ def obstacles(stage, scenery, points):
     return sh.STRtree(list(marker_builder.obstacles(projected, scenery)))
 
 
-def proposals(stage, survey_dir, source, points, faces, nedge):
+def proposals(stage, survey_dir, source, points, faces, nedge, *, review=None):
     """Project the independent survey classification onto the chosen TIN."""
     raw = survey_dir / "scenery.geojson"
     _require(
@@ -240,6 +240,9 @@ def proposals(stage, survey_dir, source, points, faces, nedge):
         keep = aprons.connected(faces[ids[accepted]], measure[accepted])
         status[accepted[~keep]] = "isolated"
         selected = accepted[keep]
+        if review is not None:
+            review(name, ids, status, measure)
+            selected = np.flatnonzero(np.isin(status, ACCEPT))
         _require(len(selected) > 0, f"No supported side pavement at {name}")
         _require(
             not sh.contains_xy(
@@ -304,10 +307,11 @@ def preview(points, faces):
     return part.export(file_type="glb")
 
 
-def prepare(stage_dir: Path, survey: Path):
+def prepare(stage_dir: Path, survey: Path, *, align_edges=False):
     """Emit only independent render layers, bound to the prepared stage."""
     source = ROOT / "routes" / (survey.name + ".aprons.toml")
     if not source.is_file():
+        _require(not align_edges, "Edge alignment requires reviewed aprons")
         return {"enabled": False}
     from acr_map_generator.export import dds
 
@@ -319,7 +323,14 @@ def prepare(stage_dir: Path, survey: Path):
         out = Path(tmp) / LAYER
         target = Path(tmp) / SURFACE
         points, faces, edge, base = refined(stage_dir, stage, source, target)
-        detected, regions = proposals(stage, survey, source, points, faces, edge)
+        if align_edges:
+            from integrations import apron_edges
+
+            points, faces, detected, regions = apron_edges.align(
+                stage_dir, stage, survey, source, target, points, faces, edge, base
+            )
+        else:
+            detected, regions = proposals(stage, survey, source, points, faces, edge)
         dds.write_bc1_dds(out.with_suffix(".dds"), texture())
         out.with_suffix(".glb").write_bytes(preview(points, faces[detected["faces"]]))
         from touge.survey import write_json
@@ -480,13 +491,14 @@ def patch(path: Path, info):
     path.write_text(adapt(source, info), encoding="utf-8")
 
 
-def verify(stage_dir, report):
+def verify(stage_dir, report, *, align_edges=None):
     """Require a matching register, material slot, support and collision hash."""
     layer = stage_dir / "render" / LAYER
     path = layer.with_suffix(".json")
     name = report["stage"]
     source = ROOT / "routes" / (name + ".aprons.toml")
     if not source.is_file() and not path.exists():
+        _require(not align_edges, "Missing reviewed apron edges")
         return {"enabled": False}
     info = json.loads(path.read_bytes())
     visuals = report["cell"]["visuals"]
@@ -520,4 +532,12 @@ def verify(stage_dir, report):
         and visuals["materials"][sections.index(SECTION)] == "MI_touge_apron",
         "Missing apron faces or material",
     )
-    return {"enabled": True, "triangles": info["triangles"], "areas": info["areas"]}
+    result = {"enabled": True, "triangles": info["triangles"], "areas": info["areas"]}
+    if align_edges is not None:
+        _require(align_edges == ("edge_alignment" in info), "Wrong apron edge mode")
+    if "edge_alignment" in info:
+        from integrations import apron_edges
+
+        apron_edges.verify(info)
+        result["edge_alignment"] = info["edge_alignment"]
+    return result
