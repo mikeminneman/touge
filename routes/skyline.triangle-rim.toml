@@ -1,0 +1,60 @@
+# Painted island edge in a guide-local rigid tangent. Forward, left, metres.
+# Field crops and turn images remain in the private evidence tree.
+stage = "skyline"
+area = "kojiri"
+frame = "a4d5ebe7fbf8424ccc68"
+station_m = 4973.0
+slip_lf_sha256 = "a52f36b0587d81d0ac043a368d18614199f720cfd87fa1cc52b90cdf7fa89ea9"
+cloud_sha256 = "4932900914c42dbee3598b62bed6807a27a847217468c429a3de2b2fe2777dc0"
+credit = "Virtual Shizuoka FY2019 LP Ground, Ortho and MMS Ground 08MF8048 and 08MF8049, Shizuoka Prefecture via AIGID, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ (processed by Touge). Guide © OpenStreetMap contributors https://www.openstreetmap.org/copyright"
+parents_sha256 = "cc8ed15f74b3ac59ac4ff216639a192179a5dc25dac4c3ca68659278179f107e"
+parents = 351
+paint_faces = 566
+added_triangles = 864
+
+[margin]
+padding_m = 0.08
+paving = 253
+added_vertices = 159
+positions_sha256 = "a67e5ea31c2b7348be570dab573a91cff411c9cddc953ef24e0f517142167ac9"
+ortho = {08MF8048 = "df0ccd7ab4aa87a1be07359b19f2bde09bf9a1d646565a5288f9ba9cacc776d0"}
+
+[[mark]]
+id = "triangle-rim"
+kind = "triangle"
+confidence = "medium"
+station_m = 4973.0
+lp_ground = 55
+lp_bright = 32
+flights_bright = [9, 8, 15]
+mobile_cells = [1077, 764]
+ortho_cells = [1148, 496]
+width_m = 0.14
+centre_uv = [[-9.6, 3.2], [-8.53, 4.47], [-7.16, 6.18], [-6.5, 7.18], [-5.88, 8.16], [-5.52, 6.5], [-5.2, 5.0], [-4.92, 3.86], [-4.64, 2.5], [-4.405, 1.35]]
+outline_uv = [
+  [
+    [
+      [-8.584089480317154, 4.514441809611983],
+      [-7.216646135402899, 6.221250656183791],
+      [-6.558794557340952, 7.217995471429165],
+      [-5.847803621637725, 8.34181985366975],
+      [-5.451565167681677, 6.514720315983528],
+      [-5.131764437191057, 5.015654391808744],
+      [-4.851704834297585, 3.8754117228853207],
+      [-4.571427613772726, 2.514065223193152],
+      [-4.33641729492205, 1.364014726689842],
+      [-4.47358270507795, 1.3359852733101583],
+      [-4.7085723862272735, 2.485934776806848],
+      [-4.988295165702415, 3.844588277114679],
+      [-5.268235562808943, 4.984345608191256],
+      [-5.588434832318322, 6.485279684016472],
+      [-5.912196378362275, 7.978180146330252],
+      [-6.441205442659048, 7.142004528570834],
+      [-7.103353864597102, 6.138749343816208],
+      [-8.475910519682845, 4.425558190388016],
+      [-9.546467148493269, 3.1548975188092903],
+      [-9.65353285150673, 3.24510248119071],
+      [-8.584089480317154, 4.514441809611983],
+    ]
+  ]
+]

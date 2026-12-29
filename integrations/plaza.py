@@ -390,9 +390,14 @@ def add_plazas(stage_dir: Path, folder: Path, *, island=False):
     return summary
 
 
-def verify_plazas(stage, report):
+def verify_plazas(stage, report, *, median=None):
     """Require the builder to emit every proposed non-colliding strip and material."""
     summary = stage["validation"].get("plazas")
+    _require(
+        ("touge_tapered_median" in report.get("cell", {}).get("visuals", {}))
+        == (median is not None),
+        "Unregistered plaza replacement",
+    )
     obj = stage.get("objects") or {}
     templates = {
         k: v for k, v in obj.get("templates", {}).items() if k.startswith(PREFIX)
@@ -401,7 +406,10 @@ def verify_plazas(stage, report):
         i for i in obj.get("instances", []) if i["template"].startswith(PREFIX)
     ]
     if summary is None:
-        _require(not templates and not instances, "Unregistered plaza objects")
+        _require(
+            not templates and not instances and median is None,
+            "Unregistered plaza objects",
+        )
         return {"enabled": False}
     _require(stage["id"] == report["stage"], "Wrong stage for plaza verification")
     _require(
@@ -440,6 +448,15 @@ def verify_plazas(stage, report):
         f"render/{PREFIX}{role}.dds": n for role, n in summary["triangles"].items()
     }
     _require(totals == expected, "Incorrect plaza triangle totals")
+    if median is not None:
+        from integrations import median_review
+
+        for stem, delta in median_review.changes(templates, median).items():
+            key = f"render/{stem}.dds"
+            _require(
+                key in expected and expected[key] + delta > 0, "Unknown median layer"
+            )
+            expected[key] += delta
     for path, count in expected.items():
         _require(
             visuals.get("strip:" + path) == f"{count} triangles, {path} through a MIC",
@@ -449,11 +466,17 @@ def verify_plazas(stage, report):
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from integrations import median_review
+
     prepared, report = map(Path, sys.argv[1:])
+    data = json.loads(report.read_bytes())
+    median = median_review.registration(prepared, data["cell"]["visuals"])
     print(
         "Plazas",
         verify_plazas(
             json.loads((prepared / "stage.json").read_bytes()),
-            json.loads(report.read_bytes()),
+            data,
+            median=median,
         ),
     )

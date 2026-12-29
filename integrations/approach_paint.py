@@ -214,15 +214,11 @@ def _partition(v, f, paving, gutter, masks, cfg):
     return (out, faces, asphalt, gutter, paint), stats
 
 
-def _plan(stage_dir, folder=None):
+def _plan(stage_dir, folder=None, *, turn=False):
     stage = _read(stage_dir / "stage.json")
     cfg, digest, masks = _registered(stage_dir, stage, folder)
     source = gutter_builder.check(stage_dir)
     arrays, stats = _partition(*gutter_builder.read_surface(stage_dir), masks, cfg)
-    grid = apron.surface(stage_dir, stage)[2]
-    shared, attached = terrain_ir._check_tin(
-        grid, arrays[0], arrays[1], stage["validation"]["terrain"]["outer_count"]
-    )
     info = dict(
         stage=stage["id"],
         settings_sha256=digest,
@@ -231,8 +227,8 @@ def _plan(stage_dir, folder=None):
         gutter_sha256=source["sha256"],
         apron_sha256=source["apron_sha256"],
         input_sha256=source["surface_sha256"],
-        shared_edges=shared,
-        attachment_edges=attached,
+        shared_edges=0,
+        attachment_edges=0,
         open_interior_edges=0,
         max_shared_gap_m=0.0,
         collision_changed=False,
@@ -243,13 +239,22 @@ def _plan(stage_dir, folder=None):
         ],
         **stats,
     )
+    if turn:
+        from integrations import triangle_rim, turn_paint
+
+        arrays, info = turn_paint.extend(stage_dir, folder, arrays, info)
+        arrays, info = triangle_rim.extend(stage_dir, folder, arrays, info)
+    grid = apron.surface(stage_dir, stage)[2]
+    info["shared_edges"], info["attachment_edges"] = terrain_ir._check_tin(
+        grid, arrays[0], arrays[1], stage["validation"]["terrain"]["outer_count"]
+    )
     return arrays, info
 
 
-def prepare(stage_dir: Path, folder: Path):
+def prepare(stage_dir: Path, folder: Path, *, turn=False):
     """Require the finished branch and gutter. Leave earlier products intact."""
     render = stage_dir / "render"
-    arrays, info = _plan(stage_dir, folder)
+    arrays, info = _plan(stage_dir, folder, turn=turn)
     with TemporaryDirectory(dir=render) as tmp:
         surface = Path(tmp) / SURFACE
         path = Path(tmp) / (LAYER + ".json")
@@ -265,13 +270,20 @@ def _replay(stage_dir):
     """Derive both new buffers again. Also check the untouched road and paint bytes."""
     render = stage_dir / "render"
     path = render / (LAYER + ".json")
-    arrays, info = _plan(stage_dir)
+    saved = _read(path)
+    _require(
+        ("turn_review" in saved) == ("triangle_review" in saved),
+        "Incomplete turn paint pair",
+    )
+    arrays, info = (
+        _plan(stage_dir, turn=True) if "turn_review" in saved else _plan(stage_dir)
+    )
     with TemporaryDirectory() as tmp:
         surface = Path(tmp) / SURFACE
         apron.write_surface(render / gutter_builder.SURFACE, surface, *arrays[:2])
         info["surface_sha256"] = project.sha(surface)
     _require(
-        info == _read(path) and project.sha(render / SURFACE) == info["surface_sha256"],
+        info == saved and project.sha(render / SURFACE) == info["surface_sha256"],
         "Stale approach paint or altered surface",
     )
     return arrays, {**info, "sha256": project.sha(path)}
@@ -515,6 +527,7 @@ def _verify_report(stage_dir, report, arrays, info):
     return {
         **row,
         **placed,
+        **({"turn_paint": True} if "turn_review" in info else {}),
         **{k: info[k] for k in keys},
         "marks": len(info["observations"]),
         "provisional": [

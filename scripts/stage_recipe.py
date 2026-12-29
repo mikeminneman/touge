@@ -89,6 +89,8 @@ REFERENCES = {
 STEP_FINISH = ("slip_road", "sign_finish", "marker_finish", "approach_paint")
 STEP_KEYS = {
     *STEP_FINISH,
+    "turn_paint",
+    "tapered_median",
     "island_finish",
     "path_fence",
     "utility_spans",
@@ -201,6 +203,22 @@ def _steps(rows, opts, target):
                 and opts.get("gutters"),
                 "island_finish requires true on a package or review with branch_apron and gutters",
             )
+        if "turn_paint" in row:
+            require(
+                row["turn_paint"] is True
+                and mode in ("package", "review")
+                and all(
+                    opts.get(k) or row.get(k) for k in ("slip_road", "approach_paint")
+                ),
+                "turn_paint requires true on a package or review with slip_road and approach_paint",
+            )
+        if "tapered_median" in row:
+            require(
+                row["tapered_median"] is True
+                and row.get("turn_paint")
+                and row.get("island_finish"),
+                "tapered_median requires true with turn_paint and island_finish",
+            )
         if "path_fence" in row:
             require(
                 row["path_fence"] in ("measured", "survey")
@@ -245,6 +263,15 @@ def _steps(rows, opts, target):
             if role not in row:
                 continue
             control = steps[row[role]]
+            require(
+                row.get("turn_paint") == control.get("turn_paint"),
+                "Turn paint must match every control",
+            )
+            if role in ("flank_reference", "plant_from", "park_control"):
+                require(
+                    row.get("tapered_median") == control.get("tapered_median"),
+                    "Tapered median must match the control",
+                )
             if role == "park_control":
                 require(
                     control.get("mode") == "review" and "park_control" not in control,
@@ -507,6 +534,10 @@ def plan(project, target=None, allocations=(), compare=()):
     )
     rows = _steps(recipe.get("step"), opts, target)
     require(
+        project == "skyline" or not any(row.get("turn_paint") for row, _ in rows),
+        "Turn paint is registered only for Skyline",
+    )
+    require(
         project == "skyline" or not any("park_control" in row for row, _ in rows),
         "Park control is registered only for Skyline",
     )
@@ -570,6 +601,39 @@ def plan(project, target=None, allocations=(), compare=()):
                         ],
                     }
                 )
+        if row.get("turn_paint"):
+            flags["TurnPaint"] = None
+            needs.extend(
+                [
+                    {
+                        "kind": "turn_paint",
+                        "register": f"routes/{project}.turn-paint.toml",
+                        "verify": [
+                            "mobile_and_airborne_returns",
+                            "registered_approach",
+                            "display_partition",
+                        ],
+                    },
+                    {
+                        "kind": "triangle_rim",
+                        "register": f"routes/{project}.triangle-rim.toml",
+                        "verify": ["retained_grass", "survey_limit", "rim_partition"],
+                    },
+                ]
+            )
+        if row.get("tapered_median"):
+            flags["TaperedMedian"] = None
+            needs.append(
+                {
+                    "kind": "tapered_median",
+                    "register": f"routes/{project}.tapered-median.toml",
+                    "verify": [
+                        "concrete_partition",
+                        "display_contact",
+                        "protected_planting",
+                    ],
+                }
+            )
         if row.get("island_finish"):
             flags["IslandFinish"] = None
             needs.append(

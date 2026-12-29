@@ -152,7 +152,49 @@ def _island_finish(prepared, index):
     return active
 
 
-def _island_slots(prepared, preview, index, xyz, faces, keep, z0):
+def _tapered(prepared, index):
+    """A registered, post-island cut also changes the grass available to plants."""
+    from integrations import median_review as mr
+
+    pins = index.get("hashes", {})
+    info = mr.registration(prepared)
+    _require(
+        (info is not None)
+        == (mr.REGISTER in pins)
+        == (mr.SURFACE in pins)
+        == ("tapered_median" in index),
+        "Missing or unexpected median partition",
+    )
+    if info is not None:
+        _require(
+            index["tapered_median"] == mr.summary(info)
+            and pins[mr.REGISTER] == info["sha256"]
+            and pins[mr.SURFACE] == info["surface_sha256"]
+            and _painted(prepared, index)
+            and _island_finish(prepared, index)
+            and info["approach_sha256"] == index["approach_paint"]["sha256"]
+            and info["island_sha256"] == index["island_finish"]["sha256"]
+            and sum(m["name"] == mr.KERB for m in index["meshes"]) == 1,
+            "Stale median preview",
+        )
+    return info
+
+
+def _median_triangles(preview, index, median):
+    """Only the appended one-sided faces are reassigned terrain."""
+    from integrations import median_review as mr
+
+    v, f = vc.verge_sites._mesh(preview, index, mr.KERB)
+    count = median["concrete_triangles"]
+    _, original = median["strip_ranges"][mr.KERB]
+    _require(
+        0 < count < len(f) == original - median["removed"][mr.KERB] + count,
+        "Wrong packed median count",
+    )
+    return v[f[-count:]]
+
+
+def _island_slots(prepared, preview, index, xyz, faces, keep, z0, *, median=None):
     """Replay on the final display TIN and verify both packed island streams."""
     from integrations import island_finish
 
@@ -176,7 +218,15 @@ def _island_slots(prepared, preview, index, xyz, faces, keep, z0):
         and np.all((slots >= 0) & (slots < len(faces)))
         and len(np.unique(slots)) == len(slots)
         and keep[slots].all()
-        and keep.sum() == info["input_ground"] == info["ground"] + len(slots)
+        and info["input_ground"] == info["ground"] + len(slots)
+        and (
+            keep.sum() == info["input_ground"]
+            if median is None
+            else (
+                info["ground"] == median["input_ground"]
+                and keep.sum() == median["output_ground"] + len(slots)
+            )
+        )
         and np.array_equal(
             xyz[faces[slots]].reshape(-1, 3),
             vc.stage_preview.local(setback.reshape(-1, 3), z0),
@@ -202,6 +252,11 @@ def _apron_hits(prepared, preview, index, xy, radius):
     if _island_finish(prepared, index):
         layers.append("touge_island_setback")
     polygons = []
+    median = _tapered(prepared, index)
+    if median is not None:
+        polygons.append(
+            sh.polygons(_median_triangles(preview, index, median)[:, :, :2])
+        )
     for layer in layers:
         v, f = vc.verge_sites._mesh(preview, index, layer)
         polygons.append(sh.polygons(v[f, :2]))
@@ -215,6 +270,7 @@ def _partition(prepared, preview, index, terrain, origin):
     lining = "render/touge_gutter.json"
     enabled = (prepared / lining).is_file()
     painted = _painted(prepared, index)
+    median = _tapered(prepared, index)
     _require(
         (not painted or enabled)
         and (lining in index["hashes"]) == enabled
@@ -233,7 +289,19 @@ def _partition(prepared, preview, index, terrain, origin):
                 index["hashes"].get(key) == sha(prepared / key),
                 "Stale gutter preview",
             )
-        if painted:
+        if median is not None:
+            from integrations import tapered_median
+
+            vertices, faces, ids, gutter, white, concrete = tapered_median.read_surface(
+                prepared
+            )
+            _require(
+                len(ids) == median["output_apron"]
+                and np.isin(median["paving_faces"], ids).all()
+                and np.array_equal(concrete, median["concrete_faces"]),
+                "Wrong planting median assignments",
+            )
+        elif painted:
             from integrations import approach_paint
 
             vertices, faces, ids, gutter, white = approach_paint.read_surface(prepared)
@@ -266,7 +334,21 @@ def _partition(prepared, preview, index, terrain, origin):
         )
     if _island_finish(prepared, index):
         _require(enabled, "Island setback requires the registered gutter surface")
-        slots = _island_slots(prepared, preview, index, xyz, faces, keep, origin[2])
+        if median is not None:
+            _require(
+                keep[concrete].all()
+                and len(np.unique(concrete)) == len(concrete)
+                and np.array_equal(
+                    _median_triangles(preview, index, median),
+                    xyz[faces[concrete]].astype("<f4"),
+                ),
+                "Wrong or overlapping median concrete",
+            )
+            keep[concrete] = False
+            ids = np.r_[ids, concrete]
+        slots = _island_slots(
+            prepared, preview, index, xyz, faces, keep, origin[2], median=median
+        )
         keep[slots] = False
         # Protect the full footprint with the apron buffer, including tucked faces.
         ids = np.r_[ids, slots]

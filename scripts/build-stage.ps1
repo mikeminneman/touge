@@ -32,6 +32,8 @@ param(
     [switch]$CenterDashes,
     [switch]$IslandFinish,
     [switch]$ApproachPaint,
+    [switch]$TurnPaint,
+    [switch]$TaperedMedian,
     [string]$FlankReference,
     [string]$CopingControl,
     [string]$ChordControl,
@@ -99,6 +101,12 @@ if ($IslandFinish -and -not ($Package -and $BranchApron -and $Gutters)) {
 }
 if ($ApproachPaint -and -not ($BranchApron -and $Gutters)) {
     throw "-ApproachPaint requires -BranchApron and -Gutters"
+}
+if ($TurnPaint -and (-not ($Package -and $ApproachPaint -and $SlipRoad) -or $Id -cne 'TougeSkylinePilot')) {
+    throw "-TurnPaint requires the Skyline package with -ApproachPaint and -SlipRoad"
+}
+if ($TaperedMedian -and -not ($TurnPaint -and $IslandFinish)) {
+    throw "-TaperedMedian requires -TurnPaint and -IslandFinish"
 }
 if ($CenterDashes -and -not ($Aprons -and $CompactSurface)) {
     throw "-CenterDashes requires -Aprons and -CompactSurface"
@@ -290,6 +298,8 @@ try {
         if ($CenterDashes) { $renderOptions += '--center-dashes' }
         if ($IslandFinish) { $renderOptions += '--island-finish' }
         if ($ApproachPaint) { $renderOptions += '--approach-paint' }
+        if ($TurnPaint) { $renderOptions += '--turn-paint' }
+        if ($TaperedMedian) { $renderOptions += '--tapered-median' }
         if ($FlankReference) {
             $renderOptions += @('--flank-reference', $FlankReference, '--flank-trial', $FlankTrial.ToLowerInvariant())
         }
@@ -369,10 +379,25 @@ try {
             $run['island_finish'] = $true
             $run['island_finish_sha256'] = (Get-FileHash -LiteralPath $finishFile -Algorithm SHA256).Hash.ToLowerInvariant()
         }
+        if ($TaperedMedian) {
+            $medianFile = Join-Path $prepared "render/touge_tapered_median.json"
+            $run['tapered_median'] = $true
+            $run['tapered_median_sha256'] = (Get-FileHash -LiteralPath $medianFile -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
         if ($ApproachPaint) {
             $paintFile = Join-Path $prepared "render/touge_approach_paint.json"
             $run['approach_paint'] = $true
             $run['approach_sha256'] = (Get-FileHash -LiteralPath $paintFile -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($TurnPaint) {
+                $paint = Get-Content -LiteralPath $paintFile -Raw | ConvertFrom-Json
+                if ($paint.turn_review.settings_sha256 -cnotmatch '^[0-9a-f]{64}$' -or
+                    $paint.triangle_review.settings_sha256 -cnotmatch '^[0-9a-f]{64}$') {
+                    throw "Missing registered branch and triangle paint"
+                }
+                $run['turn_paint'] = $true
+                $run['turn_sha256'] = $paint.turn_review.settings_sha256
+                $run['turn_rim_sha256'] = $paint.triangle_review.settings_sha256
+            }
         }
         if ($SlimMarkers) { $run['markers']=Join-Path $env:ACRXS_WORK 'touge-markers.json' }
         if ($ParkControl) {

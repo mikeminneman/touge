@@ -95,6 +95,7 @@ def rows(root, manifests, live=None):
                 ("fork_paint", "Fork paint"),
                 ("center_dashes", "Centre dashes"),
                 ("approach_paint", "Approach markings"),
+                ("turn_paint", "Kojiri turn markings"),
                 ("fixtures", "Signs"),
                 ("island", "Island"),
                 ("gutters", "Gutters"),
@@ -131,6 +132,23 @@ def rows(root, manifests, live=None):
                 == data["hashes"].get("render/touge_approach_paint.json")
                 and re.fullmatch("[0-9a-f]{64}", run.get("approach_sha256", "")),
                 "Archived approach markings differ from their package",
+            )
+        if (
+            "turn_paint" in run
+            or "turn_sha256" in run
+            or "turn_rim_sha256" in run
+            or "turn_paint" in data
+        ):
+            turns = data.get("turn_paint", {})
+            _require(
+                run.get("turn_paint") is True
+                and run.get("slip_road") is True
+                and run.get("approach_paint") is True
+                and turns.get("sha256") == run.get("turn_sha256")
+                and turns.get("rim_sha256") == run.get("turn_rim_sha256")
+                and re.fullmatch("[0-9a-f]{64}", run.get("turn_sha256", ""))
+                and re.fullmatch("[0-9a-f]{64}", run.get("turn_rim_sha256", "")),
+                "Archived turn paint differs from its package",
             )
         sign_register = "render/touge_sign_finish.json"
         if (
@@ -186,6 +204,28 @@ def rows(root, manifests, live=None):
                 "Archived island finish differs from package",
             )
             flags.append("Welded island turf")
+        if (
+            "tapered_median" in run
+            or "tapered_median_sha256" in run
+            or "tapered_median" in data
+        ):
+            median = data.get("tapered_median", {})
+            _require(
+                run.get("tapered_median")
+                is run.get("turn_paint")
+                is run.get("island_finish")
+                is True
+                and median.get("sha256")
+                == run.get("tapered_median_sha256")
+                == data["hashes"].get("render/touge_tapered_median.json")
+                and re.fullmatch("[0-9a-f]{64}", median.get("sha256", ""))
+                and median.get("surface_sha256")
+                == data["hashes"].get("render/touge_tapered_surface.glb")
+                and re.fullmatch("[0-9a-f]{64}", median.get("surface_sha256", ""))
+                and median.get("omitted") == 26,
+                "Archived tapered median differs from package",
+            )
+            flags.append("Kojiri tapered median")
         if "path_fence" in run or "path_fence_sha256" in run or "path_fence" in data:
             fence = data.get("path_fence", {})
             _require(

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading the road · Kojiri</title>
+<style>
+:root{color-scheme:dark;--paper:#f5efe5;--soft:#b6c7c8;--accent:#82e1ca;--hot:#ffa778;--line:#304345}
+*{box-sizing:border-box}
+body{margin:0;color:var(--paper);background:#0c171b;font:15px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1190px;margin:auto;padding:22px}
+a{color:var(--accent);text-underline-offset:4px}
+nav,.buttons,.rail,header,figcaption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}
+nav{font-weight:720;font-size:12px;letter-spacing:.08em}nav a:first-child{color:var(--hot)}
+h1,h2,p,figure{margin:0}
+header{align-items:flex-end;margin:13px 0 18px}h1{font-size:clamp(25px,3.8vw,38px);letter-spacing:-.036em}h2{font-size:22px}
+p{font-size:14px;color:var(--soft)}p+p{margin-top:8px}
+button,select{color:var(--paper);background:#18282b;border:1px solid var(--line);padding:8px 13px;border-radius:6px;font-weight:650;font-family:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);color:#102f2a}
+button:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,28%);gap:16px}
+.images{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:11px;border:1px solid var(--line);overflow:hidden;background:#152429}
+figure+figure{border-left:1px solid var(--line)}figcaption{height:49px;padding:0 12px;font-weight:660;justify-content:flex-start}
+figcaption span{color:var(--hot);font:12px monospace}
+canvas{display:block;width:100%;height:431px;background:#101e24;cursor:crosshair}
+.controls{grid-column:1/-1;display:flex;gap:14px;align-items:center;padding:11px 14px;font-size:13px;flex-wrap:wrap;border-top:1px solid var(--line)}
+.controls label{display:flex;align-items:center;gap:7px}
+#level{width:min(170px,24vw)}input{accent-color:var(--accent)}output{color:var(--accent);font-weight:720}
+aside{border:1px solid var(--line);border-radius:11px;background:#122327;padding:17px;display:flex;flex-direction:column;gap:15px}
+small{font-size:11px;color:var(--hot);letter-spacing:.12em;text-transform:uppercase;font-weight:750}
+dl{margin:0;font-size:14px}dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:5px;border-top:1px solid var(--line);padding:9px 0}dd{margin:0;color:var(--accent);font-weight:680}dt{color:var(--soft)}
+.rail{margin-top:auto}.rail a{font-size:14px}
+details{font-size:14px;margin:16px 0;max-width:840px}summary{font-weight:660;cursor:pointer;margin-bottom:9px}
+footer{border-top:1px solid var(--line);padding-top:12px;color:var(--soft);font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:930px){.layout{grid-template-columns:100%}aside{display:grid;grid-template-columns:1fr 1fr}.rail{grid-column:1/-1}}
+@media(max-width:650px){main{padding:12px}aside{display:flex}figcaption{font-size:12px;padding:0 5px}figcaption span{display:none}select{font-size:12px;width:100%;padding:7px 1px}canvas{height:56vw}.buttons{gap:6px}button{font-size:12px;padding:8px}nav{font-size:10px}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="index.html#m/4">TOUGE / MILESTONE 04 ↗</a><a href="access.html">KOJIRI ACCESS ↗</a></nav>
+<header><div><h1>Reading the road at Kojiri</h1><p id="status" role="status">Matching the survey sources…</p></div>
+<div class="buttons"><button data-view="word">止まれ · Stop</button><button data-view="arrow">Arrow</button><button data-view="line">Centre line</button></div></header>
+<div class="layout" id="viewer" hidden>
+<div class="images">
+<figure><figcaption><span>01</span><select id="source" aria-label="Overhead source"><option value="ortho">Aerial tone</option><option value="laser">Airborne LiDAR</option></select></figcaption><canvas id="sky" aria-label="Overhead evidence"></canvas></figure>
+<figure><figcaption><span>02</span>Vehicle scan</figcaption><canvas id="road" aria-label="Vehicle colour samples at four centimetres"></canvas></figure>
+<figure><figcaption><span>03</span>Reconstruction</figcaption><canvas id="model" aria-label="Approved paint outlines"></canvas></figure>
+<div class="controls">
+<label for="level">White threshold <input type="range" id="level" min="45" max="82" value="65"><output id="read" for="level">65%</output></label>
+<label><input type="checkbox" id="mask">Show outlines</label>
+<button id="reset">Reset</button>
+</div>
+</div>
+<aside>
+<div><small>Side road · Guide 4,973 m</small><h2 id="which"></h2></div>
+<p id="caption"></p>
+<dl>
+<div><dt>Inside at <span id="pct">65%</span></dt><dd id="inside"></dd></div>
+<div><dt>Survey check &gt;62%</dt><dd id="white"></dd></div>
+<div><dt>Bright airborne hits</dt><dd id="lp"></dd></div>
+<div><dt>Flights 143 / 144 / 145</dt><dd id="passes"></dd></div>
+<div><dt>Mobile cell size</dt><dd>4 cm</dd></div>
+</dl>
+<p id="review"></p>
+<p id="sample" aria-live="polite">Move over the panels to compare one point across all layers.</p>
+<div class="rail"><a href="pass.html?project=skyline&amp;layer=reference&amp;map=0&amp;vs=32&amp;view=branch">Look from the side road ↗</a></div>
+</aside>
+</div>
+<details><summary>How to read the three panels</summary>
+<p>The panels face the main road from the side road. The aerial layer shows the darkest colour channel at each sample. Select Airborne LiDAR to see the ground returns. Amber dots mark intensity above 1,300. Blank areas have no qualifying hits.</p>
+<p>Vehicle cells combine at least two measurements less than 45 mm above the cell’s lowest return. Teal indicates a bright response in all three colour channels. Grey shows lower responses and hatching shows missing coverage. The threshold only changes the preview. The right panel draws reviewed outlines in local metres.</p>
+<p>“Inside” counts the highlighted cells with three or more returns whose centres fall within the tracing. The survey check always uses the original unrounded response above 62%. Both counts reuse the vehicle scan that informed the outlines. The three airborne passes provide a separate check. The evidence does not establish current wear or require a stop on the through road.</p>
+</details>
+<footer>Adapted from <a href="https://registry.opendata.aws/virtual_shizuoka/">Virtual Shizuoka FY2019</a> LP Ground, Ortho and MMS Ground by Shizuoka Prefecture via AIGID, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Guide © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</footer>
+</main>
+<script type="module" src="turn.mjs"></script>
+</body>
+</html>

@@ -124,6 +124,22 @@ def _approach(plan, visuals):
         ),
         "Stale native cover approach paint",
     )
+    median = "touge_tapered_median"
+    pin = plan.get("tapered_surface_sha256")
+    _require(
+        ("tapered_surface_sha256" in plan) == (median in visuals)
+        and (
+            median not in visuals
+            or (
+                key in visuals
+                and "touge_island_finish" in visuals
+                and isinstance(pin, str)
+                and re.fullmatch("[0-9a-f]{64}", pin)
+                and pin == visuals[median]["surface_sha256"]
+            )
+        ),
+        "Stale native cover median",
+    )
 
 
 def _verify(stage, report):

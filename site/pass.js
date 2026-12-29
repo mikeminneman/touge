@@ -13,6 +13,20 @@ export function sameScene(ride, stage) {
     stage.meshes?.length && Array.isArray(stage.trees));
 }
 
+// Fixed inspection views use the same guide frame as the registered features.
+// The map and profile always report the through route at the anchor.
+export function inspectionCameras(model, prepared) {
+  if (!prepared || model.project!=="skyline" || model.guide!=="skylines" ||
+      model.frame!=="a4d5ebe7fbf8424ccc68") return {};
+  return {
+    branch: {name:"Kojiri side road",guide:4968,height:6.5,lateral:-29,yaw:72,pitch:-24.5,fov:80}
+  };
+}
+
+export function atAnchor(camera,path,distance) {
+  return camera.guide===undefined || Math.abs(distance-stripeAt(path,camera.guide))<.005;
+}
+
 export function reviewCamera(params, base) {
   const angle=(key,fallback,low,high)=>{
     const n=Number(params.get(key));
@@ -238,10 +252,12 @@ async function main() {
   if (!available && params.get("layer")==="stage") $("limits").textContent="No matching scenery export yet. "+$("limits").textContent;
   slider.max = span;
   let preset = "lane", drawing, animation, lastTime, drag;
+  const fixed=inspectionCameras(model,prepared);
   const cameras = {
     lane: {height:1.4,lateral:-1.45,yaw:0,pitch:-6,fov:81},
     high: {height:17,lateral:0,yaw:0,pitch:-82,fov:86},
-    back: {height:1.5,lateral:-1.45,yaw:180,pitch:-6,fov:82}
+    back: {height:1.5,lateral:-1.45,yaw:180,pitch:-6,fov:82},
+    ...fixed
   };
   const options = {...cameras.lane, grade:[1,1,1,0], trees:!!trees.length, rail:true, distance:0};
   function currentQuery() {
@@ -260,18 +276,23 @@ async function main() {
     switcher.href=here+(prepared ? "" : "&layer=stage");
     $("reference-view").href=here+"&layer="+(reference ? "stage" : "reference");
   }
-  function look(name) {
+  function setPreset(name) {
     preset = name;
-    Object.assign(options,cameras[name]);
+    const {height,lateral,yaw,pitch,fov}=cameras[name];
+    Object.assign(options,{height,lateral,yaw,pitch,fov});
     for (const b of document.querySelectorAll("[data-preset]")) b.setAttribute("aria-pressed",String(name === b.dataset.preset));
-    seek(options.distance);
+  }
+  function look(name) {
+    setPreset(name);
+    seek(fixed[name] ? stripeAt(path,fixed[name].guide) : options.distance);
   }
   function seek(value) {
     const s = clamp(value,0,span);
+    if (!atAnchor(cameras[preset],path,s)) setPreset("lane");
     const row = sample(path,s);
     const [,,,z,width,grade,bank,guide] = row;
     options.distance = s;
-    if (linked && preset!=="high") options.lateral=laneOffset(model.single_lane,guide,width);
+    if (linked && (preset==="lane" || preset==="back")) options.lateral=laneOffset(model.single_lane,guide,width);
     slider.value = s;
     $("location").textContent = fmt(s)+" / "+fmt(span)+" m";
     $("live").textContent = fmt(s)+" m · "+percent(grade);
@@ -287,6 +308,7 @@ async function main() {
     $("spot").setAttribute("cx", plan(row)[0]);
     $("spot").setAttribute("cy", plan(row)[1]);
     const marks = warnings.filter(([a,b]) => s>=a-.25 && s<=b+.25).map(w=>w[2]);
+    if (fixed[preset]) marks.unshift(fixed[preset].name+" · Measurements refer to the through road");
     const drop = rightDropAt(model, guide);
     $("right-drop").hidden = !drop;
     if (drop) marks.push("Check the right shoulder at guide 9,929–9,954 m");
@@ -379,7 +401,7 @@ async function main() {
     refresh();
   };
   canvas.ondblclick = () => look(preset);
-  if (Object.hasOwn(cameras, params.get("view"))) look(params.get("view"));
+  if (Object.hasOwn(cameras, params.get("view"))) setPreset(params.get("view"));
   Object.assign(options,reviewCamera(params,cameras[preset]));
   $("trees").checked=options.trees;
   $("rails").checked=options.rail;
@@ -391,9 +413,16 @@ async function main() {
       button.onclick=()=>jump(stripeAt(path,m));
       $("landings").append(button);
     }
+    for (const [id,view] of Object.entries(fixed)) {
+      const button=document.createElement("button");
+      button.textContent=view.name;
+      button.onclick=()=>{ pause(); look(id); };
+      $("landings").append(button);
+    }
     $("limits").textContent += " The continuous road follows one proposed southbound channel. Covered toll lanes use interpolated heights.";
   }
-  seek(linked && params.has("m") ? stripeAt(path,Number(params.get("m"))||0) : Number(params.get("s")) || 0);
+  const start=linked && params.has("m") ? stripeAt(path,Number(params.get("m"))||0) : Number(params.get("s")) || 0;
+  seek(fixed[preset] ? stripeAt(path,fixed[preset].guide) : start);
   const render = await stageRenderer(canvas,prepared ? {...scene,path} : model,prepared ? stageDir : ride,message);
   drawing = settings => {
     render(settings);

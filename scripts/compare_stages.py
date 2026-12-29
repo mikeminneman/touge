@@ -159,6 +159,12 @@ def _render(folder, stage, v, hashes):
             approach_paint._balance(
                 {**info, "sha256": digest}, v, grid["paint_triangles"]
             )
+            if "turn_review" in info:
+                from integrations import turn_paint
+
+                turns = turn_paint.summary(info)
+                active["turn_paint"] = True
+                counts["turn_paint_faces"] = turns["triangles"]
             final = info["surface_sha256"]
         elif layer in ("apron", "gutter"):
             if layer == "apron":
@@ -473,6 +479,22 @@ def inspect(manifest):
     number, sources = _archive(stage["id"], hashes, cost)
     physics = _physics(folder, stage, report)
     geometry, masks, active = _render(folder, stage, v, hashes)
+    from integrations import median_review
+
+    median = median_review.registration(folder, v, run)
+    if median is not None:
+        from integrations import plaza, tapered_median
+
+        verified = tapered_median.verify(folder, report)
+        _require(verified["sha256"] == median["sha256"], "Wrong median register")
+        plaza.verify_plazas(stage, report, median=median)
+        active["tapered_median"] = True
+        geometry["tapered_surface"] = median["surface_sha256"]
+        geometry["tapered_median"] = _hash(
+            [median[k] for k in ("omitted_templates", "concrete_faces", "paving_faces")]
+        )
+        masks["median_concrete"] = median["concrete_triangles"]
+        masks["median_paving"] = median["paving_triangles"]
     if island_review:
         active["island_finish"] = True
         geometry["island_turf"] = island_review["binary_sha256"]

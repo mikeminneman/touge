@@ -147,3 +147,75 @@ plant_from = "b30"
 green_banks = true
 fringe_cap = 15
 fringe_profile = "nagao"
+
+# Rebuild the comparison chain on the surveyed junction paint.
+[[step]]
+name = "b32"
+mode = "review"
+slip_road = true
+approach_paint = true
+turn_paint = true
+
+[[step]]
+name = "b33"
+mode = "review"
+slip_road = true
+approach_paint = true
+turn_paint = true
+coping_control = "b32"
+
+[[step]]
+name = "b34"
+mode = "review"
+slip_road = true
+approach_paint = true
+turn_paint = true
+coping_control = "b32"
+chord_control = "b33"
+utility_spans = true
+utility_camera_control = "b32"
+sign_finish = true
+path_fence = "survey"
+marker_finish = true
+island_finish = true
+tapered_median = true
+
+[[step]]
+name = "b35"
+mode = "review"
+slip_road = true
+approach_paint = true
+turn_paint = true
+coping_control = "b32"
+chord_control = "b33"
+utility_spans = true
+utility_camera_control = "b32"
+sign_finish = true
+path_fence = "survey"
+marker_finish = true
+island_finish = true
+tapered_median = true
+flank_reference = "b34"
+flank_trial = "extended"
+
+[[step]]
+name = "b36"
+mode = "review"
+slip_road = true
+approach_paint = true
+turn_paint = true
+coping_control = "b32"
+chord_control = "b33"
+utility_spans = true
+utility_camera_control = "b32"
+sign_finish = true
+path_fence = "survey"
+marker_finish = true
+island_finish = true
+tapered_median = true
+flank_reference = "b34"
+flank_trial = "extended"
+plant_from = "b35"
+green_banks = true
+fringe_cap = 15
+fringe_profile = "nagao"

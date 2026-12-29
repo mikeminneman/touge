@@ -1,7 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
-import {buildRows, comparison, gutterAt, gutterEvidence, laneOffset, plot, reviewCamera, rightDropAt, routeFiles, sample, sameScene, stripeAt, traces} from "./pass.js";
+import {atAnchor, buildRows, comparison, gutterAt, gutterEvidence, inspectionCameras, laneOffset, plot, reviewCamera, rightDropAt, routeFiles, sample, sameScene, stripeAt, traces} from "./pass.js";
+
+test("the side-road inspection view stays at its registered guide point",()=>{
+  const model={project:"skyline",guide:"skylines",frame:"a4d5ebe7fbf8424ccc68"};
+  const {branch}=inspectionCameras(model,true);
+  assert.ok(branch.lateral < -10);
+  const path=[[12,0,0,0,0,0,0,branch.guide-5],[24,0,0,0,0,0,0,branch.guide+5]];
+  assert.ok(atAnchor(branch,path,18.0001));
+  assert.equal(atAnchor(branch,path,19),false);
+  assert.equal(atAnchor(branch,path,17),false);
+  assert.ok(atAnchor({lateral:0},path,24));
+  assert.deepEqual(inspectionCameras(model,false),{});
+  for (const changed of [{project:"hakone"},{guide:"other"},{frame:"unknown"}])
+    assert.deepEqual(inspectionCameras({...model,...changed},true),{});
+});
 
 test("the local shoulder notice uses the surveyed route and guide, including both approaches", () => {
   const model = {project:"skyline",guide:"skylines",frame:"a4d5ebe7fbf8424ccc68"};

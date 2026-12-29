@@ -683,3 +683,66 @@ def test_nagao_fringe_uses_only_the_registered_profile(repo):
         p.write_text(s.replace(old, new), encoding="utf8")
         with pytest.raises(ValueError, match="Nagao"):
             recipe.plan("skyline", "b31")
+
+
+def test_turn_chain_keeps_the_dry_surface_for_later_controls(repo):
+    steps = recipe.plan("skyline", "b36")["steps"]
+    assert [s["name"] for s in steps] == ["b32", "b33", "b34", "b35", "b36"]
+    for j, s in enumerate(steps):
+        assert not s["unsupported_parameters"]
+        assert {"-SlipRoad", "-ApproachPaint", "-TurnPaint"}.issubset(s["argv"])
+        assert "routes/skyline.turn-paint.toml" in s["missing_inputs"]
+        assert "routes/skyline.triangle-rim.toml" in s["missing_inputs"]
+        assert ("-TaperedMedian" in s["argv"]) == (j >= 2)
+        assert ("routes/skyline.tapered-median.toml" in s["missing_inputs"]) == (j >= 2)
+    assert "<b34.paths.json>" in steps[3]["argv"]
+    assert "<b35.plant-plan.json>" in steps[4]["argv"]
+
+
+@pytest.mark.parametrize(
+    ("step", "remove", "message"),
+    [
+        ("b32", "turn_paint", "Turn paint must match"),
+        ("b32", "approach_paint", "turn_paint requires"),
+        ("b32", "slip_road", "turn_paint requires"),
+        ("b34", "island_finish", "tapered_median requires"),
+        ("b35", "turn_paint", "tapered_median requires"),
+        ("b35", "tapered_median", "Tapered median must match"),
+        ("b36", "tapered_median", "Tapered median must match"),
+    ],
+)
+def test_turn_rejects_missing_registers_and_mismatched_comparisons(
+    repo, step, remove, message
+):
+    p = repo / "routes/skyline.recipe.toml"
+    label = f'name = "{step}"'
+    a, b = p.read_text("utf8").split(label)
+    p.write_text(a + label + b.replace(f"{remove} = true", "", 1), encoding="utf8")
+    with pytest.raises(ValueError, match=message):
+        recipe.plan("skyline", "b36")
+
+
+@pytest.mark.parametrize("key", ["turn_paint", "tapered_median"])
+def test_turn_options_are_step_only_and_reject_false(repo, key):
+    p = repo / "routes/skyline.recipe.toml"
+    data = p.read_text("utf8")
+    for bad in ["false", "1", '"true"']:
+        p.write_text(
+            data.replace(f"{key} = true", f"{key} = {bad}", 1), encoding="utf8"
+        )
+        with pytest.raises(ValueError, match=key):
+            recipe.plan("skyline", "b36")
+    with pytest.raises(ValueError, match="Unknown field"):
+        recipe._options({key: True})
+
+
+def test_turn_cannot_reuse_the_kojiri_register_on_another_route(repo):
+    text = (repo / "routes/skyline.recipe.toml").read_text("utf8")
+    body = text[text.index("[options]") : text.index("[[step]]")]
+    write(
+        repo,
+        body
+        + '[[step]]\nname="copy"\nmode="package"\nturn_paint=true\nslip_road=true\napproach_paint=true\n',
+    )
+    with pytest.raises(ValueError, match="Turn paint is registered"):
+        recipe.plan("hill-2")

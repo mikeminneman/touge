@@ -196,10 +196,10 @@
     "4.115": "active",
     "4.116": "done",
     "4.117": "done",
-    "4.118": "active",
+    "4.118": "done",
     "4.119": "done",
-    "4.120": "active",
-    "4.121": "active",
+    "4.120": "done",
+    "4.121": "done",
     "4.122": "done",
     "4.123": "blocked",
     "4.124": "active",
@@ -207,9 +207,32 @@
     "4.126": "active",
     "4.127": "active",
     "4.128": "active",
-    "4.129": "active"
+    "4.129": "active",
+    "4.130": "active",
+    "4.131": "active",
+    "4.132": "active",
+    "4.133": "active",
+    "4.134": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "The right divider widens towards Kojiri",
+      "text": "In Build 34 the 52 cm strip gives way to a measured taper, from about 70 cm to 1.8 m. Compare the rounded end and the two kerb edges from overhead. The concrete border is a visual estimate. No wheel geometry changed. The rough grass edge is still under review."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Read the Kojiri junction from the other direction",
+      "text": "The side road now has the three worn characters for stop, an arrow, a centre line and the white edge around the triangular grass verge. Use the new camera to look out towards the main road. The stop applies to the side road only. The same approach in the survey viewer shows where the mobile scanner saw the markings."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Which wall tops fit?",
+      "text": "Build 33 fits 15 continuous wall caps. Two candidates remain out because one would disappear into the ground and one crosses a marker. There were no changes to the driving surface or package size relative to Build 32."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -735,6 +758,46 @@
       "type": "iframe",
       "requires": "generated/kojiri/v1/index.json",
       "caption": "Slide the divider near the sign at 4,974 m. Play past the crest to see how much water stays visible. This is a separate proposal over the Build 23 archive. The plant shape is approximate."
+    },
+    {
+      "milestone": 4,
+      "title": "Build 34 · measured taper at Kojiri",
+      "src": "pass.html?project=skyline&map=0&layer=reference&vs=34&view=high&m=4958&yaw=90&pitch=-76",
+      "requires": "generated/projects/skyline/history/b34/index.json",
+      "caption": "Look across the southbound lane towards the grassy median. The two edges follow the airborne height steps. The 19 cm concrete border is estimated.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 4,
+      "title": "Build 29 · earlier straight divider",
+      "src": "pass.html?project=skyline&map=0&layer=reference&vs=29&view=high&m=4958&yaw=90&pitch=-76",
+      "requires": "generated/projects/skyline/history/b29/index.json",
+      "caption": "Same camera before the taper and side-road lettering. The raised strip remains 52 cm wide throughout.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 4,
+      "title": "Kojiri · read the worn paint",
+      "src": "turn.html",
+      "requires": "generated/projects/skyline/turn/index.json",
+      "caption": "Compare the mobile scan, airborne returns and survey photograph. Move the threshold to check which parts of the lettering remain visible.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 4,
+      "title": "Build 32 · looking out from the side road",
+      "src": "pass.html?project=skyline&layer=reference&map=0&vs=32&view=branch",
+      "requires": "generated/projects/skyline/history/b32/index.json",
+      "caption": "Stop is written for traffic approaching the main road. Step forward to return to the through lane. Distances and grades always refer to the through road.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Nagao · check the tree line in motion",
+      "src": "generated/crown/v4/index.html?take=north&split=0",
+      "requires": "generated/crown/v4/index.json",
+      "caption": "Use the artist’s moving comparison to see the 24 proposed trees and lower planting. This viewer approximates the foliage. Its timing measures the browser only.",
+      "type": "iframe"
     },
     {
       "milestone": 4,

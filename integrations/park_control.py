@@ -26,11 +26,12 @@ SOURCE = "d3a7bc1e3703819eb79768e5e41552cd72d912547b9858495a7836b4c83cd2c6"
 TABLE = "ae086dce4efa4223b5c6b25c5aacb381f3bb0dfedd3bc749308e09d12b38bf72"
 COLLISION = "eb76f47b2bc29c2f20256203da35877393d9ae4d19a8ca8a82a39d5d4ac3eb56"
 GATES = "bb3f8b4e93db57e37268c76b053a73d6c1f7104c962622620c33279d8f0cdfa9"
-# The reviewed access-road variant leaves both pad meshes and the full
+# The access road and triangle rim variants leave both pad meshes and the full
 # 41 m crop identical, including all intersecting triangles and winding.
 SURFACES = (
     "a9b03d5e4f66aed8a0cf78d02fb3277756abc22cea5d83068d582ae568a23615",
     "a2aa7724bc5fb65b885fc2c911ba07d5c205e2055a253fa96263cf0757f76733",
+    "ec56da49d4472c018164c05342db47fc1784ca7ea7533d4df4e6f0e4b69df948",
 )
 GROUND = "render/touge_gutter_surface.glb"
 TAG = "touge_park_control_sha256"

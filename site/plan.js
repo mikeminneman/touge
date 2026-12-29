@@ -222,6 +222,11 @@ export const milestones = [
             ["4.127", "Read the warning before Hakone Pass and check each character against survey returns"],
             ["4.128", "Find missing drainage channels south of Kojiri and recheck each airborne pass"],
             ["4.129", "Test a darker, textured road bank without covering real openings"],
+            ["4.130", "Trace centre stripe gaps beyond Shakushi and check them against the red bands"],
+            ["4.131", "Check whether real terrain hides the southern plantation from the Fuji sightlines"],
+            ["4.132", "Repeat a complete layout for paint trials without copying the whole recipe"],
+            ["4.133", "Recheck Kojiri, the south toll and the shoulder drops in the combined build"],
+            ["4.134", "Check the uneven turf boundary around the Kojiri median from the driving lane"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

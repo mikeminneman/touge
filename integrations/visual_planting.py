@@ -75,12 +75,17 @@ def _control(manifest, preview, survey):
     for key in (*visual_native.INPUTS, visual_native.APRON):
         if key not in pins:
             pins[key] = sha(prepared / key)
-    from integrations import island_finish, skyline_preview
+    from integrations import island_finish, median_review, skyline_preview
 
     active = verge_banks._island_finish(prepared, snapshot)
     report = verge_corridor._read(files["report"])
     visuals = report.get("cell", {}).get("visuals", {})
     info = skyline_preview.review_island_finish(prepared, paths, visuals)
+    median = verge_banks._tapered(prepared, snapshot)
+    _require(
+        median == median_review.registration(prepared, visuals, paths),
+        "Mismatched median planting control",
+    )
     if active:
         _require(
             info is not None

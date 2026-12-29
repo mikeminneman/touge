@@ -206,7 +206,7 @@ def backdrop(prepared, h, hashes, outer, z0, visuals):
     return xyz, vista.faces[exterior], uv
 
 
-def strips(objects, instances, meta, z0, visuals, *, turf=None):
+def strips(objects, instances, meta, z0, visuals, *, turf=None, median=None):
     expected = {"touge_lake": meta["horizon"]["water_strips"] * 4}
     for key, prefix in (
         ("roadside", "touge_side_"),
@@ -224,8 +224,24 @@ def strips(objects, instances, meta, z0, visuals, *, turf=None):
         expected.update(
             {"touge_side_" + k: v for k, v in combined_totals(meta).items()}
         )
+    omitted = set()
+    if median is not None:
+        from integrations import median_review
+
+        info, patch = median
+        omitted = set(info["omitted_templates"])
+        for stem, delta in median_review.changes(objects["templates"], info).items():
+            expected[stem] += delta
+        _require(
+            all(k in instances and instances[k]["template"] == k for k in omitted),
+            "Missing tapered median source strip",
+        )
     layers = defaultdict(list)
     for inst in instances.values():
+        if inst["template"] in omitted:
+            _require(inst["id"] == inst["template"], "Renamed tapered median strip")
+            omitted.remove(inst["template"])
+            continue
         template = objects["templates"][inst["template"]]
         if "acr_strip" not in template:
             continue
@@ -247,7 +263,7 @@ def strips(objects, instances, meta, z0, visuals, *, turf=None):
             "Unknown or non-Touge strip",
         )
         layers[name].append(preview.strip_quads(spec, inst["transform"], z0))
-    _require(layers.keys() == expected.keys(), "Missing strip layers")
+    _require(not omitted and layers.keys() == expected.keys(), "Missing strip layers")
     for name, parts in sorted(layers.items()):
         vertices, faces, uv = preview.double_sided(parts)
         if name == "touge_island_grass" and turf is not None:
@@ -259,6 +275,8 @@ def strips(objects, instances, meta, z0, visuals, *, turf=None):
             )
             vertices, faces, uv = island_finish.preview_mesh(turf[1], z0)
             expected[name] = turf[0]["grass"]
+        if median is not None and name == median_review.KERB:
+            vertices, faces, uv = median_review.combine((vertices, faces, uv), patch)
         asset = f"render/{name}.dds"
         _require(len(faces) == expected[name], "Incorrect strip triangle count")
         if visuals is not None:
@@ -420,6 +438,17 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
     has_flank = (prepared / flank).is_file()
     approach = "render/touge_approach_paint.json"
     has_approach = (prepared / approach).is_file()
+    from integrations import median_review
+
+    median = median_review.registration(prepared, visuals)
+    median_layer = None
+    if median is not None:
+        _require(
+            has_approach and (prepared / "render/touge_island_finish.json").is_file(),
+            "Median needs the approach and island surfaces",
+        )
+        hashes[median_review.REGISTER] = median["sha256"]
+        hashes[median_review.SURFACE] = median["surface_sha256"]
     _require(
         has_approach == (prepared / "render/touge_approach_surface.glb").is_file()
         and (
@@ -517,10 +546,31 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
 
                 for file in (approach, "render/" + approach_paint.SURFACE):
                     hashes[file] = preview.sha(prepared / file)
-                ground, faces, ids, gutter, white = approach_paint.read_surface(
-                    prepared, report=build if report else None
-                )
-                grass, _ = partition_grass(faces, np.r_[ids, gutter, white])
+                if median is not None:
+                    from integrations import tapered_median
+
+                    ground, faces, ids, gutter, white, concrete = (
+                        tapered_median.read_surface(
+                            prepared, report=build if report else None
+                        )
+                    )
+                    concrete = np.asarray(concrete, int)
+                    _require(
+                        np.array_equal(concrete, median["concrete_faces"])
+                        and len(ids) == median["output_apron"]
+                        and np.isin(median["paving_faces"], ids).all(),
+                        "Invalid median face assignment",
+                    )
+                    median_layer = (
+                        median,
+                        median_review.concrete_mesh(ground, faces, concrete, z0),
+                    )
+                else:
+                    ground, faces, ids, gutter, white = approach_paint.read_surface(
+                        prepared, report=build if report else None
+                    )
+                    concrete = np.empty(0, int)
+                grass, _ = partition_grass(faces, np.r_[ids, gutter, white, concrete])
                 add(
                     "touge_approach_paint",
                     "paint",
@@ -556,12 +606,16 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             hashes["render/" + filename] = preview.sha(prepared / "render" / filename)
         slots = np.asarray(info["faces"], int)
         selected = (
-            np.r_[ids, gutter, slots, white]
+            np.r_[ids, gutter, slots, white, concrete]
             if has_approach
             else np.r_[ids, gutter, slots]
         )
         grass, _ = partition_grass(faces, selected)
-        _require(len(grass) == info["ground"], "Incorrect island setback partition")
+        expected = info["ground"]
+        if median is not None:
+            _require(expected == median["input_ground"], "Stale median ground input")
+            expected = median["output_ground"]
+        _require(len(grass) == expected, "Incorrect island setback partition")
         add(
             "touge_island_setback",
             "lining",
@@ -604,7 +658,7 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
     instances = {i["id"]: i for i in objects["instances"]}
     _require(len(instances) == len(objects["instances"]), "Duplicate stage object")
     for name, vertices, faces, uv in strips(
-        objects, instances, meta, z0, visuals, turf=turf
+        objects, instances, meta, z0, visuals, turf=turf, median=median_layer
     ):
         file = f"render/{name}.dds"
         hashes[file] = preview.sha(prepared / file)
@@ -725,6 +779,12 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
                 if m["confidence"] == "provisional"
             ],
         }
+        if "turn_review" in info:
+            from integrations import turn_paint
+
+            index["turn_paint"] = turn_paint.summary(info)
+            if info["turn_review"]["credit"] not in index["sources"]:
+                index["sources"].append(info["turn_review"]["credit"])
         index["notes"].append(info["warning"])
     if turf is not None:
         index["island_finish"] = {
@@ -740,6 +800,11 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             )
         }
         index["notes"].append(turf[0]["warning"])
+    if median is not None:
+        index["tapered_median"] = median_review.summary(median)
+        index["notes"].append(median["warning"])
+        if median["credit"] not in index["sources"]:
+            index["sources"].append(median["credit"])
     if "path_fence" in meta:
         from integrations import path_fence
 
@@ -972,6 +1037,14 @@ def review_approach(prepared, paths, visuals):
             and preview.sha(surface) == row["surface_sha256"],
             "Changed approach paint register or surface",
         )
+    from integrations import turn_paint
+
+    pavement = prepared / "render/touge_apron.json"
+    turn_paint.review(
+        paths,
+        json.loads(file.read_bytes()) if file.is_file() else {},
+        json.loads(pavement.read_bytes()) if pavement.is_file() else {},
+    )
 
 
 def fence_summary(info):
@@ -1067,6 +1140,9 @@ def review(manifest, *, reference=False):
     review_flanks(prepared, paths, data["cell"]["visuals"])
     review_island_finish(prepared, paths, data["cell"]["visuals"])
     review_approach(prepared, paths, data["cell"]["visuals"])
+    from integrations import median_review
+
+    median_review.registration(prepared, data["cell"]["visuals"], paths)
     sign_finish.check_manifest(prepared, paths, data["cell"]["visuals"])
     from integrations import delineator
 

@@ -77,3 +77,19 @@ The plan shows recipe and builder SHA-256 digests, common `requires`, then each 
 Use the manifest printed by the exact matching private job for a slot such as `<b20.paths.json>`. Use the final reviewed planting JSON for `<b23.plant-plan.json>`. A label alone cannot identify a compatible job. Reuse an existing control only after checking its report, inputs and required archived preview. Otherwise build and review a fresh control first.
 
 For a separately approved manual build, keep each `argv` item as one argument. Replace a whole slot locally with its verified absolute path, without embedded quotes. A path containing spaces remains one item. Never join the array into a shell string or evaluate recipe text. The wrapper takes `ACR_GAME_DIR`, `ACR_USMAP` and `RETOC` from the private environment. Keep their values, substituted arguments, package files, manifests and previews out of Git. The planner has no execution or private binding mode.
+
+## A separate comparison for the measured turn paint
+
+`uv run --frozen python scripts/stage_recipe.py skyline --step b36` lists the five steps for the Kojiri side road. Each is a new review with the same registered driving surface and survey frame. Use unused archive numbers on a new machine or a repeat run. Preserve each control’s manifest, report, inputs and archived view.
+
+| Step | Purpose | Reused inputs |
+| --- | --- | --- |
+| b32 | Pave the access and add the [stop, arrow and centre line](TURN_PAINT.md) and [triangle border](TRIANGLE_RIM.md). Keep the plain kerb, no utility work, no flanks or planting. | Original survey and generated stage |
+| b33 | Fit coping with the original line of roadside cables. | b32 |
+| b34 | Finish the islands, including the [tapered median](TAPERED_MEDIAN.md), signs, path, posts and utility spans. | b32 for the caps and replay check, b33 for cable chords |
+| b35 | Cut the longer amber flanks into the display road. | b34, with its exact kerb and swept triangles |
+| b36 | Regenerate green banks and the fifteen-site fringe from the latest dry view. | b35 and the [paired Fuji check](FUJI_PLAN.md) |
+
+`turn_paint` requires access paving and approach paint, and belongs on individual package or review steps. It changes the apron partition, so use the same selection on every referenced step, including the untreated control for wall caps. A build with `tapered_median` also needs `turn_paint` and `island_finish`. Preserve the taper for the flank, plant and alternative service park comparisons. Both switches are specific to the registered Skyline junction. Prior trials through b31 keep their original settings.
+
+For another route, establish its own measurements and confidence limits before proposing either switch. Set up a new route register, verify it against the base surface, then replay the same dependency order. Copying a Skyline profile to another project is rejected.

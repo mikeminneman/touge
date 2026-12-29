@@ -138,6 +138,8 @@ def main():
     parser.add_argument("--center-dashes", action="store_true")
     parser.add_argument("--island-finish", action="store_true")
     parser.add_argument("--approach-paint", action="store_true")
+    parser.add_argument("--turn-paint", action="store_true")
+    parser.add_argument("--tapered-median", action="store_true")
     parser.add_argument("--flank-reference", type=Path)
     parser.add_argument("--flank-trial", choices=("core", "extended"))
     parser.add_argument("--gutters", action="store_true")
@@ -147,6 +149,10 @@ def main():
     parser.add_argument("--park-control", type=Path)
     parser.add_argument("--margin", type=int, default=400)
     args = parser.parse_args()
+    if args.tapered_median:
+        if not (args.turn_paint and args.island_finish):
+            parser.error("--tapered-median requires --turn-paint and --island-finish")
+        from integrations import median_review, tapered_median
     if args.park_control and not args.gutters:
         parser.error("--park-control needs --gutters")
     if args.marker_finish and not args.slim:
@@ -173,6 +179,10 @@ def main():
         parser.error("--approach-paint requires --branch-apron and --gutters")
     if args.approach_paint:
         from integrations import approach_paint
+    if args.turn_paint:
+        if not (args.approach_paint and args.slip_road):
+            parser.error("--turn-paint requires --approach-paint and --slip-road")
+        from integrations import triangle_rim
     if args.flank_trial and not args.flank_reference:
         parser.error("--flank-trial requires --flank-reference")
     if args.flank_reference:
@@ -244,6 +254,9 @@ def main():
             if args.slip_road:
                 access = slip_road.verify(args.stage)
                 print("Access paving", access["new_paving"], access["added_m2"])
+                if args.turn_paint:
+                    rim = triangle_rim.verify(args.stage)
+                    print("Turn support", len(rim["faces"]), rim["added_m2"])
             print("Branch apron", {k: v for k, v in branch.items() if k != "groups"})
         elif args.apron_review:
             print("Reviewed approaches", apron_review.verify(args.stage, report))
@@ -267,8 +280,23 @@ def main():
         )
         if args.island_finish:
             print("Island finish", island_finish.verify(args.stage, report))
+        _require(
+            ("touge_tapered_median" in report["cell"]["visuals"])
+            == args.tapered_median,
+            "Tapered median selection mismatch",
+        )
+        if args.tapered_median:
+            row = median_review.registration(args.stage, report["cell"]["visuals"])
+            verified = tapered_median.verify(args.stage, report)
+            _require(verified["sha256"] == row["sha256"], "Stale tapered median")
+            print("Tapered median", median_review.summary(row))
         if args.approach_paint:
-            print("Approach paint", approach_paint.verify(args.stage, report))
+            paint_result = approach_paint.verify(args.stage, report)
+            _require(
+                paint_result.get("turn_paint", False) is args.turn_paint,
+                "Turn paint selection mismatch",
+            )
+            print("Approach paint", paint_result)
         print(
             verify(
                 args.stage,
@@ -319,6 +347,8 @@ def main():
             info = branch_apron.prepare(args.stage, args.survey, info)
         if args.slip_road:
             info = slip_road.prepare(args.stage, args.survey, info)
+        if args.turn_paint:
+            info = triangle_rim.prepare(args.stage, args.survey, info)
         apron.patch(private.with_name("Visuals.cs"), info)
     if args.gutters:
         plan = args.stage.parent.parent / "plant-plan.json"
@@ -347,11 +377,14 @@ def main():
         )
         flank_builder.patch(private.with_name("Visuals.cs"), info)
     if args.approach_paint:
-        info = approach_paint.prepare(args.stage, args.survey)
+        info = approach_paint.prepare(args.stage, args.survey, turn=args.turn_paint)
         approach_paint.patch(private.with_name("Visuals.cs"), info)
     if args.island_finish:
         info = island_finish.prepare(args.stage)
         island_finish.patch(private.with_name("Visuals.cs"), info)
+    if args.tapered_median:
+        info = tapered_median.prepare(args.stage, args.survey)
+        tapered_median.patch(private.with_name("Visuals.cs"), info)
     if args.park_control:
         from integrations import park_control
 

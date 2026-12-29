@@ -180,10 +180,37 @@ def _island(prepared, paths, visuals, place):
     return island_finish.GRASS, info["input_grass"], placed
 
 
-def _furniture(stage, objects, mapping, place, *, island=None):
+def _median(prepared, paths, report, place):
+    """Recover each actual one-sided concrete face in placed metres."""
+    from integrations import median_review
+
+    row = median_review.registration(prepared, report["cell"]["visuals"], paths)
+    if row is None:
+        return None
+    from integrations import tapered_median
+
+    v, f, _, _, _, ids = tapered_median.read_surface(prepared, report=report)
+    _require(np.array_equal(ids, row["concrete_faces"]), "Changed median concrete IDs")
+    placed = place(v[f[ids]].astype("f4")).astype(float) / 100
+    return row, placed
+
+
+def _furniture(stage, objects, mapping, place, *, island=None, median=None):
     obj = stage["objects"]
     tris, labels, records = [], [], []
     counts = Counter()
+    omitted = set()
+    if median is not None:
+        from integrations import median_review
+
+        info, concrete = median
+        omitted = set(info["omitted_templates"])
+        changes = median_review.changes(obj["templates"], info)
+        _require(
+            concrete.shape == (info["concrete_triangles"], 3, 3)
+            and np.isfinite(concrete).all(),
+            "Incompatible median triangles",
+        )
     for item in obj["instances"]:
         name = item["template"]
         template = obj["templates"][name]
@@ -194,7 +221,10 @@ def _furniture(stage, objects, mapping, place, *, island=None):
         faces = _strip_triangles(strip, item["transform"], place)
         texture = strip["texture"]
         counts["strip:" + texture] += len(faces) * 2
-        if island is None or texture != island[0]:
+        if name in omitted:
+            _require(item["id"] == name, "Unexpected median instance")
+            omitted.remove(name)
+        elif island is None or texture != island[0]:
             labels.extend([len(records)] * len(faces))
             tris.append(faces)
         records.append(
@@ -209,6 +239,9 @@ def _furniture(stage, objects, mapping, place, *, island=None):
         k: int(v.split()[0]) for k, v in objects.items() if k.startswith("strip:")
     }
     names = {r["template"] for r in records}
+    if median is not None:
+        for stem, delta in changes.items():
+            counts["strip:render/" + stem + ".dds"] += delta
     if island is not None:
         texture, before, placed = island
         _require(
@@ -222,6 +255,7 @@ def _furniture(stage, objects, mapping, place, *, island=None):
         counts["strip:" + texture] = len(placed) * 2
     _require(
         records
+        and not omitted
         and len(records) == len({r["instance"] for r in records})
         and int(objects["strips"].split()[0]) == len(records)
         and counts == reported
@@ -238,6 +272,17 @@ def _furniture(stage, objects, mapping, place, *, island=None):
                 "template": "touge_island_finish",
                 "texture": texture,
                 "source": "registered island turf",
+            }
+        )
+    if median is not None:
+        labels.extend([len(records)] * len(concrete))
+        tris.append(concrete)
+        records.append(
+            {
+                "instance": "surface:touge_tapered_median",
+                "template": "touge_tapered_median",
+                "texture": "render/touge_plaza_kerb.dds",
+                "source": "registered median concrete",
             }
         )
     return np.vstack(tris), np.asarray(labels), records
@@ -378,8 +423,9 @@ def check(manifest, *, details=False):
     finish = delineator.manifest(paths, visuals)
     mapping = _roadside(prepared, stage)
     island = _island(prepared, paths, visuals, place)
+    median = _median(prepared, paths, report, place)
     triangles, labels, records = _furniture(
-        stage, visuals["objects"], mapping, place, island=island
+        stage, visuals["objects"], mapping, place, island=island, median=median
     )
     nearest, hits = _nearest(triangles, low, high)
 
@@ -402,7 +448,9 @@ def check(manifest, *, details=False):
         "marker_sha256": marker_hash,
         "report_sha256": report_hash,
         "markers": len(rows),
-        "strip_instances": len(records) - int(island is not None),
+        "strip_instances": len(records)
+        - int(island is not None)
+        - int(median is not None),
         "unique_strip_triangles": len(triangles),
         "roadside_sources": len(set(mapping.values())),
         "inferred_rail_sources": sum(
@@ -421,9 +469,17 @@ def check(manifest, *, details=False):
     }
     if island is not None:
         result["welded_turf"] = {
-            "source_instances": sum(r["texture"] == island[0] for r in records[:-1]),
+            "source_instances": sum(
+                r["texture"] == island[0] for r in records[: result["strip_instances"]]
+            ),
             "input_two_sided_triangles": island[1],
             "placed_unique_triangles": len(island[2]),
+        }
+    if median is not None:
+        result["tapered_median"] = {
+            "source_instances": len(median[0]["omitted_templates"]),
+            "input_two_sided_triangles": sum(median[0]["removed"].values()),
+            "placed_unique_triangles": len(median[1]),
         }
     if details:
         result["nearest_by_marker"] = rows
