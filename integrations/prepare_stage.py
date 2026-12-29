@@ -35,6 +35,9 @@ def prepare(
     relief="off",
     foothills=False,
     fixtures=False,
+    sign_finish=False,
+    utility_spans=False,
+    utility_camera_control: Path | None = None,
     grove=False,
     canopy_shade=False,
     grove_detail=False,
@@ -42,7 +45,12 @@ def prepare(
     island=False,
     plant_plan: Path | None = None,
     coping_control: Path | None = None,
+    chord_control: Path | None = None,
 ):
+    if sign_finish and not fixtures:
+        raise ValueError("Sign finish needs the registered Skyline fixtures")
+    if utility_camera_control is not None and not utility_spans:
+        raise ValueError("Utility camera control requires utility spans")
     if canopy_shade and not (
         grove and foothills and ridge == "balanced" and relief != "off"
     ):
@@ -133,10 +141,39 @@ def prepare(
         from coping_control import apply as fit_walls
 
         print("Wall coping", fit_walls(target, cloud.parent, coping_control))
+    if chord_control is not None:
+        from chord_control import apply as fit_cables
+
+        result = fit_cables(
+            target,
+            cloud.parent,
+            chord_control,
+            utility=utility_spans,
+            utility_camera=utility_camera_control is not None,
+        )
+        print("Checked cable intervals", result["bays"])
+    if utility_spans:
+        # The coping control pins the previous unplanted stage. Its wall
+        # adjustment precedes utility clearance and the planting snapshot.
+        from utility_spans import add_utility
+
+        if utility_camera_control is None:
+            placed = add_utility(target, cloud.parent)
+        else:
+            from integrations.utility_camera import install
+
+            placed = install(source, target, cloud.parent, utility_camera_control)
+        if not placed.get("enabled"):
+            raise ValueError("No registered utility spans for this project")
+        print("Surveyed utility lines", placed)
     if plant_plan is not None:
         from visual_native import attach
 
         print("Ground cover", attach(target, plant_plan))
+    if sign_finish:
+        from sign_finish import apply as finish_signs
+
+        print("Sign finish", finish_signs(target))
     print(f"Prepared {len(notes['tokens'])} draft pace note tokens in {target}")
 
 
@@ -151,6 +188,9 @@ if __name__ == "__main__":
     parser.add_argument("--relief", choices=RELIEF_PROFILES, default="off")
     parser.add_argument("--foothills", action="store_true")
     parser.add_argument("--fixtures", action="store_true")
+    parser.add_argument("--sign-finish", action="store_true")
+    parser.add_argument("--utility-spans", action="store_true")
+    parser.add_argument("--utility-camera-control", type=Path)
     parser.add_argument("--grove", action="store_true")
     parser.add_argument("--canopy-shade", action="store_true")
     parser.add_argument("--grove-detail", action="store_true")
@@ -160,4 +200,5 @@ if __name__ == "__main__":
     parser.add_argument("--island", action="store_true")
     parser.add_argument("--plant-plan", type=Path)
     parser.add_argument("--coping-control", type=Path)
+    parser.add_argument("--chord-control", type=Path)
     prepare(**vars(parser.parse_args()))

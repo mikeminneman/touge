@@ -208,6 +208,7 @@ def test_guard_catches_equal_size_changes(tmp_path, kw, label):
         "unknown leaf strength",
         "leaf without detail",
         "missing flank",
+        "missing approach",
         "missing coping",
         "wrong placement",
         "packed",
@@ -231,6 +232,8 @@ def test_stale_inputs_stop_without_path_leak(tmp_path, capsys, case):
         write(file, {**paths, "grove_detail": True, "leaf_strength": str(root)})
     elif case == "leaf without detail":
         write(file, {**paths, "leaf_strength": "0.73", "grove_detail": False})
+    elif case == "missing approach":
+        write(file, {**paths, "approach_paint": True, "approach_sha256": "0" * 64})
     elif case == "missing flank":
         write(file, {**paths, "flank_trial": "extended", "flank_sha256": "0" * 64})
     elif case == "missing coping":

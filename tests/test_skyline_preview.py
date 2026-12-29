@@ -267,3 +267,124 @@ def test_original_strip_layers_only_with_exact_report_counts_and_relative_files(
     templates[name]["source"] = "unregistered"
     with pytest.raises(ValueError, match="non-Touge"):
         layers()
+
+
+def test_approach_preview_requires_both_files_and_register(tmp_path):
+    render = tmp_path / "render"
+    render.mkdir()
+    view.review_approach(tmp_path, {}, {})
+    meshes = []
+    view.save(
+        tmp_path,
+        tmp_path,
+        meshes,
+        "touge_approach_paint",
+        "paint",
+        np.array([[0.0, 0, 0], [1.0, 0, 0], [1.0, 1.0, 0]]),
+        np.array([[0, 1, 2]]),
+        color="#f6f4de",
+    )
+    assert meshes[0]["kind"] == "paint" and meshes[0]["indices"] == 3
+    register = render / "touge_approach_paint.json"
+    surface = render / "touge_approach_surface.glb"
+    register.write_bytes(b"{}")
+    digest = hashlib.sha256(register.read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match="selection"):
+        view.review_approach(tmp_path, {}, {})
+    surface.write_bytes(b"cuts")
+    paths = {"approach_paint": True, "approach_sha256": digest}
+    visual = {
+        "touge_approach_paint": {
+            "sha256": digest,
+            "surface_sha256": hashlib.sha256(surface.read_bytes()).hexdigest(),
+        }
+    }
+    view.review_approach(tmp_path, paths, visual)
+    with pytest.raises(ValueError, match="selection"):
+        view.review_approach(tmp_path, {**paths, "approach_paint": False}, visual)
+    surface.write_bytes(b"stale")
+    with pytest.raises(ValueError, match="Changed"):
+        view.review_approach(tmp_path, paths, visual)
+
+
+def test_utility_manifest_and_metadata_share_the_same_placements():
+    selection = {
+        "enabled": True,
+        "strip_sha256": "3" * 64,
+        "collision": False,
+        "roots": [[1, 2, 3], [2, 3, 4]],
+        "drawn_wires": 1,
+        "triangles": {"cap": 64, "cable": 48},
+        "private": "local-only",
+    }
+    choices = {"utility_spans": True, "utility_sha256": selection["strip_sha256"]}
+    meta = {"utility": selection}
+    view.review_utility({}, {})
+    view.review_utility(choices, meta)
+    assert view.utility_summary(selection) == {
+        "sha256": "3" * 64,
+        "poles": 2,
+        "wires": 1,
+        "triangles": 112,
+    }
+    for paths, body in [
+        ({}, meta),
+        (choices, {}),
+        ({**choices, "utility_sha256": "a" * 64}, meta),
+        ({"utility_sha256": "3" * 64}, meta),
+    ]:
+        with pytest.raises(ValueError, match="selection"):
+            view.review_utility(paths, body)
+    with pytest.raises(ValueError, match="inventory"):
+        view.utility_summary({**selection, "collision": True})
+
+
+def test_pooled_utility_preview_counts_preserve_render_sections():
+    meta = {
+        "horizon": {"water_strips": 1},
+        "roadside": {"triangles": {"cap": 4, "cable": 4}},
+        "utility": {"triangles": {"cap": 4, "cable": 4}},
+    }
+    templates = {}
+    instances = {}
+    report = {"objects": {}}
+    for i, role in enumerate(
+        ("lake", "side_cap", "side_cable", "side_cap", "side_cable")
+    ):
+        name = "touge_" + role
+        key = name if i < 3 else f"touge_utility_{i}"
+        file = f"render/{name}.dds"
+        templates[key] = {
+            "source": "Touge lake surface" if not i else "Touge visual roadside",
+            "acr_strip": {
+                "texture": file,
+                "line": [[0, 0, 0], [2, 0, 0]],
+                "height_m": 0.05,
+                "repeat_m": 1.0,
+            },
+        }
+        instances[key] = {
+            "template": key,
+            "transform": {
+                "position": [i, 899, -4],
+                "rotation": [0, 0, 0, 1],
+                "scale": [1, 1, 1],
+            },
+        }
+        report["objects"]["strip:" + file] = (
+            f"{8 if i else 4} triangles, {file} through a MIC"
+        )
+
+    def rendered():
+        return {
+            k: len(f)
+            for k, _, f, _ in view.strips(
+                {"templates": templates}, instances, meta, 900, report
+            )
+        }
+
+    assert rendered() == {"touge_lake": 4, "touge_side_cap": 8, "touge_side_cable": 8}
+    assert meta["roadside"]["triangles"]["cap"] == 4
+    del instances["touge_utility_4"]
+    with pytest.raises(ValueError, match="strip triangle"):
+        rendered()

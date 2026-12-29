@@ -189,7 +189,7 @@ function canopyShade(gl,rows,uniforms){
   gl.activeTexture(gl.TEXTURE0);
 }
 
-export async function stageRenderer(canvas, index, dir, update) {
+export async function stageRenderer(canvas, index, dir, update, {treeTrials=[]}={}) {
   const gl=canvas.getContext("webgl2",{alpha:true,antialias:true,premultipliedAlpha:true});
   if(!gl) throw Error("WebGL 2 unavailable. Open this page in a browser with hardware acceleration.");
   const program=compileScene(gl,vertex,index.verge ?
@@ -221,7 +221,7 @@ export async function stageRenderer(canvas, index, dir, update) {
       Math.min(4,gl.getParameter(anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     return t;
   }
-  async function upload({spec,points,faces}) {
+  async function upload({spec,points,faces}, trial=null) {
     const vao=gl.createVertexArray();
     gl.bindVertexArray(vao);
     function send(type,data) {
@@ -234,7 +234,7 @@ export async function stageRenderer(canvas, index, dir, update) {
       gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,offset);
     }
     const color=spec.color||"#f2f2ee";
-    batches.push({kind:spec.kind,name:spec.name,vao,count:faces.length,
+    batches.push({kind:spec.kind,name:spec.name,vao,count:faces.length,trial,
       rgb:[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255),
       texture:spec.texture?await texture(spec.texture):null});
   }
@@ -249,6 +249,10 @@ export async function stageRenderer(canvas, index, dir, update) {
   }
   if (index.trees?.length) for (const group of trees(index.trees)) await upload(group);
   if (index.cover?.length) for (const group of groundCover(index.cover)) await upload(group);
+  // Independent seeds keep the existing stand and its preview shadows fixed.
+  for (const [id,rows] of treeTrials.entries()) {
+    for (const group of trees(rows)) await upload(group,id);
+  }
   canopyShade(gl,index.trees||[],uniforms);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.GEQUAL); gl.clearDepth(0);
   const types={vista:0,road:1,ground:2,paint:3,tree:4};
@@ -274,6 +278,7 @@ export async function stageRenderer(canvas, index, dir, update) {
     gl.uniform1i(uniforms.amber,+settings.amber);
     gl.uniform1i(uniforms.shaded,+settings.trees);
     for (const b of batches) {
+      if (b.trial!==null && (settings.trial!==b.trial || settings.split>=1)) continue;
       if (!settings.trees && (b.kind==="tree" || b.name==="touge_grove") || !settings.rail && (b.kind==="rail" || b.name==="touge_side_post")) continue;
       if (study && settings.planting===2 && !settings.split && b.name==="canopy") continue;
       gl.uniform3fv(uniforms.tint,b.rgb);
@@ -287,7 +292,13 @@ export async function stageRenderer(canvas, index, dir, update) {
         gl.polygonOffset(1,2);
       } else gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.bindVertexArray(b.vao);
+      if (b.trial!==null) {
+        const x=Math.round((settings.split??0)*w);
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(x,0,w-x,h);
+      }
       gl.drawElements(gl.TRIANGLES,b.count,gl.UNSIGNED_INT,0);
+      if (b.trial!==null) gl.disable(gl.SCISSOR_TEST);
     }
   }
   // Optional A/B review. The normal stage never requests alternate assets.

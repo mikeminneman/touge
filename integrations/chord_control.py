@@ -49,21 +49,32 @@ def _pin(survey):
     return {k: sha(survey / k) for k in ("road.npz", "mesh.npz", "scenery.geojson")}
 
 
-def _utilities(stage, survey):
+def _utilities(stage, survey, *, camera=False):
     origin = stage["coordinates"]["origin"]
     path = utility_spans.ROOT / "routes" / (survey.name + ".utility.toml")
     stamp = sha(path)
     cfg = tomllib.loads(path.read_text("utf8"))
+    if camera:
+        from integrations import utility_camera
+
+        profile, profile_sha = utility_camera._profile(survey.name)
+        cfg["last_drawn_pole"] = profile["last_drawn_pole"]
+        cfg["terminal"] = profile["terminal"]
     roots, lines, _ = utility_spans.register(
         cfg, survey, [origin["easting"], origin["northing"]]
     )
     drawn = utility_spans.approved(cfg)
     layout, _ = utility_spans.generate(drawn, roots, lines)
     obstacles = visual_chords.utility_exclusions(
-        roots, utility_spans.parts(drawn, roots, lines), utility_spans.RADIUS
+        roots,
+        utility_spans.parts(drawn, roots, lines),
+        cfg.get("terminal", {}).get("radius_m", utility_spans.RADIUS),
     )
     _require(stamp == sha(path), "Utility file changed during chord fit")
-    return obstacles, {"source": stamp, "geometry": _digest(layout)}
+    expected = {"source": stamp, "geometry": _digest(layout)}
+    if camera:
+        expected["camera_profile"] = profile_sha
+    return obstacles, expected
 
 
 def _postfit(stage, count, utility):
@@ -85,6 +96,8 @@ def _postfit(stage, count, utility):
             and receipt.get("enabled") is True
             and receipt.get("collision") is False
             and receipt.get("source_sha256") == utility["source"]
+            and receipt.get("camera", {}).get("profile_sha256")
+            == utility.get("camera_profile")
             and _digest(selection) == utility["geometry"]
             and receipt.get("furniture_sha256")
             == utility_spans._digest(utility_spans._selection(obj, utility=False)),
@@ -168,8 +181,20 @@ def _check_walls(stage, review, posts, materials, collision):
         )
 
 
-def apply(target, survey, control, *, history=None, obstacles=(), utility=False):
+def apply(
+    target,
+    survey,
+    control,
+    *,
+    history=None,
+    obstacles=(),
+    utility=False,
+    utility_camera=False,
+):
     """Fit a fresh, unplanted copy. Write only the new paired IR and review."""
+    _require(
+        not utility_camera or utility, "Camera-aware cable fit requires utility spans"
+    )
     stamp = sha(control)
     paths = _read(control)
     folder = Path(paths["prepared"])
@@ -214,7 +239,9 @@ def apply(target, survey, control, *, history=None, obstacles=(), utility=False)
     _, features, _ = rails._registered(survey, stage)
     terrain, faces, road = rails._surface(folder / "collision.glb", meta)
     xyz = np.asarray([p["position"] for p in posts])
-    extra, expected = _utilities(stage, survey) if utility else ([], None)
+    extra, expected = (
+        _utilities(stage, survey, camera=utility_camera) if utility else ([], None)
+    )
     review = _read(target / REVIEW)
     edits, result = visual_chords.plan(
         stage,

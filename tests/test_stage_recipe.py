@@ -185,6 +185,25 @@ def test_missing_parameter_blocks_steps_and_dependents(repo):
     assert {"FlankReference", "FlankTrial"} <= set(paint["unsupported_parameters"])
 
 
+def test_sign_finish_requires_the_survey_and_stays_off_by_default(repo):
+    assert all(
+        "-SignFinish" not in step["argv"] for step in recipe.plan("skyline")["steps"]
+    )
+    options = "[options]\nsign_finish = true\n"
+    control = '[[step]]\nname="dry"\nmode="review"'
+    write(repo, options + control, "skyline")
+    with pytest.raises(ValueError, match="fixtures"):
+        recipe.plan("skyline")
+    script = options + "fixtures = true\n" + control
+    write(repo, script, "skyline")
+    row = recipe.plan("skyline")["steps"][0]
+    assert not row["unsupported_parameters"]
+    assert "-Fixtures" in row["argv"] and "-SignFinish" in row["argv"]
+    write(repo, script)
+    with pytest.raises(ValueError, match="Skyline"):
+        recipe.plan("hill-2")
+
+
 def test_unresolved_private_inputs_are_blocked_even_with_registers(repo):
     add_common_inputs(repo)
     (repo / "routes/skyline.flank-paint.toml").touch()
@@ -376,3 +395,102 @@ def test_control_failures(repo, name, change, message):
     row.update(change)
     with pytest.raises(ValueError, match=message):
         recipe._steps(data["step"], data["options"], None)
+
+
+def test_approach_recipe_is_opt_in_and_needs_its_register(repo):
+    with pytest.raises(ValueError, match="approach_paint needs"):
+        recipe._options({"approach_paint": True})
+    path = repo / "routes/skyline.recipe.toml"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "[options]", "[options]\napproach_paint = true"
+        ),
+        encoding="utf-8",
+    )
+    plan = recipe.plan("skyline")
+    assert any("-ApproachPaint" in row["argv"] for row in plan["steps"])
+    assert any(
+        "routes/skyline.approach-paint.toml" in row.get("paths", [])
+        for row in plan["requires"]
+    )
+
+
+def test_cables_and_poles_reuse_only_matching_dry_steps(repo):
+    path = repo / "routes/skyline.recipe.toml"
+    body = path.read_text(encoding="utf8").split('name = "b23"')[0]
+    stages = """
+name = "cables"
+mode = "review"
+coping_control = "b20"
+chord_control = "b22"
+utility_spans = true
+
+[[step]]
+name = "painted"
+mode = "review"
+coping_control = "b20"
+chord_control = "b22"
+utility_spans = true
+flank_reference = "cables"
+flank_trial = "extended"
+"""
+    path.write_text(body + stages, encoding="utf8")
+    steps = recipe.plan("skyline", target="painted")["steps"]
+    for item in steps[-2:]:
+        assert "-UtilitySpans" in item["argv"]
+        arg = item["argv"].index("-ChordControl")
+        assert item["argv"][arg + 1] == "<b22.paths.json>"
+        assert "routes/skyline.utility.toml" in item["missing_inputs"]
+    for old, replacement, error in [
+        ("utility_spans = true", "utility_spans = false", "treatment must match"),
+        ("utility_spans = true", 'utility_spans = "yes"', "boolean"),
+        ('chord_control = "b22"', 'chord_control = "b20"', "Mismatched coping"),
+        ('chord_control = "b22"', "", "treatment must match"),
+    ]:
+        path.write_text(body + stages.replace(old, replacement, 1), encoding="utf8")
+        with pytest.raises(ValueError, match=error):
+            recipe.plan("skyline")
+
+
+def test_camera_control_can_share_the_untreated_coping_slot(repo):
+    path = repo / "routes/skyline.recipe.toml"
+    initial = path.read_text("utf8")
+    reviewed = """
+[[step]]
+name = "spans"
+mode = "review"
+coping_control = "b20"
+chord_control = "b22"
+utility_spans = true
+utility_camera_control = "b20"
+"""
+    painted = (
+        reviewed.replace('"spans"', '"painted"')
+        + """
+flank_reference = "spans"
+flank_trial = "extended"
+"""
+    )
+    path.write_text(initial + reviewed + painted, encoding="utf8")
+    items = recipe.plan("skyline", "painted")["steps"]
+    assert [s["name"] for s in items] == ["b20", "b22", "spans", "painted"]
+    assert items[-2]["depends_on"] == ["b20", "b22"]
+    for row in items[-2:]:
+        idx = row["argv"].index("-UtilityCameraControl")
+        assert row["argv"][idx + 1] == "<b20.paths.json>"
+        assert row["unbound_slots"].count("<b20.paths.json>") == 1
+        assert not row["unsupported_parameters"]
+        assert "routes/skyline.utility-camera.toml" in row["missing_inputs"]
+        assert "-UtilitySpans" in row["argv"]
+    for old, new, reason in [
+        ('utility_camera_control = "b20"', "", "Replay treatment"),
+        (
+            'utility_camera_control = "b20"',
+            'utility_camera_control = "b21"',
+            "Replay control",
+        ),
+        ("utility_spans = true", "utility_spans = false", "needs utility_spans"),
+    ]:
+        path.write_text(initial + reviewed + painted.replace(old, new), encoding="utf8")
+        with pytest.raises(ValueError, match=reason):
+            recipe.plan("skyline")

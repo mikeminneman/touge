@@ -117,12 +117,14 @@
     "4.VQ.011": "done",
     "4.VQ.012": "done",
     "4.VQ.013": "done",
-    "4.VQ.014": "blocked",
+    "4.VQ.014": "done",
     "4.VQ.015": "todo",
     "4.VQ.016": "done",
-    "4.VQ.017": "blocked",
+    "4.VQ.017": "done",
     "4.VQ.018": "done",
-    "4.VQ.019": "active",
+    "4.VQ.019": "done",
+    "4.VQ.020": "active",
+    "4.VQ.021": "todo",
     "4.2": "active",
     "4.3": "done",
     "4.4": "active",
@@ -166,7 +168,7 @@
     "4.87": "done",
     "4.88": "active",
     "4.89": "active",
-    "4.90": "active",
+    "4.90": "done",
     "4.91": "done",
     "4.92": "done",
     "4.93": "done",
@@ -177,8 +179,8 @@
     "4.98": "done",
     "4.99": "done",
     "4.100": "done",
-    "4.101": "active",
-    "4.102": "todo",
+    "4.101": "done",
+    "4.102": "active",
     "4.103": "done",
     "4.104": "active",
     "4.105": "active",
@@ -188,9 +190,23 @@
     "4.109": "active",
     "4.110": "active",
     "4.111": "active",
-    "4.112": "done"
+    "4.112": "done",
+    "4.113": "active",
+    "4.114": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Free Practice · compare the two starts",
+      "text": "Build 24 reached the start with all three sectors in the menu. Compare the warm bands and white centre, fewer pale clumps and the green cast on the ridge. The car stayed at zero and ACR exited normally. The 14 stops are ready for a drive. Look closely at the Kojiri island and the right shoulder near 9,948 m. The five-pole layout, arrow fragments and sign colours are separate trials."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] The lake opening and Nagao ridge · 4.VQ.014, 017, 019 and 020",
+      "text": "Build 24 adds 198,280 package bytes for 1,414 low plants and 20 crowns. The stationary start shows fewer pale tufts and a smaller exposed strip. The distant trees still read as one surface. Compare colour and texture at the same cost, then check the bare pad and verge separately. The optional Kojiri crown clears all 60,351 protected lake samples through 4,982 m. Looking forward, a second bare slope at 5,050 m needs its own survey check."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -637,6 +653,14 @@
     }
   ],
   "demos": [
+    {
+      "milestone": 4,
+      "title": "[Visual] Kojiri · one crown above the lake",
+      "src": "kojiri.html",
+      "type": "iframe",
+      "requires": "generated/kojiri/v1/index.json",
+      "caption": "Slide the divider near the sign at 4,974 m. Play past the crest to see how much water stays visible. This is a separate proposal over the Build 23 archive. The plant shape is approximate."
+    },
     {
       "milestone": 4,
       "title": "Build 20 · the lake road at Kojiri",

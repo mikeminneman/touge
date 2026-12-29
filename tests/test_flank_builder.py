@@ -418,3 +418,58 @@ def test_planted_control_allows_stage_binding_only_and_preserves_ordered_masks(
     (stage / "stage.json").write_text(json.dumps(metadata))
     with pytest.raises(ValueError, match="unplanted"):
         fb._control(stage, dry, report, info, prior)
+
+
+def test_combined_flank_count_includes_only_new_registered_approach_faces(tmp_path):
+    args = scenario()
+    info, _, _, report = args
+    visual = report["cell"]["visuals"]
+    render = tmp_path / "render"
+    render.mkdir()
+    path = render / "touge_approach_paint.json"
+    surface = render / "touge_approach_surface.glb"
+    surface.write_bytes(b"subdivision")
+    (render / "touge_surface.json").write_text('{"paint_triangles":13}')
+    info["collision_sha256"] = "a" * 64
+    cuts = {
+        "input_sha256": info["surface_sha256"],
+        "stage_sha256": info["stage_sha256"],
+        "collision_sha256": info["collision_sha256"],
+        "surface_sha256": fb.project.sha(surface),
+        "apron_sha256": "d" * 64,
+        "gutter_sha256": "e" * 64,
+        "input_apron": 6,
+        "output_apron": 14,
+        "added_triangles": 12,
+        "added_vertices": 6,
+        "triangles": 4,
+        "collision_changed": False,
+    }
+    path.write_text(json.dumps(cuts))
+    row = {
+        **cuts,
+        "sha256": fb.project.sha(path),
+        "input_paint": 10,
+        "output_paint": 14,
+    }
+    visual["sections"].append("terrain:lining_paint")
+    visual["materials"].append("MI_lining_paint")
+    visual["native_ground"] = {
+        "sections": [{"name": "terrain:lining_paint", "triangles": 14}]
+    }
+    visual["touge_apron_triangles"] = 6
+    visual["touge_apron_sha256"] = cuts["apron_sha256"]
+    visual["touge_gutter_sha256"] = cuts["gutter_sha256"]
+    visual["touge_approach_paint"] = row
+    with pytest.raises(ValueError, match="inconsistent placed flank"):
+        fb._verify(*args, stage=tmp_path)
+    visual["triangles_total"] += 12
+    assert fb._verify(*args, stage=tmp_path)["triangles"] == 10
+    info["reference_approach"] = fb._approach_signature(row)
+    with pytest.raises(ValueError, match="inconsistent placed flank"):
+        fb._verify(*args, stage=tmp_path)
+    info["reference_triangles"] += 12
+    assert fb._verify(*args, stage=tmp_path)["triangles"] == 10
+    surface.write_bytes(b"replaced")
+    with pytest.raises(ValueError, match="Inconsistent approach cuts"):
+        fb._verify(*args, stage=tmp_path)

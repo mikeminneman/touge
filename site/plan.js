@@ -205,6 +205,8 @@ export const milestones = [
             ["4.110", "Fit sign colours to the Kojiri survey and keep unconfirmed lettering blank"],
             ["4.111", "Identify the low fence or rail beside the Kojiri path"],
             ["4.112", "Keep drive notes and review status separate for each archived build"],
+            ["4.113", "Trace the thin grass strips at the Kojiri island and along the paint"],
+            ["4.114", "Test narrower roadside markers without changing their anchor points"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
@@ -263,6 +265,7 @@ export const milestones = [
             ["4.VQ.002", "[Visual] Compare two texture budgets against the original ridge for 4.29"],
             ["4.VQ.012", "[Visual] Compare muted regional relief, masonry and rail finishes over both Skylines"],
             ["4.VQ.015", "[Visual] Trace the dark hillside boundary at Shakushi and test a local transition against Fuji"],
+            ["4.VQ.020", "[Visual] Compare the Nagao ridge, verge and service park edges at the Build 24 geometry and texture budget"],
             ["4.VQ.006", "[Visual] Keep wall joints readable and soften repeating grain at the grid and wall exit"],
           ]],
           ["Scene detail", [
@@ -273,6 +276,7 @@ export const milestones = [
             ["4.VQ.016", "[Visual] Check coping jumps and wall toe exposure against both survey and display ground"],
             ["4.VQ.017", "[Visual] Break up the Nagao tree line and pale repeating grass seen in Build 15"],
             ["4.VQ.019", "[Visual] Test measured crowns below Kojiri at 4,974 m while keeping the footpath and lake opening clear"],
+            ["4.VQ.021", "[Visual] Check missing scrub in the forward view over the Kojiri branch at 5,020–5,100 m"],
           ]],
           ["Performance", [
             ["4.VQ.004", "[Visual] Measure packages and three moving passes per version, including the runoff"],

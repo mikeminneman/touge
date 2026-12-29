@@ -18,7 +18,7 @@ from touge.project import sha
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 try:
-    from integrations import render_builder, skyline_preview, visual_cost
+    from integrations import render_builder, sign_finish, skyline_preview, visual_cost
     from scripts import check_delineators
 finally:
     sys.path.pop(0)
@@ -117,7 +117,7 @@ def _render(folder, stage, v, hashes):
         counts["display_rows"] = grid["road"]["retained_rows"]
         active["terrain_guard"] = bool(grid["terrain"].get("guard"))
     active["compact"] = final != base
-    for layer in ("apron", "gutter", "fork_paint", "center_dashes"):
+    for layer in ("apron", "gutter", "fork_paint", "center_dashes", "approach_paint"):
         name = "touge_" + layer
         path = render / (name + ".json")
         active[{"apron": "aprons", "gutter": "gutters"}.get(layer, layer)] = (
@@ -143,7 +143,23 @@ def _render(folder, stage, v, hashes):
         )
         masks[layer] = info["faces"]
         counts[layer + "_faces"] = n
-        if layer in ("apron", "gutter"):
+        if layer == "approach_paint":
+            from integrations import approach_paint
+
+            _require(
+                active["compact"]
+                and active["branch_apron"]
+                and active["gutters"]
+                and info["input_sha256"] == final
+                and info["surface_sha256"] == hashes["render/" + approach_paint.SURFACE]
+                and info["open_interior_edges"] == info["max_shared_gap_m"] == 0,
+                "Stale approach surface",
+            )
+            approach_paint._balance(
+                {**info, "sha256": digest}, v, grid["paint_triangles"]
+            )
+            final = info["surface_sha256"]
+        elif layer in ("apron", "gutter"):
             if layer == "apron":
                 _require(
                     info["surface_sha256"] == final
@@ -231,6 +247,8 @@ def _recipe(run, report, meta, active):
         canopy_shade=bool(h.get("canopy_shade")),
         planting="plant_plan" in run,
         coping="coping" in meta.get("roadside", {}),
+        chords="chords" in meta.get("roadside", {}),
+        utility_spans="utility" in meta,
     )
     values = {}
     for key, value in active.items():
@@ -386,6 +404,18 @@ def inspect(manifest):
     cell = report["cell"]
     v = cell["visuals"]
     skyline_preview.review_flanks(folder, run, v)
+    skyline_preview.review_approach(folder, run, v)
+    skyline_preview.review_utility(run, meta)
+    finish = sign_finish.check_manifest(folder, run, v)
+    if finish:
+        _require(
+            hashes.get(sign_finish.FILE) == finish["sha256"]
+            and all(
+                hashes.get("render/" + k) == p["after"]
+                for k, p in sign_finish.PINS.items()
+            ),
+            "Sign finish differs from package cost review",
+        )
     if "touge_flank" in v:
         from integrations import flank_builder
 
@@ -406,6 +436,8 @@ def inspect(manifest):
     number, sources = _archive(stage["id"], hashes, cost)
     physics = _physics(folder, stage, report)
     geometry, masks, active = _render(folder, stage, v, hashes)
+    if finish:
+        active["sign_finish"] = True
     if "touge_flank" in v:
         geometry["flank_geometry"] = hashes["render/touge_flank.bin"]
         masks["flank_faces"] = flank["triangles"]

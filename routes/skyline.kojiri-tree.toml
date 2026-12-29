@@ -1,0 +1,15 @@
+# One inferred crown supported by the southeast bank survey, not a measured stem.
+# EPSG:6676 E,N metres. Keep above-ground heights in the original LP reference.
+project = "skyline"
+frame = "a4d5ebe7fbf8424ccc68"
+crs = "EPSG:6676"
+box = [43576, -85252, 43626, -85208]
+cells_en = [[43602.5, -85235.5]]
+osm_sha256 = "f3bdf96ba6806c98c352b6ee7c68d32ebb6075c61634c5c546dd5347d718f620"
+reference = 4974
+protect = [4966, 4982]
+through = 5000
+
+[sheets]
+"08MF8048" = "da1efed68aff85b5886d9c26b8f18f1035d0dcf16f94f87acbc6e3ecaa28df94"
+"08MF8049" = "9c25ffd97e461b0c928b20c24d1b1578b6f4341142865e8ab89f1a29f5960bc1"

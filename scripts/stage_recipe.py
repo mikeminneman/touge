@@ -20,11 +20,13 @@ SWITCHES = {
     "aprons": "Aprons",
     "foothills": "Foothills",
     "fixtures": "Fixtures",
+    "sign_finish": "SignFinish",
     "apron_edges": "ApronEdges",
     "apron_review": "ApronReview",
     "branch_apron": "BranchApron",
     "fork_paint": "ForkPaint",
     "center_dashes": "CenterDashes",
+    "approach_paint": "ApproachPaint",
     "island": "Island",
     "grove": "Grove",
     "canopy_shade": "CanopyShade",
@@ -43,9 +45,11 @@ RANGES = {
     "world_margin_m": ("WorldMarginM", 400, 800),
 }
 NEEDS = {
+    "sign_finish": {"fixtures"},
     "apron_edges": {"aprons"},
     "apron_review": {"apron_edges", "island", "compact_surface"},
     "branch_apron": {"apron_review"},
+    "approach_paint": {"branch_apron", "gutters"},
     "fork_paint": {"compact_surface", "aprons"},
     "center_dashes": {"compact_surface", "aprons"},
     "gutters": {"slim_markers", "compact_surface", "aprons"},
@@ -61,6 +65,7 @@ REGISTERS = {
     "fixtures": "fixtures.toml",
     "apron_review": "apron-review.toml",
     "branch_apron": "branch.toml",
+    "approach_paint": "approach-paint.toml",
     "fork_paint": "fork-paint.toml",
     "center_dashes": "center-dashes.toml",
     "island": "island.toml",
@@ -69,10 +74,20 @@ REGISTERS = {
 }
 REFERENCES = {
     "coping_control": "CopingControl",
+    "chord_control": "ChordControl",
+    "utility_camera_control": "UtilityCameraControl",
     "flank_reference": "FlankReference",
     "plant_from": "PlantPlan",
 }
-STEP_KEYS = {"name", "mode", "flank_trial", "green_banks", "fringe_cap", *REFERENCES}
+STEP_KEYS = {
+    "utility_spans",
+    "name",
+    "mode",
+    "flank_trial",
+    "green_banks",
+    "fringe_cap",
+    *REFERENCES,
+}
 
 
 def require(ok, message):
@@ -133,7 +148,7 @@ def _steps(rows, opts, target):
         mode = row.get("mode", "fit")
         require(mode in ("fit", "package", "review"), "Invalid mode")
         steps[name] = row
-        deps[name] = [_name(row[k]) for k in REFERENCES if k in row]
+        deps[name] = list(dict.fromkeys(_name(row[k]) for k in REFERENCES if k in row))
         if deps[name]:
             require(
                 mode != "fit" and opts.get("compact_surface") and opts.get("aprons"),
@@ -145,8 +160,20 @@ def _steps(rows, opts, target):
             )
         else:
             require("flank_trial" not in row, "flank_trial needs flank_reference")
-        if "coping_control" in row:
-            require(opts.get("gutters"), "Coping needs registered gutters and markers")
+        if "coping_control" in row or "chord_control" in row:
+            require(
+                opts.get("gutters"),
+                "Wall and cable controls need registered gutters and markers",
+            )
+        require(
+            type(row.get("utility_spans", False)) is bool,
+            "Expected boolean utility_spans",
+        )
+        if "utility_camera_control" in row:
+            require(
+                row.get("utility_spans") and opts.get("slim_markers"),
+                "Replay control needs utility_spans and slim_markers",
+            )
         require(
             type(row.get("green_banks", False)) is bool, "Expected boolean green_banks"
         )
@@ -180,6 +207,37 @@ def _steps(rows, opts, target):
             if role != "flank_reference":
                 require(
                     control["mode"] == "review", "A matching dry review is required"
+                )
+            if role == "utility_camera_control":
+                # A pre-coping review can also serve as a replay control.
+                require(
+                    not control.get("utility_spans")
+                    and "chord_control" not in control
+                    and "flank_reference" not in control,
+                    "Replay control needs an unpainted dry review without cables or utilities",
+                )
+                continue
+            if role in ("chord_control", "coping_control"):
+                require(
+                    "chord_control" not in control and not control.get("utility_spans"),
+                    "Wall or cable reference already has cables refitted or utilities enabled",
+                )
+            else:
+                require(
+                    row.get("chord_control") == control.get("chord_control")
+                    and row.get("utility_spans", False)
+                    == control.get("utility_spans", False),
+                    "Cable and pole treatment must match",
+                )
+                require(
+                    row.get("utility_camera_control")
+                    == control.get("utility_camera_control"),
+                    "Replay treatment must match",
+                )
+            if role == "chord_control":
+                require(
+                    "flank_reference" not in control,
+                    "Cable control needs unpainted reference",
                 )
             if role == "coping_control":
                 require(
@@ -284,7 +342,7 @@ def _controls(project, row, flags):
             "from": source,
             "verify": ["manifest", "report", "collision", "survey"],
         }
-        if role == "coping_control":
+        if role in ("chord_control", "coping_control"):
             evidence["verify"] += [
                 "unique_archived_preview",
                 "markers",
@@ -295,6 +353,16 @@ def _controls(project, row, flags):
             flags["FlankTrial"] = row["flank_trial"]
             evidence["register"] = f"routes/{project}.flank-paint.toml"
             evidence["verify"] += ["no_flanks", "matching_road_paint"]
+        if role == "utility_camera_control":
+            evidence["register"] = f"routes/{project}.utility-camera.toml"
+            evidence["verify"] += [
+                "automatic_replay",
+                "no_camera_overrides",
+                "matching_route",
+                "markers",
+                "terminal_shaft",
+                "tracking_rays",
+            ]
         if role == "plant_from":
             slot = f"<{source}.plant-plan.json>"
             evidence["verify"] += [
@@ -337,6 +405,10 @@ def plan(project, target=None, allocations=(), compare=()):
     location, identity = builder_ids(project, False)
     ir = f"build/{project}/stage"
     base = {"Ir": ir, "Id": identity, "LocationRow": location, **_options(opts)}
+    require(
+        not opts.get("sign_finish") or project == "skyline",
+        "Sign finish is registered only for Skyline",
+    )
     rows = _steps(recipe.get("step"), opts, target)
     archives = _archive_map(project, rows, allocations, compare)
     builder = _source(BUILDER)
@@ -368,6 +440,20 @@ def plan(project, target=None, allocations=(), compare=()):
         name, mode = row["name"], row.get("mode", "fit")
         flags = base.copy()
         needs = _controls(project, row, flags)
+        if row.get("utility_spans"):
+            flags["UtilitySpans"] = None
+            needs.append(
+                {
+                    "kind": "utility_spans",
+                    "register": f"routes/{project}.utility.toml",
+                    "verify": [
+                        "survey",
+                        "shaft_clearance",
+                        "anchors",
+                        "replay_sightlines",
+                    ],
+                }
+            )
         if mode != "fit":
             flags["Package"] = None
             needs.append(
@@ -400,7 +486,7 @@ def plan(project, target=None, allocations=(), compare=()):
             if value is not None:
                 argv.append(value)
         blockers = [d for d in deps if d in blocked]
-        unbound = [item["slot"] for item in needs if "slot" in item]
+        unbound = list(dict.fromkeys(item["slot"] for item in needs if "slot" in item))
         absent = missing + _missing(
             item["register"] for item in needs if "register" in item
         )

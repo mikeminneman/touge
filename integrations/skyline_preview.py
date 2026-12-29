@@ -58,6 +58,7 @@ def save(out, prepared, meshes, name, kind, points, faces, uv=None, color=None):
             "road",
             "paint",
             "touge_flank",
+            "touge_approach_paint",
             "ground",
             "touge_apron",
             "touge_grove",
@@ -208,6 +209,12 @@ def strips(objects, instances, meta, z0, visuals):
     ):
         expected.update(
             {prefix + k: v for k, v in meta.get(key, {}).get("triangles", {}).items()}
+        )
+    if "utility" in meta:
+        from integrations.utility_spans import combined_totals
+
+        expected.update(
+            {"touge_side_" + k: v for k, v in combined_totals(meta).items()}
         )
     layers = defaultdict(list)
     for inst in instances.values():
@@ -394,11 +401,22 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
     has_dashes = (prepared / dashes).is_file()
     flank = "render/touge_flank.json"
     has_flank = (prepared / flank).is_file()
+    approach = "render/touge_approach_paint.json"
+    has_approach = (prepared / approach).is_file()
+    _require(
+        has_approach == (prepared / "render/touge_approach_surface.glb").is_file()
+        and (
+            not has_approach
+            or (reduced and (prepared / "render/touge_gutter.json").is_file())
+        ),
+        "Incomplete approach paint layer",
+    )
     if visuals is not None:
         _require(
             ("touge_center_dashes" in visuals) == has_dashes
             and ("touge_fork_paint" in visuals) == (has_fork and not has_dashes)
-            and ("touge_flank" in visuals) == has_flank,
+            and ("touge_flank" in visuals) == has_flank
+            and ("touge_approach_paint" in visuals) == has_approach,
             "Paint registers disagree with the private renderer",
         )
     if has_fork:
@@ -473,8 +491,25 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
                 "render/" + gutter_builder.SURFACE,
             ):
                 hashes[item] = preview.sha(prepared / item)
-            ground, faces, ids, gutter = gutter_builder.read_surface(prepared)
-            grass, _ = partition_grass(faces, np.r_[ids, gutter])
+            if has_approach:
+                from integrations import approach_paint
+
+                for file in (approach, "render/" + approach_paint.SURFACE):
+                    hashes[file] = preview.sha(prepared / file)
+                ground, faces, ids, gutter, white = approach_paint.read_surface(
+                    prepared, report=build if report else None
+                )
+                grass, _ = partition_grass(faces, np.r_[ids, gutter, white])
+                add(
+                    "touge_approach_paint",
+                    "paint",
+                    preview.local(ground, z0),
+                    faces[white],
+                    color="#f6f4de",
+                )
+            else:
+                ground, faces, ids, gutter = gutter_builder.read_surface(prepared)
+                grass, _ = partition_grass(faces, np.r_[ids, gutter])
             side = faces[ids]
             add(
                 "touge_gutter",
@@ -587,6 +622,35 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             "Marker boxes are visual proxies." if boxes else "No marker plan shown.",
         ],
     }
+    if has_approach:
+        raw = (prepared / approach).read_bytes()
+        _require(
+            hashlib.sha256(raw).hexdigest() == hashes[approach],
+            "Approach register changed during preview",
+        )
+        info = json.loads(raw)
+        index["approach_paint"] = {
+            "sha256": hashes[approach],
+            "triangles": info["triangles"],
+            "added_triangles": info["added_triangles"],
+            "area_m2": info["area_m2"],
+            "marks": len(info["observations"]),
+            "provisional": [
+                m["id"]
+                for m in info["observations"]
+                if m["confidence"] == "provisional"
+            ],
+        }
+        index["notes"].append(info["warning"])
+    if "utility" in meta:
+        from integrations import utility_spans
+
+        verified = (
+            utility_spans.check_files(prepared, report, markers)
+            if report
+            else meta["utility"]
+        )
+        index["utility_spans"] = utility_summary(verified)
     if has_dashes and report:
         # Publish the evidence with the geometry it produced. Never expose
         # local input paths, point records or private renderer reports.
@@ -605,6 +669,23 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             "triangles": dash_review["dash_triangles"],
             "sha256": hashes[dashes],
         }
+    if (prepared / "render/touge_sign_finish.json").is_file():
+        from integrations import sign_finish
+
+        review = sign_finish.verify(prepared, visuals=visuals)
+        _require(
+            all(
+                hashes["render/" + k] == v["after"] for k, v in sign_finish.PINS.items()
+            ),
+            "Sign textures changed during preview",
+        )
+        hashes[sign_finish.FILE] = review["sha256"]
+        index["sign_finish"] = review
+        index["notes"].append(
+            "Kojiri signs use a measured header and estimated enamel colours. No letters or arrows."
+        )
+        if sign_finish.CREDIT not in index["sources"]:
+            index["sources"].append(sign_finish.CREDIT)
     if has_flank:
         raw = (prepared / flank).read_bytes()
         _require(
@@ -735,9 +816,74 @@ def review_flanks(prepared, paths, visuals):
         )
 
 
+def review_approach(prepared, paths, visuals):
+    """Require matching package, surface and metadata even for an opt-out."""
+    file = prepared / "render/touge_approach_paint.json"
+    surface = prepared / "render/touge_approach_surface.glb"
+    _require(
+        paths.get("approach_paint", False) is file.is_file()
+        and file.is_file()
+        == surface.is_file()
+        == ("approach_sha256" in paths)
+        == ("touge_approach_paint" in visuals),
+        "Expected matching approach paint selection",
+    )
+    if file.is_file():
+        row = visuals["touge_approach_paint"]
+        _require(
+            paths["approach_sha256"] == preview.sha(file) == row["sha256"]
+            and preview.sha(surface) == row["surface_sha256"],
+            "Changed approach paint register or surface",
+        )
+
+
+def utility_summary(info):
+    """Archive placement provenance and counts only, without private paths."""
+    _require(
+        info["enabled"] is True
+        and info["collision"] is False
+        and re.fullmatch("[0-9a-f]{64}", info["strip_sha256"]),
+        "Invalid utility span inventory",
+    )
+    result = {
+        "sha256": info["strip_sha256"],
+        "poles": len(info["roots"]),
+        "wires": info["drawn_wires"],
+        "triangles": sum(info["triangles"].values()),
+    }
+    if "camera" in info:
+        result["camera_sha256"] = info["camera"]["plan_sha256"]
+        if "camera_review" in info:
+            check = info["camera_review"]
+            result["replay_rays"] = check["rays"]
+            result["replay_margin_m"] = check["min_pole_margin_m"]
+            result["existing_obstructions"] = check["existing_obstructions"]
+    return result
+
+
+def review_utility(paths, meta):
+    camera = meta.get("utility", {}).get("camera")
+    if camera or "utility_camera_sha256" in paths:
+        _require(
+            camera
+            and paths.get("utility_camera_sha256") == camera["plan_sha256"]
+            and paths.get("utility_camera_control_sha256") == camera["control_sha256"],
+            "Different utility camera plan",
+        )
+    requested = "utility_spans" in paths or "utility_sha256" in paths
+    if requested or "utility" in meta:
+        _require(
+            paths.get("utility_spans") is True
+            and "utility" in meta
+            and paths.get("utility_sha256")
+            == utility_summary(meta["utility"])["sha256"],
+            "Different utility span selection",
+        )
+
+
 def review(manifest, *, reference=False):
     """Rebuild the matched web view from a private, verified package manifest."""
-    from integrations import drive_clearance, visual_cost
+    from integrations import drive_clearance, sign_finish, visual_cost
 
     paths = json.loads(manifest.read_bytes())
     prepared = manifest.parent / paths["prepared"]
@@ -746,11 +892,11 @@ def review(manifest, *, reference=False):
     data = json.loads(report.read_bytes())
     review_checks(data, reference=reference)
     review_flanks(prepared, paths, data["cell"]["visuals"])
-    review_plants(
-        manifest.parent,
-        paths,
-        json.loads((prepared / "stage.json").read_bytes())["validation"],
-    )
+    review_approach(prepared, paths, data["cell"]["visuals"])
+    sign_finish.check_manifest(prepared, paths, data["cell"]["visuals"])
+    meta = json.loads((prepared / "stage.json").read_bytes())["validation"]
+    review_utility(paths, meta)
+    review_plants(manifest.parent, paths, meta)
     _require(
         ("touge_post_width_m" in data["cell"]["visuals"]) == bool(markers),
         "Expected matching marker plan",

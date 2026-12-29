@@ -68,6 +68,29 @@ def test_receipt_must_match_registry_and_stage(tmp_path, log):
             log.rows(tmp_path, [file], {**live, key: "f" * 64})
 
 
+def test_sign_finish_needs_complete_registered_history(tmp_path, log):
+    file, _ = fixture_files(tmp_path, log)
+    archive = tmp_path / "history/b9/index.json"
+    data = json.loads(archive.read_bytes())
+    paths = json.loads(file.read_bytes())
+    paths.update(sign_finish=True, sign_finish_sha256="e" * 64)
+    write_json(file, paths)
+    with pytest.raises(ValueError, match="sign finish"):
+        log.rows(tmp_path, [file])
+    data["hashes"]["render/touge_sign_finish.json"] = "e" * 64
+    data["sign_finish"] = {
+        "sha256": "e" * 64,
+        "header_rows": 28,
+        "owners": {"indigo": "K4", "oxide": "K5"},
+    }
+    write_json(archive, data)
+    assert "Kojiri sign finish" in log.rows(tmp_path, [file])[0]["features"]
+    data["sign_finish"]["owners"]["oxide"] = "unknown"
+    write_json(archive, data)
+    with pytest.raises(ValueError, match="sign finish"):
+        log.rows(tmp_path, [file])
+
+
 def test_warm_bands_label_is_bound_to_the_archived_trial(tmp_path, log):
     file, _ = fixture_files(tmp_path, log)
     archive = tmp_path / "history/b9/index.json"
@@ -124,4 +147,46 @@ def test_local_capture_must_match_both_photo_and_report(tmp_path, log):
     write_json(path, entry)
     view.write_bytes(b"different")
     with pytest.raises(ValueError, match="Changed"):
+        log.rows(tmp_path, [file])
+
+
+def test_approach_history_binds_feature_to_both_digests(tmp_path, log):
+    file, _ = fixture_files(tmp_path, log)
+    archive = tmp_path / "history/b9/index.json"
+    data = json.loads(archive.read_bytes())
+    paths = json.loads(file.read_bytes())
+    digest = "2" * 64
+    paths.update(approach_paint=True, approach_sha256=digest)
+    write_json(file, paths)
+    with pytest.raises(ValueError, match="approach markings"):
+        log.rows(tmp_path, [file])
+    data["approach_paint"] = {"sha256": digest}
+    data["hashes"]["render/touge_approach_paint.json"] = digest
+    write_json(archive, data)
+    assert "Approach markings" in log.rows(tmp_path, [file])[0]["features"]
+    paths["approach_sha256"] = "1" * 64
+    write_json(file, paths)
+    with pytest.raises(ValueError, match="approach markings"):
+        log.rows(tmp_path, [file])
+
+
+def test_utility_label_requires_the_same_verified_strips(tmp_path, log):
+    file, _ = fixture_files(tmp_path, log)
+    archive = tmp_path / "history/b9/index.json"
+    data = json.loads(archive.read_bytes())
+    paths = json.loads(file.read_bytes())
+    paths.update(utility_spans=True, utility_sha256="7" * 64)
+    write_json(file, paths)
+    with pytest.raises(ValueError, match="utility spans"):
+        log.rows(tmp_path, [file])
+    data["utility_spans"] = {
+        "sha256": "7" * 64,
+        "poles": 4,
+        "wires": 7,
+        "triangles": 752,
+    }
+    write_json(archive, data)
+    assert "Utility lines" in log.rows(tmp_path, [file])[0]["features"]
+    write_json(file, {**paths, "utility_sha256": "6" * 64})
+    with pytest.raises(ValueError, match="utility spans"):
         log.rows(tmp_path, [file])

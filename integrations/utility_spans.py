@@ -210,9 +210,12 @@ def approved(cfg):
     _require(
         type(end) is int and 1 <= end < len(cfg["pole"]), "Invalid utility terminal"
     )
+    poles = cfg["pole"][: end + 1]
+    if "terminal" in cfg:
+        poles[-1] = {**poles[-1], **cfg["terminal"]}
     return {
         **cfg,
-        "pole": cfg["pole"][: end + 1],
+        "pole": poles,
         "wire": [w for w in cfg["wire"] if w["i"] < end],
     }
 
@@ -243,12 +246,27 @@ def register(cfg, folder, origin):
             "Stale utility coordinates",
         )
         flags = r["flags"]
-    audit = detect(cfg, cloud(cfg, xy))
+        if "terminal" in cfg:
+            tip = cfg["terminal"]
+            pos = np.array(tip["foot"][:2])
+            final, ds, _ = road.project(r["xy"], pos[None, :])
+            _require(
+                abs(r["s"][final[0]] + ds[0] - tip["station_m"]) < 0.01
+                and abs(line.project(sh.Point(pos)) - tip["guide_m"]) < 0.01,
+                "Stale terminal shaft position",
+            )
+    pts = cloud(cfg, xy)
+    audit = detect(cfg, pts)
+    if "terminal" in cfg:
+        from integrations import utility_camera
+
+        audit["terminal"] = utility_camera.fit_shaft(cfg, pts)
+        audit["terminal"]["road_flags"] = flags[final[0]].tolist()
     for rec, k in zip(audit["poles"], idx, strict=True):
         rec["road_flags"] = flags[k].tolist()
     cfg = approved(cfg)
     shift = np.r_[origin, 0.0]
-    roots = acr._ir(foot[: len(cfg["pole"])] - shift, 0)
+    roots = acr._ir(np.array([i["foot"] for i in cfg["pole"]]) - shift, 0)
     paths = [acr._ir(curve(xy, i) - shift, 0) for i in cfg["wire"]]
     return roots, paths, audit
 
@@ -259,7 +277,9 @@ def parts(cfg, roots, paths):
         cap = root.copy()
         cap[1] = item["cap_m"]
         angle = np.linspace(0, 2 * np.pi, 9)
-        rim = np.c_[np.cos(angle), np.zeros_like(angle), np.sin(angle)] * RADIUS
+        rim = np.c_[np.cos(angle), np.zeros_like(angle), np.sin(angle)] * item.get(
+            "radius_m", RADIUS
+        )
         yield "cap", cap + rim, root - cap - 0.19 * UP, 0.9
     brackets = []
     for path, item in zip(paths, cfg["wire"], strict=True):
@@ -274,9 +294,9 @@ def parts(cfg, roots, paths):
             )
             # Incoming and outgoing fits meet within a common mounting
             # sleeve. Keep both surveyed endpoints, without doubled faces.
-            if np.linalg.norm(offset) > RADIUS * 0.75 and all(
-                np.linalg.norm(tip - prior) > 0.025 for prior in brackets
-            ):
+            if np.linalg.norm(offset) > cfg["pole"][j].get(
+                "radius_m", RADIUS
+            ) * 0.75 and all(np.linalg.norm(tip - prior) > 0.025 for prior in brackets):
                 brackets.append(tip)
                 _, ring, d, repeat = fixtures.tube(tip - offset, tip, 0.047)
                 yield "cap", ring, d, repeat
@@ -319,10 +339,10 @@ def _quads(selection):
         yield np.stack((a[:-1], a[1:], b[1:], b[:-1]), axis=1)
 
 
-def _contacts(roots, land, faces):
+def _contacts(roots, land, faces, radius=RADIUS):
     """Check centres and the full octagonal rim on both terrain versions."""
     angle = np.arange(8) * np.pi / 4
-    rim = np.vstack(([0.0, 0.0], np.c_[np.cos(angle), np.sin(angle)] * RADIUS))
+    rim = np.vstack(([0.0, 0.0], np.c_[np.cos(angle), np.sin(angle)] * radius))
     xy = (roots[:, None, [0, 2]] + rim).reshape(-1, 2)
     near = np.all(
         (land[:, [0, 2]] >= xy.min(0) - 15) & (land[:, [0, 2]] <= xy.max(0) + 15),
@@ -337,19 +357,19 @@ def _contacts(roots, land, faces):
     return np.round(error[:, 0], 4).tolist()
 
 
-def _markers(roots, xz, radius):
+def _markers(roots, xz, radius, shaft=RADIUS):
     _require(len(xz) > 0 and np.isfinite(xz).all(), "Missing utility marker positions")
-    gap = cKDTree(xz).query(roots[:, [0, 2]])[0].min() - radius - RADIUS
+    gap = cKDTree(xz).query(roots[:, [0, 2]])[0].min() - radius - shaft
     _require(gap > 0.25, "Utility support near marker")
     return round(float(gap), 4)
 
 
-def clearance(stage, grid, roots, selection):
+def clearance(stage, grid, roots, selection, radius=RADIUS):
     """Check actual serialized cable edges above the full surveyed road ribbon."""
     horizontal = roots[:, [0, 2]]
     pavement = sh.Polygon(perimeter(grid)[:, [0, 2]])
     _require(pavement.is_valid, "Invalid utility road footprint")
-    edge = sh.distance(pavement, sh.points(horizontal)).min() - RADIUS
+    edge = sh.distance(pavement, sh.points(horizontal)).min() - radius
     _require(edge >= 1, "Utility support inside road reserve")
     quad = np.vstack(list(_quads(selection)))
     projected = sh.convex_hull(sh.multipoints(quad[:, :, [0, 2]]))
@@ -386,7 +406,7 @@ def clearance(stage, grid, roots, selection):
     tree = sh.STRtree(blocks)
     gap = (
         tree.query_nearest(sh.points(horizontal), return_distance=True)[1].min()
-        - RADIUS
+        - radius
     )
     _require(gap > 0.20, "Utility support conflicts with furniture")
     i, j = tree.query(projected, predicate="dwithin", distance=0.20)
@@ -415,7 +435,9 @@ def clearance(stage, grid, roots, selection):
         "overhead_m": round(min(overhead), 4) if overhead else None,
         "furniture_m": round(float(gap), 4),
         "stem_m": round(float(stem_gap), 4) if stems else None,
-        "marker_reserve_m": _markers(roots, edges, marker_builder.RADIUS + 0.75),
+        "marker_reserve_m": _markers(
+            roots, edges, marker_builder.RADIUS + 0.75, radius
+        ),
     }
 
 
@@ -429,12 +451,16 @@ def generate(cfg, roots, paths):
     return drawn, dict(counts)
 
 
-def add_utility(stage_dir: Path, folder: Path):
+def add_utility(stage_dir: Path, folder: Path, *, camera=None):
     """After fixtures, before horizon, planting, marker, surface or apron hashes."""
     path = ROOT / "routes" / (folder.name + ".utility.toml")
     if not path.is_file():
         return {"enabled": False}
     cfg = tomllib.loads(path.read_text("utf-8"))
+    if camera is not None:
+        cfg["last_drawn_pole"] = camera["last_drawn_pole"]
+        cfg["terminal"] = camera["terminal"]
+    radius = cfg.get("terminal", {}).get("radius_m", RADIUS)
     stage, doc, data = terrain_ir._read(stage_dir)
     meta = stage["validation"]
     obj = stage["objects"]
@@ -488,11 +514,13 @@ def add_utility(stage_dir: Path, folder: Path):
         "drawn_wires": len(paths),
         "flight_ids": cfg["flights"],
         "support": audit,
-        "ground_minus_survey_m": _contacts(roots, land, faces),
+        "ground_minus_survey_m": _contacts(roots, land, faces, radius),
         "clearance": clearance(
-            stage, v[:count].reshape(-1, meta["columns"], 3), roots, selection
+            stage, v[:count].reshape(-1, meta["columns"], 3), roots, selection, radius
         ),
     }
+    if camera is not None:
+        result["camera"] = camera
     for key, (template, instance) in selection.items():
         obj["templates"][key] = template
         obj["instances"].append(instance)
@@ -522,14 +550,14 @@ def combined_totals(meta):
     return dict(result)
 
 
-def _replay(stage, report, selection, roots):
+def _replay(stage, report, selection, roots, radius=RADIUS):
     eyes = drive_clearance.replay_cameras(report)
     centers = np.array(stage["centreline"])
     arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(centers, axis=0), axis=1))]
     at = [c["at_m"] for c in report["cell"]["replay_cameras"]["cameras"]]
     targets = np.column_stack([np.interp(at, arc, v) for v in centers.T]) + 0.75 * UP
     rays = sh.linestrings(np.stack([eyes[:, [0, 2]], targets[:, [0, 2]]], axis=1))
-    clearance = sh.distance(sh.points(roots[:, [0, 2]])[:, None], rays).min() - RADIUS
+    clearance = sh.distance(sh.points(roots[:, [0, 2]])[:, None], rays).min() - radius
     _require(clearance >= 0.5, "Utility support obstructs replay sightline")
     obj = {
         "templates": {k: t for k, (t, _) in selection.items()},
@@ -602,6 +630,7 @@ def verify_utility(stage, report, markers=None):
             "Lost or miscounted utility material",
         )
     roots = np.asarray(summary["roots"])
+    radius = summary.get("camera", {}).get("terminal", {}).get("radius_m", RADIUS)
     gap = None
     if markers is not None:
         posts = markers["posts"]
@@ -614,13 +643,13 @@ def verify_utility(stage, report, markers=None):
             "Utility marker inventory changed",
         )
         positions = np.array([i["position"] for i in posts])[:, [0, 2]]
-        gap = _markers(roots, positions, marker_builder.RADIUS)
+        gap = _markers(roots, positions, marker_builder.RADIUS, radius)
     else:
         _require("touge_post_width_m" not in visuals, "Missing utility marker plan")
     return {
         **summary,
         "marker_gap_m": gap,
-        **_replay(stage, report, selection, roots),
+        **_replay(stage, report, selection, roots, radius),
     }
 
 
@@ -652,12 +681,19 @@ def check_files(prepared, report, markers=None):
     # Recreate every strip from the approved geographic observations. The
     # camera check or a matching count alone does not prove exact placement.
     cfg = tomllib.loads(source.read_text("utf-8"))
+    if "camera" in result:
+        from integrations import utility_camera
+
+        result["camera_review"] = utility_camera.check(prepared, stage, data, plan)
+        cfg["last_drawn_pole"] = result["camera"]["last_drawn_pole"]
+        cfg["terminal"] = result["camera"]["terminal"]
     ref = stage["coordinates"]["origin"]
     shift = np.array([ref["easting"], ref["northing"], 0.0])
     shown = approved(cfg)
     foot = np.array([i["foot"] for i in shown["pole"]])
     roots = acr._ir(foot - shift, 0)
-    paths = [acr._ir(curve(foot[:, :2], i) - shift, 0) for i in shown["wire"]]
+    chord = np.array([p["foot"][:2] for p in cfg["pole"]])
+    paths = [acr._ir(curve(chord, i) - shift, 0) for i in shown["wire"]]
     _require(
         np.array_equal(roots, result["roots"])
         and result["archive_sha256"] == cfg["archive_sha256"]
@@ -675,7 +711,9 @@ def check_files(prepared, report, markers=None):
         from integrations import apron
 
         v, f = terrain_ir._arrays(*apron.glb(mesh), 1, terrain_ir.GRASS)
-        result["display_minus_survey_m"] = _contacts(roots, v, f)
+        result["display_minus_survey_m"] = _contacts(
+            roots, v, f, cfg.get("terminal", {}).get("radius_m", RADIUS)
+        )
     return result
 
 

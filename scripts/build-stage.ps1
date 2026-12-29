@@ -18,13 +18,18 @@ param(
     [switch]$Aprons,
     [switch]$Foothills,
     [switch]$Fixtures,
+    [switch]$SignFinish,
+    [switch]$UtilitySpans,
+    [string]$UtilityCameraControl,
     [switch]$ApronEdges,
     [switch]$ApronReview,
     [switch]$BranchApron,
     [switch]$ForkPaint,
     [switch]$CenterDashes,
+    [switch]$ApproachPaint,
     [string]$FlankReference,
     [string]$CopingControl,
+    [string]$ChordControl,
     [ValidateSet("core", "extended")][string]$FlankTrial = "extended",
     [switch]$Island,
     [switch]$Grove,
@@ -44,6 +49,13 @@ param(
 )
 $ErrorActionPreference = "Stop"
 if ($Review -and -not $Package) { throw "Use -Review with -Package for a verified stage" }
+if ($UtilityCameraControl) {
+    if (-not ($UtilitySpans -and $SlimMarkers -and $CompactSurface -and $Package)) {
+        throw "-UtilityCameraControl requires -Package, -UtilitySpans, -SlimMarkers and -CompactSurface for final camera checks"
+    }
+    $UtilityCameraControl = (Resolve-Path -LiteralPath $UtilityCameraControl).Path
+    $cameraControlHash = (Get-FileHash -LiteralPath $UtilityCameraControl -Algorithm SHA256).Hash.ToLowerInvariant()
+}
 if ($ArchiveNumber -and -not $Review) { throw "-ArchiveNumber needs -Review" }
 if ($CompareInstalled -and (-not $ArchiveNumber -or $Id -ne "TougeSkylinePilot")) {
     throw "Use -CompareInstalled with a numbered Skyline archive"
@@ -58,6 +70,9 @@ if ($ApronReview -and -not ($ApronEdges -and $Island -and $CompactSurface)) {
 if ($ForkPaint -and -not ($Aprons -and $CompactSurface)) {
     throw "-ForkPaint requires -Aprons and -CompactSurface"
 }
+if ($ApproachPaint -and -not ($BranchApron -and $Gutters)) {
+    throw "-ApproachPaint requires -BranchApron and -Gutters"
+}
 if ($CenterDashes -and -not ($Aprons -and $CompactSurface)) {
     throw "-CenterDashes requires -Aprons and -CompactSurface"
 }
@@ -67,6 +82,13 @@ if ($CopingControl) {
     }
     $CopingControl = (Resolve-Path -LiteralPath $CopingControl).Path
     $copingHash = (Get-FileHash -LiteralPath $CopingControl -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+if ($ChordControl) {
+    if (-not ($Package -and $Gutters -and $Aprons -and $SlimMarkers -and $CompactSurface)) {
+        throw "-ChordControl needs a registered, compact build with gutters, paving and slim markers"
+    }
+    $ChordControl = (Resolve-Path -LiteralPath $ChordControl).Path
+    $chordHash = (Get-FileHash -LiteralPath $ChordControl -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 if ($PSBoundParameters.ContainsKey("FlankTrial") -and -not $FlankReference) {
     throw "-FlankTrial needs a matching -FlankReference"
@@ -82,6 +104,9 @@ if ($Gutters -and -not ($SlimMarkers -and $CompactSurface -and $Aprons)) {
     throw "-Gutters requires -SlimMarkers, -CompactSurface and -Aprons"
 }
 if ($Island -and -not ($Fixtures -and $Aprons)) { throw "-Island requires -Fixtures and -Aprons" }
+if ($SignFinish -and (-not $Fixtures -or $Id -cne "TougeSkylinePilot")) {
+    throw "-SignFinish requires -Fixtures and the registered Skyline stage"
+}
 if ($GroveDetail -and -not $Grove) { throw "-GroveDetail requires -Grove" }
 if ($PSBoundParameters.ContainsKey("LeafStrength") -and -not $GroveDetail) {
     throw "-LeafStrength requires -GroveDetail"
@@ -155,15 +180,23 @@ try {
     $prepareOptions = @()
     if ($Foothills) { $prepareOptions += '--foothills' }
     if ($Fixtures) { $prepareOptions += '--fixtures' }
+    if ($SignFinish) { $prepareOptions += '--sign-finish' }
+    if ($UtilitySpans) { $prepareOptions += '--utility-spans' }
+    if ($UtilityCameraControl) { $prepareOptions += @('--utility-camera-control', $UtilityCameraControl) }
     if ($Island) { $prepareOptions += '--island' }
     if ($Grove) { $prepareOptions += '--grove' }
     if ($GroveDetail) { $prepareOptions += @('--grove-detail','--leaf-strength',$LeafStrength) }
     if ($CanopyShade) { $prepareOptions += '--canopy-shade' }
     if ($PlantPlan) { $prepareOptions += @('--plant-plan', $PlantPlan) }
+    if ($ChordControl) { $prepareOptions += @('--chord-control', $ChordControl) }
     if ($CopingControl) { $prepareOptions += @('--coping-control', $CopingControl) }
     & $python (Join-Path $root "integrations/prepare_stage.py") $source $prepared `
         --ridge $Ridge.ToLowerInvariant() --walls $Walls.ToLowerInvariant() --relief $Relief.ToLowerInvariant() @prepareOptions
     if ($LASTEXITCODE) { throw "IR preparation failed" }
+    if ($SignFinish) {
+        $signFile = Join-Path $prepared "render/touge_sign_finish.json"
+        $signHash = (Get-FileHash -LiteralPath $signFile -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
     & (Join-Path $builder "scripts/gen-ir-spec.ps1") -Ir $prepared -Id $Id -ContentRoot Touge `
         -LocationRow $LocationRow -ServicePark MonteCarloServicePark -OutDir $specDir -SkyTimeZone 9 -NoPlates -ReplayCameras `
         -VisualStyle tarmac_alsace_dark -EdgePosts -NativeGround on
@@ -225,6 +258,7 @@ try {
         if ($BranchApron) { $renderOptions += '--branch-apron' }
         if ($ForkPaint) { $renderOptions += '--fork-paint' }
         if ($CenterDashes) { $renderOptions += '--center-dashes' }
+        if ($ApproachPaint) { $renderOptions += '--approach-paint' }
         if ($FlankReference) {
             $renderOptions += @('--flank-reference', $FlankReference, '--flank-trial', $FlankTrial.ToLowerInvariant())
         }
@@ -260,6 +294,7 @@ try {
         if ($LASTEXITCODE) { throw "Tree placement verification failed" }
         $adapters = @("roadside", "horizon", "plaza", "landmarks")
         if ($Fixtures) { $adapters += "fixtures" }
+        if ($UtilitySpans) { $adapters += "utility_spans" }
         if ($Island) { $adapters += "island" }
         foreach ($adapter in $adapters) {
             & $python (Join-Path $root "integrations/$adapter.py") $prepared $reportFile
@@ -295,7 +330,49 @@ try {
             center_dashes=[bool]$CenterDashes
             compact=[bool]$CompactSurface; slim_markers=[bool]$SlimMarkers; aprons=[bool]$Aprons
         }
+        if ($ApproachPaint) {
+            $paintFile = Join-Path $prepared "render/touge_approach_paint.json"
+            $run['approach_paint'] = $true
+            $run['approach_sha256'] = (Get-FileHash -LiteralPath $paintFile -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
         if ($SlimMarkers) { $run['markers']=Join-Path $env:ACRXS_WORK 'touge-markers.json' }
+        if ($SignFinish) {
+            & $python (Join-Path $root "integrations/sign_finish.py") $prepared $reportFile --verify
+            if ($LASTEXITCODE) { throw "Final sign finish registration failed" }
+            if ((Get-FileHash -LiteralPath $signFile -Algorithm SHA256).Hash.ToLowerInvariant() -ne $signHash) {
+                throw "Sign finish changed during packaging"
+            }
+            $run['sign_finish']=$true
+            $run['sign_finish_sha256']=$signHash
+        }
+        if ($UtilitySpans) {
+            $utility = (Get-Content -Raw -LiteralPath (Join-Path $prepared 'stage.json') | ConvertFrom-Json).validation.utility
+            if (-not $utility.enabled -or $utility.strip_sha256 -cnotmatch '^[0-9a-f]{64}$') {
+                throw "Missing or invalid utility span inventory"
+            }
+            $run['utility_spans']=$true
+            $run['utility_sha256']=$utility.strip_sha256
+            if ($UtilityCameraControl) {
+                if ((Get-FileHash -LiteralPath $UtilityCameraControl -Algorithm SHA256).Hash.ToLowerInvariant() -ne $cameraControlHash) {
+                    throw "Utility camera control changed during packaging"
+                }
+                $run['utility_camera_control']=$UtilityCameraControl
+                $run['utility_camera_control_sha256']=$cameraControlHash
+                $run['utility_camera_sha256']=$utility.camera.plan_sha256
+            }
+        }
+        if ($ChordControl) {
+            if (-not $CopingControl) {
+                & $python (Join-Path $root "integrations/chord_control.py") $prepared (Join-Path $env:ACRXS_WORK 'touge-markers.json') (Join-Path $root "data/processed/$projectId")
+                if ($LASTEXITCODE) { throw "Final cable registration failed" }
+            }
+            if ((Get-FileHash -LiteralPath $ChordControl -Algorithm SHA256).Hash.ToLowerInvariant() -ne $chordHash) {
+                throw "Cable control changed during packaging"
+            }
+            $run['chords']=$true
+            $run['chord_control']=$ChordControl
+            $run['chord_control_sha256']=$chordHash
+        }
         if ($CopingControl) {
             $run['coping']=$true
             $run['coping_control']=$CopingControl

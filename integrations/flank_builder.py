@@ -361,6 +361,10 @@ def prepare(stage, folder, reference, trial="core"):
             strip_records=len(np.unique(strip)),
             reference_triangles=visual["triangles_total"],
         )
+        if "touge_approach_paint" in visual:
+            info["reference_approach"] = _approach_signature(
+                visual["touge_approach_paint"]
+            )
         survey.write_json(manifest, info)
         for item in (binary, texture_path, manifest):
             item.replace(render / item.name)
@@ -433,7 +437,13 @@ def read_surface(stage, vertices, asphalt, paint, *, report=None):
     """Keep the existing paint index stream, including any prior white transfer."""
     info, prior, (v, f, p, out, road, ids) = _load(stage)
     if report is not None:
-        _verify(info, prior, json.loads((stage / "stage.json").read_bytes()), report)
+        _verify(
+            info,
+            prior,
+            json.loads((stage / "stage.json").read_bytes()),
+            report,
+            stage=stage,
+        )
     expected, white = fork_paint.partition(f, p, prior["faces"]) if prior else (f, p)
     _require(
         np.array_equal(v, vertices)
@@ -523,7 +533,43 @@ def patch(path, info):
     path.write_text(updated, encoding="utf8")
 
 
-def _verify(info, prior, metadata, report):
+def _approach_signature(row):
+    return {k: row[k] for k in ("surface_sha256", "added_triangles", "triangles")}
+
+
+def _approach_delta(stage, info, visual):
+    """Count only registered display cuts absent from the chosen reference."""
+    baseline = info.get("reference_approach")
+    if "touge_approach_paint" not in visual:
+        _require(baseline is None, "Missing reference approach markings")
+        return 0
+
+    from integrations import approach_paint
+
+    _require(stage is not None, "Expected a prepared approach surface")
+    row = visual[approach_paint.LAYER]
+    render = stage / "render"
+    path = render / (approach_paint.LAYER + ".json")
+    cuts = json.loads(path.read_bytes())
+    _require(
+        project.sha(path) == row["sha256"]
+        and cuts["stage_sha256"] == info["stage_sha256"]
+        and cuts["collision_sha256"] == info["collision_sha256"]
+        and cuts["input_sha256"] == info["surface_sha256"]
+        and cuts["surface_sha256"] == project.sha(render / approach_paint.SURFACE)
+        and cuts["collision_changed"] is False
+        and cuts["added_triangles"] == 2 * cuts["added_vertices"] > 0
+        and (baseline is None or baseline == _approach_signature(row)),
+        "Inconsistent approach cuts in flank trial",
+    )
+    grid = json.loads((render / "touge_surface.json").read_bytes())
+    approach_paint._balance(
+        {**cuts, "sha256": row["sha256"]}, visual, grid["paint_triangles"]
+    )
+    return 0 if baseline is not None else cuts["added_triangles"]
+
+
+def _verify(info, prior, metadata, report, *, stage=None):
     visual = report["cell"]["visuals"]
     r = visual.get(LAYER, {})
     slots = visual["sections"]
@@ -546,7 +592,9 @@ def _verify(info, prior, metadata, report):
         and r["output_road"] + r["triangles"] - r["input_road"]
         == info["added_triangles"]
         and visual["triangles_total"]
-        == info["reference_triangles"] + info["added_triangles"]
+        == info["reference_triangles"]
+        + info["added_triangles"]
+        + _approach_delta(stage, info, visual)
         and r["strip_records"] == info["strip_records"]
         and 0 <= r["retired_road_records"] <= 3 * r["matched_parents"]
         and info["added_vertices"]
@@ -587,7 +635,13 @@ def verify(stage, report, *, reference=None, trial=None):
             project.sha(control) == info["report_sha256"] and trial == info["trial"],
             "Different flank control or trial",
         )
-    return _verify(info, prior, json.loads((stage / "stage.json").read_bytes()), report)
+    return _verify(
+        info,
+        prior,
+        json.loads((stage / "stage.json").read_bytes()),
+        report,
+        stage=stage,
+    )
 
 
 if __name__ == "__main__":

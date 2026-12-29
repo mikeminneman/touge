@@ -774,7 +774,17 @@ def verify_roadside(stage, report):
         },
         "Roadside triangle counts disagree with prepared IR",
     )
-    for role, count in summary["triangles"].items():
+    # Templates remain separate. The private renderer groups only the
+    # final texture sections, including verified utility shafts and wires.
+    sections = summary["triangles"]
+    if "utility" in stage["validation"]:
+        if __package__:
+            from .utility_spans import combined_totals
+        else:
+            from utility_spans import combined_totals
+
+        sections = combined_totals(stage["validation"])
+    for role, count in sections.items():
         rel = f"render/{PREFIX}{role}.dds"
         _require(
             visuals.get("strip:" + rel) == f"{count} triangles, {rel} through a MIC",

@@ -93,6 +93,7 @@ def rows(root, manifests, live=None):
                 ("coping", "Continuous coping"),
                 ("fork_paint", "Fork paint"),
                 ("center_dashes", "Centre dashes"),
+                ("approach_paint", "Approach markings"),
                 ("fixtures", "Signs"),
                 ("island", "Island"),
                 ("gutters", "Gutters"),
@@ -105,6 +106,59 @@ def rows(root, manifests, live=None):
         ]
         if run.get("walls") in ("weathered", "compact"):
             flags.append(run["walls"].capitalize() + " roadsides")
+        if (
+            "approach_sha256" in run
+            or "approach_paint" in data
+            or run.get("approach_paint")
+        ):
+            _require(
+                run.get("approach_paint") is True
+                and data.get("approach_paint", {}).get("sha256")
+                == run.get("approach_sha256")
+                == data["hashes"].get("render/touge_approach_paint.json")
+                and re.fullmatch("[0-9a-f]{64}", run.get("approach_sha256", "")),
+                "Archived approach markings differ from their package",
+            )
+        sign_register = "render/touge_sign_finish.json"
+        if (
+            "sign_finish" in run
+            or "sign_finish_sha256" in run
+            or "sign_finish" in data
+            or sign_register in data["hashes"]
+        ):
+            review = data.get("sign_finish", {})
+            _require(
+                run.get("sign_finish") is True
+                and run.get("fixtures") is True
+                and review.get("owners") == {"indigo": "K4", "oxide": "K5"}
+                and review.get("header_rows") == 28
+                and run.get("sign_finish_sha256")
+                == review.get("sha256")
+                == data["hashes"].get(sign_register)
+                and re.fullmatch("[0-9a-f]{64}", review.get("sha256", "")),
+                "Archived sign finish differs from its package",
+            )
+            flags.append("Kojiri sign finish")
+        if "utility_spans" in run or "utility_sha256" in run or "utility_spans" in data:
+            utility = data.get("utility_spans", {})
+            _require(
+                run.get("utility_spans") is True
+                and utility.get("sha256") == run.get("utility_sha256")
+                and re.fullmatch("[0-9a-f]{64}", utility.get("sha256", ""))
+                and all(
+                    type(utility.get(k)) is int and utility[k] > 0
+                    for k in ("poles", "wires", "triangles")
+                ),
+                "Archived utility spans differ from their package",
+            )
+            flags.append("Utility lines")
+            if "camera_sha256" in utility or "utility_camera_sha256" in run:
+                _require(
+                    utility.get("camera_sha256") == run.get("utility_camera_sha256")
+                    and re.fullmatch("[0-9a-f]{64}", utility.get("camera_sha256", "")),
+                    "Archived replay camera differs from package",
+                )
+                flags.append("Nagao replay")
         if "flank_trial" in run or "flank_paint" in data:
             trial = run.get("flank_trial")
             review = data.get("flank_paint", {})

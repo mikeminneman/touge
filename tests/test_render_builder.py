@@ -289,3 +289,74 @@ def test_flank_selection_requires_matching_baseline_and_surface(
     monkeypatch.setattr(sys, "argv", ["render_builder.py", str(tmp_path), *args])
     with pytest.raises(SystemExit):
         render.main()
+
+
+def test_approach_requires_gutter_and_branch_and_checks_last(
+    tmp_path, monkeypatch, capsys
+):
+    from integrations import (
+        approach_paint,
+        apron,
+        branch_apron,
+        center_dashes,
+        flank_builder,
+        gutter_builder,
+    )
+
+    data = example(tmp_path)
+    report = tmp_path / "report.json"
+    args = [
+        "render_builder.py",
+        str(tmp_path),
+        "--report",
+        str(report),
+        "--approach-paint",
+    ]
+    monkeypatch.setattr(sys, "argv", args)
+    with pytest.raises(SystemExit):
+        render.main()
+    assert "--approach-paint requires" in capsys.readouterr().err
+    args.extend(
+        [
+            "--slim",
+            "--compact",
+            "--aprons",
+            "--apron-edges",
+            "--apron-review",
+            "--branch-apron",
+            "--gutters",
+            "--fork-paint",
+            "--center-dashes",
+            "--flank-reference",
+            "control",
+        ]
+    )
+    visual = data["cell"]["visuals"]
+    visual["touge_flank"] = {}
+    report.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="Approach paint selection"):
+        render.main()
+    visual["touge_approach_paint"] = {}
+    report.write_text(json.dumps(data))
+    calls = []
+    modules = [
+        gutter_builder,
+        apron,
+        branch_apron,
+        center_dashes,
+        flank_builder,
+        approach_paint,
+    ]
+    for module in modules:
+
+        def check(*args, _module=module, **kwargs):
+            calls.append(_module)
+            return {}
+
+        monkeypatch.setattr(module, "verify", check)
+    monkeypatch.setattr(render, "verify", lambda *args, **kwargs: {})
+    render.main()
+    assert calls == modules
+    args.remove("--approach-paint")
+    with pytest.raises(ValueError, match="Approach paint selection"):
+        render.main()

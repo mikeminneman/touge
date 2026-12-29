@@ -1,0 +1,34 @@
+# Touge Nagao camera proposal. Locations in replay/cameras.json are east,
+# absolute LAS elevation, south, in the local Stage IR coordinate frame.
+# This exact route and placement were checked with the five surveyed poles.
+upstream = "a956e4851bda3d8bf821878a00b4a785a4122e81"
+collision_sha256 = "eb76f47b2bc29c2f20256203da35877393d9ae4d19a8ca8a82a39d5d4ac3eb56"
+route_sha256 = "df35d3f0ff9c5f4f3174bb0ade55a1ee9e37ee3c7e853387b3535a491f9b2c23"
+utility_sha256 = "26599cc17058df5a195124b7627e6b0cbe6baa69a1418535eb93d7fdb8a13afd"
+camera_sha256 = "8aac9f6bd75fb9ba5c5ba0d82fd4224cbdf54f5f92d12793ab5d5a83cbbf51a0"
+last_drawn_pole = 4
+
+# Zero-based camera index. Distances below follow the 3D centreline chords.
+# Move the lens across the bend, leaving its along-road anchor in place.
+# Give the last camera the exit before the original eye would hit the bank.
+camera = 2
+right_m = 7.4
+height_m = 2.5
+handover_m = [264.0, 412.0]
+
+# Stock camera 3 briefly sees a hazard post across the tracked point.
+# Keep this existing issue explicit. Do not relax checks on any new feature.
+[baseline]
+name = "touge_plaza_0194"
+sha256 = "aa9d09ad44166347f1eecd161fdeb26079417916ba87293fd3fe6a1b4321e0fe"
+windows = [[3, 0.0, 601.50, 602.15], [3, 1.45, 598.25, 598.95]]
+
+# The pole-4 cap return lies off the lower shaft axis. E,N align to the
+# robust fit below the lowest attachment. Keep the original wire endpoints.
+[terminal]
+foot = [42863.68, -82408.73, 931.21]
+radius_m = 0.21
+station_m = 360.656
+guide_m = 360.809
+hits = [18,17]
+fit_hits = [9,9]

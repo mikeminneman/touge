@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kojiri · Lake opening | Touge</title>
+<link rel="stylesheet" href="fuji.css">
+<style>
+:root { --mint:#b0ded5; --accent:#edc085 }
+#viewer{background:linear-gradient(#abc9df 5%,#e8e6db 66%)}
+#viewer .tag{top:auto;bottom:13px}
+#viewer .tag.after{color:var(--mint)}
+#split{height:100%;margin:0}
+#divider b{font:17px/34px var(--mono);padding:0;white-space:nowrap;letter-spacing:0}
+#divider,#divider b{background:#f7e6c4}
+h1{font-size:clamp(27px,3vw,44px)}
+#lake{font:600 31px/1.2 var(--mono);color:var(--mint);letter-spacing:-.03em}
+#meter{background:#101417;border-radius:5px;display:block;width:100%;height:65px}
+#current{font:12px/1.6 var(--mono);color:var(--mint)}
+#water-note,aside p,#intro{font-size:13px;margin:0;color:var(--muted)}
+#stops{display:grid;gap:4px}
+#stops button{display:flex;justify-content:space-between;gap:10px;text-align:left}
+#stops span{font:12px var(--mono);align-self:center}
+#speed{font-size:12px;width:94px}
+#note{min-height:44px;margin:0}
+#credits{margin:12px 0 0;padding-left:18px}
+#details{margin-top:16px;padding-top:16px}
+#cost{margin-top:0}
+#status:not([hidden]){z-index:3}
+aside{gap:10px}
+#timing{margin-top:8px}
+#sample{font-size:12px}
+@media(max-width:620px){#speed{width:64px}#m{width:67px;padding-inline:2px}#station{width:60px}.transport{gap:4px}#viewer .tag{bottom:8px}}
+</style>
+<header>
+  <a class="brand" href="./">TOUGE</a><span>SKYLINE / 04</span>
+  <nav><a href="pass.html?project=skyline&amp;layer=stage&amp;m=4974&amp;yaw=-70&amp;pitch=-12&amp;map=0">Stage</a><a href="fuji-drive.html?view=N6200">Fuji</a><a href="./#board">Board</a></nav>
+</header>
+<main>
+  <div class="title"><div><div class="id">湖尻 &nbsp; / &nbsp; KOJIRI &nbsp; · &nbsp; 4.VQ.019</div><h1>One crown above the lake</h1></div><span class="length" id="length">Southbound &nbsp; · &nbsp; 34 m</span></div>
+  <div class="work">
+    <section>
+      <div id="viewer">
+        <canvas id="scene" aria-label="Kojiri lake turnoff from the driver's seat"></canvas>
+        <div id="status" role="status">Opening the archived road…</div>
+        <div id="left" class="tag before">Build 23</div><div id="right" class="tag after">+ one tree</div>
+        <div id="divider"><b>‹ ›</b></div>
+        <input type="range" min="0" max="1000" value="700" id="split" aria-label="Before and after divider">
+      </div>
+      <div class="transport">
+        <button id="play" disabled>Play</button>
+        <input type="range" id="station" aria-label="Guide position" min="4966" max="5000" step=".01" value="4974">
+        <input type="number" id="m" aria-label="Guide metres" min="4966" max="5000" step=".1" value="4974">
+        <small>m</small>
+        <select id="speed" aria-label="Playback speed"><option value="1">Crawl</option><option value="3" selected>Slow</option><option value="8">29 km/h</option><option value="14">50 km/h</option></select>
+      </div>
+      <p id="note">Drag the divider across the right side of the road. Only the extra foreground tree changes.</p>
+    </section>
+    <aside>
+      <div class="sub">DRIVER VIEW</div>
+      <div class="options"><button id="glance">Look left</button><button id="drive">Ahead</button></div>
+      <div class="options"><button id="old">Before</button><button id="both">Split</button><button id="new">After</button></div>
+      <div class="sub">ALONG THE TURN</div>
+      <div id="stops">
+        <button data-m="4972.4">Sign contrast <span>4,972.4</span></button>
+        <button data-m="4974">Lake turn <span>4,974</span></button>
+        <button data-m="4982">Open water <span>4,982</span></button>
+        <button data-m="4987">Closest overlap <span>4,987</span></button>
+        <button data-m="4998">Past the crest <span>4,998</span></button>
+      </div>
+      <div class="sub">LAKE VIEW · WATER RETAINED</div>
+      <div id="lake">—</div>
+      <svg viewBox="0 0 246 62" preserveAspectRatio="none" id="meter" role="img" aria-label="Visible water area over distance"></svg>
+      <div id="current"></div>
+      <p id="water-note">Left view after planting, sampled each metre. Bars show visible water. Amber marks any loss.</p>
+    </aside>
+  </div>
+  <section id="details">
+    <div><div class="id">01 / EVIDENCE</div><h2>Below the footpath</h2><p id="observed"></p></div>
+    <div><div class="id">02 / SIGHTLINE</div><h2>Keep the gap open</h2><p id="protected"></p></div>
+    <div><div class="id">03 / COST</div><h2>Reuse a native tree</h2><p id="cost">+1,280 nominal LOD0 triangles<br>+0 texture files · +0 collisions</p><p>The silhouette is a browser proxy. The actual tree, lighting and culling need a separate game check.</p></div>
+  </section>
+  <details>
+    <summary>Survey limits, credits and rendering cost</summary>
+    <p>The line beside the path is partly confirmed as a handrail. Build 23 predates that addition. This comparison holds the archived terrain, signs, original trees and their shadows fixed. Ground planting and turnoff changes from later builds are excluded. The proposed tree has no extra browser shadow.</p>
+    <p>The water test uses a 1.4 m eye and a left turn of 70° at 1,920 × 1,080. Two additional eyes check the end of the protected approach. The playback controls change the camera, not the archived measurements. Trees outside the model may screen a real view.</p>
+    <button id="sample">Measure both passes</button>
+    <div id="timing">Browser frame intervals only. Keep this tab visible during the check.</div>
+    <ul id="credits"></ul>
+  </details>
+</main>
+<script type="module" src="kojiri.js"></script>
+</html>

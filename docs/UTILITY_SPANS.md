@@ -39,7 +39,12 @@ For a new trace, project returns along the straight horizontal chord between sha
 
 ## Repeat or remove
 
-Opt in by calling `add_utility(target, survey_folder)` after fixtures and before horizon, planting or any dependent hashes. Use the pre-existing LP archive under `data/raw/2019/LP/Ground/08/MF/70`. The generator pins the archive, guide, lanes, fitted frame, pavement, terrain and resolved scenery. Its validation record binds the source, prior furniture, new strips, collision and existing DDS files. Keep the ordinary roadside counts for inventory checks. Use `combined_totals(stage["validation"])` for the final shared DDS report and preview counts.
+Add `-UtilitySpans` to the [private build wrapper](../scripts/build-stage.ps1). It runs `add_utility(target, survey_folder)` after the optional coping fit and before planting. Use the pre-existing LP archive under `data/raw/2019/LP/Ground/08/MF/70`. The generator pins the archive, guide, lanes, fitted frame, pavement, terrain and resolved scenery. Its validation record binds the source, prior furniture, new strips, collision and existing DDS files.
+
+1. Keep the same unmodified pre-utility `-CopingControl` for every pass. Applying the lines first would invalidate the exact input used to fit the wall tops.
+2. Generate a fresh dry control with `-UtilitySpans` and the desired coping setting. Use the resulting manifest for `-FlankReference` if warm paint is wanted. A pre-utility flank reference describes a different stage.
+3. Generate planting against the matching dry preview and repeat the same flags for the planted pass. The original survey trees remain separate. The low-plant filter reserves the pole footprints. The stand and fringe generators also reserve the wire chords in plan. A new dry control or different draw limit requires a new planting plan.
+4. Review the verified local preview. The generator keeps utility IDs separate from roadside IDs. The archived digest binds the Utility lines label to the placed strips. The preview and private report pool cap and cable triangles by material, so use the roadside inventory for guardrail lengths and the independent utility record for wire counts.
 
 Run the independent checks from the checkout.
 
@@ -48,4 +53,4 @@ uv run --frozen pytest -q tests/test_utility_spans.py
 uv run --frozen python integrations/utility_spans.py $prepared $report --markers $markers
 ```
 
-With slim markers the verifier also accepts their conventional path beside the private build's `acr` directory. Omit the generation call to restore the original geometry. Keep the survey register to preserve the reviewed observations and the camera hold. Rebuild dependent plans when the optional layer changes.
+With slim markers the verifier also accepts their conventional path beside the private build's `acr` directory. Omit `-UtilitySpans` to restore the original geometry. Keep the survey register to preserve the reviewed observations and the camera hold. Rebuild dependent plans when the optional layer changes.

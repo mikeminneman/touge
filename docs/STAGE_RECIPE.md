@@ -50,7 +50,12 @@ For b24, use the [lean planting process](PLANTING.md) with both reviewed banks, 
 * Each `[[step]]` has a unique `name` and optional `mode` of `fit` (default), `package` or `review`. Review includes private packaging. Use local names of letters, digits, underscores and hyphens starting with a letter or digit. Unknown fields, arbitrary flags, paths and commands are rejected.
 * References name other steps in the same recipe. Use `flank_reference` with `flank_trial = "core"` or `"extended"`, `coping_control` for a registered dry review, or `plant_from` for a matching dry review. Planting accepts optional `green_banks` and `fringe_cap` from 1 to 32 within the approved cell count. Each referenced build needs matching base options, compact ground and paving. The planner checks that paint and coping references agree. It rejects cycles, missing controls and planted controls.
 * `--step` includes only the requested step and its transitive controls, in dependency order. For example, b24 requires b20, b22 and b23. The paint-only b21 comparison is independent.
+* On Skyline only, `sign_finish = true` needs `fixtures = true`. This selects the [Kojiri sign finishes](SIGN_FINISH.md) for the entire comparison. Keep the historical controls unchanged when replaying their original materials.
 * Numbering is deliberately separate. For a new review, add `--archive b21=41` only if 41 is unused. Repeat the option with distinct numbers for other reviews. The planner checks the history directory and reserves nothing. The builder checks again. An optional `--compare-installed b21` requests read-only comparison for that numbered Skyline review when manually built. Omit it for other roads. Keep a unique matching dry archive before any coping trial.
+
+### Optional replay trial
+
+For the [fifth Nagao pole and replay adjustment](UTILITY_CAMERA.md), set `utility_spans = true` and `utility_camera_control = "b20"` on a new package or review step with slim markers. Keep the same camera reference on its paint and planting steps. The reference must be a dry review with automatic cameras, before fitting cables or adding utilities or flanks. A pre-coping control can fill both slots. A chord fit reserves all five poles before the camera file is generated. The private wrapper checks the route and rejects existing camera overrides.
 
 ## Act on the evidence
 

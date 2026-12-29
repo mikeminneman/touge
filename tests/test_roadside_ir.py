@@ -156,6 +156,46 @@ def test_report_rejects_lost_templates_collision_and_fallback_materials():
         rs.verify_roadside(stage, report)
 
 
+def test_pooled_utility_report_preserves_the_roadside_inventory(monkeypatch):
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "integrations")
+    )
+    templates = {}
+    instances = []
+    report = {"templates": {}}
+    counts = {"cap": 4, "cable": 4}
+    extra = {"cap": 200, "cable": 552}
+    for role, count in counts.items():
+        key = rs.PREFIX + role
+        templates[key], instance = rs._strip(
+            key, role, np.array([[0.0, 2.0, 0.0], [1.0, 2.0, 0.0]]), -rs.UP, 1
+        )
+        instances.append(instance)
+        report["templates"][key] = "strip"
+        rel = templates[key]["acr_strip"]["texture"]
+        report["strip:" + rel] = f"{count + extra[role]} triangles, {rel} through a MIC"
+    stage = {
+        "id": "test",
+        "objects": {"templates": templates, "instances": instances},
+        "validation": {
+            "roadside": {"triangles": counts, "strips": 2},
+            "utility": {"triangles": extra},
+        },
+    }
+    data = {"stage": "test", "cell": {"visuals": {"objects": report}}}
+    assert rs.verify_roadside(stage, data) == {
+        "triangles": {"cap": 4, "cable": 4},
+        "strips": 2,
+    }
+    extra["cable"] -= 4
+    with pytest.raises(ValueError, match="roadside section"):
+        rs.verify_roadside(stage, data)
+    extra["cable"] += 4
+    counts["cable"] += 4
+    with pytest.raises(ValueError, match="triangle counts"):
+        rs.verify_roadside(stage, data)
+
+
 def test_trim_stops_tracking_each_terrain_ripple():
     s = np.arange(0.0, 18.5, 0.5)
     grade = 870 - s * 0.066

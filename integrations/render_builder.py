@@ -135,6 +135,7 @@ def main():
     parser.add_argument("--branch-apron", action="store_true")
     parser.add_argument("--fork-paint", action="store_true")
     parser.add_argument("--center-dashes", action="store_true")
+    parser.add_argument("--approach-paint", action="store_true")
     parser.add_argument("--flank-reference", type=Path)
     parser.add_argument("--flank-trial", choices=("core", "extended"))
     parser.add_argument("--gutters", action="store_true")
@@ -154,6 +155,10 @@ def main():
         parser.error("--fork-paint requires --aprons and --compact")
     if args.center_dashes and not (args.aprons and args.compact):
         parser.error("--center-dashes requires --aprons and --compact")
+    if args.approach_paint and not (args.branch_apron and args.gutters):
+        parser.error("--approach-paint requires --branch-apron and --gutters")
+    if args.approach_paint:
+        from integrations import approach_paint
     if args.flank_trial and not args.flank_reference:
         parser.error("--flank-trial requires --flank-reference")
     if args.flank_reference:
@@ -187,6 +192,11 @@ def main():
             ("touge_flank" in report["cell"]["visuals"]) == bool(args.flank_reference),
             "Flank selection and private report disagree",
         )
+        _require(
+            ("touge_approach_paint" in report["cell"]["visuals"])
+            == args.approach_paint,
+            "Approach paint selection and private report disagree",
+        )
         if args.gutters:
             print("Flush lining", gutter_builder.verify(args.stage, report))
         if args.grove:
@@ -217,6 +227,8 @@ def main():
                     args.stage, report, reference=args.flank_reference, trial=trial
                 ),
             )
+        if args.approach_paint:
+            print("Approach paint", approach_paint.verify(args.stage, report))
         print(
             verify(
                 args.stage,
@@ -288,6 +300,9 @@ def main():
             args.stage, args.survey, args.flank_reference, trial=trial
         )
         flank_builder.patch(private.with_name("Visuals.cs"), info)
+    if args.approach_paint:
+        info = approach_paint.prepare(args.stage, args.survey)
+        approach_paint.patch(private.with_name("Visuals.cs"), info)
     horizon_builder.publish_project(args.builder, args.work, private)
 
 
