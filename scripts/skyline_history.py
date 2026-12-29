@@ -96,6 +96,8 @@ def rows(root, manifests, live=None):
                 ("gutters", "Gutters"),
                 ("grove", "Distant forest"),
                 ("canopy_shade", "Shaded verge"),
+                ("terrain_guard", "Refined shoulders"),
+                ("grove_detail", "Leaf texture"),
             )
             if run.get(key) is True
         ]

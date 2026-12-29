@@ -37,6 +37,7 @@ def prepare(
     fixtures=False,
     grove=False,
     canopy_shade=False,
+    grove_detail=False,
     island=False,
     plant_plan: Path | None = None,
 ):
@@ -44,6 +45,8 @@ def prepare(
         grove and foothills and ridge == "balanced" and relief != "off"
     ):
         raise ValueError("Canopy shade needs the registered grove and regional relief")
+    if grove_detail and not grove:
+        raise ValueError("Grove detail needs a registered grove")
     print(validate(source))
     stage = json.loads((source / "stage.json").read_text(encoding="utf-8"))
     line = np.array(stage["road_line"])
@@ -114,7 +117,7 @@ def prepare(
     if grove:
         from grove_layer import add_grove
 
-        print("Distant forest", add_grove(target, cloud.parent))
+        print("Distant forest", add_grove(target, cloud.parent, detail=grove_detail))
     photo = import_photos(cloud.parents[3], cloud.parent.name, menu_only=True)
     print("Menu preview", prepare_preview(target, cloud, photo))
     if plant_plan is not None:
@@ -137,6 +140,7 @@ if __name__ == "__main__":
     parser.add_argument("--fixtures", action="store_true")
     parser.add_argument("--grove", action="store_true")
     parser.add_argument("--canopy-shade", action="store_true")
+    parser.add_argument("--grove-detail", action="store_true")
     parser.add_argument("--island", action="store_true")
     parser.add_argument("--plant-plan", type=Path)
     prepare(**vars(parser.parse_args()))

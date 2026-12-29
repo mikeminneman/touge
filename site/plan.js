@@ -192,6 +192,9 @@ export const milestones = [
             ["4.97", "Refit the shoulder surface without introducing new steps beside the road"],
             ["4.98", "Package and verify the five weathered roadside materials"],
             ["4.99", "Extend the Kojiri branch to the limit of reliable ground coverage"],
+            ["4.100", "Check repaired shoulders against both the wheel surface and previous display"],
+            ["4.101", "Recheck plant roots and guardrail clearance after the shoulder changes"],
+            ["4.102", "Check the warm paint near the start and the new Kojiri turn in Free Practice"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

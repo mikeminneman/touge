@@ -74,7 +74,7 @@ def surface_info(stage):
     return stats
 
 
-def verify(stage, report, *, compact, slim, margin=400, aprons=False):
+def verify(stage, report, *, compact, slim, margin=400, aprons=False, guard=False):
     visuals = report["cell"]["visuals"]
     meta = json.loads((stage / "stage.json").read_bytes())
     _require(meta["id"] == report["stage"], "Wrong stage report")
@@ -86,6 +86,15 @@ def verify(stage, report, *, compact, slim, margin=400, aprons=False):
         )
     if compact:
         info = surface_info(stage)
+        audit = info.get("terrain", {}).get("guard")
+        _require(guard == (audit is not None), "Mismatch in shoulder refinement")
+        if guard:
+            _require(
+                0 <= audit["added_triangles"] <= 25000
+                and audit["after"]["over_20cm"] <= audit["before"]["over_20cm"]
+                and audit["after"]["max_m"] <= audit["before"]["max_m"] + 0.001,
+                "Unverified shoulder refinement",
+            )
         _require(
             visuals.get("touge_surface_sha256") == info["visual_sha256"]
             and sum(report["baked"]["dr2_triangles_per_material"].values())
@@ -119,6 +128,7 @@ def main():
     parser.add_argument("--survey", type=Path)
     parser.add_argument("--report", type=Path)
     parser.add_argument("--compact", action="store_true")
+    parser.add_argument("--terrain-guard", action="store_true")
     parser.add_argument("--aprons", action="store_true")
     parser.add_argument("--apron-edges", action="store_true")
     parser.add_argument("--apron-review", action="store_true")
@@ -129,6 +139,8 @@ def main():
     parser.add_argument("--slim", action="store_true")
     parser.add_argument("--margin", type=int, default=400)
     args = parser.parse_args()
+    if args.terrain_guard and not args.compact:
+        parser.error("--terrain-guard requires --compact")
     if args.apron_edges and not args.aprons:
         parser.error("--apron-edges requires --aprons")
     if args.apron_review and not (args.apron_edges and args.compact):
@@ -181,6 +193,7 @@ def main():
                 args.stage,
                 report,
                 compact=args.compact,
+                guard=args.terrain_guard,
                 slim=args.slim,
                 margin=args.margin,
                 aprons=args.aprons,
@@ -203,7 +216,7 @@ def main():
     if args.compact:
         from touge.visual_grid import prepare
 
-        prepare(args.stage, args.survey)
+        prepare(args.stage, args.survey, guard=args.terrain_guard)
         stats = surface_info(args.stage)
         source = private.with_name("Visuals.cs")
         code = adapt(

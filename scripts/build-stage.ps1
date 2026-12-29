@@ -25,6 +25,8 @@ param(
     [switch]$Island,
     [switch]$Grove,
     [switch]$CanopyShade,
+    [switch]$GroveDetail,
+    [switch]$TerrainGuard,
     [switch]$Gutters,
     [string]$PlantPlan,
     [switch]$Review,
@@ -55,6 +57,10 @@ if ($Gutters -and -not ($SlimMarkers -and $CompactSurface -and $Aprons)) {
     throw "-Gutters requires -SlimMarkers, -CompactSurface and -Aprons"
 }
 if ($Island -and -not ($Fixtures -and $Aprons)) { throw "-Island requires -Fixtures and -Aprons" }
+if ($GroveDetail -and -not $Grove) { throw "-GroveDetail requires -Grove" }
+if ($TerrainGuard -and -not $CompactSurface) {
+    throw "-TerrainGuard requires -CompactSurface"
+}
 if ($CanopyShade -and (-not $Grove -or $Relief -eq "off")) {
     throw "-CanopyShade requires -Grove and a registered -Relief profile"
 }
@@ -123,6 +129,7 @@ try {
     if ($Fixtures) { $prepareOptions += '--fixtures' }
     if ($Island) { $prepareOptions += '--island' }
     if ($Grove) { $prepareOptions += '--grove' }
+    if ($GroveDetail) { $prepareOptions += '--grove-detail' }
     if ($CanopyShade) { $prepareOptions += '--canopy-shade' }
     if ($PlantPlan) { $prepareOptions += @('--plant-plan', $PlantPlan) }
     & $python (Join-Path $root "integrations/prepare_stage.py") $source $prepared `
@@ -182,6 +189,7 @@ try {
         $renderOptions = @()
         if ($SlimMarkers) { $renderOptions += '--slim' }
         if ($CompactSurface) { $renderOptions += '--compact' }
+        if ($TerrainGuard) { $renderOptions += '--terrain-guard' }
         if ($Aprons) { $renderOptions += '--aprons' }
         if ($ApronEdges) { $renderOptions += '--apron-edges' }
         if ($ApronReview) { $renderOptions += '--apron-review' }
@@ -237,6 +245,8 @@ try {
             fixtures=[bool]$Fixtures
             island=[bool]$Island; grove=[bool]$Grove; gutters=[bool]$Gutters
             canopy_shade=[bool]$CanopyShade
+            grove_detail=[bool]$GroveDetail
+            terrain_guard=[bool]$TerrainGuard
             apron_edges=[bool]$ApronEdges
             apron_review=[bool]$ApronReview; fork_paint=[bool]$ForkPaint
             center_dashes=[bool]$CenterDashes

@@ -12,7 +12,7 @@ from touge.acr import _require
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def add_grove(target, folder):
+def add_grove(target, folder, *, detail=False):
     from acr_map_generator.export import dds, gltf
 
     cfgfile = ROOT / "routes" / (folder.name + ".grove.toml")
@@ -56,6 +56,16 @@ def add_grove(target, folder):
         albedo = grove.albedo
     rgb = albedo(grid, cfg["box"], sampler)
     uv = grove.uv(points[:, :2], cfg["box"])
+    if detail:
+        from touge import visual_leaves
+
+        _require(cfg.get("transition") == "crown", "Leaf detail requires crown shading")
+        uv, rgb = visual_leaves.finish(points, faces, cfg, guide, rgb)
+        stats["leaf_detail"] = {
+            "layout": "surface",
+            "source": "Surveyed crowns and original procedural sprays",
+            "warning": "Leaf detail is inferred. Check mip transitions and motion.",
+        }
     ir = ((points - np.r_[origin, 0])[:, [0, 2, 1]] * [1, 1, -1]).astype("<f4")
     gltf.write_glb(glb, ir, None, uv, {"grove": faces.astype("<u4")}, mesh_name="grove")
     dds.write_bc1_dds(tex, rgb)

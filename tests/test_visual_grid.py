@@ -174,3 +174,47 @@ def test_terrain_refinement_restores_an_outlier_inside_a_coarse_cell(source):
     assert (visible == interior[index]).all(axis=1).any()
     assert stats["max_height_within_2_5m"] <= 0.04
     assert stats["max_height_within_8m"] <= 0.10
+
+
+def test_guard_on_private_surface_keeps_collision_and_road_primitives(source):
+    target, folder, *_ = source
+    original = (target / "collision.glb").read_bytes()
+    control = visual_grid.prepare(target, folder)
+    audit = visual_grid.prepare(target, folder, guard=True)
+    assert (target / "collision.glb").read_bytes() == original
+    assert "guard" not in control["terrain"]
+    assert audit["terrain"]["guard"]["added_triangles"] >= 0
+    assert audit["open_interior_edges"] == audit["max_shared_gap_m"] == 0
+    for field in (
+        "collision_sha256",
+        "attachment_edges",
+        "paint_triangles",
+        "road_triangles",
+        "road",
+    ):
+        assert audit[field] == control[field]
+
+
+def test_shoulders_compare_identical_positions_and_reject_a_different_stage(
+    source, tmp_path, monkeypatch
+):
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from scripts import check_shoulders
+
+    target, folder, grid, _ = source
+    with pytest.raises(ValueError, match="compact"):
+        check_shoulders.check(target)
+    visual_grid.prepare(target, folder)
+    control = tmp_path / "compact"
+    shutil.copytree(target, control)
+    visual_grid.prepare(target, folder, guard=True)
+    result = check_shoulders.compare(target, control)
+    for item in (result, result["baseline"]):
+        assert item["sample"]["paired"] == len(grid) * 2 * 25
+    info = json.loads((control / "stage.json").read_bytes())
+    info["id"] = "other"
+    (control / "stage.json").write_text(json.dumps(info))
+    with pytest.raises(ValueError, match="different"):
+        check_shoulders.compare(target, control)

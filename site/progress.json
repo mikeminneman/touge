@@ -161,7 +161,7 @@
     "4.84": "done",
     "4.85": "done",
     "4.86": "done",
-    "4.87": "active",
+    "4.87": "done",
     "4.88": "active",
     "4.89": "active",
     "4.90": "active",
@@ -171,11 +171,26 @@
     "4.94": "active",
     "4.95": "done",
     "4.96": "done",
-    "4.97": "active",
-    "4.98": "active",
-    "4.99": "active"
+    "4.97": "done",
+    "4.98": "done",
+    "4.99": "active",
+    "4.100": "active",
+    "4.101": "active",
+    "4.102": "todo"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Can the shoulder support what you see?",
+      "text": "At 3,498,000 points beside the road, Build 18 had 3,815 places where the visible ground was over 20 cm from the wheel surface. Build 19 has none at those points. Four still differ by over 10 cm. Both surfaces miss parts of real drainage channels, especially at 5,597 m. The wheel surface stayed fixed."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Nagao · a closer look at the forest edge",
+      "text": "Build 18 darkens the pale band beneath surveyed tree crowns and gives the concrete, coping, kerbs, posts and cables a weathered finish. Switching from Build 17 changes six textures at the same package size. Compare the stationary view and pavement under game lighting before drawing conclusions."
+    },
     {
       "milestone": 4,
       "date": "2026-12-28",

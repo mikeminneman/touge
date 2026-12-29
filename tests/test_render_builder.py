@@ -138,6 +138,7 @@ def test_margin_hook_refuses_unrecognized_source():
         ("--aprons --fork-paint", "--fork-paint requires"),
         ("--compact --fork-paint", "--fork-paint requires"),
         ("--compact --center-dashes", "--center-dashes requires"),
+        ("--terrain-guard", "--terrain-guard requires"),
         ("--aprons --center-dashes", "--center-dashes requires"),
     ],
 )
@@ -213,3 +214,26 @@ def test_center_dashes_check_one_transfer(tmp_path, monkeypatch, with_fork):
     )
     render.main()
     assert calls == [(tmp_path, with_fork)]
+
+
+def test_guard_must_match_selection_and_preserve_checked_error(tmp_path):
+    report = example(tmp_path)
+    path = tmp_path / "render" / "touge_surface.json"
+    stats = json.loads(path.read_bytes())
+    with pytest.raises(ValueError, match="Mismatch in shoulder"):
+        render.verify(tmp_path, report, compact=True, slim=True, guard=True)
+    summary = {
+        "before": {"over_20cm": 5, "max_m": 0.32},
+        "after": {"over_20cm": 0, "max_m": 0.102},
+        "added_triangles": 18,
+    }
+    stats["terrain"] = {"guard": summary}
+    path.write_text(json.dumps(stats))
+    render.verify(tmp_path, report, compact=True, slim=True, guard=True)
+    with pytest.raises(ValueError, match="Mismatch in shoulder"):
+        render.verify(tmp_path, report, compact=True, slim=True)
+    for changed in ({"max_m": 0.35}, {"over_20cm": 6}):
+        summary["after"] = {"over_20cm": 0, "max_m": 0.102, **changed}
+        path.write_text(json.dumps(stats))
+        with pytest.raises(ValueError, match="Unverified shoulder"):
+            render.verify(tmp_path, report, compact=True, slim=True, guard=True)

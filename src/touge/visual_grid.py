@@ -256,7 +256,7 @@ def _digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def prepare(target: Path, folder: Path):
+def prepare(target: Path, folder: Path, *, guard=False):
     """Write only render/touge_surface.glb and its companion audit."""
     target, folder = Path(target), Path(folder)
     stage, doc, data = terrain_ir._read(target)
@@ -298,6 +298,19 @@ def prepare(target: Path, folder: Path):
         display, _faces(len(display), cols), cuts[keep]
     )
     terrain, triangles, terrain_stats = _terrain(display, land, old_edge, outer_count)
+    if guard:
+        from . import terrain_guard
+
+        terrain, triangles, terrain_stats = terrain_guard.refine(
+            display,
+            land,
+            faces,
+            old_edge,
+            outer_count,
+            terrain,
+            triangles,
+            terrain_stats,
+        )
     payload = _encode(doc, terrain, triangles, vertices, asphalt, lines)
     render = target / "render"
     render.mkdir(exist_ok=True)
