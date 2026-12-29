@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {logKey,preferredLog,archived,comparison,gameViews,historyInfo,links,restore,stops,summary,timingLabel} from "./drive-check.mjs";
+import {promptAt,logKey,preferredLog,archived,comparison,gameViews,historyInfo,links,restore,stops,summary,timingLabel} from "./drive-check.mjs";
 
 test("pair defaults to the closest older capture and never compares a build with itself",()=>{
   const photos=[19,15,8].map(number=>({number}));
@@ -65,14 +65,14 @@ test("checkpoints use increasing guide stations and preserve station in each vie
   }
 });
 test("drive notes follow stations and no static screenshot counts as a drive",()=>{
-  for(const raw of [null,"bad","{}","false"])assert.match(summary(restore(raw)),/^0 \/ 14 reviewed/);
+  for(const raw of [null,"bad","{}","false"])assert.match(summary(restore(raw)),/^0 \/ 18 reviewed/);
   const copy=restore(JSON.stringify([
     {guide_m:710,notes:"test",result:"flag"},{guide_m:250,result:"pass"},
     {guide_m:4915,notes:"a".repeat(3010),result:"maybe"}
   ]));
   assert.equal(copy.find(row=>row.guide_m===710).notes,"test");
   assert.equal(copy.find(row=>row.guide_m===4915).notes.length,3000);
-  assert.equal(summary(copy),"2 / 14 reviewed · 1 flagged");
+  assert.equal(summary(copy),"2 / 18 reviewed · 1 flagged");
   assert.deepEqual(restore(JSON.stringify(copy)),copy);
 });
 
@@ -95,4 +95,33 @@ test("new drive logs retain older notes without assigning them to a build",()=>{
   assert.equal(prior.find(r=>r.guide_m===710).notes,"An old drive");
   assert.equal(prior.find(r=>r.guide_m===4915).result,"flag");
   assert.equal(prior.find(r=>r.guide_m===4954).result,"");
+});
+
+test("drive instructions use actual feature receipts and preserve the selected archive",()=>{
+  const early={number:837,features:[]};
+  const late={number:12,features:["Kojiri turn markings","Kojiri tapered median","Muted white lines","Toll warning","Southern dashes","62 red panels"]};
+  assert.equal(promptAt(11447,early).references.length,0);
+  assert.equal(promptAt(4954).references.length,0);
+  assert.equal(promptAt(4954,late).references.length,3);
+  assert.match(promptAt(11447,late).checks.join(" "),/red bands/);
+  assert.match(promptAt(12857,late).checks.join(" "),/five white/);
+  assert.match(promptAt(7900,late).checks[0],/first breaks/);
+  assert.match(promptAt(250,late).references[0][1],/prior=50/);
+  for(const [m] of stops){
+    for(const [,url] of promptAt(m,late).references) {
+      const q=new URL(url,"http://localhost/").searchParams;
+      if(url.startsWith("pass"))assert.equal(q.get("vs"),"12");
+      if(url.startsWith("dashes"))assert.equal(q.get("b"),"12");
+    }
+  }
+  assert.throws(()=>promptAt(5,late));
+});
+
+test("extra stops never move previous notes",()=>{
+  const old=stops.filter(([m])=>![6186,11447,12206,12857].includes(m));
+  assert.equal(old.length,14);
+  const saved=old.map(([guide_m])=>({guide_m,notes:"at "+guide_m,result:"pass"}));
+  const current=restore(JSON.stringify(saved));
+  assert.equal(summary(current),"14 / 18 reviewed · 0 flagged");
+  for(const row of current)assert.equal(row.notes,row.result?"at "+row.guide_m:"");
 });

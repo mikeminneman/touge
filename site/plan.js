@@ -227,6 +227,8 @@ export const milestones = [
             ["4.132", "Repeat a complete layout for paint trials without copying the whole recipe"],
             ["4.133", "Recheck Kojiri, the south toll and the shoulder drops in the combined build"],
             ["4.134", "Check the uneven turf boundary around the Kojiri median from the driving lane"],
+            ["4.135", "Compare the two additional drain runs on matching stages and recheck all planted footprints"],
+            ["4.136", "Check the cost and visibility of the proposed hillside trees in the packaged route"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
@@ -297,6 +299,7 @@ export const milestones = [
             ["4.VQ.017", "[Visual] Break up the Nagao tree line and pale repeating grass seen in Build 15"],
             ["4.VQ.019", "[Visual] Test measured crowns below Kojiri at 4,974 m while keeping the footpath and lake opening clear"],
             ["4.VQ.021", "[Visual] Check missing scrub in the forward view over the Kojiri branch at 5,020–5,100 m"],
+            ["4.VQ.022", "[Visual] Test sixteen Minami trees against the airborne canopy and every protected Fuji viewpoint"],
           ]],
           ["Performance", [
             ["4.VQ.004", "[Visual] Measure packages and three moving passes per version, including the runoff"],

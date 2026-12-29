@@ -212,9 +212,30 @@
     "4.131": "active",
     "4.132": "active",
     "4.133": "active",
-    "4.134": "active"
+    "4.134": "blocked",
+    "4.VQ.022": "active",
+    "4.135": "active",
+    "4.136": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Why the grass still juts into the Kojiri approach",
+      "text": "The first four metres of the jagged edge dominate the view at 4,948 m. The step shows up on all three airborne passes, but individual display faces cross both levels. A raised kerb behind the grass would still leave those patches in view. The new chart shows where the vehicle scan begins."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "A fuller hillside above the southern toll",
+      "text": "The artist’s new comparison uses sixteen tree shapes of two sizes. Sixteen measured sites passed the offline sightline test across all three Fuji viewpoints. Their shapes, sway and appearance in ACR still need checking. The softer bank treatment is a separate browser experiment."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Record the next drive in 18 places",
+      "text": "The drive log adds the buried cable, Minami descent, a left drainage channel and the toll warning approach. It keeps older notes at their original stations. Select the build you drove. The photos on the left come from stationary checks and are labelled separately."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -761,6 +782,21 @@
     },
     {
       "milestone": 4,
+      "title": "Kojiri kerb section",
+      "src": "generated/projects/skyline/kojiri/kerb-34.png",
+      "caption": "Build 34 at 4,948 m. Red areas on the plan are unresolved ground rendered as grass. The dotted line marks the beginning of vehicle coverage. Open separately to see the measurements.",
+      "type": "image"
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Minami · sixteen trees on the hillside",
+      "src": "generated/crown/v6/index.html?take=toll&split=0",
+      "requires": "generated/crown/v6/index.json",
+      "caption": "Compare the ten and sixteen tree groups behind the offices. These are substitute shapes on Build 31. The soft bank edge is a browser study.",
+      "type": "iframe"
+    },
+    {
+      "milestone": 4,
       "title": "Build 34 · measured taper at Kojiri",
       "src": "pass.html?project=skyline&map=0&layer=reference&vs=34&view=high&m=4958&yaw=90&pitch=-76",
       "requires": "generated/projects/skyline/history/b34/index.json",
@@ -900,7 +936,7 @@
       "src": "drive-check.html",
       "type": "iframe",
       "requires": "generated/projects/skyline/drive/b8/start.jpg",
-      "caption": "Slide between the stationary starts. Check the opening sequence and service park separately. Follow the 14 stops and save your own notes for each build on this device."
+      "caption": "Choose the matching build, then check 18 locations from Nagao to the finish. Notes save in this browser and can be exported as JSON. The left and right captures have their own build numbers."
     },
     {
       "milestone": 4,

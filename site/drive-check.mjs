@@ -8,9 +8,13 @@ export const stops = [
   [4915,"Kojiri fork","Follow the right fork. Check for grass in the pavement or paint across the turn by the island, about 50 m ahead. Does the car stay settled across the join?"],
   [4954,"Side road","Stay on the main route. Look left across the junction for a detached wedge of asphalt, a bare slope or a floating kerb. Record which opening and how far from the island."],
   [5760,"Cable rails","Check the right shoulder and the short gap between two candidate runs. Their material and endpoints remain uncertain."],
+  [6186,"Buried cable","Check the cable to the left as you head south. The model partly buries it in a steep bank. A drainage channel may be missing here. Its true depth is unresolved."],
   [7900,"Middle join","Check for a steering kick, bump or missing road surface at the join. About 330 m later, look for the start of the measured dashes. Note any late calls."],
   [9948,"Right shoulder","Watch the drop on the right from the through lane. Note daylight through the terrain or a sudden change of bank. Do not drive onto the verge to test it."],
   [10300,"South join","Check the road edge, camber and sense of speed. Note any sudden change in grip or frame rate."],
+  [11447,"Minami descent","Check whether the road markings remain readable over the crest and through the left bend. Note a broken or flashing stripe."],
+  [12206,"Left drainage","Watch the left edge of the road. Look for a missing shoulder, daylight or a flat strip crossing the grass. Stay in the lane."],
+  [12857,"Toll approach","Look at the bank above the offices on the left, then the transition under the toll roof. Check whether the lane stays legible."],
   [12890,"South toll","Look for grass slivers across the forecourt, signs floating over the bank or a roof clipping the car."],
   [13840,"Finish","Check timing and the end call. Keep enough room to stop. Record any recovery or frame-time problems from the drive."],
 ];
@@ -29,6 +33,45 @@ export function preferredLog(log,requested){
   if(!info||requested==="unassigned")return null;
   return log.builds.some(row=>row.number===requested)?requested:info.matched;
 }
+// Bind instructions to the reviewed receipt rather than guessing from the build number.
+export function promptAt(m,build){
+  const base=stops.find(row=>row[0]===m);
+  if(!base)throw Error("Unknown checkpoint");
+  const checks=[base[2]], references=[];
+  if(!build)return {checks,references};
+  const {features,number}=build;
+  const has=s=>features.includes(s);
+  const red=features.some(label=>/^\d+ red panels$/.test(label));
+  if(m===250 && has("Muted white lines")){
+    checks.push("Check the muted white line in sunshine and in shadow. Look for a repeating pattern near the bonnet.");
+    references.push(["Compare the two white finishes",archived(m,number)+"&prior=50"]);
+  }
+  if(m===4954 && has("Kojiri turn markings")){
+    checks.push("The stop marking faces side traffic. Check that it stays off the main road.");
+    references.push(["Read the mobile scan","turn.html"],["Look from the side road",archived(4968,number)+"&view=branch"]);
+  }
+  if(m===4954 && has("Kojiri tapered median")){
+    checks.push("Check both edges of the taper on the right. Watch the rough grass edge near its narrow end.");
+    references.push(["Median from above",archived(4958,number)+"&view=high&yaw=90&pitch=-76"]);
+  }
+  if(m===6186)references.push(["Reverse view of the cable",archived(6194,number)+"&view=back&yaw=199&pitch=-3"]);
+  if(m===9948){
+    references.push(["Check the shoulder survey","right-drop.html"]);
+    if(red)checks.push("Use the red bands to locate the bend. The centre stripe should stay continuous here.");
+  }
+  if(m===11447 && red)checks.push("The red bands should sit inside the left lane. Report any shimmer or paint covering the white lines.");
+  if((m===7900 || m===11447) && has("Southern dashes")){
+    if(m===7900)checks[0]="Check for a bump at the join and the first breaks in the white stripe just after it. Note any late calls.";
+    else checks.push("The centre line breaks between some of the red bands. Some white strokes may still look too long.");
+    references.push(["Compare stripe measurements","dashes.html?set=south&b="+number+"&gap="+(m===7900?1:105)]);
+  }
+  if(m===12857 && has("Toll warning")){
+    checks.push("Look for five white characters on the asphalt. Record where the warning becomes readable and whether any stroke disappears.");
+    references.push(["Compare the five characters","inscription.html"]);
+  }
+  return {checks,references};
+}
+
 export function restore(raw) {
   let saved;
   try { saved = JSON.parse(raw); } catch { saved = {}; }
@@ -142,7 +185,19 @@ function init(){
       $("selected-build").textContent="View Build "+notebook+" ↗";
       $("selected-build").href=archived(m,notebook);
     }
-    $("look").textContent=stops[i][2];
+    const cue=promptAt(m,library?.builds.find(b=>b.number===notebook));
+    $("look").textContent=cue.checks.join(" ");
+    const more=$("detail-links");
+    more.replaceChildren();
+    more.hidden=!cue.references.length;
+    for(const [text,href] of cue.references){
+      const link=document.createElement("a");
+      link.href=href;
+      link.target="_blank";
+      link.rel="noopener";
+      link.textContent=text+" ↗";
+      more.append(link);
+    }
     for(const [id,url] of Object.entries(links(m))) $(id).href=url;
     for(const {a,number} of archives) a.href=archived(m,number);
     const proof=$("evidence");
