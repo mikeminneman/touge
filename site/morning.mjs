@@ -224,6 +224,8 @@ async function start(){
   }
   window.addEventListener("storage",e=>{if(e.key===null||e.key===logKey(number))loadNotes();});
   loadNotes();
+  fetch("generated/projects/skyline/runs/morning43/index.json",{method:"HEAD"})
+    .then(r=>{if(r.ok)$("runGallery").hidden=false;}).catch(()=>{});
   $("message").hidden=true;
   $("review").hidden=false;
   if(/^#(?:at-\d+|pairs)$/.test(location.hash))$(location.hash.slice(1))?.scrollIntoView();

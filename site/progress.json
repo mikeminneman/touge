@@ -91,7 +91,7 @@
     "4.34": "done",
     "4.35": "done",
     "4.36": "done",
-    "4.37": "todo",
+    "4.37": "done",
     "4.38": "done",
     "4.39": "active",
     "4.40": "done",
@@ -128,6 +128,7 @@
     "4.2": "active",
     "4.3": "done",
     "4.4": "active",
+    "4.5": "active",
     "4.50": "done",
     "4.51": "done",
     "4.52": "done",
@@ -253,9 +254,18 @@
     "4.171": "active",
     "4.172": "active",
     "4.173": "done",
-    "4.174": "done"
+    "4.174": "done",
+    "4.175": "done",
+    "4.176": "active",
+    "4.177": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Build 43 reached the finish · 69 frames",
+      "text": "The last frame shows FINISH and S3. Review the wall bases at 14 and 36, the turn onto a paved branch at 28–29, the right shoulder at 49 and the waving stripes at 50–52. Reverse and recovery views stay separate. The clock and penalty are shown independently. Frame times and the cause of each recovery remain open."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -972,6 +982,19 @@
     }
   ],
   "demos": [
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Skyline · the full drive",
+      "key": "drive-frames",
+      "short": "Drive photos",
+      "order": 1,
+      "label": "Review 69 screenshots",
+      "src": "drive-frames.html?run=morning43#49",
+      "requires": "generated/projects/skyline/runs/morning43/index.json",
+      "tasks": ["4.37", "4.175", "4.176", "4.177", "4.172"],
+      "caption": "Select a topic, step through the drive and open a nearby 3D view. The HUD distance follows the car. For unclear viewpoints the viewer leaves the 3D link out."
+    },
     {
       "milestone": 4,
       "title": "[Visual] Kojiri · one crown above the lake",

@@ -267,6 +267,9 @@ export const milestones = [
             ["4.172", "Check the right bank at 9.698 km timed in ACR for a visible gap or a material seam"],
             ["4.173", "Check whether a new group of shrubs would fit the measured bank without disturbing the hollow"],
             ["4.174", "Keep the original vegetation mesh when Windows prevents a stage rollback"],
+            ["4.175", "Index a complete drive with original screenshots, timed distances and the finish display"],
+            ["4.176", "Check how the through route reads at Kojiri and why a paved branch prompts recovery"],
+            ["4.177", "Inspect the grey hillside near the lake and pale terrain triangles beyond the finish"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

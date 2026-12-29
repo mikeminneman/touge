@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Touge · Drive review</title>
+  <link rel="stylesheet" href="morning.css">
+  <link rel="stylesheet" href="drive-frames.css">
+  <script type="module" src="drive-frames.mjs"></script>
+</head>
+<body>
+  <header>
+    <a href="morning.html" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; DRIVE CARD ↗</a>
+    <span>HAKONE &nbsp; + &nbsp; ASHINOKO</span>
+  </header>
+  <main>
+    <div class="title"><h1>Drive review</h1><strong id="status" role="status">Checking the archive…</strong></div>
+    <article hidden id="run">
+      <nav class="between" aria-label="Browse screenshots">
+        <label>Show <select id="topic"><option value="">All frames</option></select></label>
+        <div class="steps">
+          <button id="previous" aria-label="Previous frame">←</button>
+          <span id="position"></span>
+          <button id="next" aria-label="Next frame">→</button>
+        </div>
+        <button id="last">Last frame ↗</button>
+      </nav>
+      <div class="top">
+        <figure>
+          <a id="zoom" target="_blank" rel="noopener" aria-label="Open original screenshot at full size">
+            <img id="shot" width="1920" height="1080" alt="">
+          </a>
+          <figcaption id="error" role="status" hidden></figcaption>
+        </figure>
+        <aside aria-live="polite">
+          <div class="tag" id="context"></div>
+          <h2 id="topicLabel"></h2>
+          <dl>
+            <div><dt>HUD distance</dt><dd id="distance"></dd></div>
+            <div><dt>Clock</dt><dd id="time"></dd></div>
+            <div><dt>Penalty</dt><dd id="penalty"></dd></div>
+          </dl>
+          <p id="observation"></p>
+          <div class="buttons"><a id="scene" target="_blank" rel="noopener">3D vicinity ↗</a></div>
+          <p id="estimate"></p>
+        </aside>
+      </div>
+      <div class="between caption"><strong id="count"></strong><p>Use ← → to step through. Select the photo for full size.</p></div>
+      <div id="strip" role="group" aria-label="Frames in capture order"></div>
+      <footer><p>Private game screenshots in capture order. The HUD rounds to 0.1 km and follows the car. Objects in view can be much farther along the route. Recovery and reverse views can move backward on the distance scale. Times and penalties are separate readings.</p></footer>
+    </article>
+  </main>
+</body>
+</html>
