@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Silvergrass height at Minami · Touge</title>
+<link rel="stylesheet" href="susuki.css">
+<script type="module" src="susuki.mjs"></script>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <a class="kicker" target="_top" href="index.html#m/4">峠 &nbsp; TOUGE &nbsp; / &nbsp; ASHINOKO SKYLINE &nbsp; / &nbsp; MINAMI</a>
+    <h1>How tall should <i>silvergrass</i> grow?</h1>
+  </div>
+  <div class="studio">Unreal Engine 5.6.1 &nbsp;·&nbsp; 1920 × 1080<br><span id="population">Two studio renders &nbsp;·&nbsp; 3,905 identical roots</span></div>
+</header>
+<nav aria-label="Planting study">
+  <a id="height" href="susuki.html#pass">Minami heights</a>
+  <a id="minami" href="susuki.html?cover=minami#lane">Minami + low cover</a>
+  <a id="nagao" href="susuki.html?cover=nagao#bend">Nagao + low cover</a>
+  <label id="swap" hidden><input id="only" type="checkbox"> Isolate low cover</label>
+</nav>
+<fieldset id="controls" disabled>
+  <div class="toolbar">
+    <div class="segment" aria-label="Camera location">
+      <button id="driver" aria-pressed="true">Driver’s seat</button><button id="offroad" aria-pressed="false">Off the road</button>
+    </div>
+    <div class="picker">
+      <button id="prev" aria-label="Previous camera">←</button>
+      <select id="stop" aria-label="Camera"></select>
+      <button id="next" aria-label="Next camera">→</button>
+    </div>
+    <div class="segment" aria-label="Comparison mode">
+      <button id="pair" aria-pressed="true">Side by side</button><button id="wipe" aria-pressed="false">Wipe</button>
+    </div>
+  </div>
+  <div id="pictures">
+    <figure id="left">
+      <img id="before" alt="Original field" width="1920" height="1080">
+      <figcaption id="baseline">Original</figcaption>
+    </figure>
+    <figure id="right">
+      <img id="after" alt="Taller silvergrass" width="1920" height="1080">
+      <figcaption>Revised</figcaption>
+    </figure>
+    <div id="line"><span>‹ ›</span></div>
+    <input type="range" id="divider" min="0" max="100" step="0.1" value="50" aria-label="Compare original with revised">
+    <div id="loading" role="status">Loading the matched camera…</div>
+  </div>
+  <div id="meta">
+    <output id="position"></output>
+    <div><a target="_blank" rel="noopener" id="first">Original ↗</a> &nbsp; <a target="_blank" rel="noopener" id="second">Revised ↗</a></div>
+  </div>
+</fieldset>
+<section class="study">
+  <div><h2 id="title">Reading the field</h2><p id="note"></p>
+    <p class="small">Only the grass changes. Studio lighting, terrain, lens and camera position match. The plain surfaces omit trees, barriers and the vehicle interior.</p>
+  </div>
+  <div>
+    <table>
+      <caption>Median visible height across the 200 m field</caption>
+      <thead><tr><th>Distance from road edge</th><th>Original</th><th>Revised</th></tr></thead>
+      <tbody id="heights"></tbody>
+    </table>
+  </div>
+</section>
+<section id="survey" hidden>
+  <h2>Ground cover along the road</h2>
+  <p id="summary"></p>
+  <div id="key"></div>
+  <div class="axis"><span id="start"></span><span>Left verge ↑ &nbsp; · &nbsp; Right verge ↓</span><span id="finish"></span></div>
+  <canvas id="strip" width="1600" height="544" aria-label="Coverage by timed distance and side"></canvas>
+  <output id="sample">Point to the map to inspect a sample.</output>
+  <p class="small">Road straightened for comparison. Each side extends 32 m from the road edge. Dots represent a 60 cm sampling grid and estimated plant footprints. They cannot measure visible leaf density. The survey records raised returns but does not identify species. Pale gaps between samples can appear where bends are straightened.</p>
+  <details><summary>Every sample by reason</summary><table><tbody id="reasons"></tbody></table></details>
+</section>
+<details>
+  <summary>Art direction and checks</summary>
+  <p id="direction">Compare the pale flower heads with the green leaf tips. The revised shoulder uses a leaf-only cutout. Beyond the verge, taller flowering stems rise in irregular groups. No new plants were placed.</p>
+  <p id="checks"></p>
+  <p>Heights estimate the tallest visible texel on each plant above the local slope. A camera sees a mixture of distances, so these medians describe the full planting bands. They are a visual proposal for Japanese silvergrass. The survey cannot identify individual plants.</p>
+  <p>Processed by Touge from FY2019 Virtual Shizuoka via AIGID, CC BY 4.0 · 現存植生図2024 (環境省生物多様性センター) · © OpenStreetMap contributors. Rendered in the standalone studio. No ACR performance claims.</p>
+</details>
+<footer><a href="grass.html#studio">Original Minami study ↗</a> &nbsp; <a target="_top" href="index.html#board/4">Workboard ↗</a></footer>
+</main></body>
+</html>

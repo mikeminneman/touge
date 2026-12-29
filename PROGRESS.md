@@ -461,3 +461,23 @@ Both new toll stations and the original two grass pilots now coexist in a verifi
 A five-view [WorldDEM trial](docs/WORLDDEM.md) kept the same triangulation. At Ashinoko, 35 of 1,920 columns shifted at least a pixel. Across Lake Ashi it was 350. These differences cannot establish accuracy. Keep the current SRTM relief during the vegetation and lighting review. The two public OverTake gallery images suggest testing overlapping foliage, contact and cast shadows and atmospheric depth before changing elevation sources. No third-party mod content was used.
 
 Checks passed for 74 focused Python tests covering the approach, grass, combined package and drive import, 28 terrain tests and 272 dashboard tests. The nine new originals and all 69 prior drive images verified. The comparison was checked in the browser. The next drive still needs matched views and frame times.
+
+## 2026-12-29 · Minami height and both pilot underlayers · 4.VG.032–039
+
+[Driver at 11.210 km](http://127.0.0.1:8711/susuki.html#pass) · [12 m into the field](http://127.0.0.1:8711/susuki.html#shelf) · [Seated on the bank](http://127.0.0.1:8711/susuki.html#recovery) · [Isolate the lower layer](http://127.0.0.1:8711/susuki.html?cover=minami&isolate=1#bend) · [Nagao](http://127.0.0.1:8711/susuki.html?cover=nagao#shoulder) · [Methods and handoff](docs/SILVERGRASS_HEIGHT.md)
+
+The 12 matched Unreal height pairs retain all 3,905 original transforms. The mown edge is leaf-only. Median outer height increased from 0.953 m to 1.475 m with a 1.040 m leaf median and 1.525 m median flowering head. The tallest reaches 1.997 m. In a separate lower-layer trial, 16 more pairs compare the originals against 7,300 Minami and 8,678 Nagao patches. The eight repeated Minami cameras have identical original and hidden RGB controls. Across all 28 pairs zero hidden-background pixels differ by more than three levels.
+
+Every bare spot needs a reason. Classify uncertainty as unresolved and prefer measured cover before compatible inferred low cover. Of 71,116 ground samples out to 32 m, the two maps flag 312 at Minami and 149 at Nagao for fit or spacing. Keep checking the exposed strip near the cables with the actual ground finish. All 97,440 added low endpoints contact the ground. Each combined population preserved 69,960 Fuji camera samples, 30,116 clear Ashi rays and both −101° checks. The project lead has original mesh, texture and placement inputs. Existing pilots, native builds, installation and the game are unchanged by this study. Open work includes native variant bounds, masked overdraw, frame time, motion and field edges in ACR.
+
+The locked Python suite passed 3,232 tests. The dashboard passed 273 including all 26 core tests and 7 GeoTIFF tests. Ruff and the lock check passed. Chrome exercised all 28 pairs plus eight isolated views, wipe, map samples and 390 px layout. The private editor projects and generated output remain local.
+
+## 2026-12-29 · Combined install · 4.187–190
+
+[Build and drive checks](docs/NAGAO_DRIVE.md) · [Nagao bank](http://127.0.0.1:8711/susuki.html?cover=nagao#shoulder) · [Minami low cover](http://127.0.0.1:8711/susuki.html?cover=minami&isolate=1#bend)
+
+Installed both detailed stations, continuous paving and the shaped Hakone exit kerb with 21,782 grass and low-cover placements. The eight plant variants include 6,090 low patches across the pilots and 5,804 hillside placements between 200 and 650 m. All 2,043,248 tested stem endpoints were seated. All 69,960 Fuji checks and 30,116 clear lake rays passed. The separate viewer shade pass, alternative elevations, later adjacent buildings and raised lettering remain outside this build.
+
+The mounted reader matched all grass placements within 0.396 mm in translation and preserved 4,852 earlier placements and 856 collision bodies. The packed reader confirmed the road mesh, the 20,628 station triangles and 239 inherited assets. The six live files matched the verified distribution, 748,862,318 bytes. Both prior versions have rollback copies. All 3,294 Python and 273 dashboard tests passed. The local board and three plant comparison manifests responded.
+
+ACR stayed closed during this switch. Check the shoulders, the 200 m join, gate paving and kerb near 754 m, then the Minami field and frame times. Keep the 461 unresolved ground samples and the earlier off-lane kerb collision visible in the review.

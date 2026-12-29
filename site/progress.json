@@ -40,6 +40,14 @@
     "4.VG.029": "done",
     "4.VG.030": "done",
     "4.VG.031": "active",
+    "4.VG.032": "done",
+    "4.VG.033": "done",
+    "4.VG.034": "done",
+    "4.VG.035": "done",
+    "4.VG.036": "done",
+    "4.VG.037": "done",
+    "4.VG.038": "todo",
+    "4.VG.039": "active",
     "1.1": "done",
     "1.2": "done",
     "1.3": "done",
@@ -286,14 +294,36 @@
     "4.183": "done",
     "4.184": "done",
     "4.185": "done",
-    "4.186": "todo"
+    "4.186": "todo",
+    "4.187": "done",
+    "4.188": "done",
+    "4.189": "done",
+    "4.190": "done"
   },
   "updates": [
     {
       "milestone": 4,
       "date": "2026-12-29",
+      "title": "Installed · Both toll stations and the extended grass fields · 4.187–190",
+      "text": "The installed stage has 21,782 patches across eight variants. Check the low cover at Nagao, the 200 m join, the hillside to 650 m and the new Hakone gate. Watch the exit kerb near 754 m. At Minami check the new gate and the taller field around 11.2–11.4 km. Both station meshes, existing vegetation, collision and all six installed files passed readback. The previous pilot is backed up. A drive is still needed for appearance, pop-in and frame timing. The shade switch belongs to the browser study."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
       "title": "Nagao after the drive · 4.181–186",
-      "text": "All nine photos are available. The first field ends at 200 m. New checks put another 5,804 patches along the approach in the browser. Both new booths and the two original grass pilots passed together in an offline package. The installed trial still has the earlier booths. Treat unexplained bare ground as unresolved. Check silhouette, density and frame time separately."
+      "text": "All nine photos are available. The first field ended at 200 m. New checks put another 5,804 patches along the approach in the browser. Both new booths and the two original grass pilots passed together in an offline package. The photographed trial had the earlier booths. Treat unexplained bare ground as unresolved. Check silhouette, density and frame time separately."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Silvergrass height · 4.VG.032–033",
+      "text": "Twelve pairs of 1080p Unreal views compare identical Minami roots. The outer median rose from 0.95 to 1.48 m and the 662 near-edge patches lost their plumes. All 30,116 open lake rays survived. Shots 4 and 6 of the Nagao drive still show bare areas. Classify each one, use low cover on suitable ground and keep unresolved areas visible on the board."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Ground cover at Minami and Nagao · 4.VG.034–039",
+      "text": "Each bare area needs a reason. Keep any unknowns open. The two 200 m studies retain the original roots and add 6,090 low patches. All 71,116 ground samples have a label. The map flags 312 points at Minami and 149 at Nagao for terrain fit or spacing. Combined checks kept all 30,116 open lake rays and all Fuji views. Compare 16 pairs in Unreal and isolate low cover at Minami. The lead has the inputs. All 3,232 Python and 273 dashboard tests passed. Native bindings, live frame time and the appearance of the exposed shoulder still need review."
     },
     {
       "milestone": 4,
@@ -1040,8 +1070,8 @@
       "label": "Compare 650 m of road",
       "src": "grass.html?pilot=slopes",
       "requires": "generated/projects/skyline/brush/slopes/field.json",
-      "tasks": ["4.183", "4.184", "4.186"],
-      "caption": "Compare the driven grass with 5,804 new patches. Switch the shade layer off to isolate the benefit of 3D cover. The same archived road and old station appear on both sides. This proposal is separate from the offline toll package."
+      "tasks": ["4.183", "4.184", "4.186", "4.187"],
+      "caption": "Compare the first trial with 5,804 additional hillside patches. The installed build uses these locations with revised plants and both new stations. This earlier viewer uses the old station and has an experimental shade switch."
     },
     {
       "milestone": 4,
@@ -1055,6 +1085,32 @@
       "requires": "generated/projects/skyline/worlddem/index.json",
       "tasks": ["4.185"],
       "caption": "Five identical cameras compare the current SRTM background and Copernicus GLO-30 at the same vertices. Road, near terrain and water stay fixed. Height differences include reference datum and surface differences."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "key": "minami-height",
+      "short": "Grass height",
+      "order": 0.75,
+      "title": "Minami · Silvergrass height",
+      "label": "Compare the two fields",
+      "src": "susuki.html#bend",
+      "requires": "generated/projects/skyline/brush/minami-height/index.json",
+      "tasks": ["4.VG.032", "4.VG.033"],
+      "caption": "Compare 12 matched pairs from Unreal Engine. Switch between the driver's seat and off-road views. The revised shoulder has no plumes. Median height in the outer field rises from 0.95 to 1.48 m at the same roots. The revised plants are installed and await a drive."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "key": "pilot-understory",
+      "short": "Low cover",
+      "order": 0.76,
+      "title": "Minami and Nagao · Ground cover",
+      "label": "Compare fields and inspect gaps",
+      "src": "susuki.html?cover=minami&isolate=1#bend",
+      "requires": "generated/projects/skyline/brush/groundcover/Minami/index.json",
+      "tasks": ["4.VG.034", "4.VG.035", "4.VG.036", "4.VG.037", "4.VG.038", "4.VG.039", "4.188", "4.189", "4.190"],
+      "caption": "Isolate the low leaf layer at Minami or switch to Nagao to inspect the bank. The maps mark unresolved samples in red. These Unreal studio views show the planting plan used for the installed stage. Check lighting and visibility in ACR."
     },
     {
       "milestone": 4,

@@ -1,6 +1,36 @@
-# Nagao under daylight · 4.181–186
+# Nagao under daylight · 4.181–190
 
 [Drive photos](http://127.0.0.1:8711/drive-frames.html?run=nagao-grass#6) · [Hillside comparison](http://127.0.0.1:8711/grass.html?pilot=slopes) · [Distant ridgelines](http://127.0.0.1:8711/worlddem.html#hakone)
+
+## Combined installation · 4.187–190
+
+The private six-file stage combines the registered Hakone and Minami stations with the [revised grass fields](SILVERGRASS_HEIGHT.md). The game was closed during installation. All six files matched the package after copying. The nine photos below show the previous pilot. The combined build still needs an in-game drive.
+
+| Timed distance | Installed planting | Next drive |
+| --- | --- | --- |
+| Nagao 0–200 m | 5,983 revised patches and 2,695 low patches | Compare the left bank at 55–120 m and look for bare strips. Keep the protected hollow visible. |
+| Nagao 200–650 m | 5,804 hillside patches | Watch for a density jump at 200 m and disappearing clumps on approach. Check continuous paving around the Hakone islands and the exit kerb near 754 m. |
+| Minami 11.2–11.4 km | 3,905 revised patches and 3,395 low patches | Check the taller bank, cut shoulder and transition between detail levels. Check both sides of the Minami toll approach separately. |
+
+The eight variants share one atlas. A short cut form keeps 1,020 hillside patches inside their original clearance limits. A check of all three detail levels found all 2,043,248 tested stem endpoints seated in the terrain. The field preserved the tested Fuji views and 30,116 clear Lake Ashi rays. The two pilot areas still have 461 unresolved fit or spacing samples. The hillside shade toggle, alternative distant elevations and later neighbouring buildings and raised letters remain separate studies. The shaped exit kerb changes the visible mesh. Its off-lane collision retains the earlier shape.
+
+### Repeat the offline build
+
+Use a fresh label, the registered private toll and original pilot distributions, and the same local tool versions as the [original fields](GRASS.md). Generate the approach with the steps below and the revised models with the [vegetation handoff](SILVERGRASS_HEIGHT.md). Keep ACR closed for any subsequent switch. These commands only write private working files.
+
+```powershell
+$label = 'comparison-02'
+$field = '4dad64dbf17cde32c4ac26e3dedbc705744bd47f633f6e09479f232a2a7d2fa5'
+uv run --frozen python -m integrations.sward_field
+uv run --frozen python -m integrations.sward_field --check-roots
+uv run --frozen python -m integrations.sward_native $label $field
+uv run --frozen python -m integrations.sward_readback $label $field
+uv run --frozen python -m integrations.sward_packed ".work/skyline/sward-toll/$label"
+```
+
+The mounted reader matched 21,782 transforms within 0.396 mm in translation, all 4,852 earlier plants and all 856 collision bodies. The independent packed reader checked 239 inherited assets and the stage cell. Adding eight meshes reindexed package references in 17 original export records. The reader resolves package names and verifies the original export hashes before accepting those changes. The full road and station mesh and its 20,628 station triangles matched the registered toll parent byte for byte.
+
+The installed distribution totals 748,862,318 bytes. Use only the six standalone files under `dist` for the receipt-based switch. The private mounted view includes links to base files. Preserve the prior six files and their receipt independently. The switch checks that ACR is closed, verifies both copies, changes only the registered mod and reads the live files back. The original Build 43 and the earlier paired grass pilot have separate rollback copies.
 
 ## What the drive showed
 

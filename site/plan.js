@@ -282,6 +282,12 @@ export const milestones = [
             ["4.185", "Compare WorldDEM and the current distant ridges from the same five cameras"],
             ["4.186", "Check foliage, wall shadows and visible gaps in matched daylight and low sun drives"],
           ]],
+          ["Drive both rebuilt toll stations with the new grass", [
+            ["4.187", "Join the revised Nagao and Minami fields to the 650 m hillside study and verify ground contact"],
+            ["4.188", "Package all eight plant variants with both stations, paving and the shaped exit kerb"],
+            ["4.189", "Read back every grass placement, station mesh and original collision body independently"],
+            ["4.190", "Back up the previous pilot, install the six files and verify the live copy"],
+          ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
             ["4.2", "Resolve tile seams, bridges and overlapping roads"],
@@ -347,6 +353,16 @@ export const milestones = [
             ["4.VG.018", "Measure coverage, root contact and gaps and protect pavement, exposed faces and views"],
             ["4.VG.019", "Compare the original drive and the field from the lane and inside the grass"],
             ["4.VG.026", "Compare a low verge at 11.212–11.245 and 11.280–11.310 km after the first drive, preserving sightlines and root contact"],
+            ["4.VG.032", "Separate leaf and plume heights at Minami while preserving all original roots and protected views"],
+            ["4.VG.033", "Render the two Minami fields in Unreal at matched driver and off-road cameras"],
+          ]],
+          ["Account for bare ground in both 200 m pilots", [
+            ["4.VG.034", "Classify every sampled gap to 32 m past each road edge, separating exclusions from unresolved ground"],
+            ["4.VG.035", "Fit a low leaf layer where tall grass fails, checking root depth, road furniture, Fuji and lake rays"],
+            ["4.VG.036", "Produce original multi-height native mesh, texture and placement inputs for the lead without changing either live trial"],
+            ["4.VG.037", "Compare Nagao and Minami coverage in Unreal against the originals and record unresolved areas from the Nagao drive"],
+            ["4.VG.038", "Recheck the 461 fit and spacing gaps against real ground materials and document the final treatment of each cluster"],
+            ["4.VG.039", "Verify variant mesh bounds and native bindings with the lead, then measure Minami in motion before wider use"],
           ]],
           ["Keep field detail affordable", [
             ["4.VG.020", "Measure detail transitions, visible geometry and preview cost on matched passes"],
