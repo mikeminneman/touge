@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "project": "nagao",
+  "frame": "b2440c76e83af7a392cc",
+  "sections": [
+    {
+      "id": "nagao-trough",
+      "label": "Deep left gutter near Nagao",
+      "start": 26.9912,
+      "end": 35.9777,
+      "state": "open",
+      "step": "Drainage",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 72–81 m. Touge survey review.",
+      "note": "Median dip 22.9 cm against the lower rim. All eight held-out windows with enough points show at least 4 cm. Neighbouring left dips repeat near guide 55 and 98 m. Check the lip, covers and continuity against ground-level imagery before modelling wheel contact."
+    }
+  ]
+}

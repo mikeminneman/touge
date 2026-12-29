@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import re
+import tomllib
 
 import numpy as np
 import shapely as sh
@@ -28,6 +29,38 @@ STEPS = [
 ]
 
 
+def guide_path(path, config):
+    """Allow multiple independent stages on one versioned guide."""
+    guide = config.get("guide", path.stem)
+    if not isinstance(guide, str) or not re.fullmatch(r"[a-zA-Z0-9_-]+", guide):
+        raise ValueError("Expected a guide ID in the same routes directory")
+    source = path.with_name(guide + ".geojson")
+    section = config.get("section", {})
+    if section.get("centre_priors") and section.get("guide_sha256") != sha(source):
+        raise ValueError("Centre priors need review against this guide")
+    if type(section.get("sparse_photo_prior", False)) is not bool:
+        raise ValueError("Expected a boolean for sparse_photo_prior")
+    return source
+
+
+def region_path(path, suffix):
+    """Share a reviewed regional input, without inheriting another stage's edits."""
+    if suffix not in {".satellite.json", ".lake.geojson", ".references.json"}:
+        raise ValueError("Only regional imagery and water can be shared")
+    config = path.with_suffix(".toml")
+    name = path.stem
+    if config.is_file():
+        name = tomllib.loads(config.read_text(encoding="utf8")).get("region", name)
+    if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_-]+", name):
+        raise ValueError("Expected a local region ID")
+    return path.with_name(name + suffix)
+
+
+def batches(sheets):
+    keys = list(sheets)
+    return [keys[i : i + 8] for i in range(0, len(keys), 8)]
+
+
 def footprint(line, section):
     start, length, radius = (section[k] for k in ("start", "length", "radius"))
     if (
@@ -44,17 +77,23 @@ def footprint(line, section):
         line, np.linspace(start, start + length, int(np.ceil(length)) + 1)
     )
     sheets = survey.tiles(sh.LineString(xy).buffer(max(10, radius)))
-    if len(sheets) > 8:
+    budget = section.get("max_batches", 1)
+    if type(budget) is not int or not 1 <= budget <= 3:
+        raise ValueError("Choose between one and three survey batches")
+    if len(sheets) > 8 * budget:
         raise ValueError("Split long projects into batches of at most eight tiles")
     return xy, sheets
 
 
 def plan(path, config):
-    line = survey.route(path)
+    guide = guide_path(path, config)
+    line = survey.route(guide)
     section = config["section"]
     _, sheets = footprint(line, section)
     return {
         "project": path.stem,
+        "guide": guide.name,
+        "survey_batches": batches(sheets),
         "guide_metres": round(line.length, 2),
         "section": section,
         "provider": "Virtual Shizuoka FY2019 LP",
@@ -123,26 +162,31 @@ def builder_ids(name, reverse):
     return location, location + ("Reverse" if reverse else "Pilot")
 
 
-def receipt(path, config, folder, dest):
-    def sha(file):
-        with file.open("rb") as stream:
-            return hashlib.file_digest(stream, "sha256").hexdigest()
+def sha(file):
+    with file.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
-    inputs = [
+
+def input_hashes(path, config):
+    inputs = [guide_path(path, config)] + [
         path.with_suffix(ext)
         for ext in (
-            ".geojson",
             ".toml",
             ".width.json",
             ".overrides.json",
             ".sections.json",
-            ".references.json",
-            ".lake.geojson",
-            ".satellite.json",
         )
     ]
+    inputs.extend(
+        region_path(path, ext)
+        for ext in (".references.json", ".lake.geojson", ".satellite.json")
+    )
+    return {p.name: sha(p) for p in inputs if p.is_file()}
+
+
+def receipt(path, config, folder, dest):
     report = plan(path, config)
-    report["inputs_sha256"] = {p.name: sha(p) for p in inputs if p.is_file()}
+    report["inputs_sha256"] = input_hashes(path, config)
     report["export_sha256"] = {
         key: sha(dest / key) for key in ("stage.json", "collision.glb")
     }

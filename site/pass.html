@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Touge · Survey ride</title>
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="pass.css">
+<script type="module" src="pass.js"></script>
+</head>
+<body data-view="stage">
+<header>
+  <div><a id="back" href="index.html#m/4" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; MILESTONE 04 ↗</a><h1 id="title">Survey ride</h1></div>
+  <nav aria-label="Camera">
+    <button data-preset="lane" aria-pressed="true">Left lane</button>
+    <button data-preset="high">Overhead</button>
+    <button data-preset="back">Look back</button>
+  </nav>
+</header>
+<main>
+<section id="screen">
+  <figure id="model">
+    <canvas id="canvas" tabindex="0" aria-label="Ride along the reconstructed road. Drag to look around."></canvas>
+    <svg id="trace" aria-hidden="true"><path id="trough"/><use href="#trough"/></svg>
+    <div id="mapBox" hidden>
+      <svg id="map" aria-label="Route map, north up. Select a road position to jump there." viewBox="0 0 160 182">
+        <path id="route"/><path id="travelled"/><circle id="spot" r="5"/>
+      </svg>
+      <span>N ↑</span>
+    </div>
+    <span id="message" role="status">Loading survey…</span>
+    <figcaption>Survey ride &nbsp; / &nbsp; <b id="live"></b></figcaption>
+    <button id="expand" aria-label="Expand road view" title="Full screen">⛶</button>
+  </figure>
+</section>
+<section id="travel">
+  <div class="line">
+    <div class="buttons">
+      <button id="play" disabled>▶ Ride</button>
+      <select id="speed" aria-label="Playback speed"><option value="7">0.5×</option><option selected value="14">1×</option><option value="28">2×</option><option value="56">4×</option></select>
+      <output id="location" for="distance">—</output>
+    </div>
+    <div class="buttons">
+      <label id="canopy" hidden><input type="checkbox" id="trees" checked>Canopy</label>
+      <button id="previous" title="Move back 50 metres">−50 m</button><button id="next" title="Move ahead 50 metres">+50 m</button>
+      <button id="copy">Copy link</button>
+    </div>
+  </div>
+  <div id="profile">
+    <svg viewBox="0 0 1000 64" preserveAspectRatio="none" aria-label="Survey elevation, from start to end">
+      <path id="fill"/><path id="elevation"/><path id="flags"/>
+    </svg>
+    <input id="distance" type="range" step="any" min="0" max="1" value="0" aria-label="Metres along the fitted stripe">
+  </div>
+  <div class="line small"><span id="first"></span><span>Elevation &nbsp; · &nbsp; <strong>Orange marks survey flags</strong></span><span id="last"></span></div>
+  <div id="drains" class="line" hidden>
+    <div class="buttons">
+      <label><input type="checkbox" id="gutters" checked>Gutter traces</label>
+      <span id="sides"></span>
+    </div>
+    <div class="buttons">
+      <select id="runs" aria-label="Gutter evidence by station and side"></select>
+      <button id="nextRun">Next gutter →</button>
+    </div>
+  </div>
+</section>
+<dl>
+  <div><dt>Guide station</dt><dd id="guide"></dd></div>
+  <div><dt>Elevation</dt><dd id="height"></dd></div>
+  <div><dt>Pavement estimate</dt><dd id="width"></dd></div>
+  <div><dt>Grade</dt><dd id="grade"></dd></div>
+  <div title="Positive when the left edge is uphill at the road midpoint"><dt>Bank · + left higher</dt><dd id="bank"></dd></div>
+</dl>
+<div class="line review">
+  <span id="warnings"></span>
+  <div class="buttons"><a id="overview" hidden target="_top">Route map ↗</a><a id="widthLink" target="_top">Check edges ↗</a><a id="notes" target="_top">Section notes ↗</a></div>
+</div>
+<footer>
+  <p>Drag to look around. Double-click to reset. Use ← or → for one metre, Shift for ten, and Space to play. Normal speed follows the stripe at 14 m/s.</p>
+  <p id="limits"></p>
+  <p id="traceNote" hidden>Blue lines trace possible gutters through the terrain. Sides follow the forward direction. Dip is the median depth below the lower rim. Checks count overlapping windows where unused laser returns also show a dip of at least 4 cm. All measurements come from the same flight survey. Covers are unknown. No channel is cut into the collision surface.</p>
+  <small><span id="credit"></span> · Shizuoka Prefecture, Virtual Shizuoka FY2019 LP Ground and Ortho via AIGID, processed by Touge · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></small>
+</footer>
+</main>
+</body>
+</html>

@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import laspy
 import numpy as np
@@ -178,6 +179,46 @@ def crop(paths, xy, radius, target):
     target.parent.mkdir(parents=True, exist_ok=True)
     np.savez(target, p=p, cls=cls, intensity=intensity, rgb=rgb.astype("u1"))
     write_json(target.with_suffix(".json"), stats)
+
+
+def crop_batches(batches, xy, radius, folder):
+    """Partition only the input archives. Fit the entire corridor on one grid.
+
+    Each archive belongs to exactly one batch. All crops use the full guide
+    including at turns back into an earlier sheet. Merge one field at a time.
+    """
+    stats, seen = {}, set()
+    if not batches:
+        raise ValueError("No survey batches")
+    with TemporaryDirectory(dir=folder) as tmp:
+        parts = []
+        for i, batch in enumerate(batches):
+            if not 1 <= len(batch) <= 8 or len({p.stem for p in batch}) != len(batch):
+                raise ValueError("Expected one to eight unique sheets per batch")
+            if any(p.stem in seen for p in batch):
+                raise ValueError("Repeated survey sheet across batches")
+            seen.update(p.stem for p in batch)
+            parts.append(Path(tmp) / f"{i}.npz")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            jobs = [
+                pool.submit(crop, batch, xy, radius, part)
+                for batch, part in zip(batches, parts, strict=True)
+            ]
+            for job in jobs:
+                job.result()
+        for part in parts:
+            stats.update(json.loads(part.with_suffix(".json").read_bytes()))
+        target = Path(tmp) / "cloud.npz"
+        with zipfile.ZipFile(target, "w") as result:
+            for field in ("p", "cls", "intensity", "rgb"):
+                chunks = []
+                for part in parts:
+                    with np.load(part) as data:
+                        chunks.append(data[field])
+                with result.open(field + ".npy", "w", force_zip64=True) as stream:
+                    np.lib.format.write_array(stream, np.concatenate(chunks))
+        target.replace(folder / "cloud.npz")
+    write_json(folder / "cloud.json", stats)
 
 
 def orthophoto(paths, xy):

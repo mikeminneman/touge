@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "project": "minami",
+  "frame": "211f490a6569c7f08419",
+  "sections": [
+    {
+      "id": "southern-skips",
+      "label": "Bends through intermittent paint",
+      "start": 422.7242,
+      "end": 653.31,
+      "state": "open",
+      "step": "Registration",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 10724–10955 m. Touge survey review.",
+      "note": "Weakly favour the photographic trace where intensity is sparse. This removed a kink at the support threshold in the first fit. Revisit near 10724 m where curvature remains high. Preserve both the support flags and local crossfall."
+    },
+    {
+      "id": "southern-gap",
+      "label": "Eight stations with insufficient ground",
+      "start": 2188.3992,
+      "end": 2191.861,
+      "state": "open",
+      "step": "Surface fit",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 12495–12498.5 m. Touge survey review.",
+      "note": "The current fit interpolates eight consecutive half-metre stations. Check vegetation, occlusion and pavement position on each side before approving. Smooth geometry cannot verify the missing heights."
+    },
+    {
+      "id": "southern-drain",
+      "label": "Left approach to the toll plaza",
+      "start": 2262.7265,
+      "end": 2293.2966,
+      "state": "open",
+      "step": "Drainage",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 12569.5–12600 m. Touge survey review.",
+      "note": "A 30.6 m trace has a median dip of 7.3 cm. 46 of 61 usable held-out windows support a dip of at least 4 cm. Check breaks and covers before any collision edit."
+    }
+  ]
+}

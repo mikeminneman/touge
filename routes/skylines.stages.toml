@@ -1,0 +1,35 @@
+# Distances are projected metres on skylines.geojson from Nagao.
+pilot = [3910, 4770]
+projects = ["nagao", "koji", "ashinoko", "shakushi", "minami", "hakonepass"]
+
+# FY2019 Ortho and OSM review. Bounds are conservative survey windows.
+guide_sha256 = "89a51c9fbfc187d2a8d44aaec8b030fa54a470bcf94d5a14570440dff567814d"
+
+[[review]]
+start = 0
+end = 45
+name = "Nagao entrance junction"
+reason = "A side lane meets Route 401. Trace the turn and hatched island first. The approach looks simpler from about 30 m."
+
+[[review]]
+start = 535
+end = 920
+name = "Hakone toll plaza"
+reason = "Islands, a crossing, side access and parking lead to the roof near 750 m. Trace the southbound lane separately. The taper ends around 880 m."
+
+[[review]]
+start = 4880
+end = 5100
+name = "Kojiri junction"
+reason = "Separate one-way lanes run from 4,923 to 5,026 m, with the lake road in between. Mobile LiDAR checks part of the junction. Verify the approach and painted merge."
+
+[[review]]
+start = 12800
+end = 13120
+name = "Hakone Pass toll plaza"
+reason = "The road widens around 12,845 m. Trace the island, roof near 12,939 m and exit taper. Tree shadows obscure the narrower exit from roughly 13,020 m."
+
+[[review]]
+start = 13970
+name = "Hakone Pass exit"
+reason = "Directional markings lead to a junction at the end of the guide. Check the last bend and confirm where the route leaves the Skyline."

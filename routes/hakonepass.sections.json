@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "project": "hakonepass",
+  "frame": "964ca87c268eecf874e8",
+  "sections": [
+    {
+      "id": "exit-line",
+      "label": "Three stripes after the southern toll apron",
+      "start": 50.0167,
+      "end": 190.3294,
+      "state": "open",
+      "step": "Registration",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 13170–13310 m. Touge survey review.",
+      "note": "At 13255 m, peaks near −6.9, −3.1 and +0.9 m suggest that the initial fit followed the left stripe onto the bank. The corrected search window passes the mesh checks. Verify the lane roles and turnout."
+    },
+    {
+      "id": "exit-drain",
+      "label": "Left-side gutter after the toll",
+      "start": 322.4763,
+      "end": 336.4775,
+      "state": "open",
+      "step": "Drainage",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 13442–13456 m. Touge survey review.",
+      "note": "A 14 m trace has an 8.5 cm median dip. All 26 check windows support at least 4 cm. Inspect ground-level evidence for covers and terminating grates."
+    },
+    {
+      "id": "exit-pair",
+      "label": "Paired markings on the exit bend",
+      "start": 400.3513,
+      "end": 476.6629,
+      "state": "open",
+      "step": "Registration",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 13520–13595 m. Touge survey review.",
+      "note": "At 13570 m the strongest paint features near −2.2 and −2.1 m agree in position. Verify the role of the paired stripes at road level before accepting width or placing markers."
+    }
+  ]
+}

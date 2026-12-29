@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "project": "shakushi",
+  "frame": "5621c0e59c07872fefa1",
+  "sections": [
+    {
+      "id": "dash-skip",
+      "label": "Repeated centre dashes and a steep bank",
+      "start": 501.3667,
+      "end": 613.2824,
+      "state": "open",
+      "step": "Registration",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 8405–8517 m. Touge survey review.",
+      "note": "The photograph shows repeated dashes around +1.7 m. Targeting them removed a sideways oscillation through the gap. The cross slope near 8510 m stays at about -12.9% with local ground support. Review the camber in both lanes."
+    },
+    {
+      "id": "left-edge",
+      "label": "Two cases of following the left stripe",
+      "start": 783.7244,
+      "end": 1075.4094,
+      "state": "open",
+      "step": "Registration",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 8688–8978 m. Touge survey review.",
+      "note": "The original fit placed 4942 triangles below the normal threshold. Local ground residuals fell from about 110 to 5 mm near 8710 m and 125 to 6 mm near 8925 m after following the inner paint peaks. Verify both stripe roles and the dashes between them."
+    },
+    {
+      "id": "edge-fade",
+      "label": "Fading paint near the change of asphalt",
+      "start": 1237.6029,
+      "end": 1512.7326,
+      "state": "open",
+      "step": "Registration",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 9140–9415 m. Touge survey review.",
+      "note": "Near 9205 m an outer stripe competed with the centre. Near 9355 m the photograph shows fading edges and centre dashes around +2.4 m. Recentring the search reduced local residuals from 49 to 6 mm there. Check edge roles and any real crown change."
+    },
+    {
+      "id": "shakushi-trough",
+      "label": "Left-side gutter candidate",
+      "start": 1919.564,
+      "end": 1935.1032,
+      "state": "open",
+      "step": "Drainage",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 9822.5–9838 m. Touge survey review.",
+      "note": "A 15.5 m trace has a 6.3 cm median dip with 26 supporting windows out of 32. Verify the true length, covers and kerb before physical modelling."
+    },
+    {
+      "id": "viewpoint",
+      "label": "Possible widening past the viewpoint",
+      "start": 2220.0513,
+      "end": 2339.1835,
+      "state": "open",
+      "step": "Registration",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 10125–10245 m. Touge survey review.",
+      "note": "Faint paint and intensity suggest offsets near +1.7 m then -2.7 m. The wide surface allows competing stripe interpretations. Confirm the turnout geometry against an independent source."
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from touge import gutters, scenery, survey, width
 from touge.margins import detect
 from touge.road import holdout
 
@@ -104,3 +105,51 @@ def test_reject_signed_offsets_and_mismatched_data():
         detect(road, p, cls, power, -lines)
     with pytest.raises(ValueError, match="Every return"):
         detect(road, p, cls, power[:-1], lines)
+
+
+def test_channel_lines_keep_observed_side_and_do_not_cross_missing_rows(tmp_path):
+    model, p, cls, power, lines = _survey()
+    margin = detect(model, p, cls, power, lines)
+    model["xy"] += [43000, -82500]
+    p[:, :2] += [43000, -82500]
+    np.savez(tmp_path / "road.npz", **model)
+    np.savez(tmp_path / "cloud.npz", p=p, cls=cls)
+    rows = [
+        {
+            "s": float(s),
+            "drain": [None, float(d) if np.isfinite(d) and s != 15 else None],
+        }
+        for s, d in zip(model["arc"], margin["drain"][:, 1])
+    ]
+    data = {"frame": width.frame_id(model), "project": tmp_path.name, "rows": rows}
+    target = tmp_path / "demo/width.json"
+    survey.write_json(target, data)
+    fs, _ = scenery.detect(tmp_path)
+    channels = [f for f in fs if f["properties"]["category"] == "drainage_channel"]
+    assert len(channels) == 2
+    for f in channels:
+        props = f["properties"]
+        assert props["side"] == "left"
+        assert 0.08 < props["median_dip_m"] < 0.14
+        assert props["holdout_dips"] > 0
+        assert props["samples"][0][0] > 15 or props["samples"][-1][0] < 15
+        assert scenery.resolve(f, {})["geometry"]["type"] == "LineString"
+        moved = scenery.resolve(f, {"geometry": f["geometry"]})
+        assert "samples" not in moved["properties"]
+    survey.write_json(target, {**data, "frame": "old"})
+    with pytest.raises(ValueError, match="does not match"):
+        list(gutters.detect(tmp_path, p, cls, "test"))
+
+
+def test_gutter_recheck_ignores_flat_or_held_out_only_surface():
+    model, p, cls, _, lines = _survey(relief=False)
+    offsets = np.full_like(lines, 3.45)
+    assert not list(gutters.measure(model, p, cls, offsets))
+    p[holdout(p) & (abs(p[:, 1] - 3.45) < 0.14), 2] -= 0.12
+    assert not list(gutters.measure(model, p, cls, offsets))
+
+
+def test_gutter_rejects_a_lateral_jump_and_an_isolated_pair():
+    seq = [(i, 1, [i / 2, i / 2, 3 + (i > 4), 0], 0.07, None) for i in range(7)]
+    [(side, line)] = gutters.runs(seq)
+    assert side == 1 and len(line) == 5

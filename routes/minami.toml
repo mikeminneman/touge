@@ -1,0 +1,17 @@
+guide = "skylines"
+
+# Stop before the southern toll approach.
+[section]
+start = 10300
+length = 2500
+spacing = 0.2
+across = 0.2
+radius = 35
+refine_width = true
+max_batches = 2
+sparse_photo_prior = true
+
+[stage]
+name = "Ashinoko southern ridge"
+location = "Hakone"
+route_credit = "© OpenStreetMap contributors (ODbL, https://www.openstreetmap.org/copyright)"

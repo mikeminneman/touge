@@ -1,0 +1,41 @@
+guide = "skylines"
+
+# Leave the divided Kojiri junction out of this strip fit.
+[section]
+start = 5100
+length = 2800
+spacing = 0.2
+across = 0.2
+radius = 35
+refine_width = true
+max_batches = 2
+sparse_photo_prior = true
+guide_sha256 = "89a51c9fbfc187d2a8d44aaec8b030fa54a470bcf94d5a14570440dff567814d"
+
+[[section.centre_priors]]
+source = "FY2019 LP intensity and Ortho at 5286 m. Peaks near −2.3 and −2.4 m, with competing paint near the bank. Recheck the edge through the transverse markings."
+anchors = [
+  [5230, 0], [5244, -1], [5262, -2.3], [5271, -1.6], [5283, -2.3],
+  [5295, -2.6], [5307, -1.7], [5316, -1.6], [5328, 0]
+]
+
+[[section.centre_priors]]
+source = "FY2019 LP intensity and Ortho at 6115 m. Peaks near −2.3 and −2.8 m. Stripe role remains provisional through the coloured bands."
+anchors = [
+  [6070, 0], [6085, -1.1], [6100, -1.3], [6115, -2.3], [6120, -2.2],
+  [6130, -0.7], [6140, 0]
+]
+
+[[section.centre_priors]]
+source = "FY2019 LP and Ortho. Peaks near +3.3 to +3.7 m in the 6570–6590 bend and a steep right drop. The left carriageway has consistent ground support."
+anchors = [
+  [6488, 0], [6500, 0.8], [6510, 1.8], [6525, 2.3], [6550, 2.3],
+  [6560, 3.0], [6570, 3.7], [6580, 3.3], [6590, 3.7], [6595, 3.5],
+  [6600, 2.7], [6605, 1.5], [6610, 0.4], [6620, 0]
+]
+
+[stage]
+name = "Ashinoko Skyline climb"
+location = "Hakone"
+route_credit = "© OpenStreetMap contributors (ODbL, https://www.openstreetmap.org/copyright)"
+terrain_reach_m = 140

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hakone and Ashinoko Skylines · Touge</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="skylines.css">
+  <script type="module" src="skylines.js"></script>
+</head>
+<body>
+  <header>
+    <div>
+      <a href="index.html#m/4" target="_top" class="eyebrow">峠 &nbsp; Touge &nbsp; / &nbsp; Full stage ↗</a>
+      <h1>Hakone &amp; Ashinoko Skylines</h1>
+    </div>
+    <p id="coverage"></p>
+  </header>
+  <p id="loading" role="status">Reading local road sections…</p>
+  <noscript>Enable JavaScript to explore the road sections.</noscript>
+  <main hidden>
+    <section id="explorer" aria-label="Southbound guide">
+      <figure>
+        <svg viewBox="80 0 960 480" id="map" role="img" aria-label="Southbound road guide on shaded relief. Use the distance slider to move along it.">
+          <image href="skylines.webp" x="80" width="960" height="480"/>
+          <text class="lake" transform="translate(570 202) rotate(28)">Lake Ashi</text>
+          <g class="north" transform="translate(976 66) rotate(-43)">
+            <text y="-25" text-anchor="middle">N</text>
+            <path d="M0 -17 11 14 0 7 -11 14Z" stroke="white" fill="none"/>
+            <path d="M0 -17 0 7 -11 14Z" fill="white"/>
+          </g>
+          <g id="lines"></g>
+          <g id="places"></g>
+          <g id="here">
+            <circle r="14" fill="white" stroke="#132125" stroke-width="3"/>
+            <circle r="8" fill="#fc5f33"/>
+          </g>
+        </svg>
+        <figcaption>
+          <span><i></i>Generated</span>
+          <button id="pilot"><i></i>Original pilot</button>
+          <span><i class="dash"></i>Guide only</span>
+          <span id="credit"></span>
+        </figcaption>
+      </figure>
+      <aside>
+        <div class="line">
+          <label class="mono" for="distance">From Nagao</label>
+          <div class="steps">
+            <button id="prev" aria-label="Back ten metres">−10 m</button>
+            <button id="next" aria-label="Ahead ten metres">+10 m</button>
+          </div>
+        </div>
+        <output id="station" for="distance" aria-live="off"></output>
+        <p id="road"></p>
+        <h2 id="name"></h2>
+        <dl id="values">
+          <div><dt>Elevation</dt><dd id="height"></dd></div>
+          <div><dt>Grade</dt><dd id="grade"></dd></div>
+          <div><dt>Est. width</dt><dd id="width"></dd></div>
+        </dl>
+        <p id="quality" role="status"></p>
+        <div id="support" hidden>
+          <strong id="probe-counts"></strong>
+          <button id="no-ground" hidden></button>
+        </div>
+        <div id="links" hidden>
+          <a id="ride" target="_top" class="btn primary" hidden>Ride in 3D →</a>
+          <a id="review" target="_top" class="text-link">Width ↗</a>
+          <a id="notes" target="_top" class="text-link">Notes ↗</a>
+        </div>
+        <button id="jump" hidden></button>
+      </aside>
+    </section>
+    <section id="elevation">
+      <div class="line">
+        <h2>Road profile <span id="range"></span></h2>
+        <small><span id="flag-key">Orange ticks mark flagged samples.</span> Pick a bend on the map or drag along the profile.</small>
+      </div>
+      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" id="profile" role="img" aria-label="Elevation along the guide. Hatched gaps have no generated profile.">
+        <defs>
+          <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse">
+            <path d="M0 7L7 0" stroke="#b9c8c5"/>
+          </pattern>
+        </defs>
+        <g id="curves"></g>
+        <path id="warnings" fill="none" stroke="#b2381a"/>
+        <path id="needle" d="M0 0V100"/>
+      </svg>
+      <input type="range" step="0.1" min="0" id="distance">
+      <div id="ticks"></div>
+    </section>
+    <section id="photos" aria-labelledby="photo-title">
+      <div class="line">
+        <h2 id="photo-title">Aerial inspection <span>FY2019</span></h2>
+        <nav id="landmarks" aria-label="Inspect a landmark">
+          <button data-m="750.5">Hakone toll</button>
+          <button data-m="4973">Kojiri junction</button>
+          <button data-m="10015.6">Shakushi viewpoint</button>
+          <button data-m="12939">Hakone Pass toll</button>
+        </nav>
+      </div>
+      <div id="photo-controls" hidden>
+        <div class="line">
+          <div class="steps">
+            <button id="earlier" aria-label="Back fifty metres">−50 m</button>
+            <output id="photo-position"></output>
+            <button id="later" aria-label="Ahead fifty metres">+50 m</button>
+          </div>
+          <div class="switches">
+            <label><input type="checkbox" id="guide-line"> Map guide</label>
+            <label><input type="checkbox" id="closer"> 2× zoom</label>
+          </div>
+        </div>
+        <div id="photo-window">
+          <canvas id="photo" tabindex="0" role="slider" aria-label="Aerial strip, metres along the mapped guide" aria-valuemin="0" aria-describedby="photo-help"></canvas>
+          <div id="axis" hidden></div>
+          <div id="pointer"></div>
+        </div>
+        <div id="ruler" aria-hidden="true"></div>
+        <div id="probe-review" hidden>
+          <svg id="probe-chart" preserveAspectRatio="none" role="img" aria-label="Ground returns per metre on the left, guide and right"></svg>
+          <p>Airborne LiDAR · Top to bottom, left, guide and right. Each cell counts ground points within 75 cm of a probe. The side probes are 1.8 m from the map guide. <b>Green</b> means 5 or more, <b>amber</b> means 1–4 and <b>red</b> means none. Grey is outside this check. Returns can hit islands or shoulders.</p>
+        </div>
+      </div>
+      <p id="photo-state" role="status"></p>
+      <p id="photo-help">This <span id="photo-size">120 × 36 m</span> view follows the map even where the mesh stops. Travel runs left to right with the driver’s left at the top. Select a point or use ← → to move 1 m and Shift + ← → for 10 m. Straightening distorts bends. The guide can miss the centre stripe.</p>
+      <p class="photo-credit">Resampled orthophotos · <a href="https://registry.opendata.aws/virtual_shizuoka/" target="_blank" rel="noopener noreferrer">静岡県 VIRTUAL SHIZUOKA</a> via AIGID · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
+    </section>
+    <section>
+      <h2>Section coverage</h2>
+      <p class="help">Select a row to inspect its midpoint. Each export has its own start, finish and runoff. Crack counts refer to the exported pavement within each section.</p>
+      <nav id="sections" aria-label="Generated sections and gaps"></nav>
+      <div id="joins" hidden>
+        <h2>Separate meshes at the same guide station</h2>
+        <p class="help">The two fits can end at different places on the ground. Compare the right edge, midpoint and left edge before linking them. Height differences here include the effect of that horizontal shift.</p>
+        <div id="boundaries"></div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <p><strong>Tour context</strong> · The <a href="https://fun2drive-japan.com/car-tours/st4/" target="_blank" rel="noopener noreferrer">Ultimate Hakone Drive itinerary</a> names both Skyline roads for the morning. This southbound guide is an interpretation. Exact stops and connectors are unconfirmed. The Turnpike is a separate leg.</p>
+    <p>Map positions are approximate. The slider follows the projected guide in metres. Survey links use each section’s local stripe distance. Heights retain the survey datum. Width and support flags come from the road fit.</p>
+    <p>Fitted from <a href="https://registry.opendata.aws/virtual_shizuoka/" target="_blank" rel="noopener noreferrer">静岡県 VIRTUAL SHIZUOKA</a> FY2019 LP · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Shaded relief uses USGS SRTM terrain via Mapzen.</p>
+  </footer>
+</body>
+</html>

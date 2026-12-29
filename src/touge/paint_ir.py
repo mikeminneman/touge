@@ -28,8 +28,13 @@ def stripe_edges(grid, samples, reverse=False):
     if reverse:
         edges, lines = edges[::-1, ::-1], lines[::-1, ::-1]
     width = edges.sum(axis=1)
-    span = np.linalg.norm((grid[:, -1] - grid[:, 0])[:, [0, 2]], axis=1)
-    _require(np.allclose(span, width, rtol=0, atol=0.00015), "Stale road width samples")
+    # On long descents the two GLB endpoints can each round by half a
+    # float32 step. Bound their combined effect locally before subtracting.
+    ends = grid[:, [0, -1]][:, :, [0, 2]]
+    span = np.linalg.norm(np.diff(ends.astype(float), axis=1)[:, 0], axis=1)
+    rounding = np.linalg.norm(abs(np.spacing(ends)).sum(axis=1) / 2, axis=1)
+    tolerance = np.clip(rounding + 1e-9, 0.00015, 0.001)
+    _require(np.all(abs(span - width) <= tolerance), "Stale road width samples")
     centres = edges[:, :1] + np.column_stack(
         (-lines[:, 0], np.zeros(rows), lines[:, 1])
     )
@@ -191,7 +196,7 @@ def add_paint(target: Path, folder: Path, reverse=False):
         if reverse:
             reference = reference[::-1, ::-1]
         expected = reference[:, :, [0, 2, 1]] * [1, 1, -1] + [0, mesh["origin"][2], 0]
-        _require(np.allclose(grid, expected, rtol=0, atol=0.00015), "Stale road frame")
+        _require(np.array_equal(grid, expected.astype("<f4")), "Stale road frame")
         cuts = stripe_edges(grid, samples, reverse)
     xyz, tarmac, paint = divide(grid, faces, cuts)
     col = stage["collision"]

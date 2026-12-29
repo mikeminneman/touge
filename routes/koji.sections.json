@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "project": "koji",
+  "frame": "fd4b8c6debe3ee34410b",
+  "sections": [
+    {
+      "id": "koji-gutter",
+      "label": "Left-side dip before the next short trace",
+      "start": 236.3423,
+      "end": 241.8931,
+      "state": "open",
+      "step": "Drainage",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 1156.5–1162 m. Touge survey review.",
+      "note": "Median dip 7.8 cm. Seven of eleven overlapping held-out windows support a 4 cm dip. The following trace at guide 1165.5 m has no check windows. Leave the break open until covers, inlets and both rims can be distinguished."
+    },
+    {
+      "id": "koji-bend",
+      "label": "Check a sharp change in the stripe path",
+      "start": 1402.614,
+      "end": 1417.6038,
+      "state": "open",
+      "step": "Registration",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 2325–2340 m. Touge survey review.",
+      "note": "The exported path peaks near 0.096 per metre at guide 2331 m. Compare the skip pattern to both edge stripes and the driving line before treating this as the real radius. Keep the current warning and test the pace call."
+    },
+    {
+      "id": "koji-clearance",
+      "label": "Inspect roadside posts and run-off",
+      "start": 0.0,
+      "end": 3958.5887,
+      "state": "open",
+      "step": "Private placement",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 920–4880 m. Touge survey review.",
+      "note": "The offline package check flagged post triangles in the road corridor. Inspect visible clearances, service area earthworks, timing and safe recovery on the first longer drive. Offline placement does not verify wheel response."
+    }
+  ]
+}

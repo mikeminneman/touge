@@ -3,8 +3,8 @@
   "route": "route.geojson",
   "stats": [
     {
-      "label": "Mapped route",
-      "value": "10.016 km"
+      "label": "Both Skylines mapped",
+      "value": "14.007 km"
     },
     {
       "label": "Pilot mesh",
@@ -84,9 +84,52 @@
     "4.27": "done",
     "4.28": "todo",
     "4.29": "active",
-    "4.30": "todo"
+    "4.30": "todo",
+    "4.31": "done",
+    "4.32": "done",
+    "4.33": "done",
+    "4.34": "done",
+    "4.35": "done",
+    "4.36": "todo",
+    "4.37": "todo",
+    "4.38": "done",
+    "4.39": "active",
+    "4.40": "done",
+    "4.41": "todo",
+    "4.42": "todo",
+    "4.43": "active",
+    "4.44": "todo",
+    "4.45": "done",
+    "4.46": "todo",
+    "4.47": "todo",
+    "4.48": "todo",
+    "4.49": "todo"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Five gaps explained on the map",
+      "text": "Select a toll plaza, Kojiri or either end of the route. The coloured strip counts laser returns from the ground. All three probes are empty for 9 m at one roof and 4 m at the other. The rest needs lane and island tracing. Compare the separate meshes at 7.9 and 10.3 km before joining them."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Six sections and 280 possible gutters",
+      "text": "Explore 13 km of the mapped route. Jump to the deep left dip near Nagao or the long right trace on Ashinoko. Blue lines show survey candidates. Covers and wheel contact still need evidence. The six separate road grids have zero internal cracks. Check the source discrepancy at guide 7,495 m and eight missing stations near 12,495 m."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Hakone Skyline to Kojiri packaged locally",
+      "text": "The 3.96 km road includes 3.73 km of timed driving. Offline placement passed. The longer build exceeds the visual budget and some posts intrude into the clearance zone. Check those, the steep start and the service area before judging the drive. Pilot 04 remains installed."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Both Skylines to Hakone Pass",
+      "text": "The extended southbound guide reaches 14.007 km. The original 10.016 km route and the installed pilot stay separate. We are checking ground and paint on either side of Kojiri before attempting the divided junction."
+    },
     {
       "milestone": 4,
       "date": "2026-12-28",
@@ -251,6 +294,22 @@
     }
   ],
   "demos": [
+    {
+      "milestone": 4,
+      "title": "Both Skylines · map and aerial review",
+      "src": "skylines.html?m=2380",
+      "type": "iframe",
+      "requires": "generated/skylines.json",
+      "caption": "Trace 14 km from Nagao to Hakone Pass. Pick a surveyed bend to ride the mesh. The hatched intervals are mapped only."
+    },
+    {
+      "milestone": 4,
+      "title": "Hakone Skyline · longer survey ride",
+      "src": "pass.html?project=koji&s=237&view=high",
+      "type": "iframe",
+      "requires": "generated/projects/koji/ride/index.json",
+      "caption": "Follow the 3.96 km road towards Kojiri. Inspect drainage candidates from above or switch to the left lane. This survey preview omits the ACR scenery and physics."
+    },
     {
       "milestone": 1,
       "title": "3D survey",

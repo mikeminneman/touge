@@ -1,5 +1,6 @@
 """Build the static overview relief from public terrain data, never the road mesh."""
 
+import argparse
 import math
 from pathlib import Path
 from urllib.request import urlopen
@@ -27,9 +28,10 @@ def tile(x: int, y: int) -> np.ndarray:
     return r * 256 + g + b / 256 - 32768
 
 
-def relief() -> Image.Image:
-    # The 800 x 480 map has a 280 unit extension to the west for the title.
-    y, x = np.mgrid[-240:240:0.5, -690:390:0.5].astype("f")
+def relief(left: int = -280, right: int = 800) -> Image.Image:
+    # The dashboard extends west for the title. The longer guide needs more
+    # room on the east. Both share the same origin, angle and pixels per tile.
+    y, x = np.mgrid[-240:240:0.5, left - 410 : right - 410 : 0.5].astype("f")
     c, s = math.cos(ANGLE), math.sin(ANGLE)
     u = CX + (c * x + s * y) / ZOOM
     v = CY + (-s * x + c * y) / ZOOM
@@ -59,5 +61,13 @@ def relief() -> Image.Image:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--skylines", action="store_true", help="Render the guide to Hakone Pass"
+    )
+    args = parser.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True)
-    relief().save(HERE / "hakone.webp", quality=91, method=6)
+    if args.skylines:
+        relief(80, 1040).save(HERE / "skylines.webp", quality=91, method=6)
+    else:
+        relief().save(HERE / "hakone.webp", quality=91, method=6)

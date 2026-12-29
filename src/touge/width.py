@@ -70,7 +70,7 @@ def contrast(power):
     return np.where(enough, np.clip((near / flank - 1.15) / 0.85, 0, 1), 0)
 
 
-def center_shift(o):
+def center_shift(o, *, photo_prior=False):
     score = contrast(o["power"])
     band = abs(OFFSETS) <= 2.2
     offset, signal = road.ridge(6 * score[:, band], OFFSETS[band], 0, 1.6)
@@ -85,9 +85,12 @@ def center_shift(o):
     )
     weight = np.clip(signal / 2, 0, 1)
     # Smooth the measured location, attenuating unsupported displacements.
-    shift = gaussian_filter1d(offset * weight, 5) / np.maximum(
-        gaussian_filter1d(weight, 5), 0.25
-    )
+    support = gaussian_filter1d(weight, 5)
+    # Where laser paint is intermittent the hard floor creates kinks at
+    # the threshold. Give missing observations a weak zero-displacement
+    # photographic vote instead. Full support and the raw signals are unchanged.
+    denom = support + 0.2 * (1 - support) if photo_prior else np.maximum(support, 0.25)
+    shift = gaussian_filter1d(offset * weight, 5) / denom
     return shift, weight
 
 
@@ -190,7 +193,7 @@ def prior_limits(line, features):
     return auto
 
 
-def limits(line, features):
+def limits(line, features, stations=None):
     """Fit each side subject to explicit clearance at sampled roadside features."""
     prior = prior_limits(line, features)
     upper = np.fmin(
@@ -198,7 +201,15 @@ def limits(line, features):
         features["barrier"] - 0.15,
     )
     if np.any(upper < 1.8):
-        raise ValueError("Obstruction too close to centre for automatic mesh")
+        locations = [
+            f"{stations[i] if stations is not None else i:.1f} {'left' if j else 'right'} ({upper[i, j]:.2f} m)"
+            for i, j in np.argwhere(upper < 1.8)[:12]
+        ]
+        unit = "guide metres" if stations is not None else "sample"
+        raise ValueError(
+            f"Obstruction too close to centre for automatic mesh at {unit} "
+            + ", ".join(locations)
+        )
     edges = []
     for j in range(2):
         target = prior[:, j]
@@ -251,13 +262,15 @@ def shoulder_check(r, p):
     }
 
 
-def solve(trace, points, classes, intensity, photos, project, patch_path):
+def solve(
+    trace, points, classes, intensity, photos, project, patch_path, *, photo_prior=False
+):
     training_ground = classes == 2
     p = points[training_ground]
     power = intensity[training_ground]
     base = road.fit(trace, p)
     first = observations(base, p, power, photos)
-    shift, quality = center_shift(first)
+    shift, quality = center_shift(first, photo_prior=photo_prior)
     xy = trace["xy"] + shift[:, None] * road.frame(trace["xy"])[1]
     aligned = {**trace, "xy": xy}
     provisional = road.fit(aligned, p)
@@ -269,7 +282,7 @@ def solve(trace, points, classes, intensity, photos, project, patch_path):
     obs = observations(model, p, power, photos)
     # Start inside the inferred stripe so a conflicting earlier break is visible.
     features = margins.detect(model, points, classes, intensity, line - 0.45)
-    auto = limits(line, features)
+    auto = limits(line, features, trace["s"])
     frame = frame_id(model)
     patch = {"version": 1, "project": project, "frame": frame, "anchors": []}
     if patch_path.is_file():
@@ -287,6 +300,10 @@ def solve(trace, points, classes, intensity, photos, project, patch_path):
         quality=quality,
     )
     flags = reasons(model, evidence)
+    if photo_prior:
+        flags["Sparse registration"] = quality < 0.5
+    if "reviewed_guide" in trace:
+        flags["Reviewed guide prior"] = trace["reviewed_guide"]
     model.update(
         edges=edge,
         width=edge.sum(axis=1),

@@ -2,7 +2,9 @@
 
 **From an airborne laser survey to a continuous mountain road for Assetto Corsa Rally.**
 
-Touge traces two Japanese skyline roads from Nagao Pass to the Shakushi viewpoint via Kojiri. The first pilot reconstructs 860 m of Hakone Skyline with a 65.4 m drop. It combines aerial photography, a mapped route and measured laser returns, then exports a collision surface and timing layout for the 2025 rally title.
+Touge traces [both Skyline roads](docs/SKYLINE_ROUTE.md) from Nagao Pass through Kojiri and Shakushi to Hakone Pass. Six separate survey meshes cover 13 km of the 14.007 km guide. The first pilot reconstructs 860 m of Hakone Skyline with a 65.4 m drop. It combines aerial photography, a mapped route and measured laser returns, then exports a collision surface and timing layout for the 2025 rally title.
+
+[Explore both roads locally](http://127.0.0.1:8711/skylines.html?section=koji) · [Ride to Kojiri](http://127.0.0.1:8711/pass.html?project=koji) · [Inspect a possible gutter](http://127.0.0.1:8711/pass.html?project=nagao&s=31&view=high)
 
 Four private Free Practice drives reached the finish. The fourth used [one Sentinel-2 pass](docs/SATELLITE.md) for the hills and extended provisional [cable barriers](docs/ROADSIDE_IR.md) where weaker laser returns supported them. A [standalone 3D viewer](docs/STAGE_PREVIEW.md) now compares the prepared road with 34 private screenshots. Reviewers can test palette and marker changes without launching the game. No game files are included.
 

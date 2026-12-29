@@ -1,0 +1,23 @@
+guide = "skylines"
+region = "hakone"
+
+# Past the Nagao toll lanes, up to the last undivided approach to Kojiri.
+[section]
+start = 920
+length = 3960
+spacing = 0.2
+across = 0.2
+radius = 35
+refine_width = true
+max_batches = 3
+
+[stage]
+name = "Hakone Skyline to Kojiri"
+location = "Hakone"
+route_credit = "© OpenStreetMap contributors (ODbL, https://www.openstreetmap.org/copyright)"
+terrain_tiles = [
+  "08MF7057", "08MF7058", "08MF7067", "08MF7068", "08MF7077", "08MF7078",
+  "08MF7087", "08MF7088", "08MF7097", "08MF7098", "08MF8007", "08MF8008",
+  "08MF8017", "08MF8018", "08MF8027", "08MF8028", "08MF8037", "08MF8038", "08MF8048"
+]
+allow_rail_offset = true

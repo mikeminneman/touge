@@ -66,10 +66,43 @@ def markings(rgb, offsets):
     return np.column_stack([right, center, left]), np.column_stack([rs, cs, ls])
 
 
-def trace(line, start, length, photos):
+def guide_prior(base, s, priors):
+    """Registered horizontal priors in original guide metres, positive left."""
+    delta = np.zeros(len(s))
+    last = s[0]
+    for item in priors:
+        pairs = np.asarray(item["anchors"], dtype=float)
+        if (
+            pairs.ndim != 2
+            or pairs.shape[1] != 2
+            or len(pairs) < 3
+            or not np.isfinite(pairs).all()
+            or not item.get("source", "").strip()
+        ):
+            raise ValueError("Expected sourced station and offset pairs")
+        x, y = pairs.T
+        if (
+            x[0] < last
+            or x[-1] > s[-1]
+            or np.any(np.diff(x) <= 0)
+            or y[0] != 0
+            or y[-1] != 0
+            or max(abs(y)) > 5
+            or x[-1] - x[0] < 30
+        ):
+            raise ValueError("Check centre prior range, ordering and endpoint offsets")
+        delta += np.interp(s, x, y)
+        last = x[-1]
+    offset = smooth(delta, 7)
+    return base + frame(base)[1] * offset[:, None], offset != 0
+
+
+def trace(line, start, length, photos, *, priors=()):
     # Trace on a half-metre grid. Keep the observation and the inferred edge separate.
     s = np.linspace(start, start + length, round(length * 2) + 1)
     base = smooth(stations(line, s), 10)
+    if priors:
+        base, reviewed = guide_prior(base, s, priors)
     _, n = frame(base)
     d = np.arange(-7, 7.01, 0.1)
     rgb = orthophoto(photos, base[:, None] + n[:, None] * d[None, :, None])
@@ -84,6 +117,7 @@ def trace(line, start, length, photos):
         )
     return {
         "s": s,
+        **({"reviewed_guide": reviewed} if priors else {}),
         "xy": mid,
         "width": width,
         "paint": base[:, None] + n[:, None] * paint[:, :, None],

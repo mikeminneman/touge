@@ -104,7 +104,9 @@ def import_photos(root, name, site=False, menu_only=False):
         raise ValueError("The local gallery requires every reference")
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", name):
         raise ValueError("Invalid project")
-    manifest = root / "routes" / f"{name}.references.json"
+    from .project import region_path
+
+    manifest = region_path(root / "routes" / name, ".references.json")
     if menu_only and not manifest.is_file():
         return None
     data = catalog(manifest)

@@ -2,7 +2,9 @@
 
 import json
 import shutil
+import tomllib
 from collections import Counter
+from pathlib import Path
 
 import matplotlib
 import numpy as np
@@ -37,7 +39,14 @@ def chart(title, sub, rows=1, columns=1, height=7, ratios=None):
 
 
 def save(fig, path):
-    if path.parent.parent.name == "hakone":
+    project = path.parent.parent.name
+    config = Path("routes") / (project + ".toml")
+    stage = (
+        tomllib.loads(config.read_text(encoding="utf8")).get("stage", {})
+        if config.is_file()
+        else {}
+    )
+    if project == "hakone" or "OpenStreetMap" in stage.get("route_credit", ""):
         fig.text(
             0.96,
             0.025,
@@ -89,7 +98,7 @@ def coverage(out, line, index, r):
             fontsize=10,
             weight="bold",
         )
-    b.set_title("Pilot survey  /  400 × 300 m sheets", fontsize=11)
+    b.set_title("Stage survey  /  400 × 300 m sheets", fontsize=11)
     boxes = json.loads((out.parent / "cloud.json").read_bytes())
     for k, v in boxes.items():
         x, y, _ = v["min"]
@@ -124,8 +133,9 @@ def plan(out, photos, m):
         2,
         7,
     )
+    extent = max(565, float(np.ptp(xy, axis=0).max()) * 1.12)
     for ax, center, span, step in (
-        (a, (xy.max(0) + xy.min(0)) / 2, 565, 0.45),
+        (a, (xy.max(0) + xy.min(0)) / 2, extent, max(0.45, extent / 1280)),
         (b, xy[k], 105, 0.2),
     ):
         u = np.arange(-span / 2, span / 2, step)
@@ -150,7 +160,9 @@ def plan(out, photos, m):
         x, y = center - span * 0.445
         ax.plot([x, x + scale], [y, y], color="white", lw=3)
         ax.text(x, y + 0.02 * span, f"{scale} m", color="white", weight="bold")
-    a.set_title("Three orthophotos  /  grey outside the downloaded area", fontsize=10)
+    a.set_title(
+        f"{len(photos)} orthophotos  /  grey outside the downloaded area", fontsize=10
+    )
     b.set_title("Tightest bend  /  orange centre and cyan width estimates", fontsize=10)
     save(fig, out / "overhead.png")
 
@@ -316,13 +328,18 @@ def preview(out, folder, r, m, metrics):
 def seam_plot(out, road, mesh, checks):
     if not checks:
         return
+    cols = min(3, len(checks))
+    rows = (len(checks) + cols - 1) // cols
     fig, axes = chart(
         "Where survey tiles meet",
         "Dots show ground returns within 30 cm of the centre, adjusted for crossfall. The dark line follows the fitted surface.",
-        1,
-        len(checks),
-        6,
+        rows,
+        cols,
+        3 + 3 * rows,
     )
+    axes = np.atleast_1d(axes).ravel()
+    for extra in axes[len(checks) :]:
+        extra.set_visible(False)
     s = mesh["station"]
     z = np.interp(s, road["arc"], road["z"])
     for ax, edge in zip(np.atleast_1d(axes), checks):

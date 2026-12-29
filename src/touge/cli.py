@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import subprocess
+import sys
 import time
 import tomllib
 from pathlib import Path
@@ -18,8 +19,10 @@ from .survey import write_json
 
 def get_cloud(line, section, folder, index):
     xy, sheets = project.footprint(line, section)
-    paths = [survey.fetch(code, "Ground") for code in sheets]
-    photos = [survey.fetch(code, "Ortho") for code in sheets]
+    paths, photos = [], []
+    for batch in project.batches(sheets):
+        paths.extend(survey.fetch(code, "Ground") for code in batch)
+        photos.extend(survey.fetch(code, "Ortho") for code in batch)
     key = hashlib.sha256(
         xy.tobytes()
         + str(section["radius"]).encode()
@@ -31,7 +34,10 @@ def get_cloud(line, section, folder, index):
     if not (
         stamp.exists() and stamp.read_text() == key and (folder / "cloud.npz").exists()
     ):
-        survey.crop(paths, xy, section["radius"], folder / "cloud.npz")
+        if len(paths) > 8:
+            survey.crop_batches(project.batches(paths), xy, section["radius"], folder)
+        else:
+            survey.crop(paths, xy, section["radius"], folder / "cloud.npz")
         stamp.write_text(key)
     write_json(folder / "tiles.json", index)
     return photos
@@ -78,7 +84,13 @@ def export_markings(folder, r):
 
 
 def solve(line, section, folder, photos, route_path=None):
-    trace = road.trace(line, section["start"], section["length"], photos)
+    trace = road.trace(
+        line,
+        section["start"],
+        section["length"],
+        photos,
+        priors=section.get("centre_priors", ()),
+    )
     with np.load(folder / "cloud.npz") as cloud:
         if route_path and section.get("refine_width", False):
             r, evidence, flags, patch = width.solve(
@@ -89,6 +101,7 @@ def solve(line, section, folder, photos, route_path=None):
                 photos,
                 route_path.stem,
                 route_path.with_suffix(".width.json"),
+                photo_prior=section.get("sparse_photo_prior", False),
             )
             width.report(folder, r, evidence, flags, patch)
         else:
@@ -183,7 +196,7 @@ def job(args):
         print((folder / "report.json").read_text(encoding="utf8"))
         return
     start = time.perf_counter()
-    line = survey.route(path)
+    line = survey.route(project.guide_path(path, config))
     index = survey.inventory(line)
     photos = get_cloud(line, section, folder, index)
     if args.command == "fetch":
@@ -256,6 +269,9 @@ def job(args):
 
 
 def main():
+    # Windows can default to a legacy encoding when a report is redirected.
+    if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding != "utf-8":
+        sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
         "command",

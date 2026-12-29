@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "project": "ashinoko",
+  "frame": "a8f81d7fa28b10159c79",
+  "sections": [
+    {
+      "id": "climb-stripe",
+      "label": "Paint competition at the first bank",
+      "start": 130.0372,
+      "end": 230.4686,
+      "state": "open",
+      "step": "Registration",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 5230–5328 m. Touge survey review.",
+      "note": "The earlier trace put a pavement limit only 1.75 m from centre at guide 5279.5 m. A local search near the intensity and photo peaks moved the fit away from the bank. Recheck the transverse paint and distinguish the gutter from the edge."
+    },
+    {
+      "id": "climb-bands",
+      "label": "Bands through the climb",
+      "start": 970.1787,
+      "end": 1041.2109,
+      "state": "open",
+      "step": "Registration",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 6070–6140 m. Touge survey review.",
+      "note": "Photo and intensity peaks differ by roughly half a metre near 6115 m. Confirm the role of the stripe through the coloured bands. The prior changes the search window only."
+    },
+    {
+      "id": "climb-drop",
+      "label": "Check registration above the drop",
+      "start": 1387.6507,
+      "end": 1521.1803,
+      "state": "open",
+      "step": "Registration",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 6488–6620 m. Touge survey review.",
+      "note": "Bright peaks at +3.3 to +3.7 m near 6570–6590 m and ground support to the left favour moving the search away from a steep right drop. Check the outer shoulder with ground-level evidence."
+    },
+    {
+      "id": "climb-drain",
+      "label": "Long right-side depression",
+      "start": 2271.767,
+      "end": 2311.0139,
+      "state": "open",
+      "step": "Drainage",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 7372–7411.5 m. Touge survey review.",
+      "note": "The trace spans 39.2 m with a 10.2 cm median dip and 61 supporting windows out of 67. Check covers and inlets. Overlapping windows share returns."
+    },
+    {
+      "id": "climb-border",
+      "label": "Five source comparisons at a sheet edge",
+      "start": 2390.5872,
+      "end": 2398.6723,
+      "state": "open",
+      "step": "Surface continuity",
+      "source": "Virtual Shizuoka FY2019 LP and Ortho, skylines guide 7491–7499 m. Touge survey review.",
+      "note": "At stripe 2394.85 m, one-sided ground predictions differ by 32–38 mm across northing −87000 m. The mesh shares vertices and the local change of height increment is 0.23 mm. Investigate survey alignment or a real feature before any correction. Do not shift the entire sheet."
+    }
+  ]
+}

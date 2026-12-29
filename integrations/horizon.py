@@ -103,7 +103,9 @@ def boundary(stage, doc, data):
 def add_horizon(target: Path, folder: Path):
     """The presence of a route lake file opts this stage into regional scenery."""
     root = Path(__file__).resolve().parents[1]
-    source = root / "routes" / (folder.name + ".lake.geojson")
+    from touge.project import region_path
+
+    source = region_path(root / "routes" / folder.name, ".lake.geojson")
     if not source.is_file():
         return {"enabled": False}
     from acr_map_generator.export import dds, gltf

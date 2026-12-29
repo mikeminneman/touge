@@ -327,7 +327,9 @@ class Satellite:
 
 
 def load(project_name, root):
-    manifest = Path(root) / "routes" / (project_name + ".satellite.json")
+    from .project import region_path
+
+    manifest = region_path(Path(root) / "routes" / project_name, ".satellite.json")
     if not manifest.is_file():
         return None
     return Satellite(

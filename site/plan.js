@@ -110,12 +110,33 @@ export const milestones = [
   {
     id: 4,
     title: "Full stage",
-    goal: "Join Hakone and Ashinoko Skylines into a continuous stage from Nagao Pass to the approach to Shakushi Pass.",
+    goal: "Join Hakone and Ashinoko Skylines into a continuous stage from Nagao Pass through Shakushi to Hakone Pass.",
     demo: "A full-route drive with pace notes, collision barriers and a scenery inspection map.",
     epics: [
       {
         name: "End-to-end stage",
         stories: [
+          ["Practice the southbound Skyline roads", [
+            ["4.31", "Map both Skylines through Shakushi to Hakone Pass and check the itinerary"],
+            ["4.32", "Extend the pilot along Hakone Skyline and verify the exported grid"],
+            ["4.33", "Survey the Ashinoko bends south of Kojiri and check for missing ground"],
+            ["4.34", "Compare the two roads on the local map and ride the expanded pavement"],
+            ["4.35", "Check private placement and package a longer practice stage"],
+            ["4.36", "Resolve the toll lanes and Kojiri connectors before linking stages"],
+            ["4.37", "Drive the longer stage and check terrain, timing and recovery"],
+            ["4.38", "Trace roadside gutters, label each side and review the evidence in 3D"],
+            ["4.39", "Compare gutter floors to prepared terrain and verify covers before changing wheel contact"],
+            ["4.40", "Review the southern approach to Hakone Pass where the road grid folds"],
+            ["4.41", "Map the Turnpike in both directions and verify Kanagawa survey coverage"],
+            ["4.42", "Inspect post clearance, service area earthworks and the 5.26 M triangle cost on the longer build"],
+            ["4.43", "Resolve the survey disagreement near 7,495 m and check the missing ground near 12,495 m"],
+            ["4.44", "Identify open gutters, covers and flush inlets from registered roadside evidence"],
+            ["4.45", "Check all five map gaps against Ortho and airborne ground returns"],
+            ["4.46", "Extend ordinary approaches and verify the turns at both ends"],
+            ["4.47", "Trace each toll lane and review the two blind spots under the roofs"],
+            ["4.48", "Check the Kojiri split against mobile LiDAR and fit the southbound merge"],
+            ["4.49", "Refit common rows at 7.9 and 10.3 km before connecting grids"],
+          ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
             ["4.2", "Resolve tile seams, bridges and overlapping roads"],

@@ -1,0 +1,15 @@
+guide = "skylines"
+
+# First bends after the turn onto Hakone Skyline. Stop before the island.
+[section]
+start = 45
+length = 490
+spacing = 0.2
+across = 0.2
+radius = 35
+refine_width = true
+
+[stage]
+name = "Nagao entrance"
+location = "Hakone"
+route_credit = "© OpenStreetMap contributors (ODbL, https://www.openstreetmap.org/copyright)"

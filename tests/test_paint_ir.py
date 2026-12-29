@@ -71,6 +71,19 @@ def test_guard_against_outdated_or_crossed_line_samples():
         paint_ir.stripe_edges(grid, samples)
 
 
+def test_long_stage_float_rounding_is_local_and_does_not_hide_a_shift():
+    grid, _, samples = sample()
+    xyz = grid.astype(float)
+    xyz[:, :, 2] = xyz[:, :, 2] * 1.000025 + 2400.0
+    samples["edges"] *= 1.000025
+    stored = xyz.astype("f4")
+    assert abs(float(np.ptp(stored[0, :, 2])) - 8.0002) > 0.00015
+    paint_ir.stripe_edges(stored, samples)
+    samples["edges"][2, 0] += 0.001
+    with pytest.raises(ValueError, match="Stale"):
+        paint_ir.stripe_edges(stored, samples)
+
+
 @pytest.fixture
 def finish_report():
     return {

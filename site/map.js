@@ -9,8 +9,8 @@ function project([lon, lat]) {
   ];
 }
 
-export function prepareRoute(feature, pilot) {
-  if (feature.type === "FeatureCollection") return prepareRoute(feature.features[0], pilot);
+export function prepareRoute(feature, pilot, markCount = 3) {
+  if (feature.type === "FeatureCollection") return prepareRoute(feature.features[0], pilot, markCount);
   if (feature.geometry?.type !== "LineString") throw Error("Expected a route LineString");
   const coordinates = feature.geometry.coordinates;
   const points = coordinates.map(project);
@@ -23,7 +23,7 @@ export function prepareRoute(feature, pilot) {
   const km = +feature.properties.length_m / 1000;
   const marks = feature.properties.landmarks.map(({index, distance_m}) =>
     ({ x: points[index][0], y: points[index][1], km: distance_m / 1000 }));
-  if (!(km > 0 && marks.length === 3)) throw Error("Missing Hakone route landmarks");
+  if (!(km > 0 && marks.length === markCount)) throw Error("Missing Hakone route landmarks");
   const route = { points, path, coordinates, lengths, km, marks };
   if (pilot?.start_m >= 0 && pilot.end_m > pilot.start_m && pilot.end_m <= km * 1000) {
     const a = pilot.start_m / (km * 1000), b = pilot.end_m / (km * 1000);

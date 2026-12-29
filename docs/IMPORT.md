@@ -15,6 +15,8 @@ uv run --frozen touge plan --project ridge
 
 Import writes a sibling TOML once, refusing to replace an existing file. Start and length are **metres along the projected guide**. Plan checks bounds and shows the requested sheets offline. The provider supports at most eight sheets per batch. The fitted stripe, mesh midpoint and timing distances can differ from the guide.
 
+For multiple projects on the same road, set `guide = "skylines"` at the top of each TOML to read `routes/skylines.geojson`. Set `section.max_batches` to 2 or 3 for up to 16 or 24 sheets in one fit. Batches limit the individual reads. One combined cloud feeds a single road lattice. Optional `region` shares regional water, imagery and reference manifests. Each project keeps its own widths, scenery overrides, notes and exports. See [the six-section example](SKYLINE_ROUTE.md).
+
 ## Run and inspect
 
 For the included pilot skip import and use the following commands. Substitute another project ID to use your own project.

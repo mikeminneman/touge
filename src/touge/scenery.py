@@ -14,6 +14,7 @@ import shapely as sh
 from scipy import ndimage as ndi
 from shapely.geometry import mapping, shape
 
+from . import gutters
 from .survey import FWD, INV, write_json
 
 LIDAR = "Virtual Shizuoka FY2019 LP"
@@ -305,10 +306,20 @@ def detect(folder):
                 excluded = sh.box(*points[:, :2].min(0), *points[:, :2].max(0)).buffer(
                     10
                 )
-                grid = canopy_grid(points, data["cls"])
+                classes = data["cls"]
+                grid = canopy_grid(points, classes)
                 if grid:
                     objects.extend(
                         canopy_candidates(grid, sh.union_all(buildings).buffer(2))
+                    )
+                del grid
+                for item in gutters.detect(folder, points, classes, LIDAR_CREDIT):
+                    objects.append(
+                        candidate(
+                            item["id"],
+                            geom=shape(item["geometry"]),
+                            **item["properties"],
+                        )
                     )
     polygons = [shape(zone["geometry"]) for zone in vegetation]
     index = sh.STRtree(polygons)
@@ -393,7 +404,13 @@ def resolve(feature, patch):
     if "geometry" in patch or "height_m" in patch:
         props.pop("heights_m", None)
     if "geometry" in patch:
-        for original in ("stations_m", "margin_m", "outward", "echo_stations_m"):
+        for original in (
+            "stations_m",
+            "margin_m",
+            "outward",
+            "echo_stations_m",
+            "samples",
+        ):
             props.pop(original, None)
     props["override"] = bool(patch)
     props["asset"] = patch.get("asset", choose_asset(props))
@@ -404,7 +421,7 @@ def resolve(feature, patch):
     for key in ("width_m", "depth_m", "height_m"):
         if props[key] is not None and not 0 < props[key] < 1e5:
             raise ValueError(f"Invalid extent {key} for {feature['id']}")
-    linear = props["category"] in {"guardrail", "retaining_wall"}
+    linear = props["category"] in {"guardrail", "retaining_wall", "drainage_channel"}
     if (
         linear
         and (feature["id"].startswith("lp/roadside/") or props.get("preview"))

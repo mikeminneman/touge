@@ -1,0 +1,73 @@
+guide = "skylines"
+
+[section]
+start = 7900
+length = 2400
+spacing = 0.2
+across = 0.2
+radius = 35
+refine_width = true
+max_batches = 2
+sparse_photo_prior = true
+guide_sha256 = "89a51c9fbfc187d2a8d44aaec8b030fa54a470bcf94d5a14570440dff567814d"
+
+[[section.centre_priors]]
+source = "FY2019 Ortho. Dashed centre repeats at +1.7 m near 8436 and 8446, +1.6 m at 8458. The edge line continues smoothly across the gap in paint."
+anchors = [
+  [8405, 0], [8418, 0.9], [8428, 1.3], [8436, 1.7], [8448, 1.7],
+  [8458, 1.6], [8468, 1.3], [8480, 1], [8498, 0]
+]
+
+[[section.centre_priors]]
+source = "FY2019 LP and Ortho near 8710 m. Bright pairs at −3.0 and +0.2 m in intensity, −2.9 and +0.3 m in the photograph. Check the left bank."
+anchors = [
+  [8688, 0], [8695, -0.8], [8700, -1.9], [8705, -2.6], [8710, -3],
+  [8715, -2.6], [8720, -1.7], [8725, -0.6], [8730, 0]
+]
+
+[[section.centre_priors]]
+source = "FY2019 Ortho. Track the repeated dashes near 8805 and 8845 m through intermittent returns. Review edge paint independently."
+anchors = [
+  [8780, 0], [8785, 0.2], [8795, 1.6], [8805, 2], [8815, 1.3], [8825, 1.5],
+  [8835, 2], [8845, 2.2], [8855, 1.4], [8865, 0.5], [8870, 0]
+]
+
+[[section.centre_priors]]
+source = "FY2019 LP and Ortho near 8925 m. Paired peaks at −1.6 and +1.5 m in intensity, −1.8 and +1.2 m in the photograph. Check the dashed paint."
+anchors = [
+  [8870, 0], [8885, -0.7], [8905, -1.1], [8915, -1.4], [8925, -1.6],
+  [8935, -1.8], [8945, -2.0], [8955, -1.5], [8965, -0.4], [8978, 0]
+]
+
+[[section.centre_priors]]
+source = "FY2019 LP and Ortho near 9205 m. Peaks at −2.3 and +0.9 m in intensity, −2.5 and +0.6 m in the photograph. Ground drops away at +4 m."
+anchors = [
+  [9140, 0], [9165, -0.3], [9175, -0.6], [9185, -1.3], [9195, -1.9],
+  [9205, -2.3], [9215, -2.1], [9225, -1.2], [9235, 0]
+]
+
+[[section.centre_priors]]
+source = "FY2019 Ortho. Dashes at +1.8, +2.4 and +3.1 m at 9345, 9355 and 9375. LP shows a raised right bank beyond the near edge. Avoid tracking the right stripe as edge paint fades."
+anchors = [
+  [9300, 0], [9320, 0.6], [9335, 1.2], [9345, 1.8], [9355, 2.4],
+  [9365, 2.8], [9375, 3.1], [9385, 2.7], [9395, 1.7], [9405, 0.3], [9415, 0]
+]
+
+[[section.centre_priors]]
+source = "FY2019 LP and Ortho. Repeated bright centre marks near +1.7 m at 10155 and +1.2 m at 10165. Inspect the edges at the viewpoint separately."
+anchors = [
+  [10125, 0], [10135, 0.3], [10140, 1], [10145, 1.4], [10150, 1.7],
+  [10155, 1.7], [10160, 1.4], [10165, 1.2], [10175, 0.6], [10180, 0]
+]
+
+[[section.centre_priors]]
+source = "FY2019 LP and Ortho. Stripe near −1.3 m at 10195, −2.6 m at 10215 and −0.6 m at 10235. Width through the adjoining turnout remains uncertain."
+anchors = [
+  [10180, 0], [10185, -0.3], [10195, -1.3], [10200, -2], [10205, -2.3],
+  [10210, -2.7], [10215, -2.7], [10225, -1.6], [10235, -0.6], [10245, 0]
+]
+
+[stage]
+name = "Shakushi Pass"
+location = "Hakone"
+route_credit = "© OpenStreetMap contributors (ODbL, https://www.openstreetmap.org/copyright)"
