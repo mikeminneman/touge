@@ -37,3 +37,31 @@ Each descending profile starts at the same modelled rim. The fit uses a 2.5 m wi
 From guide 9,939 to 9,949 m the 1,510 returns between 35 cm inboard and 1.8 m outboard include none more than 30 cm above the nearby rim. This cannot establish the absence of a guardrail. The original Virtual Shizuoka inventory has no mobile hit in this sheet. A registered vehicle survey or measured cross-sections remain the strongest next evidence. See the [mobile coverage review](MMS.md).
 
 Source · Shizuoka Prefecture via AIGID, [Virtual Shizuoka FY2019 LP Ground 08MF9150](https://registry.opendata.aws/virtual_shizuoka/), fitted and plotted by Touge under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Guide © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+## Check both sides of a prepared road
+
+Use a compact stage that retains its road registration, reviewed collision, ground and paint surfaces. Supply the private manifest path as `$manifest`. Check a short interior interval in guide metres. The second example crosses the opposite shoulder at the Hakone exit.
+
+```powershell
+uv run --offline --frozen python -B -m scripts.shoulder_seams $manifest --guide 9929 9954 --side right
+uv run --offline --frozen python -B -m scripts.shoulder_seams $manifest --guide 772 800 --side left --inboard 0.7 --outboard 1.8
+uv run --offline --frozen pytest -q tests/test_shoulder_seams.py
+```
+
+The default window covers 55 cm inboard to 1.25 m outboard of the physical pavement rim. The same footprint is applied to each surface. An edge crossing the frame can have its neighbour outside the test area. Keep surrounding triangles to pair it. Projected coverage and overlap, triangle orientation and exact 3D edge pairs are separate checks. Slopes with an upward normal component below 0.3 remain in the test. A vertical height query can miss them. The read-only command writes JSON to standard output and exits unsuccessfully on a defect or unregistered files.
+
+### Build 43 observations
+
+| Local window | Collision edges checked | Collision rim joins | Display edges checked | Display rim joins |
+| --- | ---: | ---: | ---: | ---: |
+| Shakushi right | 2,060 | 126 | 930 | 32 |
+| Hakone exit left | 3,808 | 145 | 2,825 | 25 |
+
+All joins paired before and after reproducing the builder's single-precision centimetre placement. There was no missing area. Removing one triangle in an isolated Shakushi test left 0.0781 m² uncovered. Moving that triangle up by 3 cm kept the plan covered but left six unmatched edges. Reversing the triangle revealed one flipped face and three direction errors.
+
+The [visibility study](http://127.0.0.1:8711/right-drop.html#bank) uses the preview at guide 9,947.6 m. The little ground fan outside the compact rim is about 1.5 cm wide. The visible slope falls about 73° just beyond it. Four low views lost sight of the bank between 15 and 20 mm outside the rim. The overhead view could see all the sampled offsets through 1 m. The sightlines include the local surface and markers and omit plant instances. At 15 cm outside the rim the prepared display is 44.4 cm lower and the collision surface 48.6 cm lower. The original two airborne fits above still suggest a much gentler lip.
+
+This audit ends at the prepared surfaces. The exporter makes additional material cuts along the road. A driver still needs to check for daylight and broken shading at the edge. None of these results establishes the actual ground profile or the true width.
+
+
+Five more Build 43 intervals passed with default widths. From north to south these were Kojiri (4,947–4,975 m left), the middle join (7,895–7,906 m right), two drainage approaches (12,200–12,222 m left and 12,813–12,833 m left) and the southern toll (12,879–12,912 m right). Across the seven local checks, 845 collision rim joins and 169 compact display rim joins matched. These are selected windows. The separate full mesh check covers interior edge pairing before export.

@@ -1,3 +1,4 @@
+import {readTiming,timingFor} from "./gate-timing.mjs";
 import {camera, clamp} from "./stage-model.mjs";
 import {minamiCount, stageRenderer} from "./stage-render.js";
 
@@ -186,12 +187,12 @@ async function main() {
   const against=comparison(params);
   const stageDir = reviews+(reference ? against.dir : "stage/");
   const trial=params.get("study")==="divider";
-  let scene,rawIndex,surfaceStudy;
+  let scene,rawIndex,surfaceStudy,forest;
   if (linked) {
     try {
       const candidate = await fetch(stageDir+"index.json",{cache:"no-store"});
       if (candidate.ok) {
-        if (trial) {
+        if (trial || params.get("study")==="forest") {
           rawIndex=await candidate.arrayBuffer();
           scene=JSON.parse(new TextDecoder().decode(rawIndex));
         } else scene=await candidate.json();
@@ -206,6 +207,14 @@ async function main() {
     const {digest,loadDivider}=await import("./divider-model.mjs");
     surfaceStudy=await loadDivider(reviews,scene,await digest(rawIndex));
   }
+  if (params.get("study")==="forest") {
+    if (!prepared || !reference || !against.number) throw Error("Choose an archived forest trial.");
+    const {loadForest}=await import("./grove-study.mjs");
+    forest=await loadForest(reviews,scene,rawIndex);
+  }
+  const clock=prepared && linked ? timingFor(await readTiming(),{
+    stage:scene.hashes?.["stage.json"],collision:scene.hashes?.["collision.glb"]
+  },model) : null;
   const {trees}=prepared ? scene : model;
   const switcher=$("switch-view");
   switcher.hidden=!available;
@@ -339,8 +348,8 @@ async function main() {
     options.distance = s;
     if (linked && (preset==="lane" || preset==="back")) options.lateral=laneOffset(model.single_lane,guide,width);
     slider.value = s;
-    $("location").textContent = fmt(s)+" / "+fmt(span)+" m";
-    $("live").textContent = fmt(s)+" m · "+percent(grade);
+    $("location").textContent = linked ? "Guide "+fmt(guide)+" m" : fmt(s)+" / "+fmt(span)+" m";
+    $("live").textContent = (clock?.label(guide) || fmt(s)+" m")+" · "+percent(grade);
     $("guide").textContent = fmt(guide)+" m";
     $("height").textContent = (z+model.origin[2]).toFixed(1)+" m";
     $("width").textContent = width.toFixed(2)+" m";
@@ -387,24 +396,55 @@ async function main() {
     animation = requestAnimationFrame(tick);
   };
   const jump = s => { pause(); seek(s); };
+  if (clock) {
+    const input=$("km"), form=$("timed-jump");
+    input.max=clock.finishKm.toFixed(3);
+    input.placeholder="0–"+input.max;
+    const go=km=>{
+      const guide=clock.guideAtKm(km);
+      if(guide===null)return;
+      jump(stripeAt(path,guide));
+      input.value=km.toFixed(3);
+    };
+    form.onsubmit=e=>{ e.preventDefault(); go(input.valueAsNumber); };
+    $("timed-start").onclick=()=>go(0);
+    $("timed-end").onclick=()=>go(clock.finishKm);
+    form.hidden=false;
+  }
   function inspect(run) {
     $("gutters").checked = true;
     look("high");
     jump(run.samples[0][0]);
   }
   const refresh=()=>{ updateViews(); drawing?.(options); };
-  if (prepared && scene.lining_review) {
+  function showCanopy(){
+    $("stand").disabled=!options.trees;
+    if(forest){
+      $("paint-study").hidden=!options.trees;
+      $("pigment-line").hidden=!options.trees || options.forestSplit===0 || options.forestSplit===1;
+    }
+  }
+  if (forest || (prepared && scene.lining_review)) {
     const control=$("paint-split");
+    if(forest){
+      $("pigment-name").textContent="Distant forest";
+      control.setAttribute("aria-label","Earlier forest on the left");
+      $("paint-prior").textContent="Build "+forest.numbers[0];
+      $("paint-new").textContent="Build "+forest.numbers[1];
+    }
     const show=()=>{
       const pct=control.valueAsNumber;
-      options.paintSplit=pct/100;
+      if (forest) options.forestSplit=pct/100;
+      else options.paintSplit=pct/100;
       $("pigment-line").hidden=pct===0 || pct===100;
       $("pigment-line").style.left=pct+"%";
-      $("paint-result").textContent=pct===100 ? "Earlier flat colour" : pct===0 ?
+      $("paint-result").textContent=forest ?
+        (pct===100?"Original forest":pct===0?"Muted forest":"Original "+pct+"% · Muted "+(100-pct)+"%") :
+        pct===100 ? "Earlier flat colour" : pct===0 ?
         "Textured · 2 m repeat" : "Earlier "+pct+"% · New "+(100-pct)+"%";
     };
     $("paint-study").hidden=false;
-    control.value=String(clamp(Number(params.get("prior"))||0,0,100));
+    control.value=String(clamp(Number(forest ? params.get("forest")??65 : params.get("prior"))||0,0,100));
     control.oninput=()=>{show();refresh();};
     $("paint-prior").onclick=()=>{control.value=100;control.oninput();};
     $("paint-new").onclick=()=>{control.value=0;control.oninput();};
@@ -434,7 +474,7 @@ async function main() {
   $("stand").onchange=e=>{options.hideMinami=!e.target.checked; refresh();};
   $("trees").onchange = e => {
     options.trees=e.target.checked;
-    $("stand").disabled=!options.trees;
+    showCanopy();
     refresh();
   };
   $("rails").onchange = e => {options.rail=e.target.checked; refresh();};
@@ -444,6 +484,10 @@ async function main() {
     const url = new URL(location.href);
     url.search=currentQuery().toString();
     if (prepared) url.searchParams.set("layer",reference?"reference":"stage");
+    if (forest) {
+      url.searchParams.set("study","forest");
+      url.searchParams.set("forest",Math.round(100*options.forestSplit));
+    }
     if (surfaceStudy) {
       url.searchParams.set("study","divider");
       url.searchParams.set("proposal",+options.proposal);
@@ -457,7 +501,7 @@ async function main() {
   };
   $("expand").onclick = () => document.fullscreenElement ? document.exitFullscreen() : $("screen").requestFullscreen();
   document.onkeydown = e => {
-    if (e.target.closest("select,button,a") || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest("select,button,a,input[type=number]") || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.code === "Space") $("play").click();
     else if (["ArrowLeft","ArrowRight"].includes(e.key)) jump(options.distance+(e.key==="ArrowRight"?1:-1)*(e.shiftKey?10:1));
     else return;
@@ -478,7 +522,7 @@ async function main() {
   if (Object.hasOwn(cameras, params.get("view"))) setPreset(params.get("view"));
   Object.assign(options,reviewCamera(params,cameras[preset]));
   $("trees").checked=options.trees;
-  $("stand").disabled=!options.trees;
+  showCanopy();
   $("rails").checked=options.rail;
   $("clear").checked=options.grade[2]<1;
   if (linked) {
@@ -498,7 +542,7 @@ async function main() {
   }
   const start=linked && params.has("m") ? stripeAt(path,Number(params.get("m"))||0) : Number(params.get("s")) || 0;
   seek(fixed[preset] ? stripeAt(path,fixed[preset].guide) : start);
-  const render = await stageRenderer(canvas,prepared ? {...scene,path} : model,prepared ? stageDir : ride,message,{surfaceStudy});
+  const render = await stageRenderer(canvas,prepared ? {...scene,path} : model,prepared ? stageDir : ride,message,{surfaceStudy,forest});
   drawing = settings => {
     render(settings);
     if (!gutters.length) return;

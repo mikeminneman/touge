@@ -144,7 +144,8 @@ def rows(root, manifests, live=None):
             )
     out = []
     for path in (root / "history").glob("b*/index.json"):
-        data = json.loads(path.read_bytes())
+        index_bytes = path.read_bytes()
+        data = json.loads(index_bytes)
         number = data["archive"]
         _require(
             type(number) is int
@@ -503,6 +504,8 @@ def rows(root, manifests, live=None):
                 "plants": index.get("ground_cover", 0),
                 "collision": cost["collision_sha256"],
                 "stage": data["hashes"].get("stage.json"),
+                "manifest": manifest_hash,
+                "preview": hashlib.sha256(index_bytes).hexdigest(),
             }
         )
     _require(out, "No matched archives")

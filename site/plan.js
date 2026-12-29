@@ -259,6 +259,13 @@ export const milestones = [
             ["4.164", "Register original screenshots with the checked installation and prevent accidental reuse"],
             ["4.165", "Check the low ground and possible vegetation on the left just past the Nagao start"],
             ["4.166", "Find an independent view of the opening around 21 m beyond the start before placing a drain or more trees"],
+            ["4.167", "Slide between the two verified forest colours while travelling through the 3D route"],
+            ["4.168", "Find a screenshot location in 3D by its distance from the actual start gate"],
+            ["4.169", "Distinguish a hole, a height step and a steep closed bank at both road edges"],
+            ["4.170", "Test a small group of mid-height plants on the Nagao shelf while keeping the low ground clear"],
+            ["4.171", "Check the stretched lower forest edge behind the right cables on a moving pass"],
+            ["4.172", "Check the right bank at 9.698 km timed in ACR for a visible gap or a material seam"],
+            ["4.173", "Check whether a new group of shrubs would fit the measured bank without disturbing the hollow"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

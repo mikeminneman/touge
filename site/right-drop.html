@@ -34,6 +34,9 @@ th:first-child {text-align:left}
 th {font-weight:500}
 summary {font-size:16px; color:var(--mint); cursor:pointer}
 details p {margin-top:10px; font-size:15px}
+#bank {border-top:1px solid var(--line); margin:20px 0; padding-top:10px}
+#bank .buttons {margin:12px 0 18px;gap:20px}
+#bank img {display:block; width:100%; border-radius:8px; margin-top:12px}
 footer {display:block; border-top:1px solid var(--line);padding:14px 0;line-height:1.6}
 @media(max-width:800px){.layout{grid-template-columns:1fr}figure{padding:12px}dl{gap:6px}dt{font-size:12px}}
 </style>
@@ -94,9 +97,22 @@ footer {display:block; border-top:1px solid var(--line);padding:14px 0;line-heig
   <p>One collision triangle spans most of the shoulder. Its outer vertex lies 82 cm to the right and 2.64 m down. That long slope misses the shallow lip visible in the survey returns.</p>
   <h2>What remains open</h2>
   <p>There is no verified mobile scan here. The airborne strips share a survey and the rim itself is uncertain. The returns cannot establish whether a barrier exists. The driving surface and roadside objects are unchanged.</p>
-  <a href="pass.html?project=skyline&amp;layer=stage&amp;m=9947.6&amp;view=high">Inspect from above ↗</a>
+  <a href="#bank">See the three views ↓</a>
 </aside>
 </div>
+<section id="bank">
+  <p class="intro">BUILD 43 &nbsp; / &nbsp; 9.698 KM TIMED</p>
+  <h2>Why the bank disappears from the car</h2>
+  <p>The right white stripe ends about 72 cm inside the modelled road edge. Farther out, a ledge just 1.5 cm wide meets a slope of about 73°. From the lane, the road hides the rest of the bank. The overhead view shows the steep ground beyond it.</p>
+  <nav class="buttons" aria-label="Build 43 inspection cameras">
+    <a href="pass.html?project=skyline&amp;layer=reference&amp;vs=43&amp;map=0&amp;view=lane&amp;m=9937.6">Approach ↗</a>
+    <a href="pass.html?project=skyline&amp;layer=reference&amp;vs=43&amp;map=0&amp;view=high&amp;m=9947.6">Overhead ↗</a>
+    <a href="pass.html?project=skyline&amp;layer=reference&amp;vs=43&amp;map=0&amp;view=back&amp;m=9957.6">Look back ↗</a>
+  </nav>
+  <p>Across 25 m, all 32 display edges and 126 collision edges along the rim meet the ground exactly. The two surfaces then diverge. At 15 cm out the display drops 44.4 cm and collision drops 48.6 cm. The model still needs a better estimate of where the real bank starts.</p>
+  <p class="small">Sightlines use the prepared mesh and roadside markers. The game adds its own materials and vegetation. Check the edge from the lane during a drive.</p>
+  <a id="bank-chart" href="generated/projects/skyline/road-gap/shoulder-b43.png" hidden><img alt="Cross-section, five camera sightlines and a map of the height differences along the right bank"></a>
+</section>
 <details>
   <summary>How the comparison works</summary>
   <p>The survey team flew two overlapping strips. We estimated their relative shift using the road and opposite bank, keeping the right edge out of the fit. Strip 59 differed from strip 58 by about 7 cm backward, 3 cm outward and 2 cm up. The midpoint is a sensitivity trial. Neither strip establishes the true reference position.</p>
@@ -107,6 +123,9 @@ footer {display:block; border-top:1px solid var(--line);padding:14px 0;line-heig
 <footer class="small">Source · Shizuoka Prefecture via AIGID, <a href="https://registry.opendata.aws/virtual_shizuoka/">Virtual Shizuoka FY2019 Ground 08MF9150</a>, processed by Touge under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Guide © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</footer>
 <script type="application/json" id="profiles">[[0,3.242,6.485,9.727,12.97,16.212,19.455,22.697,25.94,29.182,32.425,35.667,38.909,42.152,45.394,48.637,51.879,55.122,58.364,61.607,64.849,68.092,71.334,74.576,77.819,81.061,84.302,87.542,90.782,94.022,97.262],[0,0.247,0.494,0.741,0.988,1.235,1.482,1.729,1.976,2.223,2.471,2.718,2.965,3.751,4.537,5.323,6.109,6.895,7.681,8.467,9.253,10.039,10.825,11.611,12.397,13.183,14.953,16.722,18.491,20.26,22.029],[0,0.175,0.349,0.524,0.698,0.873,1.047,1.222,1.397,1.571,1.746,1.92,2.095,2.622,3.149,3.676,4.203,4.729,5.256,5.783,6.31,6.837,7.364,7.891,8.418,8.945,10.484,12.023,13.562,15.101,16.64]]</script>
 <script>
+const chart=document.getElementById("bank-chart");
+chart.firstElementChild.onload=()=>{chart.hidden=false;};
+chart.firstElementChild.src=chart.href;
 const profiles=JSON.parse(document.getElementById("profiles").textContent);
 const offset=document.getElementById("offset"), cursor=document.getElementById("cursor");
 function show(){

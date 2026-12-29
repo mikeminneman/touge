@@ -211,7 +211,7 @@
     "4.130": "done",
     "4.131": "done",
     "4.132": "done",
-    "4.133": "active",
+    "4.133": "done",
     "4.134": "blocked",
     "4.VQ.022": "done",
     "4.135": "done",
@@ -220,7 +220,7 @@
     "4.138": "blocked",
     "4.139": "done",
     "4.140": "done",
-    "4.141": "active",
+    "4.141": "done",
     "4.142": "done",
     "4.143": "active",
     "4.144": "done",
@@ -233,7 +233,7 @@
     "4.151": "blocked",
     "4.152": "done",
     "4.153": "active",
-    "4.154": "active",
+    "4.154": "done",
     "4.155": "done",
     "4.156": "done",
     "4.157": "active",
@@ -241,13 +241,44 @@
     "4.159": "active",
     "4.160": "blocked",
     "4.161": "done",
-    "4.162": "active",
+    "4.162": "done",
     "4.163": "done",
     "4.164": "done",
     "4.165": "done",
-    "4.166": "blocked"
+    "4.166": "blocked",
+    "4.167": "done",
+    "4.168": "done",
+    "4.169": "done",
+    "4.170": "active",
+    "4.171": "active",
+    "4.172": "active",
+    "4.173": "done"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Nagao’s left bank stays open",
+      "text": "The first 1,691 positions led to one visible pocket near 37 m timed. A finer search found 39 ways to fit two small plants there. No group of three passed, and larger plants still had no room for a pair. Check actual plant size, root contact and sightlines in a separate trial. Build 43 stays unchanged."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Build 43 is ready for a drive",
+      "text": "All six files matched. In Free Practice the parked Peugeot faced the climb at Nagao. The forest patch was 6.2 levels darker on a 255-point scale and less green. Asphalt changed by 0.15. The forest change cost no extra triangles or bytes. The hillside still looks stretched above the right cables. The game closed with the timer at zero. Check the moving view, finish and frame times on a drive."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Jump from a drive photo to the road",
+      "text": "Enter timed kilometres in the 3D preview. At 9.698 km the bank disappears from the car, but both prepared meshes close at the edge. All 126 collision joins and 32 display joins matched. The slope still starts too soon compared with the two airborne fits. The new check also passed on the opposite side at Hakone toll."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Checked the combined scenery in the viewer",
+      "text": "The Kojiri side road stays distinct, although the grass tips are jagged. Red bands sit inside the left lane and the Minami warning is visible before the toll. The left apron still has a small grass wedge. The gutter near 11.947 km timed is a flat lining. These are browser observations. Leave the six drive checks unmarked until an actual run."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -1135,6 +1166,16 @@
       "milestone": 4,
       "title": "Right shoulder · where does the drop begin?",
       "src": "right-drop.html",
+      "key": "shoulder-drop",
+      "order": 4,
+      "label": "Inspect the shoulder",
+      "short": "Right bank",
+      "tasks": [
+        "4.107",
+        "4.133",
+        "4.169",
+        "4.172"
+      ],
       "caption": "Move the cross-section probe to compare the wheel surface with both airborne profiles. The model likely drops too soon. The road viewer flags this section from either direction.",
       "type": "iframe"
     },
@@ -1812,7 +1853,8 @@
       "tasks": [
         "4.16",
         "4.161",
-        "4.162"
+        "4.162",
+        "4.168"
       ],
       "caption": "Choose the six numbered stops on the survey profile. Open a 3D view or add a note for the installed build. The guide starts about 250 m before the timing line."
     },
@@ -1831,6 +1873,24 @@
         "4.166"
       ],
       "caption": "The orange points sit well below the near road edge. Compare both sides in the cross-section. Two separate flight strips support the opening. Its purpose remains unknown."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Nagao · original and muted forest",
+      "key": "forest-split",
+      "short": "Forest split",
+      "order": 1,
+      "label": "Compare the two forests",
+      "tasks": [
+        "4.141",
+        "4.154",
+        "4.167",
+        "4.171"
+      ],
+      "src": "pass.html?project=skyline&layer=reference&vs=43&m=250&map=0&yaw=12&pitch=3&view=lane&study=forest&forest=65",
+      "requires": "generated/projects/skyline/history/b43/index.json",
+      "caption": "Drag the divider across the distant crest and press Ride. Build 42 is on the left, Build 43 on the right. Both share the camera, road, trees and weather. Use the morning card to compare the original game screenshots."
     }
   ],
   "pilot": {

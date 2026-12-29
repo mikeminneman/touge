@@ -61,6 +61,8 @@ def test_receipt_must_match_registry_and_stage(tmp_path, log):
     rows = log.rows(tmp_path, [file], live)
     assert rows[0]["features"] == ["Signs", "Distant forest"]
     assert rows[0]["installed"] is True
+    assert rows[0]["manifest"] == log.sha(file)
+    assert rows[0]["preview"] == log.sha(tmp_path / "history/b9/index.json")
     assert not log.rows(tmp_path, [file])[0]["installed"]
     assert "local-private" not in json.dumps(rows)
     for key in log.FILES:

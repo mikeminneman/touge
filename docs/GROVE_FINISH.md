@@ -36,3 +36,9 @@ The exporter may reorder chunks between runs. The checker accepts only the proje
 The audit reports control and trial file offsets, the within-chunk offset, changes in order, and the count of relocated chunks. `outside_identical` measures equality outside the texture after matching chunk IDs. `raw_outside_identical` additionally requires unchanged physical order. Add `--json` to the comparison for complete file digests. Keep generated textures, indexes, reports, archives and game files private.
 
 Survey credit · 静岡県 VIRTUAL SHIZUOKA（静岡県3次元点群データ）, FY2019 LP Ground, processed by Touge, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Contains modified Copernicus Sentinel data 2023. Guide © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). See [data sources](../DATA_SOURCES.md).
+
+## Compare the forest from a moving camera
+
+After both private previews are saved, refresh the [archive list](../scripts/skyline_history.py) and choose the later build at Nagao in the [drive log](http://127.0.0.1:8711/drive-check.html). The forest links open the same hill looking uphill and looking back toward Fuji. Drag the split across the canopy, then play the ride. The two build buttons show either side full width. The canopy switch hides both. Copy link preserves the camera and split. White paint has its own separate comparison.
+
+The viewer looks up the old package by the trial's registered reference. It checks the two archive index hashes, prepared stage, collision and tree counts, grove mesh, source DDS and both decoded PNGs. Both PNGs have the same filename. The renderer keeps separate texture handles and draws only the distant forest twice with complementary scissor rectangles on one mesh. Shadows, haze, viewpoint and all other drawing stay common. The default preview does not load the extra image. This inspection adds no materials or bytes to ACR.

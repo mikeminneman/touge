@@ -38,3 +38,30 @@ test("a missing or incompatible archive keeps estimates separate from the gate d
     assert.equal(timingFor({...source,...diff},build),null);
   }
 });
+
+test("timed jumps undo the exported curve, including an exactly rounded finish",()=>{
+  const clock=timingFor(source,build);
+  assert.equal(clock.label(35),"215 m to start");
+  assert.equal(clock.label(250),"Timing line");
+  assert.equal(clock.label(11500),"11.242 km timed");
+  assert.equal(clock.label(13856),"Finish");
+  assert.equal(clock.label(14006),"150 m past finish");
+  assert.equal(clock.label(-1),"");
+  assert.equal(clock.guideAtKm(0),250);
+  assert.equal(clock.guideAtKm(11.242),11500);
+  assert.equal(clock.guideAtKm(13.597),13856);
+  for(const km of [NaN,-.001,13.598,Infinity,null,"0"])assert.equal(clock.guideAtKm(km),null);
+  for(let m=0;m<13597;m+=7){
+    assert.ok(Math.abs(clock(clock.guideAtKm(m/1000))-m)<1e-8);
+  }
+  const adjusted=structuredClone(source);
+  adjusted.length_m=13596.883;
+  adjusted.samples[3][1]=11738.883;
+  adjusted.samples[4][1]=13596.883;
+  adjusted.clocks[1].gate_m=13846.883;
+  adjusted.clocks[1].timed_m=13596.883;
+  const real=timingFor(adjusted,build);
+  assert.equal(real.finishKm,13.597);
+  assert.equal(real.guideAtKm(real.finishKm),13856);
+  assert.equal(real.label(real.guideAtKm(real.finishKm)),"Finish");
+});

@@ -232,7 +232,7 @@ export function liningLayer(index,spec,points) {
   return {...spec,texture:review.texture,pigment:true};
 }
 
-export async function stageRenderer(canvas, index, dir, update, {treeTrials=[],surfaceStudy=null}={}) {
+export async function stageRenderer(canvas, index, dir, update, {treeTrials=[],surfaceStudy=null,forest=null}={}) {
   const gl=canvas.getContext("webgl2",{alpha:true,antialias:true,premultipliedAlpha:true});
   if(!gl) throw Error("WebGL 2 unavailable. Open this page in a browser with hardware acceleration.");
   const program=compileScene(gl,vertex,index.verge ?
@@ -257,7 +257,12 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[],s
     if (images.has(file)) return images.get(file);
     const img=new Image();
     img.src=asset(file,folder); await img.decode();
-    const t=gl.createTexture(); images.set(file,t);
+    const t=uploadImage(img);
+    images.set(file,t);
+    return t;
+  }
+  function uploadImage(img) {
+    const t=gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D,t);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -285,11 +290,19 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[],s
   const placeholder=gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D,placeholder);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
+  // The registered pair shares a basename. Never look the earlier image up
+  // through the normal texture map or it would alias the current one.
+  let oldGrove;
   for(const spec of index.meshes) {
     update("Loading "+spec.kind+" · "+(batches.length+1)+" / "+index.meshes.length);
     const r=await fetch(asset(spec.file));
     if (!r.ok) throw Error("Missing local mesh · "+spec.kind);
     const bytes=await r.arrayBuffer();
+    if (forest && spec.name==="touge_grove") {
+      await forest.verify(bytes);
+      oldGrove=uploadImage(forest.images[0]);
+      images.set(spec.texture,uploadImage(forest.images[1]));
+    }
     const mesh=unpack(bytes,spec);
     // The white lining review writes UVs into the local vertex buffer.
     // Match the archive before that in-memory adjustment.
@@ -377,8 +390,19 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[],s
         gl.enable(gl.SCISSOR_TEST);
         gl.scissor(x,0,w-x,h);
       }
-      gl.drawElements(gl.TRIANGLES,hidden ? b.beforeStand??b.count : b.count,gl.UNSIGNED_INT,0);
-      if (b.trial!==null) gl.disable(gl.SCISSOR_TEST);
+      const count=hidden ? b.beforeStand??b.count : b.count;
+      const swipe=oldGrove && b.name==="touge_grove";
+      if (swipe) {
+        const x=Math.round(settings.forestSplit*w);
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(0,0,x,h);
+        gl.bindTexture(gl.TEXTURE_2D,oldGrove);
+        gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0);
+        gl.scissor(x,0,w-x,h);
+        gl.bindTexture(gl.TEXTURE_2D,b.texture);
+      }
+      gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0);
+      if (swipe || b.trial!==null) gl.disable(gl.SCISSOR_TEST);
     }
   }
   // Optional A/B review. The normal stage never requests alternate assets.

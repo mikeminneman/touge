@@ -80,7 +80,7 @@
     <small id="divider-note"></small>
   </div>
   <div class="line" id="paint-study" hidden>
-    <strong>White paint</strong>
+    <strong id="pigment-name">White paint</strong>
     <div class="buttons">
       <button id="paint-prior">Earlier preview</button>
       <label>Split <input type="range" min="0" max="100" value="0" id="paint-split" aria-label="Earlier paint on the left"></label>
@@ -95,6 +95,15 @@
     <input id="distance" type="range" step="any" min="0" max="1" value="0" aria-label="Metres along the fitted stripe">
   </div>
   <div class="line small"><span id="first"></span><span>Elevation &nbsp; · &nbsp; <strong>Orange marks survey flags</strong></span><span id="last"></span></div>
+  <form id="timed-jump" class="line" hidden>
+    <div class="buttons">
+      <label>Timed km <input id="km" type="number" min="0" step=".001" inputmode="decimal" required></label>
+      <button type="submit">Jump</button>
+      <button type="button" id="timed-start">Start</button>
+      <button type="button" id="timed-end">Finish</button>
+    </div>
+    <small>From the start gate · The in-game distance is approximate.</small>
+  </form>
   <div id="drains" class="line" hidden>
     <div class="buttons">
       <label><input type="checkbox" id="gutters" checked>Gutter traces</label>

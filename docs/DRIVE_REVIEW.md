@@ -135,3 +135,9 @@ The timing exporter validates the guide, mesh, road, prepared stage, collision f
 The card and log read the local timing data only for matching stage and collision digests. Without that match the card keeps just guide metres and the notebook marks its approximate kilometres with ≈. Checkpoint notes keep their original keys in both cases. For example, guide 13,840 m is a reminder on the final approach at about 13.581 km timed, approximately 16 m before the finish.
 
 At Nagao, [compare the saved starts](http://127.0.0.1:8711/morning.html#pairs). The browser displays two regions from the original JPEGs. The white reading is the median along the centre track from the paint inspector. The ridge reading uses the fixed forest rectangle defined above. Each has its own asphalt control. Use the full-frame inspector to check sample alignment. A note on Build 43 can remain selected while inspecting the previous white paint pair.
+
+### Find a landmark by timed distance
+
+In the full 3D road preview enter timed kilometres and press **Jump**. For example, 9.698 leads back to the uncertain right bank at guide 9,948 m. Start and Finish select the exact gates. The displayed 13.597 km is rounded from 13,596.883 m. The camera can also move into the lead-in and beyond the finish. Its caption then gives the distance to or from the gate. The separate guide readout keeps the survey labels and saved note positions stable. A prepared preview shows these controls only when stage, frame and collision match the timing record.
+
+A tenth of a kilometre on the HUD covers a wide area. Use road markings, bends and nearby buildings to refine the location before recording a defect. The in-game distance and tyre path may differ from the nominal exported centreline. The two distance scales are useful for finding a view. They cannot improve the accuracy of the underlying survey.

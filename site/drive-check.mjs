@@ -1,4 +1,5 @@
 import {readTiming,timingFor} from "./gate-timing.mjs";
+import {forestPair} from "./grove-study.mjs";
 import {ridgeCheck} from "./ridge-check.mjs";
 import {paintCheck} from "./paint-check.mjs";
 
@@ -40,7 +41,19 @@ export function preferredLog(log,requested){
   return log.builds.some(row=>row.number===requested)?requested:info.matched;
 }
 // Bind instructions to the reviewed receipt rather than guessing from the build number.
-export function promptAt(m,build){
+export function forestViews(history,number){
+  try { forestPair(history,number); } catch { return []; }
+  // Keep both poses on the normal haze setting. Only the grove changes.
+  const view=(m,yaw,mode)=>"pass.html?"+new URLSearchParams({
+    project:"skyline",layer:"reference",vs:number,m,map:0,yaw,pitch:3,view:mode,study:"forest",forest:mode==="back"?8:65
+  });
+  return [
+    ["Compare the forest in 3D",view(250,12,"lane")],
+    ["Look back toward Fuji",view(620,180,"back")]
+  ];
+}
+
+export function promptAt(m,build,history){
   const base=stops.find(row=>row[0]===m);
   if(!base)throw Error("Unknown checkpoint");
   const checks=[base[2]], references=[];
@@ -59,6 +72,10 @@ export function promptAt(m,build){
   if(m===250 && has("Muted white lines")){
     checks.push("Check the muted white line in sunshine and in shadow. Look for a repeating pattern near the bonnet.");
     references.push(["Compare the two white finishes",archived(m,number)+"&prior=50"]);
+  }
+  if(m===250 && has("Grove colour trial")){
+    checks.push("Follow the lower edge of the distant forest on the right. Note a hard edge, a stretched patch or shimmering leaves.");
+    references.push(...forestViews(history,number));
   }
   if(m===710 && has("Surveyed slopes")){
     checks.push("Look for grass breaking through the left concrete island as you leave the roof.");
@@ -235,7 +252,7 @@ function init(){
       $("selected-build").textContent="View Build "+notebook+" ↗";
       $("selected-build").href=archived(m,notebook);
     }
-    const cue=promptAt(m,library?.builds.find(b=>b.number===notebook));
+    const cue=promptAt(m,library?.builds.find(b=>b.number===notebook),library);
     $("look").textContent=cue.checks.join(" ");
     const more=$("detail-links");
     more.replaceChildren();

@@ -1,7 +1,7 @@
 import {fromImage} from "./paint-check.mjs";
 import {patches,readCapture} from "./ridge-check.mjs";
 import {readTiming,timingFor} from "./gate-timing.mjs";
-import {archived,gameViews,historyInfo,logKey,restore,timingLabel} from "./drive-check.mjs";
+import {archived,forestViews,gameViews,historyInfo,logKey,restore,timingLabel} from "./drive-check.mjs";
 
 export const points=[
  [250,"Nagao start","Watch the ridge on the right and the three painted lines. Look for flicker, popping trees or distracting repetition as you move.","&pitch=3&yaw=12"],
@@ -63,13 +63,19 @@ export function trace(ride) {
   return {path,marks};
 }
 
-export function tasks(raw,record) {
+export function tasks(raw,record,clock=null) {
   const {number:build,features}=record;
   const rows=restore(raw);
   return points.map(([m,name,text,camera])=>{
     const result=rows.find(r=>r.guide_m===m)?.result??"";
     const url=new URLSearchParams({project:"skyline",layer:"reference",vs:build,m,map:0});
     let prompt=text;
+    for(const stop of [9948,12206]){
+      const pos=stop.toLocaleString("en-US")+" m";
+      if(prompt.includes(pos) && Number.isFinite(clock?.(stop))){
+        prompt=prompt.replace(pos,timingLabel(stop,clock)+" (guide "+pos+")");
+      }
+    }
     if (m===11447 && !features.some(x=>/^\d+ red panels$/.test(x))) prompt="Watch the centre stripe through the crest and left bend. Record missing markings or a sudden change of material on the descent.";
     if (m===12857 && !features.includes("Toll warning")) prompt="Check the bank above the offices, the right skyline and the split under the roof. Confirm timing at the finish.";
     if (m===250 && !features.some(x=>x.startsWith("Warm bands"))) prompt="Watch the right skyline and centre line. Note any flicker, popping trees or obvious repetition as you move.";
@@ -117,6 +123,11 @@ async function comparePair(history,{check,left,right,href}) {
     if(value)words.append(make("p",value));
   }
   words.append(remote(make("a","Inspect the samples ↗"),href));
+  if (!paint)for(const [label,view] of forestViews(history,right)){
+    const p=make("p","");
+    p.append(remote(make("a",label+" ↗"),view));
+    words.append(p);
+  }
   row.append(words);
   const [x,y,w,h]=paint?[720,450,522,174]:[1290,220,615,205];
   for (const [i,img] of images.entries()) {
@@ -180,14 +191,17 @@ async function start(){
       });
     }
   }
-  fetch("generated/projects/skyline/Nagao-bench.html",{method:"HEAD"}).then(r=>{
-    if (r.ok) $("bench").hidden=false;
-  }).catch(()=>{});
+  for(const id of ["bench","shelf"]){
+    const study=$(id);
+    fetch(study.href,{method:"HEAD"}).then(r=>{
+      if (r.ok) study.hidden=false;
+    }).catch(()=>{});
+  }
 
   function loadNotes(){
     let raw;
     try{raw=localStorage.getItem(logKey(number));}catch{raw=null;}
-    const rows=tasks(raw,row);
+    const rows=tasks(raw,row,clock);
     $("progress").textContent=rows.filter(r=>r.result).length+" / 6 reviewed · "+rows.filter(r=>r.result==="flag").length+" flagged";
     $("watches").replaceChildren(); $("pins").replaceChildren();
     for (const [i,row] of rows.entries()) {

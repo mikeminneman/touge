@@ -107,3 +107,14 @@ test("the morning comparison keeps asphalt beside the actual paint or ridge samp
     ["Ridge brightness 85.0 → 82.0","Excess green 9.0 → 6.0","Road brightness 70.0 → 70.0"]);
   assert.throws(()=>readings("other",[]));
 });
+
+test("the drive card distinguishes timed distances from survey references between stops",()=>{
+  const row={...build(43),features:["62 red panels"]};
+  const clock=m=>new Map([[9948,9698.13],[12206,11947.4]]).get(m);
+  const card=tasks(null,row,clock);
+  assert.match(card[3].text,/9\.698 km timed \(guide 9,948 m\)/);
+  assert.match(card[4].text,/11\.947 km timed \(guide 12,206 m\)/);
+  assert.doesNotMatch(tasks(null,row)[3].text,/km timed/);
+  assert.doesNotMatch(tasks(null,row,()=>null)[4].text,/km timed/);
+  assert.doesNotMatch(tasks(null,build(42),clock)[4].text,/red markings/);
+});
