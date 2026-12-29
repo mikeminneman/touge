@@ -121,6 +121,7 @@
     "4.VQ.015": "active",
     "4.VQ.016": "blocked",
     "4.VQ.017": "blocked",
+    "4.VQ.018": "done",
     "4.2": "active",
     "4.3": "done",
     "4.4": "active",
@@ -196,6 +197,12 @@
       "date": "2026-12-29",
       "title": "Two drainage channels remain under review",
       "text": "The new shoulder viewer shows the largest repair, the largest remaining gap and five places that need closer inspection. A trial reconstruction of two drainage channels fits the measured floors better, but a simulated tyre can lose 10 cm of support close to the road. These trials remain separate from the driving mesh."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] How long is Fuji in view? · 4.VQ.018",
+      "text": "All three eye positions see at least three quarters of the upper cone across 112 m on the northbound approach at 6,200 m. At 3,721 m southbound the reference point clears the bank but only 10 of 2,061 upper cone pixels remain. Eleven trial trees blocked no additional upper cone samples in the full-route test. Weather and actual tree coverage remain uncertain."
     },
     {
       "milestone": 4,
@@ -902,6 +909,14 @@
       "type": "iframe",
       "caption": "Drag the divider or ride from the cable toward the runoff. Compare grass and mixed scrub, then look right at 411 m and switch the valley map separately. WebGL proposals only. Contains modified Copernicus Sentinel data 2023.",
       "requires": "generated/verge/v2/sites.json"
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Fuji in motion",
+      "src": "fuji-drive.html?view=N6200",
+      "type": "iframe",
+      "caption": "Ride eight 240 m sections through Build 19. Start at 6,200 m northbound, then try the lower eyes at the toll plaza. The trace estimates how much of the mountain above 3,200 m stays in view. Contains modified Copernicus Sentinel data 2023.",
+      "requires": "generated/fuji-drive/v2/index.json"
     },
     {
       "milestone": 4,

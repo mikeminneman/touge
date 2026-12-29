@@ -199,7 +199,7 @@ void main(){
   pixel=vec4(atmosphere(rgb,delta),aa?a:1.);
 }`;
 
-export async function scene(canvas,dir,index,update) {
+export async function scene(canvas,dir,index,update,{pathDir=dir,partition}={}) {
   const gl=canvas.getContext("webgl2",{alpha:false,antialias:true});
   if(!gl)throw Error("This comparison needs WebGL 2 with hardware acceleration.");
   const aa=gl.getContextAttributes().antialias && gl.getParameter(gl.SAMPLES)>1;
@@ -235,7 +235,7 @@ export async function scene(canvas,dir,index,update) {
   }
   async function load(name,hash){
     if(!/^[a-z0-9_-]+\.(png|bin)$/.test(name))throw Error("Invalid local filename");
-    const res=await fetch(dir+name);
+    const res=await fetch((name==="path.bin"?pathDir:dir)+name);
     if(!res.ok)throw Error("Missing "+name);
     const data=await res.arrayBuffer();
     const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),n=>n.toString(16).padStart(2,"0")).join("");
@@ -255,13 +255,15 @@ export async function scene(canvas,dir,index,update) {
   for(const spec of index.meshes){
     update("Reading "+spec.kind+" · "+(meshes.length+1)+" / "+index.meshes.length);
     const {points,faces}=unpack(await load(spec.file,spec.sha256),spec);
+    const ranges=spec.ranges??partition?.(points,faces,spec.kind);
+    if(!ranges?.length)throw Error("Missing draw ranges for "+spec.name);
     const vao=gl.createVertexArray();gl.bindVertexArray(vao);
     buffer(gl.ARRAY_BUFFER,points);attributes([3,3,2],0);buffer(gl.ELEMENT_ARRAY_BUFFER,faces);
     if(spec.texture&&!textures.has(spec.texture)){
       const bmp=await createImageBitmap(new Blob([await load(spec.texture,spec.texture_sha256)]));
       textures.set(spec.texture,texture(bmp));bmp.close();
     }
-    meshes.push({...spec,vao,tex:textures.get(spec.texture)});
+    meshes.push({...spec,ranges,vao,tex:textures.get(spec.texture)});
   }
   const leaf=texture(sprigs(!!index.earlier),true), groups=[];
   const sites=index.plants?readSites(await load(index.plants.file,index.plants.sha256),index.plants):[];

@@ -1,5 +1,7 @@
 # Where does Fuji appear on the connected road?
 
+[Ride the Build 19 approaches](http://127.0.0.1:8711/fuji-drive.html?view=N6200) · [Inspect the three-eye visibility test](FUJI_DRIVE.md)
+
 [Look north](http://127.0.0.1:8711/fuji.html?view=0&plants=3&split=.32) · [Southbound glimpse](http://127.0.0.1:8711/fuji.html?view=2&plants=3&split=0) · [Next bend](http://127.0.0.1:8711/fuji.html?view=3&plants=3&split=0) · [Shakushi](http://127.0.0.1:8711/fuji.html?view=11&plants=3&split=0) · [Snow comparison](http://127.0.0.1:8711/fuji.html?view=4&compare=snow&fov=35&pitch=6&split=.5&air=.45)
 
 **Keep Refined for the next controlled drive.** The strongest moving views are looking north. In the normal southbound direction expect a short glimpse on the right, often screened by terrain, roadside growth or weather. The 3,200 m side view is useful for inspecting the mountain but requires deliberately turning the camera. Keep that difference visible. A permanent postcard view from the driving line would give the wrong impression.

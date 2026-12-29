@@ -253,6 +253,7 @@ export const milestones = [
             ["4.VQ.005", "[Visual] Compare matched hood captures and frame times in ACR with 4.24 and 4.29"],
             ["4.VQ.010", "[Visual] Establish full Skyline costs and check Fuji sightlines from both directions"],
             ["4.VQ.011", "[Visual] Compare a registered Fuji skyline at exposed turns and hidden approaches"],
+            ["4.VQ.018", "[Visual] Find sustained views of Fuji in each direction and test what planting screens"],
           ]],
           ["Material quality", [
             ["4.VQ.002", "[Visual] Compare two texture budgets against the original ridge for 4.29"],
