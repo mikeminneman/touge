@@ -252,9 +252,16 @@
     "4.170": "active",
     "4.171": "active",
     "4.172": "active",
-    "4.173": "done"
+    "4.173": "done",
+    "4.174": "done"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Guard against a locked mesh during a build",
+      "text": "A Windows file lock interrupted a simulated vegetation rollback. The importer now retries a short lock and keeps the original mesh for recovery if the restore cannot complete. It stops if either file changed. Build 43 and the saved rollback packages still match."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",

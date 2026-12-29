@@ -544,6 +544,56 @@ def test_non_skyline_comparison_with_position_only():
     assert group.verify_group(stage) == 0
 
 
+@pytest.mark.parametrize(
+    "failure", ["transient", "persistent", "proxy_edit", "stage_edit"]
+)
+def test_minami_recovery_keeps_the_last_good_proxy(wet, monkeypatch, failure):
+    folder = wet[0]
+    stage, glb = folder / "stage.json", folder / group.GLB
+    before = _pair(folder)
+    replace = Path.replace
+    attempts = []
+    pauses = []
+    monkeypatch.setattr(group, "sleep", pauses.append)
+
+    def fail(source, target):
+        if target == stage:
+            if failure == "proxy_edit":
+                glb.write_bytes(b"other proxy")
+            if failure == "stage_edit":
+                stage.write_bytes(b"other stage")
+            raise PermissionError("stage blocked")
+        if target == glb and source.name == "previous.glb":
+            attempts.append(source)
+            if failure == "persistent" or len(attempts) < 3:
+                raise PermissionError("busy mesh")
+        return replace(source, target)
+
+    monkeypatch.setattr(Path, "replace", fail)
+    if failure == "transient":
+        with pytest.raises(PermissionError, match="stage blocked"):
+            group.attach(*wet)
+        assert len(attempts) == 3 and len(pauses) == 2
+        assert _pair(folder) == before
+        assert not list(folder.glob("minami-*"))
+        return
+    with pytest.raises(group.RollbackError, match="Original mesh kept") as error:
+        group.attach(*wet)
+    (saved,) = folder.glob("minami-*/previous.glb")
+    assert str(saved) in str(error.value)
+    assert saved.read_bytes() == before[1]
+    assert stage.read_bytes() == (
+        b"other stage" if failure == "stage_edit" else before[0]
+    )
+    if failure == "persistent":
+        assert len(attempts) == 5 and len(pauses) == 4
+        assert isinstance(error.value.__cause__, PermissionError)
+    else:
+        assert not attempts and not pauses
+        if failure == "proxy_edit":
+            assert glb.read_bytes() == b"other proxy"
+
+
 def test_rollback_glb_on_stage_replace_failure(wet, monkeypatch):
     folder = wet[0]
     before = _pair(folder)

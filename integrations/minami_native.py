@@ -9,8 +9,10 @@ import json
 import math
 import re
 from collections import Counter
+from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import sleep
 from typing import NamedTuple
 
 from touge.acr import _require
@@ -402,6 +404,41 @@ def _exporters():
     return game_assets.MORE_TREES, gltf.write_glb_meshes, ir_objects
 
 
+class RollbackError(RuntimeError):
+    """The current stage may be inconsistent. Keep the last known-good mesh."""
+
+
+@contextmanager
+def _work_area(prepared):
+    # The backup must survive unwinding if the filesystem refuses the restore.
+    scratch = TemporaryDirectory(dir=prepared, prefix="minami-", delete=False)
+    try:
+        yield Path(scratch.name)
+    except RollbackError:
+        raise
+    except BaseException:
+        scratch.cleanup()
+        raise
+    else:
+        scratch.cleanup()
+
+
+def _restore(backup, glb, written_hash, stage_path, before):
+    """Retry a briefly locked replacement, never overwrite an intervening edit."""
+    delays = (0, 0.05, 0.1, 0.2, 0.4)
+    for attempt, delay in enumerate(delays):
+        if delay:
+            sleep(delay)
+        try:
+            if stage_path.read_bytes() != before or sha(glb) != written_hash:
+                raise OSError("Stage or proxy changed during recovery")
+            backup.replace(glb)
+            return
+        except PermissionError:
+            if attempt == len(delays) - 1:
+                raise
+
+
 def _attach(prepared, companion, parent):
     _require(
         not any(
@@ -430,8 +467,7 @@ def _attach(prepared, companion, parent):
     catalog, writer, module = _exporters()
     _check_ordinary(stage, body, module)
     meshes = _proxies(obj, catalog)
-    with TemporaryDirectory(dir=prepared) as scratch:
-        tmp = Path(scratch)
+    with _work_area(prepared) as tmp:
         out = tmp / "objects.glb"
         dry = {k: v for k, v in meshes.items() if k not in native.REFERENCES}
         writer(out, dry)
@@ -486,11 +522,17 @@ def _attach(prepared, companion, parent):
         )
         backup = tmp / "previous.glb"
         backup.write_bytes(previous)
+        written_hash = sha(out)
         out.replace(glb)
         try:
             target.replace(stage_path)
-        except OSError:
-            backup.replace(glb)
+        except BaseException:
+            try:
+                _restore(backup, glb, written_hash, stage_path, before)
+            except BaseException as exc:
+                raise RollbackError(
+                    f"Minami rollback failed. Stop this build. Original mesh kept at {backup}"
+                ) from exc
             raise
     return info
 

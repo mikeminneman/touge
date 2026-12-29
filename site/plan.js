@@ -266,6 +266,7 @@ export const milestones = [
             ["4.171", "Check the stretched lower forest edge behind the right cables on a moving pass"],
             ["4.172", "Check the right bank at 9.698 km timed in ACR for a visible gap or a material seam"],
             ["4.173", "Check whether a new group of shrubs would fit the measured bank without disturbing the hollow"],
+            ["4.174", "Keep the original vegetation mesh when Windows prevents a stage rollback"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
