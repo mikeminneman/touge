@@ -481,3 +481,13 @@ Installed both detailed stations, continuous paving and the shaped Hakone exit k
 The mounted reader matched all grass placements within 0.396 mm in translation and preserved 4,852 earlier placements and 856 collision bodies. The packed reader confirmed the road mesh, the 20,628 station triangles and 239 inherited assets. The six live files matched the verified distribution, 748,862,318 bytes. Both prior versions have rollback copies. All 3,294 Python and 273 dashboard tests passed. The local board and three plant comparison manifests responded.
 
 ACR stayed closed during this switch. Check the shoulders, the 200 m join, gate paving and kerb near 754 m, then the Minami field and frame times. Keep the 461 unresolved ground samples and the earlier off-lane kerb collision visible in the review.
+
+## 2026-12-29 · Rally crews, buildings and Deep Blue · 4.191–197
+
+[Placement plan](http://127.0.0.1:8711/rally-controls.html#start) · [Lake View bay](http://127.0.0.1:8711/rally-controls.html#layby) · [Reproduction and evidence](docs/RALLY_CONTROLS.md)
+
+Installed and independently verified all six files, 754,097,278 bytes. The previous paired build and its receipt are backed up. The update retains the two stations, apron, shaped kerb and 21,782 plants. Five new buildings and raised Hakone lettering add 14,134 faces. Darker rock, the guarded cutbank adjustment and Deep Blue retained 39 sections. One extra vertex stores a UV split. Under 4.VQ.028 the two original jagged banks remain for drive review.
+
+The event plan adds twelve fixed crew poses and nineteen props via installed references. Two people and the car occupy an angled bay on the left at 10.71 km. The lot still has a grass surface. No new timing logic or collision was added. All 31 poses passed mounted checks within 0.481 mm in translation. The original 25 vegetation components, 26,634 placements and 856 collision bodies matched. Existing terrain is unchanged within 4 m of each selected footprint.
+
+The full Python run passed 3,451 tests and the final dashboard run passed 281. All five switch tests passed, including a simulated interruption and restore. A drive remains open under 4.197 for visibility, crew and timer orientation, the car, exit kerb, rock edges, pop-in and frame times.

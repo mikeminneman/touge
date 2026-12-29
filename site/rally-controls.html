@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rally controls · Skyline</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="rally-controls.css">
+<script type="module" src="rally-controls.mjs"></script>
+</head>
+<body>
+<main>
+  <header><a href="index.html#m/4" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; SKYLINE &nbsp; / &nbsp; 04</a><span>Local placement diagram</span></header>
+  <section class="title"><h1>Rally controls</h1><p id="count"></p></section>
+  <p id="notice" role="status">Loading the reviewed plan…</p>
+  <div id="panel" hidden>
+    <nav id="zones" aria-label="Select a location">
+      <a href="#start">Start</a><a href="#finish">Flying finish</a><a href="#stop">Stop</a><a href="#layby">Lake View</a>
+    </nav>
+    <div class="columns">
+      <div class="chart">
+        <div class="key"><span class="human">People</span><span class="object">Equipment</span><span>Travel →</span></div>
+        <svg id="map" viewBox="0 0 820 510" aria-label="Road edges and numbered placements"></svg>
+        <section id="readout" aria-live="polite"></section>
+      </div>
+      <aside><h2 id="zone"></h2><p id="range"></p><div id="list" aria-label="Placement details"></div></aside>
+    </div>
+    <footer>Positions follow the installed plan. The diagram uses surveyed road edges. Distances are measured from the timed start. The ground check compares the visible and collision surfaces across each footprint. Animation and driving views still need in-game review.</footer>
+  </div>
+</main>
+</body>
+</html>

@@ -288,6 +288,15 @@ export const milestones = [
             ["4.189", "Read back every grass placement, station mesh and original collision body independently"],
             ["4.190", "Back up the previous pilot, install the six files and verify the live copy"],
           ]],
+          ["Finish the toll buildings and prepare the rally controls", [
+            ["4.191", "Replace five buildings and the Hakone lettering and compare all 39 packed sections"],
+            ["4.192", "Recheck the eight grass variants, all 21,782 placements and collision alongside the new buildings"],
+            ["4.193", "Check the dark cut banks and Deep Blue lake against the building and gate package"],
+            ["4.194", "Survey the start, flying finish, stop and Lake View parking area for people and equipment"],
+            ["4.195", "Seat the crews, control signs and parked car using installed ACR references"],
+            ["4.196", "Verify all references and unchanged geometry before switching the six mod files"],
+            ["4.197", "Check the lettering, lighting, crew poses, parked car and timing controls in a drive"],
+          ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
             ["4.2", "Resolve tile seams, bridges and overlapping roads"],

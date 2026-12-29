@@ -1,0 +1,802 @@
+{
+  "landmarks_sha256": "9d1eabb20af8b9e3f3a0783b4882711bf0e64436953a2136cb180933c345782f",
+  "guide_sha256": "89a51c9fbfc187d2a8d44aaec8b030fa54a470bcf94d5a14570440dff567814d",
+  "credit": "Processed Virtual Shizuoka FY2019 LP Ground, Shizuoka Prefecture via AIGID, CC BY 4.0. Guide © OpenStreetMap contributors, ODbL.",
+  "frame": "EPSG:6676 east, north in metres. Original LAS Z. Site u forward, v left. Yaw rotates u toward v.",
+  "method": "Retain reviewed eave envelopes. Refit planes on class 1 points inset 0.20 m and within 0.20 m vertically of the parent. Exclude N2 cross gable. Compare the same points. Flight strips share control.",
+  "limits": "No wall lines, hidden ground, functions or finishes inferred. Extra observations are not building polygons.",
+  "sites": {
+    "hakone": {
+      "guide_anchor_m": 749.0,
+      "origin_EN_m": [
+        43161.821120281034,
+        -82569.76393885496
+      ],
+      "forward_EN": [
+        0.5489364421664504,
+        -0.8358640570586431
+      ],
+      "left_EN": [
+        0.8358640570586431,
+        0.5489364421664504
+      ],
+      "sheet": "08MF7057",
+      "archive_sha256": "31bfcafebc71d788f57a4c42574da927b0bf546bec00e42bd9f24aad08b54c60"
+    },
+    "minami": {
+      "guide_anchor_m": 12939.5,
+      "origin_EN_m": [
+        46055.30976178691,
+        -90232.5610449885
+      ],
+      "forward_EN": [
+        0.6227986895100912,
+        -0.7823821256461088
+      ],
+      "left_EN": [
+        0.7823821256461088,
+        0.6227986895100912
+      ],
+      "sheet": "08NF0105",
+      "archive_sha256": "dd1b8489b453b1f1137d3ef8c97ce1583daed1717c56a022de1e85153e978b39"
+    }
+  },
+  "roofs": {
+    "N1": {
+      "site": "hakone",
+      "center_uv_m": [
+        -21.168361,
+        15.0
+      ],
+      "yaw_deg": 0.445275,
+      "z0_m": 964.199626,
+      "slope_x_lo": 0.201754,
+      "slope_x_hi": -0.195066,
+      "slope_y": -8e-05,
+      "outline_uv_m": [
+        [
+          -37.35,
+          12.1
+        ],
+        [
+          -31.2,
+          12.1
+        ],
+        [
+          -31.2,
+          9.9
+        ],
+        [
+          -15.05,
+          9.9
+        ],
+        [
+          -15.05,
+          20.3
+        ],
+        [
+          -27.05,
+          20.3
+        ],
+        [
+          -27.05,
+          17.15
+        ],
+        [
+          -29.3,
+          17.15
+        ],
+        [
+          -29.3,
+          20.125
+        ],
+        [
+          -37.35,
+          20.125
+        ]
+      ],
+      "ridge_uvz_m": [
+        [
+          -21.128726,
+          9.9,
+          964.200034
+        ],
+        [
+          -21.209551,
+          20.3,
+          964.199201
+        ]
+      ],
+      "size_xy_m": [
+        22.3,
+        10.4
+      ],
+      "corner_elevations_m": [
+        960.930689,
+        962.171443,
+        962.168169,
+        963.014324,
+        962.997725,
+        963.020899,
+        963.016212,
+        962.562278,
+        962.566704,
+        960.942628
+      ],
+      "plan_area_m2": 209.89375,
+      "forecourt_z_m": 957.83,
+      "forecourt_samples": {
+        "n": 2536,
+        "z_p05_median_p95_m": [
+          957.52,
+          957.86,
+          958.14
+        ]
+      },
+      "prior_fit": {
+        "n": 10522,
+        "median_abs_m": 0.019706,
+        "p95_abs_m": 0.042641
+      },
+      "fit": {
+        "n": 10522,
+        "median_abs_m": 0.011636,
+        "p95_abs_m": 0.035838
+      },
+      "class_1_in_outline": 12715,
+      "original_plane_inliers_in_placed_outline": 11118,
+      "flight_strips": {
+        "141": {
+          "center_uv_m": [
+            -21.135672,
+            15.0
+          ],
+          "yaw_deg": 0.294344,
+          "z0_m": 964.212996,
+          "slope_x_lo": 0.201674,
+          "slope_x_hi": -0.195375,
+          "slope_y": -9.4e-05,
+          "n": 4144
+        },
+        "142": {
+          "center_uv_m": [
+            -21.197004,
+            15.0
+          ],
+          "yaw_deg": 0.380917,
+          "z0_m": 964.208216,
+          "slope_x_lo": 0.202903,
+          "slope_x_hi": -0.194971,
+          "slope_y": -0.000239,
+          "n": 3146
+        },
+        "143": {
+          "center_uv_m": [
+            -21.169733,
+            15.0
+          ],
+          "yaw_deg": 0.351421,
+          "z0_m": 964.187833,
+          "slope_x_lo": 0.203065,
+          "slope_x_hi": -0.194766,
+          "slope_y": -0.000454,
+          "n": 3232
+        }
+      },
+      "confidence": "high",
+      "original": {
+        "id": "N1",
+        "guide_m": 749.0,
+        "centre": [
+          -21.1,
+          15.0
+        ],
+        "angle_deg": 0.0,
+        "outline": [
+          [
+            -16.25,
+            -2.9
+          ],
+          [
+            -10.1,
+            -2.9
+          ],
+          [
+            -10.1,
+            -5.1
+          ],
+          [
+            6.05,
+            -5.1
+          ],
+          [
+            6.05,
+            5.3
+          ],
+          [
+            -5.95,
+            5.3
+          ],
+          [
+            -5.95,
+            2.15
+          ],
+          [
+            -8.2,
+            2.15
+          ],
+          [
+            -8.2,
+            5.125
+          ],
+          [
+            -16.25,
+            5.125
+          ]
+        ],
+        "slopes": [
+          0.202,
+          0.194
+        ],
+        "top_z_m": 964.2,
+        "ground_z_m": 957.83,
+        "inliers": 11116,
+        "confidence": "high",
+        "material": "clay"
+      }
+    },
+    "N2": {
+      "site": "hakone",
+      "center_uv_m": [
+        -42.178693,
+        13.07
+      ],
+      "yaw_deg": 0.306663,
+      "z0_m": 961.6165,
+      "slope_x_lo": 0.404005,
+      "slope_x_hi": -0.398562,
+      "slope_y": -0.001874,
+      "outline_uv_m": [
+        [
+          -46.195,
+          7.945
+        ],
+        [
+          -38.145,
+          7.945
+        ],
+        [
+          -38.145,
+          18.195
+        ],
+        [
+          -46.195,
+          18.195
+        ]
+      ],
+      "ridge_uvz_m": [
+        [
+          -42.151262,
+          7.945,
+          961.626106
+        ],
+        [
+          -42.206124,
+          18.195,
+          961.606893
+        ]
+      ],
+      "size_xy_m": [
+        8.05,
+        10.25
+      ],
+      "corner_elevations_m": [
+        959.992398,
+        960.029426,
+        959.988348,
+        959.995349
+      ],
+      "plan_area_m2": 82.5125,
+      "forecourt_z_m": 957.22,
+      "forecourt_samples": {
+        "n": 1765,
+        "z_p05_median_p95_m": [
+          957.14,
+          957.21,
+          957.35
+        ]
+      },
+      "prior_fit": {
+        "n": 4911,
+        "median_abs_m": 0.020842,
+        "p95_abs_m": 0.059977
+      },
+      "fit": {
+        "n": 4911,
+        "median_abs_m": 0.014395,
+        "p95_abs_m": 0.041952
+      },
+      "class_1_in_outline": 6697,
+      "original_plane_inliers_in_placed_outline": 5619,
+      "flight_strips": {
+        "141": {
+          "center_uv_m": [
+            -42.162503,
+            13.07
+          ],
+          "yaw_deg": 0.136712,
+          "z0_m": 961.627826,
+          "slope_x_lo": 0.404581,
+          "slope_x_hi": -0.400103,
+          "slope_y": -0.000743,
+          "n": 2741
+        },
+        "142": {
+          "center_uv_m": [
+            -42.203192,
+            13.07
+          ],
+          "yaw_deg": 0.209753,
+          "z0_m": 961.61481,
+          "slope_x_lo": 0.402071,
+          "slope_x_hi": -0.401284,
+          "slope_y": 9.5e-05,
+          "n": 1034
+        },
+        "143": {
+          "center_uv_m": [
+            -42.170996,
+            13.07
+          ],
+          "yaw_deg": 0.074518,
+          "z0_m": 961.592593,
+          "slope_x_lo": 0.401865,
+          "slope_x_hi": -0.401429,
+          "slope_y": -0.000478,
+          "n": 1136
+        }
+      },
+      "confidence": "high",
+      "original": {
+        "id": "N2",
+        "guide_m": 749.0,
+        "centre": [
+          -42.17,
+          13.07
+        ],
+        "angle_deg": 0.0,
+        "size": [
+          8.05,
+          10.25
+        ],
+        "slopes": [
+          0.402,
+          0.4
+        ],
+        "top_z_m": 961.64,
+        "ground_z_m": 957.22,
+        "inliers": 5619,
+        "confidence": "high",
+        "material": "slate"
+      }
+    },
+    "S1": {
+      "site": "minami",
+      "center_uv_m": [
+        -26.441487,
+        26.082997
+      ],
+      "yaw_deg": 6.092822,
+      "z0_m": 911.343079,
+      "slope_x_lo": 0.286411,
+      "slope_x_hi": -0.294265,
+      "slope_y": 0.000636,
+      "outline_uv_m": [
+        [
+          -29.302375,
+          21.936236
+        ],
+        [
+          -22.837982,
+          22.615671
+        ],
+        [
+          -23.637625,
+          30.223764
+        ],
+        [
+          -30.102018,
+          29.544329
+        ]
+      ],
+      "ridge_uvz_m": [
+        [
+          -26.035503,
+          22.279598,
+          911.340648
+        ],
+        [
+          -26.847471,
+          29.886395,
+          911.34551
+        ]
+      ],
+      "size_xy_m": [
+        6.5,
+        7.65
+      ],
+      "corner_elevations_m": [
+        910.399831,
+        910.394544,
+        910.395759,
+        910.408242
+      ],
+      "plan_area_m2": 49.725,
+      "forecourt_z_m": 907.62,
+      "forecourt_samples": {
+        "n": 882,
+        "z_p05_median_p95_m": [
+          907.52,
+          907.61,
+          908.08
+        ]
+      },
+      "prior_fit": {
+        "n": 2262,
+        "median_abs_m": 0.012603,
+        "p95_abs_m": 0.053396
+      },
+      "fit": {
+        "n": 2262,
+        "median_abs_m": 0.010316,
+        "p95_abs_m": 0.057276
+      },
+      "class_1_in_outline": 2837,
+      "original_plane_inliers_in_placed_outline": 2388,
+      "flight_strips": {
+        "91": {
+          "center_uv_m": [
+            -26.436523,
+            26.083519
+          ],
+          "yaw_deg": 6.113161,
+          "z0_m": 911.345358,
+          "slope_x_lo": 0.287649,
+          "slope_x_hi": -0.295818,
+          "slope_y": 0.000829,
+          "n": 1492
+        },
+        "92": {
+          "center_uv_m": [
+            -26.454541,
+            26.081625
+          ],
+          "yaw_deg": 6.10439,
+          "z0_m": 911.337748,
+          "slope_x_lo": 0.28408,
+          "slope_x_hi": -0.290278,
+          "slope_y": 0.000345,
+          "n": 770
+        }
+      },
+      "confidence": "medium-high",
+      "original": {
+        "id": "S1",
+        "guide_m": 12939.5,
+        "centre": [
+          -26.47,
+          26.08
+        ],
+        "angle_deg": 6.0,
+        "size": [
+          6.5,
+          7.65
+        ],
+        "slopes": [
+          0.286,
+          0.285
+        ],
+        "top_z_m": 911.34,
+        "ground_z_m": 907.62,
+        "inliers": 2388,
+        "confidence": "medium-high",
+        "material": "slate"
+      }
+    },
+    "S2": {
+      "site": "minami",
+      "center_uv_m": [
+        14.55,
+        30.28
+      ],
+      "yaw_deg": -3.5,
+      "z0_m": 911.757992,
+      "slope_x_lo": 0.000644,
+      "slope_x_hi": 0.000644,
+      "slope_y": -0.003941,
+      "outline_uv_m": [
+        [
+          6.488762,
+          27.066132
+        ],
+        [
+          22.159479,
+          26.10767
+        ],
+        [
+          22.611238,
+          33.493868
+        ],
+        [
+          6.940521,
+          34.45233
+        ]
+      ],
+      "ridge_uvz_m": null,
+      "size_xy_m": [
+        15.7,
+        7.4
+      ],
+      "corner_elevations_m": [
+        911.767523,
+        911.777628,
+        911.748462,
+        911.738357
+      ],
+      "plan_area_m2": 116.18,
+      "forecourt_z_m": 908.54,
+      "forecourt_samples": {
+        "n": 1216,
+        "z_p05_median_p95_m": [
+          908.14,
+          908.475,
+          908.71
+        ]
+      },
+      "prior_fit": {
+        "n": 4628,
+        "median_abs_m": 0.01,
+        "p95_abs_m": 0.03
+      },
+      "fit": {
+        "n": 4628,
+        "median_abs_m": 0.007005,
+        "p95_abs_m": 0.032271
+      },
+      "class_1_in_outline": 5600,
+      "original_plane_inliers_in_placed_outline": 4854,
+      "flight_strips": {
+        "91": {
+          "center_uv_m": [
+            14.55,
+            30.28
+          ],
+          "yaw_deg": -3.5,
+          "z0_m": 911.757813,
+          "slope_x_lo": 0.000579,
+          "slope_x_hi": 0.000579,
+          "slope_y": -0.003951,
+          "n": 2748
+        },
+        "92": {
+          "center_uv_m": [
+            14.55,
+            30.28
+          ],
+          "yaw_deg": -3.5,
+          "z0_m": 911.758254,
+          "slope_x_lo": 0.000739,
+          "slope_x_hi": 0.000739,
+          "slope_y": -0.003937,
+          "n": 1880
+        }
+      },
+      "confidence": "medium-high",
+      "original": {
+        "id": "S2",
+        "guide_m": 12939.5,
+        "centre": [
+          14.55,
+          30.28
+        ],
+        "angle_deg": -3.5,
+        "size": [
+          15.7,
+          7.4
+        ],
+        "slopes": [
+          0.0,
+          0.0
+        ],
+        "top_z_m": 911.76,
+        "ground_z_m": 908.54,
+        "inliers": 4854,
+        "confidence": "medium-high",
+        "material": "slate"
+      }
+    },
+    "S3": {
+      "site": "minami",
+      "center_uv_m": [
+        35.96,
+        27.16
+      ],
+      "yaw_deg": -5.5,
+      "z0_m": 912.216378,
+      "slope_x_lo": -0.001132,
+      "slope_x_hi": -0.001132,
+      "slope_y": -0.002132,
+      "outline_uv_m": [
+        [
+          30.795571,
+          25.170831
+        ],
+        [
+          40.649993,
+          24.221958
+        ],
+        [
+          41.124429,
+          29.149169
+        ],
+        [
+          31.270007,
+          30.098042
+        ]
+      ],
+      "ridge_uvz_m": null,
+      "size_xy_m": [
+        9.9,
+        4.95
+      ],
+      "corner_elevations_m": [
+        912.227259,
+        912.216049,
+        912.205497,
+        912.216707
+      ],
+      "plan_area_m2": 49.005,
+      "forecourt_z_m": 909.42,
+      "forecourt_samples": {
+        "n": 1676,
+        "z_p05_median_p95_m": [
+          909.2075,
+          909.41,
+          909.65
+        ]
+      },
+      "prior_fit": {
+        "n": 1828,
+        "median_abs_m": 0.01,
+        "p95_abs_m": 0.0365
+      },
+      "fit": {
+        "n": 1828,
+        "median_abs_m": 0.008342,
+        "p95_abs_m": 0.03772
+      },
+      "class_1_in_outline": 2320,
+      "original_plane_inliers_in_placed_outline": 2018,
+      "flight_strips": {
+        "91": {
+          "center_uv_m": [
+            35.96,
+            27.16
+          ],
+          "yaw_deg": -5.5,
+          "z0_m": 912.214608,
+          "slope_x_lo": -0.001172,
+          "slope_x_hi": -0.001172,
+          "slope_y": -0.001572,
+          "n": 1032
+        },
+        "92": {
+          "center_uv_m": [
+            35.96,
+            27.16
+          ],
+          "yaw_deg": -5.5,
+          "z0_m": 912.218626,
+          "slope_x_lo": -0.001037,
+          "slope_x_hi": -0.001037,
+          "slope_y": -0.002723,
+          "n": 796
+        }
+      },
+      "confidence": "medium-high",
+      "original": {
+        "id": "S3",
+        "guide_m": 12939.5,
+        "centre": [
+          35.96,
+          27.16
+        ],
+        "angle_deg": -5.5,
+        "size": [
+          9.9,
+          4.95
+        ],
+        "slopes": [
+          0.0,
+          0.0
+        ],
+        "top_z_m": 912.22,
+        "ground_z_m": 909.42,
+        "inliers": 2018,
+        "confidence": "medium-high",
+        "material": "siding"
+      }
+    }
+  },
+  "observations": {
+    "N1_high_returns": {
+      "n": 16,
+      "low_uvz_m": [
+        -21.924371,
+        15.324398,
+        966.65
+      ],
+      "high_uvz_m": [
+        -20.649358,
+        15.738955,
+        966.92
+      ],
+      "median_uvz_m": [
+        -21.204025,
+        15.51109,
+        966.825
+      ],
+      "strips": [
+        141,
+        142,
+        143
+      ],
+      "confidence": "Sparse elevated returns only. Shape, purpose and supports unknown."
+    },
+    "N2_cross_gable": {
+      "anchor_uvz_m": [
+        -46.0,
+        14.87666,
+        960.890543
+      ],
+      "slope_v_lo": 0.40744,
+      "slope_v_hi": -0.406798,
+      "slope_u": 0.000348,
+      "dv_du": 0.005288,
+      "approach_u_m": -46.908744,
+      "v_limits_m": [
+        12.723254,
+        17.059176
+      ],
+      "fit": {
+        "n": 255,
+        "median_abs_m": 0.013043,
+        "p95_abs_m": 0.067474
+      },
+      "confidence": "Secondary roof planes clear. Their wall lines and tie-in are inferred."
+    },
+    "S2_high_returns": {
+      "n": 11,
+      "low_uvz_m": [
+        13.805407,
+        30.06733,
+        912.05
+      ],
+      "high_uvz_m": [
+        14.360941,
+        30.576853,
+        912.8
+      ],
+      "median_uvz_m": [
+        14.095552,
+        30.270438,
+        912.63
+      ],
+      "strips": [
+        91,
+        92
+      ],
+      "confidence": "Sparse elevated returns only. Shape, purpose and supports unknown."
+    }
+  }
+}

@@ -6,7 +6,9 @@ param(
     [Parameter(Mandatory)][string]$Control,
     [string]$Game = $env:ACR_GAME_DIR,
     [string]$Usmap = $env:ACR_USMAP,
-    [string]$Retoc = ".work/acr/bin/retoc.exe"
+    [string]$Retoc = ".work/acr/bin/retoc.exe",
+    [switch]$Buildings,
+    [switch]$Environment
 )
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
@@ -39,8 +41,9 @@ $spec=Join-Path $job 'spec/tougeskylinepilot.json'
 $prepared=Join-Path $job 'ir/TougeSkylinePilot'
 $env:ACR_GAME_DIR=Join-Path $work 'acr/additive/vanilla'
 if((git -C $tree rev-parse HEAD) -ne 'a956e4851bda3d8bf821878a00b4a785a4122e81' -or (git -C $tree status --porcelain -- builder)) {throw 'Unexpected builder'}
-Write-Output "Private trial $job/toll-trial.json"
-& $python -m scripts.toll_trial --prepare $controlPath $job $work
+$trial = if ($Environment) {'scenery'} elseif ($Buildings) {'building'} else {'toll'}
+Write-Output "Private trial $job/$trial-trial.json"
+& $python -m "scripts.${trial}_trial" --prepare $controlPath $job $work
 if($LASTEXITCODE){throw 'Private preparation failed'}
 $source = (Get-Item -LiteralPath (Get-Content -LiteralPath $controlPath -Raw | ConvertFrom-Json).report).Directory.Parent.Parent.FullName
 
@@ -77,6 +80,6 @@ foreach ($item in Get-ChildItem -LiteralPath "$work/acr/additive/dist" -Filter "
     if ($LASTEXITCODE) {throw "Container verification failed"}
 }
 Set-Location -LiteralPath $root
-& $python -m scripts.toll_trial --verify "$job/toll-trial.json" | Tee-Object -FilePath "$job/toll-comparison.json"
+& $python -m "scripts.${trial}_trial" --verify "$job/$trial-trial.json" | Tee-Object -FilePath "$job/$trial-comparison.json"
 if ($LASTEXITCODE) {throw "Toll comparison failed"}
-Write-Output "Private comparison $job/toll-comparison.json"
+Write-Output "Private comparison $job/$trial-comparison.json"

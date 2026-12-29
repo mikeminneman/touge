@@ -1,6 +1,8 @@
 """Offline checks for a combined Skyline sward package.
 
 Run python -m integrations.sward_readback LABEL FIELD_SHA256 from the checkout.
+For a visual-only successor add --successor. This also runs for the buildings
+trial by default and checks byte equality with the registered sward control.
 The private PlantAudit reader resolves the mounted HISM data. IDs are joined
 from the writer's ordered receipt and verified against source poses. The game
 does not store these IDs. Only the isolated review directory receives output.
@@ -27,6 +29,15 @@ OUTPUT = base.WORK / "skyline/sward-readback"
 REFERENCE = base.WORK / "skyline/grass-lead/baseline.json"
 STUDIES = base.WORK / "reviews/brush/sward/v1"
 PARENT = toll.ROOT / "first/dist"
+FIRST = ROOT / "first"
+FIRST_PINS = {
+    **pilot.STATIC,
+    pilot.DATA: "5dfa2d9a02274c02043ff6c5c0f60e02f42fadeb83eccfbf710443f38ca4678e",
+    pilot.TOC: "a51dba0fc71823809be9f4d3a25a9ed6c4836efc36067a4deb3fd2c38eb64cf4",
+}
+FIRST_FIELD = "4dad64dbf17cde32c4ac26e3dedbc705744bd47f633f6e09479f232a2a7d2fa5"
+FIRST_RECEIPT = "b4b30cf6e25b80da5016e7593b7fe8eb03a397629860bc53cef2878075553757"
+FIRST_MOUNTED = "7202bf2fe9e7179261a2a8565fa3bac30bce693e887797db2c505d27d3aa8a2d"
 VARIANTS = ("Cut", "Cover", "Crest", "Early", "Field", "Fringe", "High", "Silver")
 MESH = "/Game/TougeBrush/Sward/SM_Susuki_"
 HISM = "HierarchicalInstancedStaticMeshComponent"
@@ -274,6 +285,75 @@ def collision(mount):
     return len(original)
 
 
+def _components(data, start, end, entries, names):
+    """Read payloads relative to each cell's own export offsets.
+
+    A larger station section shifts later exports. Keep the component index,
+    size, metadata, cluster tree and full instance bytes in the comparison.
+    """
+    result = {}
+    for i, (offset, size, meta) in enumerate(entries):
+        name_id = struct.unpack_from("<I", meta)[0] & 0x3FFFFFFF
+        name = names[name_id]
+        if not name.startswith("AcrMgHISM_"):
+            continue
+        a = start + offset
+        _require(
+            name not in result and start <= a < a + size <= end,
+            "Duplicate or truncated HISM export",
+        )
+        result[name] = (i, meta, bytes(data[a : a + size]))
+    return result
+
+
+def _packed_components(folder):
+    with toll._read(folder) as (data, index):
+        start, end, entries, _, names = toll._cell(data, index, 1866 + len(VARIANTS))
+        return _components(data, start, end, entries, names)
+
+
+def _identical_components(old, new):
+    _require(old.keys() == new.keys() and len(old) == 25, "Changed HISM inventory")
+    for name, (index, meta, payload) in old.items():
+        other_index, other_meta, revised = new[name]
+        _require(
+            index == other_index and meta == other_meta,
+            "Changed HISM export metadata " + name,
+        )
+        if payload != revised:
+            changes = [i for i, (a, b) in enumerate(zip(payload, revised)) if a != b]
+            count = len(changes) + abs(len(payload) - len(revised))
+            _require(False, f"Changed {count} bytes in {name} at {changes[:8]}")
+    return sum(len(values[2]) for values in new.values())
+
+
+def _successor(mount, mounted_sha256, field_sha256, receipt):
+    """Compare the mounted result and serialized data with the first trial."""
+    base.pinned(FIRST / "dist", FIRST_PINS)
+    _require(field_sha256 == FIRST_FIELD, "Changed sward source")
+    old = _load(FIRST / "hism.json", FIRST_RECEIPT)
+    _require(
+        _index(old["component_list"], "export")
+        == _index(receipt["component_list"], "export"),
+        "Changed sward receipt or instance order",
+    )
+    parent = FIRST / "dist"
+    total = _identical_components(_packed_components(parent), _packed_components(mount))
+    _require(mounted_sha256 == FIRST_MOUNTED, "Changed mounted HISM decode")
+    count = 1866 + len(VARIANTS)
+    bodies = _bodies(parent, count)
+    _require(
+        len(bodies) == 856 and _bodies(mount, count) == bodies,
+        "Changed sward collision bodies",
+    )
+    return {
+        "control": "first",
+        "identical_components": 25,
+        "identical_payload_bytes": total,
+        "identical_collision_bodies": len(bodies),
+    }
+
+
 def _reader(view, out):
     folder = base.WORK / "skyline"
     matches = [
@@ -340,7 +420,7 @@ def _isolate(label):
     return trial
 
 
-def run(label, field_sha256):
+def run(label, field_sha256, *, successor=False):
     trial = _isolate(label)
     view = trial / "view"
     paks = view / pilot.PAKS
@@ -361,21 +441,25 @@ def run(label, field_sha256):
     folder = Path(tempfile.mkdtemp(prefix=label + "-", dir=OUTPUT))
     mounted = folder / "mounted.json"
     _reader(view, mounted)
+    mounted_sha256 = base.digest(mounted)
+    manifest = _load(receipt, proof)
     result = compare(
         initial,
         records,
         _placement(),
-        _load(receipt, proof),
-        json.loads(mounted.read_bytes()),
+        manifest,
+        _load(mounted, mounted_sha256),
     )
     result["collision_bodies"] = collision(paks)
+    if successor or label == "buildings":
+        result["successor"] = _successor(paks, mounted_sha256, field_sha256, manifest)
     base.pinned(paks, digests)
     base.pinned(dist, digests)
     base.pinned(ROOT, {"field.json": field_sha256})
     result.update(
         field_sha256=field_sha256,
         receipt_sha256=proof,
-        mounted_sha256=base.digest(mounted),
+        mounted_sha256=mounted_sha256,
         files=digests,
         game_tested=False,
     )
@@ -390,5 +474,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label")
     parser.add_argument("field_sha256")
+    parser.add_argument("--successor", action="store_true")
     args = parser.parse_args()
-    print(run(args.label, args.field_sha256))
+    print(run(args.label, args.field_sha256, successor=args.successor))

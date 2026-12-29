@@ -8,6 +8,7 @@ Only the six files under <label>/dist belong to the resulting private trial.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -48,6 +49,147 @@ SRC = grass.ROOT / "integrations/sward_lab"
 TEMPLATES = pilot.LAB / "template"
 REPORT = "hism.json"
 CMP = "oo2core_9_win64.dll"
+FIRST_SHA = "6b21145351a5f35b1ffdb44f6bc61971de7ce1e896bcbc5eff19aede6fd67084"
+LANDMARKS = {
+    f"../../../{grass.PREFIX}/Tex/T_strip_touge_landmark_{name}.uasset"
+    for name in ("clay", "siding", "slate")
+}
+SCENERY = {
+    f"../../../{grass.PREFIX}/Mat/MI_native_rock_0.uasset",
+    f"../../../{grass.PREFIX}/Mat/MI_edge_tarmac_alsace_dark_rock_0.uasset",
+    f"../../../{grass.PREFIX}/Tex/T_strip_touge_lake.uasset",
+}
+
+
+def _pinned_json(path, sha):
+    data = Path(path).read_bytes()
+    _require(hashlib.sha256(data).hexdigest() == sha, "Wrong ticket or prior receipt")
+    return json.loads(data)
+
+
+def _buildings_visuals(original, updated, environment=None):
+    """Hold the road and paving, and account for any explicitly approved terrain change."""
+    a, b = (rep["cell"]["visuals"] for rep in (original, updated))
+    _require(
+        original["stage"] == updated["stage"] == "skyline"
+        and original["placement"] == updated["placement"]
+        and a["objects"]["by_reference"]["component_list"]
+        == b["objects"]["by_reference"]["component_list"],
+        "Different scene frame or prior vegetation",
+    )
+    _require(
+        len(b["sections"]) == len(b["materials"]) == 39
+        and all(
+            a[k] == b[k]
+            for k in (
+                "sections",
+                "materials",
+                "touge_toll_paving",
+                "touge_toll_wing",
+                "touge_surface_sha256",
+                "road",
+            )
+        ),
+        "Reordered material slots or changed road, paving or wing",
+    )
+    expected = 2985779
+    terrain = a["terrain"]
+    if environment is not None:
+        _require(
+            isinstance(environment, dict)
+            and {"terrain", "triangles_total"} <= environment.keys(),
+            "Incomplete environment approval",
+        )
+        terrain = environment["terrain"]
+        pattern = r"\d+ vertices, (\d+) triangles in (\d+) sections"
+        old, new = (re.fullmatch(pattern, t) for t in (a["terrain"], terrain))
+        _require(old and new and old[2] == new[2], "Unexpected terrain schema")
+        expected += int(new[1]) - int(old[1])
+        _require(
+            environment["triangles_total"] == expected,
+            "Unaccounted environment triangles",
+        )
+    _require(
+        b["terrain"] == terrain
+        and b["triangles_total"] == expected
+        and b["objects"]["triangles"] == 232291
+        and b["objects"]["triangles"] - a["objects"]["triangles"] == 14134,
+        "Expected five neighbouring buildings and raised lettering",
+    )
+
+
+def buildings_parent(original, ticket, digest):
+    """Validate the new private ticket against the registered original two gates."""
+    meta = _pinned_json(ticket, digest)
+    _require(
+        {"stage", "work", "files", "report_sha256"} <= meta.keys()
+        and isinstance(meta["files"], dict)
+        and meta["files"].keys() == booth.TOLL.keys()
+        and all(
+            isinstance(v, str) and re.fullmatch("[a-f0-9]{64}", v)
+            for v in (*meta["files"].values(), meta["report_sha256"])
+        )
+        and meta["report_sha256"] != booth.TOLL_REPORT
+        and meta["files"][pilot.DATA] != booth.TOLL[pilot.DATA],
+        "Expected a new private parent with all six pins",
+    )
+    parent = Path(meta["work"]) / "acr/additive"
+    stage = Path(meta["stage"])
+    _require(
+        parent.is_absolute()
+        and parent.resolve() != original.resolve()
+        and stage.is_absolute()
+        and {p.name for p in (parent / "dist").iterdir()} == booth.TOLL.keys(),
+        "Wrong or reused buildings parent",
+    )
+    _buildings_visuals(
+        _pinned_json(original / booth.MANIFEST, booth.TOLL_REPORT),
+        _pinned_json(parent / booth.MANIFEST, meta["report_sha256"]),
+        meta.get("environment"),
+    )
+    grass.pinned(stage, {"collision.glb": booth.COLLISION})
+    grass.pinned(parent / "dist", meta["files"])
+    grass.pinned(parent / "check" / pilot.PAKS, meta["files"])
+    _require(
+        booth.chunks.registry(original / "dist", parent / "dist")["chunks"] == 11
+        and all(
+            meta["files"][name] == grass.PAK
+            for name in (grass.STAGE + ".pak", grass.REGISTRY + ".pak")
+        ),
+        "Changed registry or pack files",
+    )
+    return parent, meta
+
+
+def _initial_sward(expected):
+    first = ROOT / "first"
+    prior = _pinned_json(first / "summary.json", FIRST_SHA)
+    _require(
+        expected == prior["field_sha256"]
+        and prior["kit_sha256"] == KIT_SHA
+        and prior["toll"] == booth.TOLL,
+        "Buildings require the registered first sward",
+    )
+    grass.pinned(first, {REPORT: prior["proof"], "field.json": expected})
+    grass.pinned(first / "dist", prior["files"])
+    return prior
+
+
+def _buildings_changes(old, new, *, scenery=False):
+    """Bound the predecessor change to the known cell and three texture packages."""
+    assets = LANDMARKS | SCENERY if scenery else LANDMARKS
+    allowed = {"-", pilot.CELL} | assets
+    _require(
+        len(old) == 241
+        and old.keys() == new.keys()
+        and all((old[k][0], old[k][2]) == (new[k][0], new[k][2]) for k in old),
+        "Changed parent inventory or package IDs",
+    )
+    changed = {k for k in old if old[k] != new[k]}
+    _require(
+        changed <= allowed and assets | {pilot.CELL} <= changed,
+        "Expected only the new buildings, cell and header",
+    )
 
 
 def _fresh(label):
@@ -226,7 +368,7 @@ class Trial:
             f.rename(old.with_suffix(f.suffix))
         return before
 
-    def assemble(self, toll, before, kit, expected):
+    def assemble(self, toll, before, kit, expected, *, buildings=None):
         dest = self.dest
         _check_kit()
         source = ROOT / "field.json"
@@ -246,6 +388,26 @@ class Trial:
             folder / grass.RELATIVE,
         )
         check_receipt(json.loads(proof.read_bytes()), groups)
+        details = {
+            "source": str(booth.PAIR / "dist"),
+            "control": booth.PAIRED,
+            "toll": booth.TOLL,
+        }
+        if buildings is not None:
+            prior, meta, digest = buildings
+            _require(
+                grass.digest(proof) == prior["proof"],
+                "Changed sward component order or IDs",
+            )
+            details = {
+                "source": str(ROOT / "first/dist"),
+                "control": prior["files"],
+                "toll": meta["files"],
+                "buildings_ticket_sha256": digest,
+                "buildings_report_sha256": meta["report_sha256"],
+            }
+            if meta.get("environment") is not None:
+                details["environment"] = meta["environment"]
         shutil.copytree(dest / "assets" / BRUSH, folder / BRUSH)
         pack = dest / "pack"
         pack.mkdir()
@@ -298,10 +460,8 @@ class Trial:
         return booth._record(
             dest,
             {
-                "source": str(booth.PAIR / "dist"),
+                **details,
                 "trial": str(final),
-                "control": booth.PAIRED,
-                "toll": booth.TOLL,
                 "files": digests,
                 "package_bytes": sum((final / k).stat().st_size for k in digests),
                 "retained_from_toll": 239,
@@ -414,18 +574,49 @@ def _restore(before, temporary, folder, fetch):
         shutil.copyfile(src, target)
 
 
-def build(label, field_sha256):
+def build(label, field_sha256, *, buildings=None, ticket_sha=None):
+    _require(
+        (buildings is None) == (ticket_sha is None),
+        "Pair --buildings with --ticket-sha",
+    )
     _require(grass.digest(ROOT / "field.json") == field_sha256, "Unknown field")
-    toll = booth._inputs()
+    original = toll = booth._inputs()
+    successor = None
+    if buildings is not None:
+        prior = _initial_sward(field_sha256)
+        toll, meta = buildings_parent(original, buildings, ticket_sha)
+        successor = prior, meta, ticket_sha
     trial = Trial(_fresh(label))
     kit = trial.prepare()
     before = trial.control(toll)
-    return trial.assemble(toll, before, kit, field_sha256)
+    if successor:
+        _buildings_changes(
+            trial.inspect(original / "dist" / pilot.TOC, "original"),
+            before,
+            scenery=meta.get("environment") is not None,
+        )
+        prior_kit = trial.inspect(ROOT / "first/dist" / pilot.TOC, "first")
+        _require(all(prior_kit[k] == kit[k] for k in ADDITIONS), "Changed sward assets")
+    return trial.assemble(toll, before, kit, field_sha256, buildings=successor)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label")
     parser.add_argument("field_sha256")
+    parser.add_argument(
+        "--buildings", type=Path, help="Approved two-gate buildings ticket"
+    )
+    parser.add_argument("--ticket-sha", help="SHA-256 of the buildings ticket")
     args = parser.parse_args()
-    print(json.dumps(build(args.label, args.field_sha256), indent=2))
+    print(
+        json.dumps(
+            build(
+                args.label,
+                args.field_sha256,
+                buildings=args.buildings,
+                ticket_sha=args.ticket_sha,
+            ),
+            indent=2,
+        )
+    )

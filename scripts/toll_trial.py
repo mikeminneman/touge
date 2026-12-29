@@ -132,10 +132,10 @@ def prepare(control, job, work):
     (job / "toll-trial.json").write_text(json.dumps(meta, indent=2), encoding="utf8")
 
 
-def _compare_inputs(job, work, old, src):
+def _compare_inputs(job, work, old, src, *, additional=(), transform=None):
     stage = job / "ir" / STAGE
     _require(
-        _tree(job / "ir", exclude=SIDECARS) == _tree(old / "ir")
+        _tree(job / "ir", exclude=SIDECARS.union(additional)) == _tree(old / "ir")
         and _tree(job / "render") == _tree(old / "render")
         and all(sha(old / name) == sha(job / name) for name in PLANS)
         and (job / SPEC).read_bytes() == _relocate(old, job)
@@ -149,9 +149,14 @@ def _compare_inputs(job, work, old, src):
 
     code = toll.adapt((src / SOURCE).read_text(encoding="utf8"), stage, STATIONS)
     _require(
+        hashlib.sha256(code.encode()).hexdigest() == RENDERER,
+        "Unexpected paired renderer",
+    )
+    if transform is not None:
+        code = transform(code)
+    _require(
         sources(work) == sources(src)
-        and code == (work / SOURCE).read_text(encoding="utf8")
-        and hashlib.sha256(code.encode()).hexdigest() == RENDERER,
+        and code == (work / SOURCE).read_text(encoding="utf8"),
         "Unreviewed renderer change",
     )
 

@@ -2,6 +2,7 @@
 
 import copy
 import math
+import struct
 
 import pytest
 
@@ -178,3 +179,38 @@ def test_collision_body_drift(monkeypatch):
     )
     with pytest.raises(ValueError, match="collision"):
         reader.collision("candidate")
+
+
+def _sample_cell(extra=0):
+    names = ["MeshComponent", *(f"AcrMgHISM_{i}" for i in range(25))]
+    data = bytearray(b"header" + b"M" * (8 + extra))
+    entries = [(0, 8 + extra, bytes(56))]
+    for i in range(1, 26):
+        entries.append((len(data) - 6, 4, struct.pack("<I52x", i)))
+        data.extend(bytes([i] * 4))
+    return reader._components(data, 6, len(data), entries, names)
+
+
+def test_successor_accepts_visual_growth_before_vegetation():
+    assert reader._identical_components(_sample_cell(), _sample_cell(400)) == 100
+
+
+@pytest.mark.parametrize(
+    "change", ["metadata", "index", "missing", "longer", "cluster"]
+)
+def test_successor_rejects_changed_component_bytes(change):
+    revised = _sample_cell(4)
+    name = "AcrMgHISM_24"
+    i, meta, data = revised.pop(name)
+    if change == "metadata":
+        meta = meta[:-1] + b"!"
+    if change == "index":
+        i += 1
+    if change == "longer":
+        data += b"!"
+    if change == "cluster":
+        data = data[:-1] + b"!"
+    if change != "missing":
+        revised[name] = (i, meta, data)
+    with pytest.raises(ValueError, match="Changed"):
+        reader._identical_components(_sample_cell(), revised)

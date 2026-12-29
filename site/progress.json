@@ -298,9 +298,22 @@
     "4.187": "done",
     "4.188": "done",
     "4.189": "done",
-    "4.190": "done"
+    "4.190": "done",
+    "4.191": "done",
+    "4.192": "done",
+    "4.193": "done",
+    "4.194": "done",
+    "4.195": "done",
+    "4.196": "done",
+    "4.197": "todo"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Installed · Rally crews, buildings and Deep Blue · 4.191–197",
+      "text": "Look for the crews and timing equipment at Nagao. Check the five revised buildings and the raised Hakone lettering. A security car and two crew stand on the left at Lake View near 10.71 km. More crew are at the flying finish and the stop beyond. The 31 event references, 21,782 grass patches and both detailed stations are in the same verified install. Rock faces are darker and the lake is Deep Blue. The two most conspicuous jagged banks still need work. The parked car is over a grass material. In-game visibility, shadows and performance await a drive."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -1047,6 +1060,19 @@
     }
   ],
   "demos": [
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "key": "rally-controls",
+      "short": "Rally crews",
+      "order": 0.49,
+      "title": "Rally controls and the Lake View car",
+      "label": "Inspect the placements",
+      "src": "rally-controls.html#start",
+      "requires": "generated/projects/skyline/rally-controls/index.json",
+      "tasks": ["4.191", "4.192", "4.193", "4.194", "4.195", "4.196", "4.197"],
+      "caption": "The diagram uses the installed plan. Look for twelve crew members across the four stops and a security car in the left bay near 10.71 km. The ground under the car still uses the grass surface. Check poses, shadows and visibility in ACR."
+    },
     {
       "milestone": 4,
       "type": "iframe",

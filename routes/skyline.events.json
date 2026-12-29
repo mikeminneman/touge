@@ -1,0 +1,38 @@
+{
+  "description": "Timed metres from start, or metres beyond the flying finish. Positive angles turn left from the road tangent. Lake View uses a surveyed bay in local east and north.",
+  "start": [
+    ["cone", "right", -16.5, 1.33, 0],
+    ["ryo_talking", "right", -13.5, 1.66, 125, "yellow"],
+    ["cone", "right", -11, 1.33, 0],
+    ["rin_standing", "left", -9.75, 5.85, 235, "orange"],
+    ["desk", "left", -8.25, 4.74, 270],
+    ["simon_pockets", "left", -4.5, 5.95, 235, "blue"],
+    ["timer", "left", -2.5, 4.3, 180],
+    ["start", "left", -0.5, 3.31, 180],
+    ["nathan_standing", "left", 4, 3.7, 235, "yellow"],
+    ["cone","left", 6.25, 3.3, 0]
+  ],
+  "finish": [
+    ["finish","left",-0.75,3.97,180],
+    ["cone","left",6.5,1.33,0],
+    ["simon_standing","left",7.5,1.66,235,"orange"],
+    ["rin_pockets","left",12,1.86,235,"yellow"],
+    ["cone","right",18,1.33,0],
+    ["ryo_standing","right",21.75,2.45,125,"orange"]
+  ],
+  "stop": [
+    ["cone","left",114,2.98,0],
+    ["stop","left",116,2.98,180],
+    ["nathan_talking","left",121.5,3.64,235,"yellow"],
+    ["cone","left",122.5,3.31,0],
+    ["desk","left",125.5,4.3,270],
+    ["rin_standing","left",127,4.96,235,"orange"],
+    ["simon_pockets","left",129.5,5.95,235,"blue"],
+    ["cone","left",134,4.63,0]
+  ],
+  "layby": [
+    ["security_car", 1891.278528, -6785.347213, 19.205],
+    ["nathan_standing",1888.605449,-6788.802637,232,"orange"],
+    ["ryo_pockets",1892.622280,-6789.277052,248,"yellow"]
+  ]
+}

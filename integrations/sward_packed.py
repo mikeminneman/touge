@@ -33,6 +33,14 @@ PACKAGES = {
 }
 OWNER = 1753
 PARENT = 1866
+GATES = {
+    "mesh_bytes": 334763400,
+    "mesh_sha256": toll.TOLL_MESH,
+    "station_offset": 306271198,
+    "station_bytes": 4567437,
+    "station_sha256": toll.STATION_HASH,
+    "station_triangles": 20628,
+}
 FIELD_SHA256 = "4dad64dbf17cde32c4ac26e3dedbc705744bd47f633f6e09479f232a2a7d2fa5"
 
 
@@ -126,7 +134,7 @@ def _unchanged(original, index, data, final):
         chunks._identical(original, data, i, j, n)
 
 
-def _cell(original, index, data, final, rows):
+def _cell(original, index, data, final, rows, geometry=GATES):
     start, _, old, imports, names = toll._cell(original, index, PARENT)
     base, end, new, bindings, table = toll._cell(data, final, PARENT + len(rows))
     parent, keys = _packages(original, index, start)
@@ -174,16 +182,17 @@ def _cell(original, index, data, final, rows):
     )
     mesh, length, _ = new[882]
     _require(
-        (mesh, length) == (41155811, 334763400)
+        (mesh, length) == (41155811, geometry["mesh_bytes"])
         and hashlib.sha256(
             memoryview(data)[base + mesh : base + mesh + length]
         ).hexdigest()
-        == toll.TOLL_MESH,
+        == geometry["mesh_sha256"],
         "Road or booth mesh differs",
     )
-    booth = base + mesh + 306271198
+    booth = base + mesh + geometry["station_offset"]
     _require(
-        hashlib.sha256(data[booth : booth + 4567437]).hexdigest() == toll.STATION_HASH,
+        hashlib.sha256(data[booth : booth + geometry["station_bytes"]]).hexdigest()
+        == geometry["station_sha256"],
         "Station strip changed",
     )
     next_offset = off + last + step
@@ -220,13 +229,37 @@ def _cell(original, index, data, final, rows):
     return pieces
 
 
-def verify(dest, field):
+def _parent(ticket, digest):
+    original = toll._inputs()
+    if ticket is None and digest is None:
+        return original / "dist", GATES
+    from integrations import sward_native
+
+    _require(
+        ticket is not None and digest is not None,
+        "Require both building ticket and digest",
+    )
+    parent, record = sward_native.buildings_parent(original, ticket, digest)
+    geometry = record["mesh"]
+    _require(
+        geometry["station_triangles"] == 23260
+        and geometry["mesh_bytes"] > GATES["mesh_bytes"]
+        and geometry["station_bytes"] > GATES["station_bytes"]
+        and geometry["station_offset"] + geometry["station_bytes"]
+        < geometry["mesh_bytes"]
+        and record["unchanged_chunks"] == 236,
+        "Unexpected building evidence",
+    )
+    return parent / "dist", geometry
+
+
+def verify(dest, field, ticket=None, digest=None):
     dest = dest.resolve()
     _require(
         _digest(field) == _digest(dest / "field.json") == FIELD_SHA256,
         "Unapproved field",
     )
-    before = toll._inputs() / "dist"
+    before, geometry = _parent(ticket, digest)
     final = dest / "dist"
     _directory(final)
     _require(
@@ -244,15 +277,16 @@ def verify(dest, field):
     )
     with toll._read(before) as src, toll._read(final) as out:
         _unchanged(*src, *out)
-        plants = _cell(*src, *out, rows)
+        plants = _cell(*src, *out, rows, geometry)
     return {
         "files": hashes,
         "package_bytes": sum((final / n).stat().st_size for n in hashes),
         "field_sha256": _digest(field),
         "proof": _digest(dest / "hism.json"),
-        "toll_mesh_sha256": toll.TOLL_MESH,
-        "station_sha256": toll.STATION_HASH,
-        "station_triangles": 20628,
+        "toll_mesh_sha256": geometry["mesh_sha256"],
+        "station_sha256": geometry["station_sha256"],
+        "station_triangles": geometry["station_triangles"],
+        **({"buildings_ticket_sha256": digest} if ticket is not None else {}),
         "collision_sha256": toll.COLLISION,
         "original_components": 17,
         "original_instances": 4852,
@@ -268,8 +302,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--field", type=Path, default=ROOT / "field.json")
+    parser.add_argument("--buildings", type=Path)
+    parser.add_argument("--ticket-sha")
     args = parser.parse_args()
-    proof = verify(args.folder, args.field)
+    proof = verify(args.folder, args.field, args.buildings, args.ticket_sha)
     with (args.folder / "packed-proof.json").open("x", encoding="utf8") as out:
         json.dump(proof, out, indent=2)
         out.write("\n")
