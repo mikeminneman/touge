@@ -89,6 +89,101 @@ def test_mismatched_compact_surface_or_apron_rejected(audit, tmp_path):
         audit._display(tmp_path, "physics", "stage")
 
 
+@pytest.fixture
+def gutter_scene(tmp_path):
+    stage = tmp_path / "stage.json"
+    survey.write_json(stage, {"id": "stage", "direction": "forwards"})
+    render = tmp_path / "render"
+    render.mkdir()
+    compact = render / "touge_surface.glb"
+    apron = render / "touge_apron_surface.glb"
+    gutter = render / "touge_gutter_surface.glb"
+    texture = render / "touge_gutter.dds"
+    for path in (compact, apron, gutter, texture):
+        path.write_bytes(path.name.encode())
+    survey.write_json(
+        compact.with_suffix(".json"),
+        {
+            "collision_sha256": "physics",
+            "visual_sha256": project.sha(compact),
+            "open_interior_edges": 0,
+            "max_shared_gap_m": 0,
+        },
+    )
+    survey.write_json(
+        render / "touge_apron.json",
+        {
+            "stage": "stage",
+            "stage_sha256": project.sha(stage),
+            "surface_sha256": project.sha(compact),
+            "collision_sha256": "physics",
+            "refined_sha256": project.sha(apron),
+        },
+    )
+    survey.write_json(
+        render / "touge_gutter.json",
+        {
+            "stage": "stage",
+            "input_sha256": project.sha(apron),
+            "surface_sha256": project.sha(gutter),
+            "texture_sha256": project.sha(texture),
+            "warning": "Unknown cover",
+        },
+    )
+    return tmp_path
+
+
+def test_refined_surface_includes_gutter_and_shoulder(audit, gutter_scene, monkeypatch):
+    render = gutter_scene / "render"
+    display = audit._display(gutter_scene, "physics", "stage")
+    assert display == render / "touge_gutter_surface.glb"
+    v = np.array([[0, 1, 0], [0, 2, 1], [1, 2, 0], [1, 4, 1]], float)
+    f = np.array([[0, 1, 2], [1, 3, 2]])
+
+    def registered(path):
+        assert path == gutter_scene
+        return v, f, np.array([0]), np.array([1])
+
+    monkeypatch.setattr(audit.gutter_builder, "read_surface", registered)
+    vertices, faces, layer = audit._display_mesh(display)
+    assert layer == {
+        "section": "terrain:lining_touge_gutter",
+        "triangles": 1,
+        "warning": "Unknown cover",
+        "register_sha256": project.sha(render / "touge_gutter.json"),
+    }
+    np.testing.assert_allclose(
+        audit._floor([[0.25, 0.25], [0.5, 0.5], [0.75, 0.75]], vertices, faces),
+        [1.5, 2.0, 3.0],
+    )
+
+    def invalid(_):
+        raise ValueError("Invalid gutter or apron mask")
+
+    monkeypatch.setattr(audit.gutter_builder, "read_surface", invalid)
+    with pytest.raises(ValueError, match="mask"):
+        audit._display_mesh(display)
+
+
+@pytest.mark.parametrize("case", ["texture", "surface", "input", "missing", "orphan"])
+def test_incomplete_gutter_never_falls_back_to_apron_or_compact(
+    audit, gutter_scene, case
+):
+    render = gutter_scene / "render"
+    register = render / "touge_gutter.json"
+    if case == "orphan":
+        (render / "touge_apron.json").unlink()
+        (render / "touge_apron_surface.glb").unlink()
+    elif case == "missing":
+        register.unlink()
+    else:
+        data = audit._read(register)
+        data[case + "_sha256"] = "different"
+        survey.write_json(register, data)
+    with pytest.raises(ValueError, match="gutter"):
+        audit._display(gutter_scene, "physics", "stage")
+
+
 def test_strip_identity_material_and_duplicate_instances(audit):
     import roadside
 

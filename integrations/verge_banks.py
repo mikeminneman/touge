@@ -97,6 +97,45 @@ def _same_mesh(mesh, xyz, faces):
     )
 
 
+def _partition(prepared, preview, index, terrain, origin):
+    """Reconcile each disjoint display stream with the last registered TIN."""
+    lining = "render/touge_gutter.json"
+    enabled = (prepared / lining).is_file()
+    _require(
+        (lining in index["hashes"]) == enabled
+        and sum(m["name"] == "touge_gutter" for m in index["meshes"]) == int(enabled),
+        "Missing or stale gutter partition",
+    )
+    if enabled:
+        from integrations import gutter_builder
+
+        for key in (
+            lining,
+            "render/touge_gutter.dds",
+            "render/" + gutter_builder.SURFACE,
+        ):
+            _require(
+                index["hashes"].get(key) == sha(prepared / key),
+                "Stale gutter preview",
+            )
+        vertices, faces, ids, gutter = gutter_builder.read_surface(prepared)
+    else:
+        vertices, faces, ids = apron.read_surface(prepared)
+        gutter = np.empty(0, dtype=int)
+    xyz = vc.stage_preview.local(vertices, origin[2])
+    keep = np.ones(len(faces), bool)
+    keep[ids] = False
+    if enabled:
+        _require(keep[gutter].all(), "Gutter overlaps apron partition")
+        keep[gutter] = False
+        _same_mesh(
+            vc.verge_sites._mesh(preview, index, "touge_gutter"), xyz, faces[gutter]
+        )
+    _same_mesh(terrain, xyz, faces[keep])
+    _same_mesh(vc.verge_sites._mesh(preview, index, "touge_apron"), xyz, faces[ids])
+    return xyz, faces, ids
+
+
 def _paving(prepared, preview, index, terrain, origin, settings, registered):
     source = prepared / "render/touge_apron.json"
     _require(
@@ -117,12 +156,7 @@ def _paving(prepared, preview, index, terrain, origin, settings, registered):
         [row["id"] for row in info["areas"]] == [row["id"] for row in areas],
         "Unknown apron boundary",
     )
-    vertices, faces, ids = apron.read_surface(prepared)
-    xyz = vc.stage_preview.local(vertices, origin[2])
-    keep = np.ones(len(faces), bool)
-    keep[ids] = False
-    _same_mesh(terrain, xyz, faces[keep])
-    _same_mesh(vc.verge_sites._mesh(preview, index, "touge_apron"), xyz, faces[ids])
+    xyz, faces, ids = _partition(prepared, preview, index, terrain, origin)
     footprint = sh.union_all([row["bounds"] for row in areas])
     # Reject both the full reviewed boundary and any rendered triangle outside it.
     rendered = sh.STRtree(sh.polygons(xyz[faces[ids], :2]))

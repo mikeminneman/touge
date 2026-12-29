@@ -77,6 +77,27 @@ def _control(manifest, preview, survey):
     return prepared, pins
 
 
+def _check_banks(extras, spans, plan):
+    """Later native checks may reject a footprint but must identify every loss."""
+    actual = set(map(tuple, plan["sites"]))
+    checks = plan["checks"]
+    rejected = set(checks.get("obstacle_rejections", ())) | set(
+        checks.get("footprint_rejections", ())
+    )
+    _require(
+        all(
+            tuple(row) in actual or visual_native.digest(row) in rejected
+            for row in extras
+        ),
+        "Native planning lost an approved bank placement",
+    )
+    retained = [row[7] for row in extras if tuple(row) in actual]
+    _require(
+        all(any(start <= s <= end for s in retained) for start, end, _, _ in spans),
+        "No supported placements remain in a requested bank",
+    )
+
+
 def generate(
     manifest,
     preview,
@@ -89,16 +110,36 @@ def generate(
     upper_cloud=None,
     upper_start=None,
     upper_end=None,
+    banks=(),
+    bank_triangles=None,
+    bank_plants=None,
     side=None,
     stand=None,
     cap=None,
     allow_refined=None,
     tall=False,
     dual=False,
+    stable_sites=False,
+    check_feet=False,
 ):
     """Stage all results privately. Publish the new folder only after rechecking."""
     _require(not output.exists(), "Choose a new output directory")
     upper = upper_start is not None or upper_end is not None
+    if banks:
+        _require(
+            tall and not upper,
+            "Use --bank with --tall and without --upper-start or --upper-end",
+        )
+        banks, bank_triangles, bank_plants = verge_undergrowth.bank_limits(
+            banks,
+            verge_corridor._read(preview / "index.json")["length"],
+            bank_triangles,
+            bank_plants,
+        )
+    else:
+        _require(
+            bank_triangles is None and bank_plants is None, "Bank limits require --bank"
+        )
     if upper:
         _require(
             tall and upper_start is not None and upper_end is not None,
@@ -145,23 +186,39 @@ def generate(
             *common, work / "base", routes=routes, cloud=cloud
         ).items():
             _save(pair, name, doc)
-        if upper:
-            docs = verge_undergrowth.generate(
-                *common,
-                pair,
-                routes=routes,
-                cloud=upper_cloud,
-                start=upper_start,
-                end=upper_end,
-                side=side,
-            )
+        if upper or banks:
+            if banks:
+                docs = verge_undergrowth.generate_many(
+                    *common,
+                    pair,
+                    routes=routes,
+                    spans=banks,
+                    triangles=bank_triangles,
+                    plants=bank_plants,
+                )
+            else:
+                docs = verge_undergrowth.generate(
+                    *common,
+                    pair,
+                    routes=routes,
+                    cloud=upper_cloud,
+                    start=upper_start,
+                    end=upper_end,
+                    side=side,
+                )
             pair = work / "upper"
             for name, doc in docs.items():
                 _save(pair, name, doc)
         plans = {}
         for level in ("lean", "mixed") if dual else ("lean",):
             proposals = pair / (level + ".json")
-            result = visual_native.plan(*common, proposals, tall=tall)
+            result = visual_native.plan(
+                *common,
+                proposals,
+                tall=tall,
+                stable_sites=stable_sites,
+                check_feet=check_feet,
+            )
             if allow_refined:
                 result = visual_native.allow_refined(result, prepared, allow_refined)
             if stand:
@@ -177,6 +234,8 @@ def generate(
                     cap=cap,
                 )
             plan = visual_native._read_plan(result, prepared)
+            if banks:
+                _check_banks(docs["extra"]["sites"], banks, plan)
             file = _save(work, level, result)
             trees = plan.get("stand", {}).get("stats", {})
             plans[level] = {
@@ -218,10 +277,29 @@ def main():
     )
     parser.add_argument("--upper-start", type=float)
     parser.add_argument("--upper-end", type=float)
+    parser.add_argument(
+        "--bank",
+        dest="banks",
+        nargs=4,
+        action="append",
+        default=[],
+        metavar=("START", "END", "SIDE", "CLOUD"),
+        help="Repeat up to four times with --tall. Use timed metres, left/right and a registered cloud.npz",
+    )
+    parser.add_argument(
+        "--bank-triangles",
+        type=int,
+        help="Total LOD0 budget for added bank plants (max 16000)",
+    )
+    parser.add_argument(
+        "--bank-plants", type=int, help="Total additional bank plants (max 400)"
+    )
     parser.add_argument("--side", choices=verge_corridor.SIDES)
     parser.add_argument("--stand", nargs=2, type=float, metavar=("START", "END"))
     parser.add_argument("--cap", type=int)
     parser.add_argument("--allow-refined", type=Path)
+    parser.add_argument("--stable-sites", action="store_true")
+    parser.add_argument("--check-feet", action="store_true")
     parser.add_argument(
         "--tall", action="store_true", help="Enable tall low-cover clumps"
     )

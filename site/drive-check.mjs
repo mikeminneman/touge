@@ -56,6 +56,18 @@ export function archived(m,number){
   if(!Number.isInteger(number)||number<1||number>9999)throw Error("Unknown archive");
   return links(m).baseline.replace("&vs=8&","&vs="+number+"&");
 }
+export function gameViews(log,id){
+  if(!Object.hasOwn(shots,id)||!historyInfo(log))return [];
+  return log.builds.filter(r=>typeof r.captures?.[id]==="string"&&r.captures[id].trim()).map(r=>({
+    number:r.number, caption:r.captures[id],
+    src:"generated/projects/skyline/drive/b"+r.number+"/"+id+".jpg"
+  })).reverse();
+}
+const evidence={
+  250:["forest/crest.png","How close is the distant tree line?"],
+  4915:["drive/kojiri-inlet.png","See both openings in the mobile survey"],
+  5760:["rails/index.html","Review the cable survey profiles"]
+};
 function init(){
   const $ = id=>document.getElementById(id);
   let raw = null, current = 0;
@@ -93,6 +105,17 @@ function init(){
     $("look").textContent=stops[i][2];
     for(const [id,url] of Object.entries(links(m))) $(id).href=url;
     for(const {a,number} of archives) a.href=archived(m,number);
+    const proof=$("evidence");
+    proof.hidden=true;
+    if(evidence[m]){
+      const [path,title]=evidence[m];
+      const url="generated/projects/skyline/"+path;
+      proof.textContent=title+" ↗";
+      proof.href=url;
+      fetch(url,{method:"HEAD"}).then(r=>{
+        if(r.ok&&rows[current].guide_m===m)proof.hidden=false;
+      }).catch(()=>{});
+    }
     $("notes").value=notes;
     $("result").value=result;
     progress();
@@ -115,21 +138,42 @@ function init(){
     setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   };
   const tabs=document.querySelectorAll("[data-shot]");
+  let library=null, selected="start", requested;
+  $("divide").oninput=()=>$("full").style.setProperty("--split",$("divide").value+"%");
+  $("capture").onchange=()=>{requested=Number($("capture").value);shot(selected);};
   function shot(id){
+    selected=id;
     const [alt,caption]=shots[id];
-    $("shot").alt=alt;
-    $("caption").textContent=caption;
+    const views=gameViews(library,id);
+    const earlier=views.find(row=>row.number===8);
+    const chosen=views.find(row=>row.number===requested)??views[0];
+    const n=chosen?.number??8;
+    $("capture").replaceChildren(...views.map(row=>new Option("Build "+row.number,String(row.number))));
+    $("capture").value=String(n);
+    $("comparison").hidden=views.length<2;
+    $("prior").hidden=$("wipe").hidden=true;
+    $("build").textContent=$("newer").textContent="Build "+n;
+    $("enlarge").textContent="Build "+n+" ↗";
+    $("shot").alt=alt+", Build "+n;
+    $("caption").textContent=chosen?.caption??caption;
+    if(earlier&&n!==8){
+      $("control").onload=()=>{$("prior").hidden=$("wipe").hidden=false;};
+      $("control").src=earlier.src;
+    }else $("control").onload=null;
     $("shot").onload=()=>{$("full").hidden=false;$("absent").hidden=true;};
-    $("shot").onerror=()=>{$("full").hidden=true;$("absent").hidden=false;};
-    $("shot").src=$("full").href="generated/projects/skyline/drive/b8/"+id+".jpg";
+    $("shot").onerror=()=>{$("full").hidden=true;$("absent").hidden=false;$("wipe").hidden=true;};
+    $("shot").src=$("full").href=chosen?.src??"generated/projects/skyline/drive/b8/"+id+".jpg";
     tabs.forEach(tab=>tab.setAttribute("aria-pressed",String(tab.dataset.shot===id)));
   }
   tabs.forEach(tab=>tab.onclick=()=>shot(tab.dataset.shot));
   shot("start");
-  choose(0);
+  const initial=Number(new URLSearchParams(location.search).get("m"));
+  choose(Math.max(0,rows.findIndex(row=>row.guide_m===initial)));
   fetch("generated/projects/skyline/builds.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(log=>{
     const info=historyInfo(log);
     if(!info)return;
+    library=log;
+    shot(selected);
     $("matched").textContent=info.matched?"Installed at last check · Build "+info.matched:"Private builds";
     $("reviewed").textContent="Latest archive · "+info.latest;
     const when=new Date(log.checked).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});

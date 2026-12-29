@@ -68,12 +68,8 @@ def _select(xy, plausible, support, height, gap, cap):
     return np.asarray(picks, int)
 
 
-def _peak_exclusions(folder, prepared, origin):
-    edits = (
-        Path(__file__).resolve().parents[1]
-        / "routes"
-        / (folder.name + ".overrides.json")
-    )
+def _peak_exclusions(folder, prepared, origin, routes):
+    edits = routes / (folder.name + ".overrides.json")
     peaks = trees._observations(folder, edits)
     review = vc._read(prepared / "tree-review.json")
     _require(
@@ -218,7 +214,7 @@ def generate(
     collision, _ = vc.verge_sites._surface(vc.stage_preview.local(v, origin[2]), f, xy)
     road_z = np.interp(timed, path[:, 0], path[:, 3])
     valid &= _filter_displaced(xy, ground - origin[2], z, collision, road_z)
-    peaks = _peak_exclusions(folder, prepared, origin)
+    peaks = _peak_exclusions(folder, prepared, origin, routes)
     gap = cKDTree(peaks).query(xy)[0]
     valid &= gap > 6.5
     # Actual gate edges, prepared objects, drainage, polygonal road, cable,
@@ -236,6 +232,10 @@ def generate(
         np.ones(len(xy), bool),
     )
     valid &= ok & vc._furniture(stage, origin, xy, radius)
+    from integrations import visual_footprint
+
+    clear, _ = visual_footprint.exclusion(stage, prepared, preview, index, xy, radius)
+    valid &= clear
     gate = vc.stage_preview.local(
         [g[k] for g in stage["gates"] for k in ("crossing", "left", "right")], origin[2]
     )

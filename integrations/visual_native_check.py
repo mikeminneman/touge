@@ -125,7 +125,15 @@ def _verify(stage, report):
             for k in ("plan", "surface", "apron")
         )
         and plan["surface_sha256"] == visuals["touge_surface_sha256"]
-        and plan["apron_sha256"] == visuals["touge_apron_surface_sha256"],
+        and plan["apron_sha256"] == visuals["touge_apron_surface_sha256"]
+        and ("gutter_sha256" in plan) == ("touge_gutter_surface_sha256" in visuals)
+        and (
+            "gutter_sha256" not in plan
+            or (
+                re.fullmatch("[0-9a-f]{64}", plan["gutter_sha256"])
+                and plan["gutter_sha256"] == visuals["touge_gutter_surface_sha256"]
+            )
+        ),
         "Stale native cover surface or plan",
     )
     templates = stage["objects"]["templates"]

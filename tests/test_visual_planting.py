@@ -87,7 +87,7 @@ def fake_stages(module, monkeypatch):
     def pair(*args, **kwargs):
         return {name: {"name": name} for name in ("lean", "mixed")}
 
-    def plan(ir, survey, preview, source, *, tall):
+    def plan(ir, survey, preview, source, *, tall, stable_sites, check_feet):
         name = json.loads(source.read_bytes())["name"]
         assert source.stem == name
         return {
@@ -204,3 +204,114 @@ def test_short_folder_lock_rechecks_destination(inputs, monkeypatch, other_write
         module._finish(scratch, destination)
         assert len(attempts) == 2
         assert (destination / "report.json").is_file()
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"banks": [(0, 20, "left", "a")]},
+        {
+            "banks": [(0, 20, "left", "a")],
+            "tall": True,
+            "upper_start": 0,
+            "upper_end": 20,
+        },
+        {"bank_triangles": 500},
+        {"bank_plants": 60},
+        {"banks": [(0, 20, "left", "a")], "tall": True, "stand": [-5, 30], "cap": 4},
+        {"banks": [(0, 20, "left", "a")], "tall": True, "side": "left"},
+    ],
+)
+def test_invalid_bank_and_stand_options(inputs, options):
+    module, args = inputs
+    with pytest.raises(ValueError):
+        module.generate(*args, targets=[[40000, -87000, 3220]], **options)
+    assert not args[-1].exists()
+
+
+@pytest.mark.parametrize("canopy", [True, False])
+def test_bank_has_independent_cloud_side_and_canopy(inputs, monkeypatch, canopy):
+    module, args = inputs
+    fake_stages(module, monkeypatch)
+    cloud = args[2] / "right.npz"
+    stand_cloud = args[2] / "left.npz"
+    site = [1, 0, 0, 1.2, 1.1, 2, 17, 25, 0]
+
+    def banks(*a, spans, triangles, plants, routes):
+        assert spans == [(20, 60, "right", cloud)]
+        assert triangles == 500 and plants == 8
+        return {"lean": {"name": "lean"}, "extra": {"sites": [site]}}
+
+    def woods(*a, **kwargs):
+        assert canopy and kwargs["side"] == "left" and kwargs["cloud"] == stand_cloud
+        doc = json.loads(a[4].read_bytes())
+        doc["plan"]["stand"] = {"stats": {"added": 1, "lod0_triangles": 1280}}
+        return doc
+
+    def plan(*a, **kwargs):
+        return {
+            "plan_sha256": "hash",
+            "plan": {"sites": [site], "checks": {}, "lod0_triangles": 27},
+        }
+
+    monkeypatch.setattr(module.verge_undergrowth, "generate_many", banks)
+    monkeypatch.setattr(module.visual_woods, "generate", woods)
+    monkeypatch.setattr(module.visual_native, "plan", plan)
+    optional = (
+        {"stand": [-5, 30], "cap": 4, "upper_cloud": stand_cloud, "side": "left"}
+        if canopy
+        else {}
+    )
+    result = module.generate(
+        *args,
+        banks=[("20", "60", "right", str(cloud))],
+        bank_triangles=500,
+        bank_plants=8,
+        tall=True,
+        targets=[[40000, -87000, 3220]],
+        **optional,
+    )
+    assert result["plans"]["lean"]["trees"] == int(canopy)
+
+
+def test_dropped_bank_site_is_rejected(inputs, monkeypatch):
+    module, args = inputs
+    fake_stages(module, monkeypatch)
+
+    def banks(*a, **kwargs):
+        return {"lean": {"name": "lean"}, "extra": {"sites": [[1]]}}
+
+    def plan(*a, **kwargs):
+        return {
+            "plan_sha256": "hash",
+            "plan": {"sites": [[2]], "checks": {}, "lod0_triangles": 27},
+        }
+
+    monkeypatch.setattr(module.verge_undergrowth, "generate_many", banks)
+    monkeypatch.setattr(module.visual_native, "plan", plan)
+    with pytest.raises(ValueError, match="lost"):
+        module.generate(
+            *args,
+            banks=[(0, 20, "left", "a")],
+            tall=True,
+            targets=[[40000, -87000, 3220]],
+        )
+    assert not args[-1].exists()
+
+
+@pytest.mark.parametrize("reason", ["footprint_rejections", "obstacle_rejections"])
+def test_only_exact_rejection_fingerprints_authorize_losses(inputs, reason):
+    module, _ = inputs
+    digest = module.visual_native.digest
+    spans = [(0, 40, "left", "a"), (100, 120, "right", "b")]
+    a = [2, 10, 0, 1.2, 1.1, 2, 17, 13, 0]
+    b = [4, 12, 0, 1.2, 1.1, 2, 20, 15, 0]
+    c = [110, 0, 0, 1.2, 1.1, 2, 25, 109, 1]
+    plan = {"sites": [a, c], "checks": {reason: [digest(b)]}}
+    module._check_banks([a, b, c], spans, plan)
+    plan["checks"][reason] = [digest([*b[:-1], 1])]
+    with pytest.raises(ValueError, match="lost"):
+        module._check_banks([a, b, c], spans, plan)
+    plan = {"sites": [a], "checks": {reason: [digest(b), digest(c)]}}
+    with pytest.raises(ValueError, match="remain"):
+        module._check_banks([a, b, c], spans, plan)

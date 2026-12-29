@@ -158,3 +158,165 @@ def test_extra_and_combined_profiles_do_not_move_original_roots(bank):
     assert result["lean"]["sites"] == [row, *extra] and lean["sites"] == [row]
     assert result["lean"]["stats"]["min_tall_cable_m"] == 12
     assert stats["min_tall_cable_m"] is None
+
+
+@pytest.mark.parametrize(
+    "spans,triangles,plants",
+    [
+        ([(0, 20, "left", "a")] * 2, None, None),
+        ([(0, 30, "left", "a"), (25, 40, "right", "b")], None, None),
+        ([(10 * i, 10 * i + 7, "left", "a") for i in range(5)], None, None),
+        ([(0, 30, "left", "a")], 16001, None),
+        ([(0, 30, "left", "a")], None, 401),
+        ([(0, 30, "left", "a"), (50, 90, "right", "b")], 53, None),
+        ([(0, 30, "left", "a"), (50, 90, "right", "b")], None, 1),
+        ([(0, np.inf, "left", "a")], None, None),
+        ([(0, 30, "middle", "a")], None, None),
+    ],
+)
+def test_bank_limits_reject_invalid_requests(bank, spans, triangles, plants):
+    with pytest.raises(ValueError):
+        bank.bank_limits(spans, 400, triangles, plants)
+
+
+def test_budget_is_shared_across_all_groups_and_directions(bank):
+    rows, t, n = bank.bank_limits(
+        [(80, 180, "left", "b"), (10, 30, "right", "a")], 200, 101, 5
+    )
+    assert rows[0][:3] == (10, 30, "right")
+    assert sum(bank._shares(rows, t, 27)) <= t
+    assert sum(bank._shares(rows, n, 1)) <= n
+    points = np.zeros((6, 9))
+    weights = np.ones((6, 12))
+    cost = np.full(6, 27)
+    assert len(bank._groups(points, weights, cost, 200, 2)) == 2
+    assert len(bank._groups(points, weights, cost, 55, 5)) == 2
+
+
+@pytest.fixture
+def multi(bank, tmp_path, monkeypatch):
+    survey = tmp_path / "survey"
+    survey.mkdir()
+    files = [survey / "cloud.npz", tmp_path / "a.npz", tmp_path / "b.npz"]
+    for p in files:
+        p.write_bytes(p.name.encode())
+        p.with_suffix(".json").write_text("{}")
+    (tmp_path / "index.json").write_text(json.dumps({"length": 400}))
+    runs = [{"method": "uphill_bank", "side": k} for k in ("left", "right")]
+    stats = {k: [0, 0, 0] for k in ("banks", "counts", "left", "right")}
+    stats.update(
+        by_km=[0],
+        evidence={},
+        mixed=0,
+        proposed=0,
+        sightline_exclusions=0,
+        min_road_m=10,
+        min_cable_m=10,
+        min_tall_cable_m=None,
+        min_bank_road_m=10,
+        min_buried_m=None,
+    )
+    for level in ("lean", "mixed"):
+        (tmp_path / (level + ".json")).write_text(
+            json.dumps(
+                {
+                    "runs": runs,
+                    "stats": stats,
+                    "total": 500,
+                    "profile": level,
+                    "sources": [],
+                    "sites": [],
+                }
+            )
+        )
+    pins = {k: bank.sha(tmp_path / (k + ".json")) for k in ("lean", "mixed")}
+
+    def fake(
+        prepared, folder, preview, pair, *, cloud, start, end, side, limits, routes
+    ):
+        row = [start, 10, 2, 1.2, 1.2, 2, 17, start + 3, int(side == "right")]
+        meta = {
+            "start_m": start,
+            "end_m": end,
+            "side": side,
+            "first_timed_m": 0,
+            "controls_sha256": bank.sha(files[0]),
+            "cloud_sha256": bank.sha(cloud),
+            "baseline_sha256": pins,
+            "selected": 1,
+            "lod0_triangles": 27,
+            "proposed": 11,
+            "supported": 3,
+            "observed": 1,
+            "sightline_skips": 0,
+            "min_road_m": 14,
+            "min_bank_road_m": 14,
+            "min_cable_m": 20,
+            "min_tall_cable_m": 20,
+            "min_buried_m": None,
+            "min_ground_returns": 10,
+            "min_raised_returns": 12,
+            "prior_margin_m": 0.9,
+            "max_ground_delta_m": 0.1,
+        }
+        return {"extra": {"runs": runs, "sites": [row], "undergrowth": meta}}
+
+    monkeypatch.setattr(bank, "generate", fake)
+    return (
+        (tmp_path, survey, tmp_path, tmp_path),
+        [(100, 160, "left", files[1]), (0, 40, "right", files[2])],
+        fake,
+    )
+
+
+def test_merged_bank_records_preserve_sides_and_cross_input_order(bank, multi):
+    args, spans, _ = multi
+    first = bank.generate_many(*args, spans=spans, triangles=54, plants=2)
+    assert first == bank.generate_many(*args, spans=spans[::-1], triangles=54, plants=2)
+    stats = first["extra"]["stats"]
+    assert stats["counts"] == [0, 0, 2] and stats["by_km"] == [2]
+    assert stats["left"] == stats["right"] == [0, 0, 1]
+    assert first["lean"]["sites"] == first["mixed"]["sites"] == first["extra"]["sites"]
+    assert first["extra"]["undergrowth"]["lod0_triangles"] == 54
+
+
+@pytest.mark.parametrize(
+    "fault,match",
+    [
+        ("hairpin", "footprints"),
+        ("budget", "cost"),
+        ("side", "outside"),
+        ("controls", "Stale"),
+        ("baseline", "Stale"),
+        ("header", "changed"),
+        ("cloud", "Stale"),
+        ("pair", "changed"),
+    ],
+)
+def test_cross_span_conflicts_and_changed_sources(
+    bank, multi, monkeypatch, fault, match
+):
+    args, spans, fake = multi
+
+    def tamper(*a, **kw):
+        result = fake(*a, **kw)
+        if kw["start"] == 100:
+            extra = result["extra"]
+            meta = extra["undergrowth"]
+            if fault == "hairpin":
+                extra["sites"][0][0] = 2.65
+            if fault == "budget":
+                meta["lod0_triangles"] = 25
+            if fault == "side":
+                extra["sites"][0][-1] = 1
+            if fault in ("controls", "baseline", "cloud"):
+                meta[fault + "_sha256"] = "changed"
+            if fault == "header":
+                kw["cloud"].with_suffix(".json").write_text("changed")
+            if fault == "pair":
+                (args[-1] / "mixed.json").write_text("{}")
+        return result
+
+    monkeypatch.setattr(bank, "generate", tamper)
+    with pytest.raises(ValueError, match=match):
+        bank.generate_many(*args, spans=spans)

@@ -422,7 +422,9 @@ def _furniture(stage, origin, xy, radius):
         name = Path(spec["texture"]).stem
         if name.startswith("touge_landmark_"):
             _require(landmarks and landmarks.get("enabled"), "Unregistered landmark")
-        if name.startswith("touge_plaza_") or name in (
+        if name.startswith("touge_island_"):
+            _require(validation.get("island", {}).get("enabled"), "Unregistered island")
+        if name.startswith(("touge_plaza_", "touge_island_")) or name in (
             "touge_side_blocks",
             "touge_side_cap",
             "touge_side_curb",
@@ -471,6 +473,8 @@ def _furniture(stage, origin, xy, radius):
         )
         # Preserve a clear margin at inferred doors and wall bases.
         reserve(roofs, "eaves_xz", "landmark", 1.5)
+    if "island" in validation:
+        reserve([validation["island"]], "footprint_xz", "island", 0.35)
     if "fixtures" in validation:
         # Include projecting arms and panels, with the same margin as strips.
         reserve(

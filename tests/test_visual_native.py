@@ -11,7 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
-    from integrations import verge_corridor  # noqa: F401
+    from integrations import verge_corridor
     from integrations import visual_native as vn
 finally:
     sys.path.pop(0)
@@ -73,6 +73,23 @@ def test_timed_summit_rays_also_sample_between_whole_path_stations():
     assert counts["sightline_skips"] == 1 and sites == [b]
 
 
+def test_foot_check_uses_taller_report_bounds_for_summit(monkeypatch):
+    path = np.array([[0.0, 0.0, 0.0, 0.0], [5.0, 5.0, 0.0, 0.0]])
+    a = row(2, 1.35, 1.32)
+    doc = {"targets": [[2, 100, 2]], "sites": [a], "frame": "x"}
+    heights = []
+
+    def inspect(eye, target, xy, z, radius):
+        heights.append(z[0])
+        return np.array([True])
+
+    monkeypatch.setattr(verge_corridor, "_sightline", inspect)
+    for feet in (False, True):
+        vn._select(doc, path, np.zeros(3), True, check_feet=feet)
+    assert heights[0] == a[2] + a[4]
+    assert heights[1] > heights[0] + 0.1
+
+
 def test_offsets_to_absolute_y_up_preserves_elevation_and_stable_yaw():
     sample = row()
     key, scale = vn.fit(sample, False)
@@ -123,4 +140,46 @@ def test_change_to_signed_record_and_wrong_cost(tmp_path):
     data["plan"]["lod0_triangles"] = 40
     data["plan_sha256"] = vn.digest(data["plan"])
     with pytest.raises(ValueError, match="budget"):
+        vn._read_plan(data, tmp_path)
+
+
+def test_stable_site_keeps_yaw_and_id_across_renumbered_runs():
+    site = row()
+    key, _ = vn.fit(site, True)
+    before = vn.digest(site)
+    old, angle = vn._identity(site, key, False)
+    assert old == "verge_" + before[:16]
+    assert angle == 2 * math.pi * int(before[16:24], 16) / 2**32
+    fixed = vn._identity(site, key, True)
+    site[-1] += 2
+    assert (old, angle) != vn._identity(site, key, False)
+    assert fixed == vn._identity(site, key, True)
+    site[0] += 0.01
+    assert fixed != vn._identity(site, key, True)
+
+
+def test_stale_or_unregistered_gutter_cannot_supply_ground(tmp_path):
+    data = _plan(tmp_path)
+    path = tmp_path / vn.GUTTER
+    path.write_bytes(b"soil")
+    with pytest.raises(ValueError, match="gutter"):
+        vn._read_plan(data, tmp_path)
+    data["plan"]["gutter_sha256"] = vn.sha(path)
+    data["plan_sha256"] = vn.digest(data["plan"])
+    assert vn._read_plan(data, tmp_path)["sites"] == [row()]
+    path.write_bytes(b"new")
+    with pytest.raises(ValueError, match="gutter"):
+        vn._read_plan(data, tmp_path)
+
+
+def test_new_identity_version_and_grove_must_be_declared(tmp_path):
+    data = _plan(tmp_path)
+    data["plan"]["site_id"] = "unknown"
+    data["plan_sha256"] = vn.digest(data["plan"])
+    with pytest.raises(ValueError, match="identity"):
+        vn._read_plan(data, tmp_path)
+    data["plan"]["site_id"] = vn.SITE_ID
+    data["plan_sha256"] = vn.digest(data["plan"])
+    (tmp_path / "render/touge_grove.glb").write_bytes(b"trees")
+    with pytest.raises(ValueError, match="Different stage"):
         vn._read_plan(data, tmp_path)

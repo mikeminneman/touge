@@ -5,6 +5,7 @@ import hashlib
 import itertools
 import json
 import struct
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -16,6 +17,12 @@ from scipy.spatial.transform import Rotation
 from touge import acr, project, rail_links, road, scenery, survey, terrain_ir, width
 from touge.acr import _require
 from touge.terrain import perimeter
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+try:
+    from integrations import gutter_builder
+finally:
+    sys.path.pop(0)
 
 
 def _read(path):
@@ -75,8 +82,47 @@ def _display(prepared, collision, stage):
             and a["refined_sha256"] == project.sha(apron),
             "Stale apron surface",
         )
-        return apron
+        path = apron
+    gutter = render / gutter_builder.SURFACE
+    register = render / (gutter_builder.LAYER + ".json")
+    texture = register.with_suffix(".dds")
+    layer = (gutter, register, texture)
+    if any(p.exists() for p in layer):
+        _require(
+            path == apron and all(p.is_file() for p in layer),
+            "Incomplete gutter layer or missing apron",
+        )
+        info = _read(register)
+        _require(
+            info.get("stage") == stage
+            and info.get("input_sha256") == project.sha(path)
+            and info.get("surface_sha256") == project.sha(gutter)
+            and info.get("texture_sha256") == project.sha(texture),
+            "Stale gutter layer",
+        )
+        return gutter
     return path
+
+
+def _display_mesh(display):
+    """Sample the whole refined TIN, including every disjoint material mask."""
+    if display.name != gutter_builder.SURFACE:
+        return _surface(display)
+    # Reuse the full builder checks on stage, collision, settings, apron and
+    # reviewed traces. The material indices are not separate overlay geometry.
+    v, f, _, ids = gutter_builder.read_surface(display.parent.parent)
+    register = display.with_name(gutter_builder.LAYER + ".json")
+    info = _read(register)
+    return (
+        v,
+        f,
+        {
+            "section": gutter_builder.SECTION,
+            "triangles": len(ids),
+            "register_sha256": project.sha(register),
+            "warning": info["warning"],
+        },
+    )
 
 
 def _floor(points, vertices, faces):
@@ -452,7 +498,7 @@ def diagnose(prepared, folder, step=0.05, sections=(), evidence=None):
     digest = project.sha(collision)
     display = _display(prepared, digest, stage["id"])
     terrain, faces, pavement = _surface(collision, meta)
-    visual, vfaces, _ = _surface(display)
+    visual, vfaces, gutter = _display_mesh(display)
     rails, posts, walls = _decode(stage, rows, features)
     links = _link_checks(rails, features, posts)
     centers = np.stack([top[::2] for _, top, _ in posts])
@@ -553,6 +599,7 @@ def diagnose(prepared, folder, step=0.05, sections=(), evidence=None):
         "collision_sha256": digest,
         "display_file": display.name,
         "display_sha256": project.sha(display),
+        **({"gutter": gutter} if gutter is not None else {}),
         "step_m": step,
         "summary": summary,
         "breaks": [r for r, _, _ in breaks],

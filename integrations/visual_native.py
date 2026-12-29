@@ -48,11 +48,19 @@ STAND_TEMPLATE = "acrmg_decor_silverbirch11"
 STAND_MESH = "/Game/Foliage/Trees/Silverbirch/SM_Silverbirch11"
 SURFACE = "render/touge_surface.glb"
 APRON = "render/touge_apron_surface.glb"
+GUTTER = "render/touge_gutter_surface.glb"
+SITE_ID = "xy-template-v1"
 
 
 def digest(value):
     data = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
     return hashlib.sha256(data.encode()).hexdigest()
+
+
+def _identity(row, key, stable_sites):
+    """Keep a root's identity when other rail runs are inserted or reordered."""
+    stamp = digest([SITE_ID, key, *row[:2]] if stable_sites else row)
+    return "verge_" + stamp[:16], 2 * math.pi * int(stamp[16:24], 16) / 2**32
 
 
 def fit(site, tall):
@@ -120,7 +128,7 @@ def _separate(a, eligible):
     return keep
 
 
-def _select(doc, path, origin, tall):
+def _select(doc, path, origin, tall, *, check_feet=False):
     from integrations import verge_corridor as vc
 
     fitted = [row for row in doc["sites"] if fit(row, tall)]
@@ -129,8 +137,23 @@ def _select(doc, path, origin, tall):
     samples = np.column_stack([np.interp(s, path[:, 0], c) for c in path[:, 1:].T])
     eye = np.vstack((vc._camera(path), samples + [0, 0, 1.32]))
     ok = np.ones(len(fitted), bool)
+    height = a[:, 4]
+    if check_feet:
+        from integrations.visual_footprint import BOUNDS
+
+        # The reported full height can exceed the original catalog fit. Use
+        # that entire span over the pivot, allowing for readback rounding.
+        sizes = BOUNDS[a[:, 5].astype(int)]
+        scales = np.array([fit(row, tall)[1] for row in fitted])
+        height = np.maximum(height, sizes[:, 2] * scales - SINK + 0.005)
+        _require(
+            (
+                np.linalg.norm(sizes[:, :2], axis=1) * 0.5 * scales + 0.005 <= a[:, 3]
+            ).all(),
+            "Native box exceeds reserved radius",
+        )
     for target in vc._targets(None, doc["targets"], doc["frame"], {}):
-        ok &= vc._sightline(eye, target - origin, a[:, :2], a[:, 2] + a[:, 4], a[:, 3])
+        ok &= vc._sightline(eye, target - origin, a[:, :2], a[:, 2] + height, a[:, 3])
     keep = _separate(a, ok)
     stats = {
         "eyes": len(eye),
@@ -155,18 +178,13 @@ def _check_sites(
     grid,
     terrain,
 ):
-    from integrations import apron, verge_banks
+    from integrations import verge_banks
     from integrations import verge_corridor as vc
 
     a = _records(sites)
     xy, z, r, _h, k = a[:, :2], *a[:, 2:6].T
-    verts, faces, paving = apron.read_surface(prepared)
-    xyz = vc.stage_preview.local(verts, origin[2])
-    keep = np.ones(len(faces), bool)
-    keep[paving] = False
-    verge_banks._same_mesh(terrain, xyz, faces[keep])
-    verge_banks._same_mesh(
-        vc.verge_sites._mesh(preview, index, "touge_apron"), xyz, faces[paving]
+    xyz, faces, paving = verge_banks._partition(
+        prepared, preview, index, terrain, origin
     )
     root, _ = vc.verge_sites._surface(*terrain, xy)
     diff = np.abs(z - root)
@@ -219,8 +237,18 @@ def _check_sites(
     }
 
 
-def plan(prepared, folder, preview, proposals, *, tall=False):
+def plan(
+    prepared,
+    folder,
+    preview,
+    proposals,
+    *,
+    tall=False,
+    stable_sites=False,
+    check_feet=False,
+):
     from integrations import verge_corridor as vc
+    from integrations import visual_footprint as footprint
 
     doc = vc._read(proposals)
     index = vc._read(preview / "index.json")
@@ -229,7 +257,32 @@ def plan(prepared, folder, preview, proposals, *, tall=False):
     )
     _registered(doc, index, hashes, prepared, preview)
     _records(doc["sites"])
-    sites, checks = _select(doc, path, origin, tall)
+    sites, checks = _select(doc, path, origin, tall, check_feet=check_feet)
+    a = _records(sites)
+    keep, distances = footprint.exclusion(
+        stage, prepared, preview, index, a[:, :2], a[:, 3]
+    )
+    if distances:
+        checks["obstacle_skips"] = int((~keep).sum())
+        checks["obstacle_rejections"] = [
+            digest(sites[i]) for i in np.flatnonzero(~keep)
+        ]
+    if check_feet:
+        choices = [fit(row, tall) for row in sites]
+        yaw = [
+            _identity(r, k, stable_sites)[1]
+            for r, (k, _) in zip(sites, choices, strict=True)
+        ]
+        seated = footprint.seated(terrain, sites, [s for _, s in choices], yaw, SINK)
+        checks["footprint_skips"] = int((keep & ~seated).sum())
+        checks["footprint_rejections"] = [
+            digest(sites[i]) for i in np.flatnonzero(keep & ~seated)
+        ]
+        keep &= seated
+    _require(keep.any(), "No supported sites after footprint checks")
+    for name, distance in distances.items():
+        checks["min_" + name + "_m"] = float(distance[keep].min())
+    sites = [sites[i] for i in np.flatnonzero(keep)]
     checks.update(
         _check_sites(
             stage,
@@ -266,6 +319,17 @@ def plan(prepared, folder, preview, proposals, *, tall=False):
         "lod0_triangles": sum(REFERENCES[key][1] * n for key, n in counts.items()),
         "targets": doc["targets"],
     }
+    if stable_sites:
+        payload["site_id"] = SITE_ID
+    if "gutter" in distances:
+        payload["gutter_sha256"] = sha(prepared / GUTTER)
+    if "grove" in distances:
+        payload["inputs"].update(
+            {
+                key: sha(prepared / key)
+                for key in ("render/touge_grove.glb", "render/touge_grove.dds")
+            }
+        )
     return {"plan_sha256": digest(payload), "plan": payload}
 
 
@@ -318,6 +382,22 @@ def _read_plan(data, prepared):
         "Changed native plant plan",
     )
     observed = {k: sha(prepared / k) for k in INPUTS}
+    if "site_id" in p:
+        _require(p["site_id"] == SITE_ID, "Unknown plant identity scheme")
+    if "gutter_sha256" in p:
+        pin = p["gutter_sha256"]
+        _require(
+            isinstance(pin, str)
+            and len(pin) == 64
+            and all(c in "0123456789abcdef" for c in pin)
+            and (not (prepared / GUTTER).exists() or sha(prepared / GUTTER) == pin),
+            "Stale planting gutter surface",
+        )
+    elif (prepared / GUTTER).exists():
+        raise ValueError("Missing planting gutter surface")
+    for key in ("render/touge_grove.glb", "render/touge_grove.dds"):
+        if (prepared / key).exists():
+            observed[key] = sha(prepared / key)
     if (
         "refined_stage_digest" in p
         and observed["stage.json"] != p["inputs"]["stage.json"]
@@ -357,12 +437,11 @@ def _proxy(kind):
     return model.vertices, model.vertex_normals, model.faces, "verge_proxy"
 
 
-def _instance(row, z0, key, scale, ir_objects):
-    stamp = digest(row)
-    yaw = 2 * math.pi * int(stamp[16:24], 16) / 2**32
+def _instance(row, z0, key, scale, ir_objects, *, stable_sites=False):
+    name, yaw = _identity(row, key, stable_sites)
     x, y, z = row[:3]
     return {
-        "id": "verge_" + stamp[:16],
+        "id": name,
         "template": key,
         "kind": "basic",
         "tag": None,
@@ -474,7 +553,16 @@ def attach(prepared, plant_plan):
                     decor=True,
                 )
                 meshes[key] = _proxy(row[5])
-            items.append(_instance(row, p["origin"][2], key, scale, ir_objects))
+            items.append(
+                _instance(
+                    row,
+                    p["origin"][2],
+                    key,
+                    scale,
+                    ir_objects,
+                    stable_sites=p.get("site_id") == SITE_ID,
+                )
+            )
         extra = _attach_stand(stage, p, ir_objects)
         obj["instances"].extend(extra)
         obj["instances"].extend(items)
@@ -502,6 +590,9 @@ def attach(prepared, plant_plan):
                 "proposals_sha256",
             )
         }
+        for key in ("site_id", "gutter_sha256"):
+            if key in p:
+                record[key] = p[key]
         record.update(
             plan_sha256=data["plan_sha256"],
             instances=len(items),
@@ -524,6 +615,8 @@ if __name__ == "__main__":
         parser.add_argument(field, type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--allow-refined", type=Path)
+    parser.add_argument("--stable-sites", action="store_true")
+    parser.add_argument("--check-feet", action="store_true")
     parser.add_argument(
         "--tall",
         action="store_true",

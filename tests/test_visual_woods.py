@@ -16,6 +16,20 @@ finally:
     sys.path.pop(0)
 
 
+def test_peak_exclusions_use_the_selected_snapshot(monkeypatch, tmp_path):
+    folder = tmp_path / "assets/road"
+    routes = tmp_path / "old-routes"
+
+    def observe(source, edits):
+        assert source == folder and edits == routes / "road.overrides.json"
+        return [{"id": "original"}]
+
+    monkeypatch.setattr(woods.trees, "_observations", observe)
+    monkeypatch.setattr(woods.vc, "_read", lambda _: [{"id": "replacement"}])
+    with pytest.raises(ValueError, match="reviewed peaks"):
+        woods._peak_exclusions(folder, tmp_path, np.zeros(3), routes)
+
+
 def test_one_upper_return_and_border_cannot_become_a_supported_crown():
     xy = np.indices((9, 9)).reshape(2, -1).T
     p = np.column_stack([xy + 0.5, np.zeros(len(xy))])

@@ -174,6 +174,10 @@ export const milestones = [
             ["4.79", "Remove the vertical streak along the front edge of the Nagao forest"],
             ["4.80", "Correct two uninterrupted edge stripes across the Kojiri crossing"],
             ["4.81", "Review the exposed grass around the Kojiri kerb against vehicle scans"],
+            ["4.82", "Check both new planting areas against the final paving and fixtures"],
+            ["4.83", "Find where the surveyed centre line breaks into dashes"],
+            ["4.84", "Compare roadside posts and reflectors with mobile survey evidence"],
+            ["4.85", "Register local game captures so each view is tied to its own verified build"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

@@ -4,7 +4,8 @@ crs = "EPSG:6676"
 source = "Virtual Shizuoka FY2019 LP Ground, Shizuoka Prefecture via AIGID, CC BY 4.0"
 box = [42552, -82602, 42792, -82362]
 step_m = 2
-clearance_m = 110
+clearance_m = 100
+transition = "crown"
 max_triangles = 32000
 
 [sheets]

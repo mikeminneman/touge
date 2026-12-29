@@ -10,5 +10,17 @@
   "lp/roadside/fd4b8c6debe3ee34410b/guardrail/left/inferred/2764474": {
     "preview": false,
     "note": "3687.7-3698.7 m left. Inferred rail follows a continuous steep face. Rear ground rises 1.48 m. Wall trace within 0.21 m median. Wall already placed on this span."
+  },
+  "lp/roadside/a8f81d7fa28b10159c79/guardrail/left/1574173": {
+    "preview": false,
+    "note": "6675.6-6680.0 m left. 11/11 raised returns follow steep ground faces within 8 cm when checked by LAS source ID. A separate rail is unconfirmed. Retain the observation and warnings."
+  },
+  "lp/roadside/a8f81d7fa28b10159c79/guardrail/left/inferred/1751795": {
+    "preview": false,
+    "note": "6853.2-6871.4 m left. 281/286 raised returns follow steep ground faces within 8 cm when checked by LAS source ID. A separate rail is unconfirmed. Retain the observation and warnings."
+  },
+  "lp/roadside/a8f81d7fa28b10159c79/guardrail/left/1775543": {
+    "preview": false,
+    "note": "6876.9-6889.9 m left. 64/69 raised returns follow steep ground faces within 8 cm when checked by LAS source ID. A separate rail is unconfirmed. Retain the observation and warnings."
   }
 }

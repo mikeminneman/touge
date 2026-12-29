@@ -181,6 +181,23 @@ def build(request):
     return stage, report
 
 
+def test_cover_verifies_gutter_surface_on_both_sides(build):
+    stage, report = build
+    cover = stage["validation"]["native_cover"]
+    visuals = report["cell"]["visuals"]
+    visuals["touge_gutter_surface_sha256"] = "a" * 64
+    with pytest.raises(ValueError, match="surface"):
+        verify_cover(*build)
+    cover["gutter_sha256"] = "a" * 64
+    assert verify_cover(*build)["by_reference"] == 3
+    visuals["touge_gutter_surface_sha256"] = "f" * 64
+    with pytest.raises(ValueError, match="surface"):
+        verify_cover(*build)
+    del visuals["touge_gutter_surface_sha256"]
+    with pytest.raises(ValueError, match="surface"):
+        verify_cover(*build)
+
+
 def test_cover_allows_cluster_order_and_keeps_tree_gate_and_strip_counts_separate(
     build,
 ):

@@ -185,7 +185,7 @@ def _opportunities(path, sites, height, start, end):
     return np.hstack([weight * (along > 0), weight * (along < 0)])
 
 
-def _groups(sites, weights, cost, budget):
+def _groups(sites, weights, cost, budget, max_plants=400):
     """Choose up to three nearby clumps at a time within the LOD0 allowance."""
     allowed = (weights > 0).sum(1) >= 2
     tree = cKDTree(sites[:, :2])
@@ -204,10 +204,12 @@ def _groups(sites, weights, cost, budget):
                 hits += weights[j] > 0
                 allowed[j] = False
                 chosen.append(int(j))
+                if len(chosen) == max_plants:
+                    return sorted(chosen)
     return sorted(chosen)
 
 
-def _choose(doc, rows, path, origin, start, end):
+def _choose(doc, rows, path, origin, start, end, limits):
     # Use the adapter's full 1 m timed and 5 m midpoint sightline set, exact
     # asset bounds, seed priority and centre separation before allocating cost.
     rows, checks = native._select({**doc, "sites": rows}, path, origin, True)
@@ -221,8 +223,8 @@ def _choose(doc, rows, path, origin, start, end):
     )
     cost = np.array([native.REFERENCES[key][1] for key, _ in fitted], int)
     opportunities = _opportunities(path, np.asarray(rows), height, start, end)
-    budget = int(16 * (end - start))
-    chosen = _groups(np.asarray(rows), opportunities, cost, budget)
+    budget = min(int(16 * (end - start)), limits[0])
+    chosen = _groups(np.asarray(rows), opportunities, cost, budget, limits[1])
     _require(chosen, "No framed placements within budget")
     return [rows[i] for i in chosen], {
         **checks,
@@ -257,8 +259,15 @@ def _extend(pair, extras, meta):
                 bins
                 if field == "by_km"
                 else counts
-                if field in ("counts", "banks", meta["side"])
-                else np.zeros(3, int)
+                if field in ("counts", "banks")
+                else np.bincount(
+                    [
+                        row[5]
+                        for row in extras
+                        if (meta.get("side") or source["runs"][row[8]]["side"]) == field
+                    ],
+                    minlength=3,
+                )
             )
             stats[field] = (
                 extra + (0 if name == "extra" else np.array(stats[field]))
@@ -292,7 +301,17 @@ def _extend(pair, extras, meta):
 
 
 def generate(
-    prepared, folder, preview, pair, *, cloud, start, end, side, routes=Path("routes")
+    prepared,
+    folder,
+    preview,
+    pair,
+    *,
+    cloud,
+    start,
+    end,
+    side,
+    routes=Path("routes"),
+    limits=(16000, 400),
 ):
     prepared, folder, preview, pair, cloud, routes = map(
         Path, (prepared, folder, preview, pair, cloud, routes)
@@ -408,7 +427,7 @@ def generate(
         ]
         for j in candidates
     ]
-    extras, checks = _choose(mixed, rows, path, origin, start, end)
+    extras, checks = _choose(mixed, rows, path, origin, start, end, limits)
     ids = np.array([positions[tuple(row[:2])] for row in extras])
     support = obs[np.isin(i, ids)]
     tall = ids[kind[ids] == 2]
@@ -441,6 +460,164 @@ def generate(
         "evidence": "Procedural low clumps in mapped cover. Unclassified LP returns indicate structure only. Camera framing is approximate.",
     }
     return _extend((lean, mixed), extras, meta)
+
+
+def bank_limits(spans, length, triangles=None, plants=None):
+    """Normalize requests, then divide one cost allowance across both directions."""
+    _require(1 <= len(spans) <= 4, "Expected one to four bank spans")
+    rows = sorted((float(a), float(b), side, Path(file)) for a, b, side, file in spans)
+    for i, (start, end, side, _) in enumerate(rows):
+        _interval(start, end, length, side)
+        _require(not i or start >= rows[i - 1][1], "Overlapping bank spans")
+    n = len(rows)
+    triangles = 16000 if triangles is None else triangles
+    plants = 400 if plants is None else plants
+    _require(
+        type(triangles) is int
+        and 27 * n <= triangles <= 16000
+        and type(plants) is int
+        and n <= plants <= 400,
+        "Bank limits require 27 triangles and one plant per span, max 16000 and 400",
+    )
+    return rows, triangles, plants
+
+
+def _shares(spans, limit, minimum):
+    # Distribute the remainder by length. Integers cannot overspend the cap.
+    lengths = [b - a for a, b, _, _ in spans]
+    extra = limit - minimum * len(spans)
+    return [minimum + int(extra * size / sum(lengths)) for size in lengths]
+
+
+def _validate_span(doc, request, controls, baseline, previous, limits):
+    start, end, side, cloud = request
+    meta, rows = doc["undergrowth"], doc["sites"]
+    _require(
+        (meta["start_m"], meta["end_m"], meta["side"]) == (start, end, side)
+        and meta["controls_sha256"] == controls
+        and meta["baseline_sha256"] == baseline
+        and meta["cloud_sha256"] == sha(cloud),
+        "Stale bank survey or profile",
+    )
+    a = native._records(rows)
+    cost = 0
+    for row in rows:
+        fit = native.fit(row, True)
+        _require(
+            fit
+            and row[7] - row[3] >= start - 0.00051
+            and row[7] + row[3] <= end + 0.00051
+            and type(row[8]) is int
+            and 0 <= row[8] < len(doc["runs"])
+            and doc["runs"][row[8]]["side"] == side
+            and doc["runs"][row[8]]["method"] == "uphill_bank",
+            "Plant outside requested bank",
+        )
+        cost += native.REFERENCES[fit[0]][1]
+    _require(
+        len(rows) == meta["selected"] <= limits[1]
+        and cost == meta["lod0_triangles"] <= limits[0],
+        "Unexpected bank count or cost",
+    )
+    if previous:
+        # A second bend can return near an earlier one even at distant stations.
+        b = np.asarray(previous)
+        dist = np.linalg.norm(a[:, None, :2] - b[None, :, :2], axis=2)
+        _require(
+            (dist > a[:, 3, None] + b[None, :, 3] + 0.5).all(),
+            "Overlapping bank footprints",
+        )
+
+
+def generate_many(
+    prepared,
+    folder,
+    preview,
+    pair,
+    *,
+    spans,
+    routes=Path("routes"),
+    triangles=None,
+    plants=None,
+):
+    """Build independent banks against one unchanged pair. Reject cross-span conflicts."""
+    length = vc._read(preview / "index.json")["length"]
+    spans, triangles, plants = bank_limits(spans, length, triangles, plants)
+    files = {
+        folder / "cloud.npz",
+        pair / "lean.json",
+        pair / "mixed.json",
+        *(s[3] for s in spans),
+    }
+    files.update([p.with_suffix(".json") for p in files if p.suffix == ".npz"])
+    pins = {p: sha(p) for p in files}
+    original = [vc._read(pair / (name + ".json")) for name in ("lean", "mixed")]
+    baseline = {name: pins[pair / (name + ".json")] for name in ("lean", "mixed")}
+    total = sum(int(16 * (end - start)) for start, end, _, _ in spans)
+    shares = (
+        [int(16 * (end - start)) for start, end, _, _ in spans]
+        if total <= triangles
+        else _shares(spans, triangles, 27)
+    )
+    rows, records = [], []
+    for request, cap, count in zip(
+        spans, shares, _shares(spans, plants, 1), strict=True
+    ):
+        start, end, side, cloud = request
+        result = generate(
+            prepared,
+            folder,
+            preview,
+            pair,
+            cloud=cloud,
+            start=start,
+            end=end,
+            side=side,
+            routes=routes,
+            limits=(cap, count),
+        )
+        doc = result["extra"]
+        _validate_span(
+            doc, request, pins[folder / "cloud.npz"], baseline, rows, (cap, count)
+        )
+        rows.extend(doc["sites"])
+        records.append(doc["undergrowth"])
+    _require(
+        all(sha(p) == digest for p, digest in pins.items()),
+        "Bank inputs changed during generation",
+    )
+    if len(spans) == 1:
+        return result
+    meta = {
+        "spans": records,
+        "first_timed_m": records[0]["first_timed_m"],
+        "baseline_sha256": baseline,
+        "controls_sha256": pins[folder / "cloud.npz"],
+        "budget": triangles,
+        "max_plants": plants,
+    }
+    for key in (
+        "selected",
+        "proposed",
+        "supported",
+        "observed",
+        "sightline_skips",
+        "lod0_triangles",
+    ):
+        meta[key] = sum(q[key] for q in records)
+    for key in (
+        "min_road_m",
+        "min_bank_road_m",
+        "min_cable_m",
+        "min_tall_cable_m",
+        "min_buried_m",
+        "min_ground_returns",
+        "min_raised_returns",
+        "prior_margin_m",
+    ):
+        meta[key] = min((q[key] for q in records if q[key] is not None), default=None)
+    meta["max_ground_delta_m"] = max(q["max_ground_delta_m"] for q in records)
+    return _extend(original, rows, meta)
 
 
 def main():

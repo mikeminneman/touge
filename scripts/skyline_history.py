@@ -16,6 +16,30 @@ if __name__ == "__main__":
 from scripts import pilot_files
 
 FILES = pilot_files.STAGES["skyline"]
+SHOTS = ("start", "intro", "park")
+
+
+def captures(root, number, report):
+    """Only include locally registered game captures for this exact review."""
+    folder = root / "drive" / f"b{number}"
+    path = folder / "captures.json"
+    if not path.is_file():
+        return {}
+    entry = json.loads(path.read_bytes())
+    _require(entry.get("report") == report, "Capture registered for another package")
+    result = {}
+    for tag, view in entry["views"].items():
+        _require(tag in SHOTS, "Unrecognised view")
+        photo = folder / f"{tag}.jpg"
+        _require(
+            photo.is_file()
+            and sha(photo) == view["sha256"]
+            and isinstance(view["caption"], str)
+            and 1 <= len(view["caption"]) <= 500,
+            "Changed or incomplete capture",
+        )
+        result[tag] = view["caption"]
+    return result
 
 
 def rows(root, manifests, live=None):
@@ -76,6 +100,7 @@ def rows(root, manifests, live=None):
         out.append(
             {
                 "number": number,
+                "captures": captures(root, number, digest),
                 "features": flags,
                 "installed": matches,
                 "triangles": index["triangles"],

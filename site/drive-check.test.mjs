@@ -1,6 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {archived,historyInfo,links,restore,stops,summary} from "./drive-check.mjs";
+import {archived,gameViews,historyInfo,links,restore,stops,summary} from "./drive-check.mjs";
+
+test("a private build without a matching capture is never offered as a game view",()=>{
+  const row={features:[],size:100,triangles:50,trees:1,plants:2,collision:"b".repeat(64),installed:false};
+  const log={checked:"2026-12-28T23:00-05:00",builds:[
+    {...row,number:8,captures:{start:"First",park:"Service"}},
+    {...row,number:9,captures:{start:"Second"}},
+    {...row,number:10}
+  ]};
+  assert.deepEqual(gameViews(log,"start").map(r=>r.number),[9,8]);
+  assert.equal(gameViews(log,"park")[0].src,"generated/projects/skyline/drive/b8/park.jpg");
+  assert.deepEqual(gameViews(log,"../park"),[]);
+  assert.deepEqual(gameViews(log,"intro"),[]);
+  log.builds[2].number="../10";
+  assert.deepEqual(gameViews(log,"start"),[]);
+});
 
 test("the archive distinguishes installed content from the newest scene",()=>{
   const row={features:[],size:100,triangles:50,trees:1,plants:2,collision:"b".repeat(64)};

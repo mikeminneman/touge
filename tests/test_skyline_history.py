@@ -78,3 +78,29 @@ def test_archive_with_wrong_report_or_inconsistent_mesh_rejected(tmp_path, log):
     write_json(file.parent / "run.json", {"changed": True})
     with pytest.raises(ValueError, match="matched"):
         log.rows(tmp_path, [file])
+
+
+def test_local_capture_must_match_both_photo_and_report(tmp_path, log):
+    file, _ = fixture_files(tmp_path, log)
+    folder = tmp_path / "drive/b9"
+    folder.mkdir(parents=True)
+    view = folder / "start.jpg"
+    view.write_bytes(b"fixture")
+    path = folder / "captures.json"
+    entry = {
+        "report": log.sha(file.parent / "run.json"),
+        "views": {"start": {"sha256": log.sha(view), "caption": "Stopped at start"}},
+    }
+    assert not log.rows(tmp_path, [file])[0]["captures"]
+    write_json(path, entry)
+    assert log.rows(tmp_path, [file])[0]["captures"] == {"start": "Stopped at start"}
+    write_json(path, {**entry, "report": "0" * 64})
+    with pytest.raises(ValueError, match="another package"):
+        log.rows(tmp_path, [file])
+    write_json(path, {**entry, "views": {"../other": entry["views"]["start"]}})
+    with pytest.raises(ValueError, match="Unrecognised"):
+        log.rows(tmp_path, [file])
+    write_json(path, entry)
+    view.write_bytes(b"different")
+    with pytest.raises(ValueError, match="Changed"):
+        log.rows(tmp_path, [file])

@@ -50,7 +50,11 @@ def add_grove(target, folder):
     points, faces, stats = grove.envelope(cfg, grid, guide, terrain)
     sampler = satellite.load(folder.name, ROOT)
     _require(sampler is not None, "No approved grove imagery")
-    rgb = grove.albedo(grid, cfg["box"], sampler)
+    if cfg.get("transition") == "crown":
+        from touge.visual_grove import albedo
+    else:
+        albedo = grove.albedo
+    rgb = albedo(grid, cfg["box"], sampler)
     uv = grove.uv(points[:, :2], cfg["box"])
     ir = ((points - np.r_[origin, 0])[:, [0, 2, 1]] * [1, 1, -1]).astype("<f4")
     gltf.write_glb(glb, ir, None, uv, {"grove": faces.astype("<u4")}, mesh_name="grove")

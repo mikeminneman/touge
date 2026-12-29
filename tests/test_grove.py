@@ -30,7 +30,12 @@ def test_config_and_source_fail_closed(tmp_path, monkeypatch):
     template = Path("routes/skyline.grove.toml")
     cfg = grove.read_config(template)
     f = tmp_path / "box.toml"
-    for a, b in [("08MF7046", "08MF7045"), ("6676", "6677"), ("110", "10")]:
+    for a, b in [
+        ("08MF7046", "08MF7045"),
+        ("6676", "6677"),
+        ("100", "10"),
+        ("crown", "unknown"),
+    ]:
         f.write_text(template.read_text(encoding="utf8").replace(a, b), encoding="utf8")
         with pytest.raises(ValueError):
             grove.read_config(f)
@@ -74,6 +79,39 @@ def test_no_crossing_unobserved_or_ground_conflict_strips():
         grove.envelope(dict(cfg, max_triangles=2), grid, road, flat)
     with pytest.raises(ValueError, match="guide"):
         grove.envelope(cfg, grid, road * 4, flat)
+
+
+def test_crown_setback_preserves_bounds_and_stretches_with_tree_height():
+    _, grid, _, _ = scene()
+    d = np.arange(40, dtype=float)
+    q = np.c_[d + 106.5, np.full_like(d, -145.5)]
+    ground = np.full_like(d, 700)
+    reaches = []
+    for h in (6, 15, 25):
+        grid[3][:] = h
+        top = np.full_like(d, h)
+        z = grove.crown_edge(grid, q, d, ground, top, ground, 2)
+        assert z[0] == pytest.approx(698.6)
+        assert z[-1] == pytest.approx(700 + h)
+        assert np.all(np.diff(z) >= 0)
+        assert np.max(np.diff(z)) < 1.4
+        reaches.append(np.flatnonzero(z >= 700 + h - 1e-6)[0])
+    assert reaches[0] < reaches[1] < reaches[2]
+
+
+def test_crown_option_does_not_invent_footprint_or_fill_holes():
+    cfg, grid, road, flat = scene()
+    grid[4][37:49, 33:56] = False
+    grid[3][:, 50:] = 14
+    original, faces, stats = grove.envelope(cfg, grid, road, flat)
+    crown, changed, new = grove.envelope(
+        dict(cfg, transition="crown"), grid, road, flat
+    )
+    assert stats == new and np.array_equal(changed, faces)
+    assert np.array_equal(original[:, :2], crown[:, :2])
+    assert np.array_equal(original[:, 2] < 699, np.isclose(crown[:, 2], 698.6))
+    assert np.max(np.abs(original[:, 2] - crown[:, 2])) > 2
+    assert crown[:, 2].max() == pytest.approx(714)
 
 
 def test_grove_edge_check_rejects_between_vertex_cliff():

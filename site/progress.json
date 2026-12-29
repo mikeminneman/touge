@@ -115,8 +115,8 @@
     "4.VQ.009": "done",
     "4.VQ.010": "done",
     "4.VQ.011": "done",
-    "4.VQ.012": "active",
-    "4.VQ.013": "done",
+    "4.VQ.012": "todo",
+    "4.VQ.013": "active",
     "4.VQ.014": "todo",
     "4.2": "active",
     "4.3": "done",
@@ -143,22 +143,39 @@
     "4.69": "done",
     "4.70": "done",
     "4.71": "done",
-    "4.72": "active",
+    "4.72": "done",
     "4.73": "done",
     "4.74": "done",
     "4.75": "done",
     "4.76": "active",
-    "4.77": "active",
-    "4.79": "active",
+    "4.77": "done",
+    "4.78": "active",
+    "4.79": "done",
     "4.80": "active",
-    "4.81": "active"
+    "4.81": "active",
+    "4.82": "active",
+    "4.83": "active",
+    "4.84": "active",
+    "4.85": "done"
   },
   "updates": [
     {
       "milestone": 4,
       "date": "2026-12-28",
+      "title": "Build 14 softens the forest edge at Nagao",
+      "text": "Look right from the start, then back from 500 m. The sharp band has gone in the fitted projection. The shape is still a single surface and some of the texture stretches. Three possible rails follow steep ground too closely to confirm. Their survey records remain available. Nine displayed runs are still partly buried. The drive log now links the start to a treetop comparison and Kojiri to the vehicle survey."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
       "title": "Kojiri island, six gutter runs and the first distant forest",
       "text": "Build 13 passed the offline package checks. It is held for visual corrections. The fitted crest is much closer, but the forest has a cliff-like front edge. Look at the area just beyond the cables at the start or look back from 500 m. At Kojiri, the mobile survey confirms two openings that our continuous side stripes still cross. The island and flush drainage lining are visual only."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Recheck the two banks against the island and gutters · 4.VQ.013",
+      "text": "Build 12 isolates the cost of 1,390 low plants and nine trees at 189 KiB. Both plant plans replayed exactly. On the same unplanted control the new Ashinoko study fits 61 sites between timed 5,280 and 5,400 m. A four-corner check drops 38 risky sites elsewhere. Test the combined result on the next control with the Kojiri island, drains and distant tree line before returning to surface finishes."
     },
     {
       "milestone": 4,

@@ -29,6 +29,7 @@ def read_config(path: Path):
             (bounds[2:] - bounds[:2] >= 32) & (bounds[2:] - bounds[:2] <= 512)
         )
         or cfg["step_m"] not in (2, 3, 4)
+        or cfg.get("transition", "uniform") not in ("uniform", "crown")
         or not 100 <= cfg["clearance_m"] <= 400
         or not 0 < cfg["max_triangles"] <= 100_000
     ):
@@ -103,6 +104,30 @@ def _vertices(cfg):
     return q, tri, x.shape
 
 
+def crown_edge(grid, q, d, soil, top, base, step):
+    """Vary the edge using the measured variation above the local crown mean.
+
+    The edge reaches from sunk display ground up to the upper returns. A
+    height-dependent approach limits stretching where tall stands begin.
+    Keep the full measured canopy once clear of the transition.
+    """
+
+    def mean(width):
+        field = ndi.gaussian_filter(grid[3], width)
+        return ndi.map_coordinates(field, (q - grid[0] - 0.5).T, order=1)
+
+    delta = soil + top - base + 1.4
+    detail = np.clip((mean(1) - mean(6)) / 2, -1, 1)
+    mixed = np.clip((top - mean(2)) * 0.24, -1, 1)
+    slope = np.maximum(0.50, 0.80 - 0.18 * detail - 0.10 * mixed)
+    setback = (1 - detail) * (1 - np.minimum(1, d / 17))
+    distance = np.maximum(0, d - setback)
+    power = 0.5 * (0.45 * detail + 0.55 * mixed)
+    fade = np.clip(distance / np.maximum(step * 1.8, slope * delta), 0, 1)
+    variation = power * 4 * fade * (1 - fade)
+    return np.clip(fade * delta + variation, 0, delta) + base - 1.4
+
+
 def envelope(cfg, grid, road_en, terrain):
     """Opaque crown surface. Fade unsupported edges into the actual display mesh."""
     q, tri, shape = _vertices(cfg)
@@ -137,9 +162,12 @@ def envelope(cfg, grid, road_en, terrain):
     edge, count = np.unique(edges, axis=0, return_counts=True)
     boundary = np.unique(edge[count == 1])
     d = cKDTree(q[boundary]).query(q)[0]
-    mix = np.clip(d / (step * 1.8), 0, 1)
-    mix *= np.clip(pad / (15 + wiggle), 0, 1)
-    height = (1 - mix) * (base - 1.4) + mix * (soil + top)
+    if cfg.get("transition") == "crown":
+        height = crown_edge(grid, q, d, soil, top, base, step)
+    else:
+        mix = np.clip(d / (step * 1.8), 0, 1)
+        mix *= np.clip(pad / (15 + wiggle), 0, 1)
+        height = (1 - mix) * (base - 1.4) + mix * (soil + top)
     exposed = edge[count == 1]
     # Check intermediate points too. A curved ridge can drop away below an
     # edge even when both ends are underneath it.
