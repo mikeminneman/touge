@@ -59,6 +59,7 @@ def save(out, prepared, meshes, name, kind, points, faces, uv=None, color=None):
             "road",
             "paint",
             "touge_flank",
+            "touge_vermilion",
             "touge_island_setback",
             "touge_approach_paint",
             "ground",
@@ -91,7 +92,8 @@ def save(out, prepared, meshes, name, kind, points, faces, uv=None, color=None):
         entry.update(texture=png.name, texture_sha256=preview.sha(png))
     else:
         _require(
-            name in MATERIALS or name in ("touge_vista", "touge_grove"),
+            name in MATERIALS
+            or name in ("touge_vista", "touge_grove", "touge_vermilion"),
             "Unknown preview texture",
         )
         png = out / (name + ".png")
@@ -158,6 +160,19 @@ def visual_surface(prepared, hashes, grid, outer):
         "Display rim or triangle mismatch",
     )
     return result
+
+
+def _panel_edges(prepared, hashes, columns, *layers):
+    """Recheck the full visible road after disjoint, separately registered cuts."""
+    name = "render/touge_surface.json"
+    raw = (prepared / name).read_bytes()
+    _require(
+        hashlib.sha256(raw).hexdigest() == hashes[name], "Display register changed"
+    )
+    rows = json.loads(raw)["road"]["retained_rows"]
+    return paint_ir.verify_edges(
+        np.vstack([f for f in layers if f is not None]), (rows, columns)
+    )
 
 
 def backdrop(prepared, h, hashes, outer, z0, visuals):
@@ -491,6 +506,60 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         road, asphalt, bands = flank_builder.read_surface(
             prepared, road, asphalt, paint, report=build if report else None
         )
+    ink = None
+    if (prepared / "render/touge_inscription.json").is_file() or (
+        visuals and "touge_inscription" in visuals
+    ):
+        from integrations import inscription, inscription_builder
+
+        _require(reduced and report, "Inscription needs a verified control")
+        ink = inscription_builder.review(prepared, visuals)
+        _require(ink, "No inscription register")
+        for file in inscription_builder.FILES:
+            hashes[file] = preview.sha(prepared / file)
+        road, asphalt, letters = inscription.read_surface(
+            prepared, road, asphalt, paint, report=build
+        )
+    red = None
+    if (prepared / "render/touge_vermilion.json").is_file() or (
+        visuals and "touge_vermilion" in visuals
+    ):
+        from integrations import vermilion, vermilion_control
+
+        _require(reduced and report, "Vermilion preview requires a verified control")
+        red = vermilion_control.review(prepared, visuals)
+        _require(red, "No vermilion register")
+        for file in vermilion_control.FILES:
+            hashes[file] = preview.sha(prepared / file)
+        road, asphalt, panels = vermilion.read_surface(
+            prepared, road, asphalt, paint, report=build
+        )
+    # Every sparse replay requires the same original post-dash white stream.
+    dash = None
+    if (prepared / "render/touge_south_dashes.json").is_file() or (
+        visuals and "touge_south_dashes" in visuals
+    ):
+        from integrations import south_dashes
+
+        _require(reduced and report, "Southern dashes need a verified control")
+        dash = south_dashes.review(prepared, visuals)
+        _require(dash, "Missing southern dash register")
+        hashes[south_dashes.REGISTER] = preview.sha(prepared / south_dashes.REGISTER)
+        asphalt, paint = south_dashes.read_surface(
+            prepared, road, asphalt, paint, report=build
+        )
+    if ink:
+        paint = np.vstack((paint, letters))
+    if ink or red or dash:
+        paired_edges = _panel_edges(
+            prepared,
+            hashes,
+            meta["columns"],
+            asphalt,
+            paint,
+            panels if red else None,
+            bands if has_flank else None,
+        )
     meshes = []
     output.mkdir(exist_ok=True, parents=True)
 
@@ -499,7 +568,15 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
 
     xyz = preview.local(road, z0)
     add("road", "road", xyz, asphalt, color="#555357")
-    add("paint", "paint", xyz, paint, color="#f6f4de")
+    if red:
+        used, faces = np.unique(panels, return_inverse=True)
+        uv = vermilion.uv(road[used], red["placement"], red["anchor"])
+        add("touge_vermilion", "vermilion", xyz[used], faces.reshape(-1, 3), uv=uv)
+    from integrations import white_finish
+
+    pigment = white_finish.review(prepared, visuals or {})
+    paint_color = white_finish.TINT if pigment else "#f6f4de"
+    add("paint", "paint", xyz, paint, color=paint_color)
     if has_flank:
         add("touge_flank", "paint", xyz, bands, color="#af8342")
     paving = "render/touge_apron.json"
@@ -576,7 +653,7 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
                     "paint",
                     preview.local(ground, z0),
                     faces[white],
-                    color="#f6f4de",
+                    color=paint_color,
                 )
             else:
                 ground, faces, ids, gutter = gutter_builder.read_surface(prepared)
@@ -735,6 +812,42 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             "Marker boxes are visual proxies." if boxes else "No marker plan shown.",
         ],
     }
+    if dash:
+        index["south_dashes"] = {
+            **south_dashes.summary(dash),
+            "paired_edges": paired_edges,
+        }
+        index["notes"].append(dash["warning"])
+        if dash["credit"] not in index["sources"]:
+            index["sources"].append(dash["credit"])
+    if ink:
+        index["inscription"] = {
+            **inscription_builder.summary(ink),
+            "paired_edges": paired_edges,
+        }
+        index["notes"].append(ink["warning"])
+        if ink["credit"] not in index["sources"]:
+            index["sources"].append(ink["credit"])
+    if red:
+        index["vermilion"] = {
+            **vermilion_control.summary(red),
+            "paired_edges": paired_edges,
+        }
+        index["notes"].append(red["warning"])
+        if red["credit"] not in index["sources"]:
+            index["sources"].append(red["credit"])
+    if pigment:
+        hashes[white_finish.REGISTER] = pigment["sha256"]
+        hashes[white_finish.TILE] = pigment["texture_sha256"]
+        index["white_finish"] = pigment
+        from integrations import lining_review
+
+        index["lining_review"] = lining_review.export(
+            prepared, output, build["placement"], pigment, meshes
+        )
+        index["notes"].append(
+            "The white paint uses the generated base pigment and two-metre plan projection. The browser approximates filtering, lighting and relief."
+        )
     if report and "touge_park_control_sha256" in build.get("service_park", {}):
         index["park_control_sha256"] = build["service_park"][
             "touge_park_control_sha256"

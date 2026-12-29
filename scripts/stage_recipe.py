@@ -77,6 +77,15 @@ REGISTERS = {
     "grove": "grove.toml",
     "gutters": "gutters.toml",
 }
+ROAD_CUTS = {
+    "south_dashes_reference": ("SouthDashesReference", "south-dashes"),
+    "inscription_reference": ("InscriptionReference", "inscription"),
+    "vermilion_reference": ("VermilionReference", "vermilion"),
+}
+ROAD_FINISHES = {
+    **{k: v[0] for k, v in ROAD_CUTS.items()},
+    "white_reference": "WhiteReference",
+}
 REFERENCES = {
     "park_control": "ParkControl",
     "coping_control": "CopingControl",
@@ -84,6 +93,7 @@ REFERENCES = {
     "utility_camera_control": "UtilityCameraControl",
     "flank_reference": "FlankReference",
     "plant_from": "PlantPlan",
+    **ROAD_FINISHES,
 }
 # Optional additions. A step cannot turn off the recipe's shared controls.
 STEP_FINISH = ("slip_road", "sign_finish", "marker_finish", "approach_paint")
@@ -152,11 +162,47 @@ def _options(opts):
     return flags
 
 
+def _finish_step(row, steps):
+    """Copy the complete checked parent. Only the named treatments can change."""
+    _table(row, {"name", "finish_on", "add"})
+    name = _name(row.get("name"))
+    parent = _name(row.get("finish_on"))
+    base = steps.get(parent)
+    require(base and base.get("mode") == "review", "finish_on needs an earlier review")
+    choices = row.get("add")
+    allowed = {k.removesuffix("_reference") for k in ROAD_FINISHES}
+    require(
+        type(choices) is list
+        and choices
+        and all(type(k) is str and k in allowed for k in choices)
+        and len(set(choices)) == len(choices),
+        "Choose distinct registered road finishes",
+    )
+    if "white" in choices:
+        require(
+            choices == ["white"] and "white_reference" not in base,
+            "White finish needs its own untreated colour control",
+        )
+    else:
+        require(
+            not base.keys() & ROAD_FINISHES.keys(),
+            "Cut control already has a road finish",
+        )
+    return {**base, "name": name, **{k + "_reference": parent for k in choices}}
+
+
 def _steps(rows, opts, target):
     require(type(rows) is list and rows, "Expected one or more [[step]] tables")
     steps, deps = {}, {}
     for row in rows:
-        _table(row, STEP_KEYS)
+        if type(row) is dict and "finish_on" in row:
+            row = _finish_step(row, steps)
+        else:
+            _table(row, STEP_KEYS - ROAD_FINISHES.keys())
+        if row.keys() & ROAD_CUTS.keys():
+            require(opts.get("gutters"), "Registered road cuts need gutters")
+        if "south_dashes_reference" in row:
+            require(opts.get("center_dashes"), "Southern gaps need the original dashes")
         name = _name(row.get("name"))
         require(name not in steps, "Duplicate step")
         mode = row.get("mode", "fit")
@@ -263,6 +309,14 @@ def _steps(rows, opts, target):
             if role not in row:
                 continue
             control = steps[row[role]]
+            if role in ROAD_FINISHES:
+                # Only _finish_step can construct these references. The row
+                # already contains all parent settings, including the plant plan.
+                continue
+            require(
+                not control.keys() & ROAD_FINISHES.keys(),
+                "Use an unfinished control for the earlier passes",
+            )
             require(
                 row.get("turn_paint") == control.get("turn_paint"),
                 "Turn paint must match every control",
@@ -461,6 +515,21 @@ def _controls(project, row, flags):
                 "gutter_surface",
                 "roadside_review",
             ]
+        if role in ROAD_CUTS:
+            evidence["register"] = f"routes/{project}.{ROAD_CUTS[role][1]}.toml"
+            evidence["verify"] += [
+                "same_untreated_parent",
+                "matching_placement",
+                "ordered_corners",
+                "wrapped_faces",
+            ]
+        if role == "white_reference":
+            evidence["verify"] += [
+                "matching_geometry",
+                "matching_cuts",
+                "white_material_only",
+                "lining_contrast",
+            ]
         if role == "flank_reference":
             flags["FlankTrial"] = row["flank_trial"]
             evidence["register"] = f"routes/{project}.flank-paint.toml"
@@ -533,6 +602,11 @@ def plan(project, target=None, allocations=(), compare=()):
         "Sign finish is registered only for Skyline",
     )
     rows = _steps(recipe.get("step"), opts, target)
+    require(
+        project == "skyline"
+        or not any(row.keys() & ROAD_CUTS.keys() for row, _ in rows),
+        "Surveyed road cuts are registered only for Skyline",
+    )
     require(
         project == "skyline" or not any(row.get("turn_paint") for row, _ in rows),
         "Turn paint is registered only for Skyline",

@@ -149,6 +149,45 @@ def audit(manifest: Path) -> dict:
             ):
                 raise ValueError(f"Unregistered {role} section")
         targets.add(file)
+    red = None
+    if (
+        "vermilion" in paths
+        or "inscription" in paths
+        or "south_dashes" in paths
+        or any(
+            k.startswith(("vermilion_", "inscription_", "south_dashes_")) for k in paths
+        )
+        or "touge_south_dashes" in visuals
+        or "render/touge_south_dashes.json" in files
+        or "touge_inscription" in visuals
+        or any(k.startswith("render/touge_inscription.") for k in files)
+        or "touge_vermilion" in visuals
+        or "terrain:lining_touge_vermilion" in visuals.get("sections", ())
+        or "MI_touge_vermilion" in (materials or ())
+        or any(k.startswith("render/touge_vermilion.") for k in files)
+    ):
+        from integrations import vermilion_control
+
+        red = vermilion_control.manifest(manifest, paths, prepared, report)
+        if red:
+            if vermilion_control.TILE in targets:
+                raise ValueError("Duplicate vermilion material")
+            targets.add(vermilion_control.TILE)
+        elif "touge_inscription" not in visuals and "touge_south_dashes" not in visuals:
+            raise ValueError("Unregistered road cut")
+    if (
+        any(k.startswith("white_") for k in paths)
+        or "touge_white" in visuals
+        or "render/touge_white.json" in files
+        or "render/touge_white.dds" in files
+    ):
+        from integrations import white_finish
+
+        if white_finish.TILE in targets or not white_finish.manifest(
+            manifest, paths, prepared, report
+        ):
+            raise ValueError("Unregistered white material")
+        targets.add(white_finish.TILE)
     if targets != {k for k in files if k.endswith(".dds")}:
         raise ValueError("Prepared DDS inventory and builder report disagree")
     with (
@@ -157,6 +196,17 @@ def audit(manifest: Path) -> dict:
     ):
         digest = hashlib.sha256(packed).hexdigest()
         textures = {k: _texture(prepared / k, packed) for k in sorted(targets)}
+    if red and (
+        textures[vermilion_control.TILE]["sha256"] != red["texture_sha256"]
+        or textures[vermilion_control.TILE]["payload_bytes"] != 10936
+    ):
+        raise ValueError("Vermilion material digest or size mismatch")
+    if "touge_white" in visuals and (
+        textures[white_finish.TILE]["sha256"]
+        != visuals["touge_white"]["texture_sha256"]
+        or textures[white_finish.TILE]["payload_bytes"] != 10936
+    ):
+        raise ValueError("White material digest or size mismatch")
     grove = "render/touge_grove.dds"
     if grove in targets and not (
         textures[grove]["sha256"]
@@ -207,6 +257,9 @@ def audit(manifest: Path) -> dict:
 
 
 if __name__ == "__main__":
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", type=Path)
     print(json.dumps(audit(parser.parse_args().paths), indent=2, allow_nan=False))

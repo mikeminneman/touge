@@ -263,6 +263,7 @@ async function main() {
   function currentQuery() {
     const q=new URLSearchParams({project,s:options.distance.toFixed(4),view:preset});
     if (against.number) q.set("vs",against.number);
+    if (options.paintSplit) q.set("prior",Math.round(100*options.paintSplit));
     if (options.yaw!==cameras[preset].yaw) q.set("yaw",options.yaw.toFixed(2));
     if (options.pitch!==cameras[preset].pitch) q.set("pitch",options.pitch.toFixed(2));
     for (const id of ["trees","rails","inset"]) if (!$(id).checked) q.set(id==="inset"?"map":id,0);
@@ -348,6 +349,23 @@ async function main() {
     jump(run.samples[0][0]);
   }
   const refresh=()=>{ updateViews(); drawing?.(options); };
+  if (prepared && scene.lining_review) {
+    const control=$("paint-split");
+    const show=()=>{
+      const pct=control.valueAsNumber;
+      options.paintSplit=pct/100;
+      $("pigment-line").hidden=pct===0 || pct===100;
+      $("pigment-line").style.left=pct+"%";
+      $("paint-result").textContent=pct===100 ? "Earlier flat colour" : pct===0 ?
+        "Textured · 2 m repeat" : "Earlier "+pct+"% · New "+(100-pct)+"%";
+    };
+    $("paint-study").hidden=false;
+    control.value=String(clamp(Number(params.get("prior"))||0,0,100));
+    control.oninput=()=>{show();refresh();};
+    $("paint-prior").onclick=()=>{control.value=100;control.oninput();};
+    $("paint-new").onclick=()=>{control.value=0;control.oninput();};
+    show();
+  }
   $("gutters").onchange = refresh;
   $("runs").onchange = e => {
     if (e.target.value !== "") inspect(gutters[Number(e.target.value)]);

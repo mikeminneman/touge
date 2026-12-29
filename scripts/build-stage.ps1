@@ -34,6 +34,10 @@ param(
     [switch]$ApproachPaint,
     [switch]$TurnPaint,
     [switch]$TaperedMedian,
+    [string]$SouthDashesReference,
+    [string]$InscriptionReference,
+    [string]$VermilionReference,
+    [string]$WhiteReference,
     [string]$FlankReference,
     [string]$CopingControl,
     [string]$ChordControl,
@@ -127,6 +131,28 @@ if ($ChordControl) {
 }
 if ($PSBoundParameters.ContainsKey("FlankTrial") -and -not $FlankReference) {
     throw "-FlankTrial needs a matching -FlankReference"
+}
+# Every post-approach edit compares against the same registered, untreated job.
+if ($SouthDashesReference -and -not $CenterDashes) { throw "-SouthDashesReference needs -CenterDashes" }
+$roadCuts = [ordered]@{
+    south_dashes = $SouthDashesReference
+    inscription = $InscriptionReference
+    vermilion = $VermilionReference
+}
+$cutNames = @($roadCuts.Keys | Where-Object { $roadCuts[$_] })
+if ($cutNames.Count) {
+    if (-not ($Package -and $Gutters)) { throw "Road marking references need -Package and -Gutters" }
+    $cutPaths = @($cutNames | ForEach-Object {
+        (Resolve-Path -LiteralPath $roadCuts[$_]).Path
+    } | Select-Object -Unique)
+    if ($cutPaths.Count -ne 1) { throw "Road markings need the same untreated package" }
+    $cutControl = $cutPaths[0]
+    $cutHash = (Get-FileHash -LiteralPath $cutControl -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+if ($WhiteReference) {
+    if (-not ($Package -and $CompactSurface)) { throw "-WhiteReference needs -Package and -CompactSurface" }
+    $WhiteReference = (Resolve-Path -LiteralPath $WhiteReference).Path
+    $whiteHash = (Get-FileHash -LiteralPath $WhiteReference -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 if ($FlankReference) {
     if (-not ($Package -and $Aprons -and $CompactSurface)) {
@@ -287,6 +313,10 @@ try {
         $renderOptions = @()
         if ($SlimMarkers) { $renderOptions += '--slim' }
         if ($MarkerFinish) { $renderOptions += '--marker-finish' }
+        foreach ($key in $cutNames) {
+            $renderOptions += @("--$($key.Replace('_','-'))-reference", $cutControl)
+        }
+        if ($WhiteReference) { $renderOptions += @('--white-reference', $WhiteReference) }
         if ($CompactSurface) { $renderOptions += '--compact' }
         if ($TerrainGuard) { $renderOptions += '--terrain-guard' }
         if ($Aprons) { $renderOptions += '--aprons' }
@@ -480,7 +510,38 @@ try {
             $run['plant_plan']=$PlantPlan
             $run['plant_sha256']=$plantHash
         }
+        if ($cutNames.Count) {
+            if ((Get-FileHash -LiteralPath $cutControl -Algorithm SHA256).Hash.ToLowerInvariant() -ne $cutHash) {
+                throw "Road marking control changed during packaging"
+            }
+            foreach ($key in $cutNames) {
+                $register = Join-Path $prepared "render/touge_$key.json"
+                $run[$key] = $true
+                $run["${key}_reference"] = $cutControl
+                $run["${key}_reference_sha256"] = $cutHash
+                $run["${key}_sha256"] = (Get-FileHash -LiteralPath $register -Algorithm SHA256).Hash.ToLowerInvariant()
+            }
+        }
+        if ($WhiteReference) {
+            if ((Get-FileHash -LiteralPath $WhiteReference -Algorithm SHA256).Hash.ToLowerInvariant() -ne $whiteHash) {
+                throw "White control changed during packaging"
+            }
+            $whiteFile = Join-Path $prepared "render/touge_white.json"
+            $run['white_finish'] = $true
+            $run['white_reference'] = $WhiteReference
+            $run['white_reference_sha256'] = $whiteHash
+            $run['white_finish_sha256'] = (Get-FileHash -LiteralPath $whiteFile -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
         $run | ConvertTo-Json | Set-Content -LiteralPath $manifest -Encoding utf8
+        if ($WhiteReference) {
+            & $python (Join-Path $root "scripts/compare_stages.py") $WhiteReference $manifest --white-only
+            if ($LASTEXITCODE) { throw "White paint package did not match the control" }
+        }
+        elseif ($cutNames.Count) {
+            $comparison = @($cutNames | ForEach-Object { "--$($_.Replace('_','-'))-only" })
+            & $python (Join-Path $root "scripts/compare_stages.py") $cutControl $manifest @comparison
+            if ($LASTEXITCODE) { throw "Road markings did not match the control" }
+        }
         Write-Host "Private build manifest in $manifest"
         if ($Review) {
             Push-Location -LiteralPath $root

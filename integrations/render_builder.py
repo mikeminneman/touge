@@ -140,6 +140,10 @@ def main():
     parser.add_argument("--approach-paint", action="store_true")
     parser.add_argument("--turn-paint", action="store_true")
     parser.add_argument("--tapered-median", action="store_true")
+    parser.add_argument("--south-dashes-reference", type=Path)
+    parser.add_argument("--inscription-reference", type=Path)
+    parser.add_argument("--vermilion-reference", type=Path)
+    parser.add_argument("--white-reference", type=Path)
     parser.add_argument("--flank-reference", type=Path)
     parser.add_argument("--flank-trial", choices=("core", "extended"))
     parser.add_argument("--gutters", action="store_true")
@@ -183,6 +187,26 @@ def main():
         if not (args.approach_paint and args.slip_road):
             parser.error("--turn-paint requires --approach-paint and --slip-road")
         from integrations import triangle_rim
+    sparse = (
+        args.vermilion_reference
+        or args.inscription_reference
+        or args.south_dashes_reference
+    )
+    if args.south_dashes_reference and not args.center_dashes:
+        parser.error("--south-dashes-reference requires --center-dashes")
+    if sparse:
+        if not args.gutters:
+            parser.error("Optional road cuts require --gutters")
+        from integrations import (
+            inscription_builder,
+            south_dashes,
+            vermilion,
+            vermilion_control,
+        )
+    if args.white_reference:
+        if not args.compact:
+            parser.error("--white-reference requires --compact")
+        from integrations import white_finish
     if args.flank_trial and not args.flank_reference:
         parser.error("--flank-trial requires --flank-reference")
     if args.flank_reference:
@@ -217,6 +241,35 @@ def main():
 
         report = json.loads(args.report.read_bytes())
         delineator.verify(report["cell"]["visuals"], args.marker_finish)
+        _require(
+            ("touge_vermilion" in report["cell"]["visuals"])
+            == bool(args.vermilion_reference)
+            and ("touge_inscription" in report["cell"]["visuals"])
+            == bool(args.inscription_reference)
+            and ("touge_south_dashes" in report["cell"]["visuals"])
+            == bool(args.south_dashes_reference),
+            "Road cut selections and report disagree",
+        )
+        if sparse:
+            print(
+                "Road cut verification",
+                vermilion_control.verify(
+                    args.stage,
+                    report,
+                    args.vermilion_reference,
+                    inscription_reference=args.inscription_reference,
+                    south_reference=args.south_dashes_reference,
+                ),
+            )
+        _require(
+            ("touge_white" in report["cell"]["visuals"]) == bool(args.white_reference),
+            "White paint selection and report disagree",
+        )
+        if args.white_reference:
+            print(
+                "White paint",
+                white_finish.verify(args.stage, report, args.white_reference),
+            )
         if args.park_control:
             from integrations import park_control
 
@@ -391,6 +444,23 @@ def main():
         park_control.patch(
             private, args.stage, args.work / "touge-markers.json", args.park_control
         )
+    if sparse:
+        dash, ink, red = vermilion_control.prepare(
+            args.stage,
+            args.survey,
+            args.vermilion_reference,
+            inscription_reference=args.inscription_reference,
+            south_reference=args.south_dashes_reference,
+        )
+        if dash:
+            south_dashes.patch(private.with_name("Visuals.cs"), dash)
+        if ink:
+            inscription_builder.patch(private.with_name("Visuals.cs"), ink)
+        if red:
+            vermilion.patch(private.with_name("Visuals.cs"), red)
+    if args.white_reference:
+        info = white_finish.prepare(args.stage, args.white_reference)
+        white_finish.patch(private.with_name("Visuals.cs"), info)
     horizon_builder.publish_project(args.builder, args.work, private)
 
 

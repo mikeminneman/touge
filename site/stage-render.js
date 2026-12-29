@@ -33,6 +33,7 @@ uniform sampler2D shadows;
 uniform vec3 footprint;
 uniform highp int material;
 uniform vec4 grade;
+uniform float earlierPaint;
 #ifdef VERGE
 uniform sampler2D roots;
 uniform vec3 rootBounds;
@@ -94,6 +95,11 @@ void main(){
   } else if(material==3) {
     if (amber && uv.x>.5) rgb=vec3(.94,.63,.19);
     rgb*=.92+.12*noise(p*32.);
+  } else if(material==9) {
+    if (gl_FragCoord.x < earlierPaint) {
+      rgb=vec3(246.,244.,222.)/255.;
+      rgb*=.92+.12*noise(p*32.);
+    }
   } else if(material==4 || material==7) {
 #ifdef VERGE
     if(material==7 && planting==2 && gl_FragCoord.x>=wipe) discard;
@@ -103,7 +109,7 @@ void main(){
     if (density < .45-.34*facing) discard;
     rgb*=.64+.66*density+.23*noise(p*.7);
   }
-  if (shaded && (material==1 || material==2 || material==3)) {
+  if (shaded && (material==1 || material==2 || material==3 || material==8 || material==9)) {
     vec2 tc=(point.xy-footprint.xy)/footprint.z;
     if (all(greaterThan(tc,vec2(0.))) && all(lessThan(tc,vec2(1.))))
       light*=1.-.38*texture(shadows,tc).r;
@@ -189,12 +195,32 @@ function canopyShade(gl,rows,uniforms){
   gl.activeTexture(gl.TEXTURE0);
 }
 
+// The immutable mesh on disk is shared with the white-colour control. Only
+// the two white layers receive plan coordinates in the local upload buffer.
+export function liningLayer(index,spec,points) {
+  const review=index.lining_review;
+  if (!review || !review.layers.includes(spec.name)) return spec;
+  if (review.schema!==1 || !["paint","touge_approach_paint"].includes(spec.name) ||
+      spec.kind!=="paint" || spec.texture || review.texture!=="touge_white.png" ||
+      !review.source_sha256 || review.source_sha256!==index.white_finish?.texture_sha256 ||
+      review.planes.length!==3 || !review.planes.every(p=>p.length===2 && p.every(Number.isFinite)))
+    throw Error("Invalid white paint review");
+  const [[a,b],[c,d],[u,v]]=review.planes;
+  for(let i=0;i<points.length;i+=8) {
+    const x=points[i], y=points[i+1];
+    points[i+6]=a*x+c*y+u;
+    points[i+7]=b*x+d*y+v;
+  }
+  return {...spec,texture:review.texture,pigment:true};
+}
+
 export async function stageRenderer(canvas, index, dir, update, {treeTrials=[]}={}) {
   const gl=canvas.getContext("webgl2",{alpha:true,antialias:true,premultipliedAlpha:true});
   if(!gl) throw Error("WebGL 2 unavailable. Open this page in a browser with hardware acceleration.");
   const program=compileScene(gl,vertex,index.verge ?
     fragment.replace("#version 300 es","#version 300 es\n#define VERGE") : fragment);
   const loc=key=>gl.getUniformLocation(program,key), batches=[], images=new Map();
+  const paintBoundary=loc("earlierPaint");
   const study=index.verge && {mode:loc("study"),plants:loc("planting"),split:loc("wipe")};
   if (study) {
     gl.uniform1i(loc("roots"),2);
@@ -234,7 +260,7 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[]}=
       gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,offset);
     }
     const color=spec.color||"#f2f2ee";
-    batches.push({kind:spec.kind,name:spec.name,vao,count:faces.length,trial,
+    batches.push({white:spec.pigment===true,kind:spec.kind,name:spec.name,vao,count:faces.length,trial,
       rgb:[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255),
       texture:spec.texture?await texture(spec.texture):null});
   }
@@ -245,7 +271,9 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[]}=
     update("Loading "+spec.kind+" · "+(batches.length+1)+" / "+index.meshes.length);
     const r=await fetch(asset(spec.file));
     if (!r.ok) throw Error("Missing local mesh · "+spec.kind);
-    await upload({spec,...unpack(await r.arrayBuffer(),spec)});
+    const mesh=unpack(await r.arrayBuffer(),spec);
+    const layer=liningLayer(index,spec,mesh.points);
+    await upload({spec:layer,...mesh});
   }
   if (index.trees?.length) for (const group of trees(index.trees)) await upload(group);
   if (index.cover?.length) for (const group of groundCover(index.cover)) await upload(group);
@@ -255,7 +283,7 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[]}=
   }
   canopyShade(gl,index.trees||[],uniforms);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.GEQUAL); gl.clearDepth(0);
-  const types={vista:0,road:1,ground:2,paint:3,tree:4};
+  const types={vista:0,road:1,ground:2,paint:3,tree:4,vermilion:8};
   function draw(settings) {
     const rect=canvas.getBoundingClientRect();
     if(!rect.width || !rect.height) return;
@@ -275,6 +303,7 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[]}=
     gl.uniform2f(uniforms.focal,f,f*w/h);
     gl.uniform4fv(uniforms.grade,settings.grade);
     gl.uniform1f(uniforms.markerScale,settings.markerScale ?? (settings.slim ? .36 : 1));
+    gl.uniform1f(paintBoundary,w*(settings.paintSplit??0));
     gl.uniform1i(uniforms.amber,+settings.amber);
     gl.uniform1i(uniforms.shaded,+settings.trees);
     for (const b of batches) {
@@ -283,7 +312,7 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[]}=
       if (study && settings.planting===2 && !settings.split && b.name==="canopy") continue;
       gl.uniform3fv(uniforms.tint,b.rgb);
       gl.uniform1i(uniforms.mapped,+!!b.texture);
-      gl.uniform1i(uniforms.material,b.name==="markers"?6:b.name==="canopy"?7:types[b.kind]??5);
+      gl.uniform1i(uniforms.material,b.white?9:b.name==="markers"?6:b.name==="canopy"?7:types[b.kind]??5);
       const file=settings.overrides?.[b.name];
       if (file && !images.has(file)) throw Error("Missing comparison texture");
       gl.bindTexture(gl.TEXTURE_2D,file ? images.get(file) : b.texture||placeholder);

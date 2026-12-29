@@ -93,3 +93,25 @@ For a separately approved manual build, keep each `argv` item as one argument. R
 `turn_paint` requires access paving and approach paint, and belongs on individual package or review steps. It changes the apron partition, so use the same selection on every referenced step, including the untreated control for wall caps. A build with `tapered_median` also needs `turn_paint` and `island_finish`. Preserve the taper for the flank, plant and alternative service park comparisons. Both switches are specific to the registered Skyline junction. Prior trials through b31 keep their original settings.
 
 For another route, establish its own measurements and confidence limits before proposing either switch. Set up a new route register, verify it against the base surface, then replay the same dependency order. Copying a Skyline profile to another project is rejected.
+
+## Repeat a checked layout for final paint work
+
+After the main road, junctions and planting have a matching review, a new step can repeat that entire configuration and change only its road finish. Use an earlier review as `finish_on`. The new step inherits the exact placement, survey, flanks and planting slots. Do not include other fields besides `name`, `finish_on` and `add`. Each review still needs its own unused archive number.
+
+```toml
+[[step]]
+name = "b37"
+finish_on = "b36"
+add = ["south_dashes", "inscription", "vermilion"]
+
+[[step]]
+name = "b38"
+finish_on = "b37"
+add = ["white"]
+```
+
+Each applicable treatment in the first step takes the **same** untreated package manifest. The [southern gaps](SOUTH_DASHES.md) require the earlier centre dashes. The [toll inscription](INSCRIPTION.md) and [red panels](VERMILION.md) use different parent triangles. Every selection requires measured registration in the current Skyline survey, a placement check and a count after UV wrapping. Omitting a treatment leaves its geometry out. To change the selection, start from the untreated layout again.
+
+Use [white finish](WHITE_FINISH.md) alone in a separate step against the exact desired geometry. Verify that only the white material and its texture change. A second white finish, adding new cuts after white, or binding earlier geometry passes to one of these late controls is rejected. The planner lists the manifest slot once even if several arguments need it. Each occurrence must receive the same verified file.
+
+Run `uv run --frozen python scripts/stage_recipe.py skyline --step b38` to inspect the entire chain. The tool emits a plan and keeps private manifests unbound.

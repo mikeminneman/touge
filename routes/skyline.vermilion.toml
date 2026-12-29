@@ -1,0 +1,28 @@
+# Only measured transverse red panels inside the existing visual road.
+# Guide stations refer to the linked survey, not elapsed distance.
+stage = "skyline"
+frame = "a4d5ebe7fbf8424ccc68"
+credit = "Virtual Shizuoka FY2019 LP Ground and Ortho 08MF9150 and 08MF9173, Shizuoka Prefecture via AIGID, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ processed by Touge. Guide © OpenStreetMap contributors https://www.openstreetmap.org/copyright."
+evidence_sha256 = "8e3c68c336a20250d353bcfbf013d415073a97ce15b53f950b9facb066b4b9ff"
+positions_sha256 = "1db2cc990f4f983ab5141c661b687d242eccb3399f7f333ee90ee195c55a8786"
+binary_sha256 = "b9bddde19f65799ff466bbdf6226c88133d6aa59ce050c17a0a44889b08cac92"
+
+# Fading colour in the last few panels, geometry confirmed by LP.
+[[run]]
+project = "shakushi"
+frame = "5621c0e59c07872fefa1"
+ortho = ["08MF9150"]
+guide_m = [9937,10084]
+review_m = [9946,10010]
+lateral_m = [0.70,2.32]
+count = 22
+
+# The warm marking near 11443 is outside this reviewed band.
+[[run]]
+project = "minami"
+frame = "211f490a6569c7f08419"
+ortho = ["08MF9173"]
+guide_m = [11438,11582]
+review_m = [11448,11574]
+lateral_m = [0.48,2.42]
+count = 40

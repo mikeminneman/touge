@@ -22,6 +22,7 @@
   <figure id="model">
     <canvas id="canvas" tabindex="0" aria-label="Ride along the reconstructed road. Drag to look around."></canvas>
     <svg id="trace" aria-hidden="true"><path id="trough"/><use href="#trough"/></svg>
+    <div id="pigment-line" hidden style="position:absolute;top:0;bottom:0;width:1px;background:#fff9;pointer-events:none"></div>
     <div id="mapBox" hidden>
       <svg id="map" aria-label="Route map, north up. Select a road position to jump there." viewBox="0 0 160 182">
         <path id="route"/><path id="travelled"/><circle id="spot" r="5"/>
@@ -60,6 +61,15 @@
       <button id="previous" title="Move back 50 metres">−50 m</button><button id="next" title="Move ahead 50 metres">+50 m</button>
       <button id="copy">Copy link</button>
     </div>
+  </div>
+  <div class="line" id="paint-study" hidden>
+    <strong>White paint</strong>
+    <div class="buttons">
+      <button id="paint-prior">Earlier preview</button>
+      <label>Split <input type="range" min="0" max="100" value="0" id="paint-split" aria-label="Earlier paint on the left"></label>
+      <button id="paint-new">New pigment</button>
+    </div>
+    <span id="paint-result"></span>
   </div>
   <div id="profile">
     <svg viewBox="0 0 1000 64" preserveAspectRatio="none" aria-label="Survey elevation, from start to end">

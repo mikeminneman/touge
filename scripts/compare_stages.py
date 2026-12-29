@@ -381,6 +381,8 @@ def _textures(cost):
         "touge_apron",
         "touge_gutter",
         "touge_flank",
+        "touge_white",
+        "touge_vermilion",
         "touge_grove",
     }
     result = {}
@@ -476,6 +478,22 @@ def inspect(manifest):
         check_delineators._boxes(
             stage, markers, v, check_delineators._placement(report["placement"])
         )
+    if "touge_south_dashes" in v:
+        from integrations import south_dashes
+
+        south_dashes.verify(folder, report)
+        dash = south_dashes.review(folder, v)
+    if "touge_inscription" in v:
+        from integrations import inscription_builder
+
+        ink = inscription_builder.verify(folder, report)
+        hashes[inscription_builder.BINARY] = ink["binary_sha256"]
+    if "touge_vermilion" in v:
+        from integrations import vermilion, vermilion_control
+
+        red = vermilion_control.review(folder, v)
+        vermilion.verify(folder, report)
+        hashes[vermilion_control.BINARY] = red["binary_sha256"]
     number, sources = _archive(stage["id"], hashes, cost)
     physics = _physics(folder, stage, report)
     geometry, masks, active = _render(folder, stage, v, hashes)
@@ -505,6 +523,25 @@ def inspect(manifest):
     if "touge_flank" in v:
         geometry["flank_geometry"] = hashes["render/touge_flank.bin"]
         masks["flank_faces"] = flank["triangles"]
+    if "touge_south_dashes" in v:
+        active["south_dashes"] = True
+        geometry["south_dashes_geometry"] = _hash(
+            [dash["previous_sha256"], dash["source_faces"], dash["faces"]]
+        )
+        masks["south_dashes_faces"] = dash["triangles"]
+        masks["south_dashes_added"] = dash["added_triangles"]
+    if "touge_inscription" in v:
+        active["inscription"] = True
+        geometry["inscription_geometry"] = ink["binary_sha256"]
+        masks["inscription_faces"] = ink["triangles"]
+        masks["inscription_added"] = ink["added_triangles"]
+    if "touge_vermilion" in v:
+        active["vermilion"] = True
+        geometry["vermilion_geometry"] = red["binary_sha256"]
+        masks["vermilion_faces"] = red["triangles"]
+        masks["vermilion_added"] = red["added_triangles"]
+    if "touge_white" in v:
+        active["white_finish"] = True
     recipe = _recipe(run, report, meta, active)
     instances = stage["objects"]["instances"]
     notes = report["tables"]["pacenotes"]
@@ -679,6 +716,106 @@ def compare(before, after, *, max_triangles=3_000_000, max_mib=None):
     }
 
 
+def check_vermilion(data, before, after):
+    check_cuts(data, before, after, red=True, ink=False)
+
+
+def check_cuts(data, before, after, *, red, ink, south=False):
+    """Compare the exact selected sparse cuts, with no extra colour or slot for letters."""
+    run = _read(after)
+    m = data["metrics"]
+    selected = {
+        name
+        for name, on in (
+            ("inscription", ink),
+            ("vermilion", red),
+            ("south_dashes", south),
+        )
+        if on
+    }
+    counts = ("textures", "material_slots", "unique_materials")
+    materials = {"uv_and_color"}
+    allowed = {
+        "package_bytes",
+        "prepared_bytes",
+        "merged_triangles",
+        "visual_export_bytes",
+    }
+    changes = data["texture_changes"]
+    if ink or south:
+        materials.add("terrain_sections")
+    if red:
+        materials.add("slots")
+        allowed.update((*counts, "texture_payload_bytes"))
+    for name in selected:
+        allowed.update((name + "_faces", name + "_added"))
+    _require(
+        selected
+        and all(
+            run.get(k + "_reference_sha256") == sha(before) and run.get(k) is True
+            for k in selected
+        )
+        and set(data["unexpected_for_material_only"])
+        == {"builder_geometry", *(k + "_geometry" for k in selected)}
+        and data["registration"]["stage_ir"][0] == data["registration"]["stage_ir"][1]
+        and {k for k, (a, b) in data["recipe"].items() if a != b} == selected
+        and all(data["recipe"][k] == [None, True] for k in selected)
+        and {k for k, (a, b) in m.items() if a != b} <= allowed
+        and all(
+            m[k + "_faces"][1] > 0
+            and (
+                m[k + "_added"][1] == 0
+                if k == "south_dashes"
+                else m[k + "_added"][1] > 0
+            )
+            for k in selected
+        )
+        and m["merged_triangles"][1] - m["merged_triangles"][0]
+        == sum(m[k + "_added"][1] for k in selected)
+        and all(m[k][1] == m[k][0] + int(red) for k in counts)
+        and set(data["material_changes"]) == materials
+        and (
+            (not red and not changes)
+            or (
+                red
+                and set(changes) == {"vermilion"}
+                and changes["vermilion"][0] is None
+                and m["texture_payload_bytes"][1] - m["texture_payload_bytes"][0]
+                == changes["vermilion"][1]["payload_bytes"]
+                > 0
+            )
+        ),
+        "Unexpected difference in registered road cuts",
+    )
+
+
+def check_white(data, before, after):
+    """Exact matched build, with one new BC1 and one base-colour reference."""
+    from integrations import white_finish
+
+    new = _read(after)
+    m = data["metrics"]
+    changed = {k for k, (a, b) in m.items() if a != b}
+    changes = data["texture_changes"]
+    _require(
+        new.get("white_reference_sha256") == sha(before)
+        and new.get("white_finish") is True
+        and data["material_only_compatible"]
+        and data["registration"]["stage_ir"][0] == data["registration"]["stage_ir"][1]
+        and {k for k, (a, b) in data["recipe"].items() if a != b} == {"white_finish"}
+        and data["recipe"]["white_finish"] == [None, True]
+        and changed
+        <= {"package_bytes", "prepared_bytes", "textures", "texture_payload_bytes"}
+        and m["textures"][1] == m["textures"][0] + 1
+        and m["texture_payload_bytes"][1] == m["texture_payload_bytes"][0] + 10936
+        and set(data["material_changes"]) == {"terrain_sections"}
+        and set(changes) == {"white"}
+        and changes["white"][0] is None
+        and changes["white"][1]["sha256"] == white_finish.TEXTURE,
+        "Unexpected difference in white paint trial",
+    )
+
+
 def markdown(data):
     def label(value):
         if value is None:
@@ -764,6 +901,26 @@ def main(argv=None):
         action="store_true",
         help="Fail on changed geometry, placements, notes or timing",
     )
+    parser.add_argument(
+        "--south-dashes-only",
+        action="store_true",
+        help="Require the southern dash transfer, optionally with other registered cuts",
+    )
+    parser.add_argument(
+        "--inscription-only",
+        action="store_true",
+        help="Require the registered white inscription cut, optionally with --vermilion-only",
+    )
+    parser.add_argument(
+        "--vermilion-only",
+        action="store_true",
+        help="Require only the registered vermilion cut",
+    )
+    parser.add_argument(
+        "--white-only",
+        action="store_true",
+        help="Require the exact registered white paint change",
+    )
     parser.add_argument("--max-mib", type=float, help="Optional package budget in MiB")
     parser.add_argument(
         "--max-triangles",
@@ -779,6 +936,17 @@ def main(argv=None):
             max_triangles=args.max_triangles,
             max_mib=args.max_mib,
         )
+        if args.vermilion_only or args.inscription_only or args.south_dashes_only:
+            check_cuts(
+                data,
+                args.before,
+                args.after,
+                red=args.vermilion_only,
+                ink=args.inscription_only,
+                south=args.south_dashes_only,
+            )
+        if args.white_only:
+            check_white(data, args.before, args.after)
         print(
             json.dumps(data, indent=2, allow_nan=False) if args.json else markdown(data)
         )

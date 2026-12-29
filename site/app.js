@@ -1,3 +1,4 @@
+import {demoKey, matches, related, selectedDemo, taskMatch} from "./catalog.mjs";
 import { milestones, tasks, statuses, effectiveStatus, taskSummary } from "./plan.js";
 import { mapSvg, openMap, prepareRoute, attribution } from "./map.js";
 import { icon, illustration } from "./icons.js";
@@ -18,7 +19,7 @@ const localUrl = src => {
 };
 
 let data, route, edits, recorded, status;
-let page, current, demoIndex, epic = "", memoryOnly = false, timeout;
+let page, current, demoIndex, search = "", epic = "", memoryOnly = false, timeout;
 const forMilestone = id => tasks.filter(t => !id || t.milestone === id);
 const summary = id => taskSummary(forMilestone(id), status);
 const demos = id => data.demos.filter(d => +d.milestone === id);
@@ -157,6 +158,24 @@ function updatesPage() {
   </section>`;
 }
 
+function demoLinks(m,items) {
+  const link = (d,short=false) => `<a href="#m/${m.id}/${demoKey(d)}" ${d===items[demoIndex]?'aria-current="page"':""}>${escape(short ? d.short : d.title)}</a>`;
+  if(items.length<2)return "";
+  if(items.length<10)return `<nav class="demo-tabs" aria-label="Demos">${items.map(d=>link(d)).join("")}</nav>`;
+  const quick=items.filter(d=>d.short).sort((a,b)=>(a.order??10)-(b.order??10));
+  return `<div class="catalog">
+    <nav class="demo-tabs" aria-label="Featured demos">${quick.map(d=>link(d,true)).join("")}</nav>
+    <details id="more-demos">
+      <summary>Browse all ${items.length} demos</summary>
+      <div class="library-list">
+        <input type="search" id="demo-search" placeholder="Find a place, feature or build" aria-label="Find a demo">
+        <nav aria-label="All demos">${items.map(d=>link(d)).join("")}</nav>
+        <p class="empty" id="no-demos" hidden>No matching demos. Try another place or build.</p>
+      </div>
+    </details>
+  </div>`;
+}
+
 function demoSection(m) {
   const items = demos(m.id);
   const d = items[demoIndex];
@@ -166,12 +185,10 @@ function demoSection(m) {
   const url = localUrl(d.src);
   const title = escape(d.title);
   return `<section class="wrap section demo">
-    <div class="section-head"><h2>${items.length > 1 ? "Demos" : title}</h2>
+    <div class="section-head"><h2>${items.length > 1 && items.length < 10 ? "Demos" : title}</h2>
       <a class="text-link" id="open-demo" hidden href="${url}" target="_blank" rel="noopener">Open separately ${icon("external")}</a>
     </div>
-    ${items.length > 1 ? `<nav class="demo-tabs" aria-label="Demos">${items.map((v, i) =>
-      `<a href="#m/${m.id}/${i}" ${i === demoIndex ? 'aria-current="page"' : ""}>${escape(v.title)}</a>`
-    ).join("")}</nav>` : ""}
+    ${demoLinks(m,items)}
     <figure><div id="preview"><p>Checking local build…</p></div>
       ${d.caption ? `<figcaption>${escape(d.caption)}</figcaption>` : ""}
     </figure>
@@ -262,6 +279,7 @@ function progressDetail(id) {
 function taskItem(task, card) {
   const { id, title, milestone, epic, story } = task;
   const state = status[id];
+  const evidence = related(demos(milestone),id);
   return `<article class="task ${card ? "tile" : "row"}" data-id="${id}" draggable="${card}">
     ${card ? `<a class="mono task-parent" href="#m/${milestone}">M${pad(milestone)} · ${epic}</a>
       <div class="story">${story}</div>` : ""}
@@ -269,6 +287,8 @@ function taskItem(task, card) {
       <input type="checkbox" data-task="${id}" ${state === "done" ? "checked" : ""}>
       <span>${title}</span>
     </label>
+    ${evidence.length ? '<div class="task-demos">'+evidence.map(d=>
+      `<a href="#m/${milestone}/${demoKey(d)}">${escape(d.label||d.title)} ${icon("next")}</a>`).join("")+'</div>' : ""}
     <div class="task-meta"><small>${edits[id] ? "Local · " : ""}${id}</small>
       <select class="${state}" data-task="${id}" aria-label="Status of task ${id}">
         ${Object.entries(statuses).map(([code, name]) =>
@@ -311,7 +331,7 @@ function milestonePage(m) {
   </section>
   ${demoSection(m)}
   ${data.updates.some(u => +u.milestone === m.id) ? `<section class="section wrap">
-    <div class="section-head"><h2>Updates</h2></div>${timeline(m.id)}</section>` : ""}
+    <div class="section-head"><h2>Updates</h2><a class="text-link" href="#updates/${m.id}">All updates ${icon("next")}</a></div>${timeline(m.id,4)}</section>` : ""}
   <section class="section wrap" id="checklist">${checklist(m)}</section>
   <nav class="wrap prev-next" aria-label="Adjacent milestones">
     <a class="text-link" href="${m.id > 1 ? "#m/" + (m.id - 1) : "#overview"}">
@@ -332,10 +352,10 @@ function milestoneFilter() {
 
 function boardPage() {
   const items = forMilestone(current?.id);
-  const filtered = items.filter(t => !epic || t.epic === epic);
+  const filtered = items.filter(t => (!epic || t.epic===epic) && taskMatch(t,search));
   const s = taskSummary(filtered, status);
   return `<section class="wrap intro">
-    <div class="eyebrow">${s.done} of ${s.total} tasks complete</div>
+    <div class="eyebrow" id="result-count" aria-live="polite">${s.done} of ${s.total} tasks complete</div>
     <h1>Task board</h1>
     <div class="toolbar">
       ${milestoneFilter()}
@@ -345,6 +365,7 @@ function boardPage() {
           `<option ${epic === name ? "selected" : ""}>${name}</option>`
         ).join("")}
       </select>
+      <input type="search" id="task-search" aria-label="Find tasks" placeholder="Place, task or ID" value="${escape(search)}">
       ${current ? `<a href="#m/${current.id}" class="text-link">View milestone ${icon("next")}</a>` : ""}
     </div>
     ${storageHint()}
@@ -372,10 +393,11 @@ function navigate() {
   page = ["board", "updates", "m"].includes(name) ? name : "overview";
   current = milestones.find(m => m.id === +id);
   if (page === "m" && !current) page = "overview";
-  demoIndex = current && demos(current.id)[+demo] ? +demo : 0;
+  demoIndex = current ? selectedDemo(demos(current.id),demo) : 0;
   const heading = { m: current?.title, board: "Task board", updates: "Updates", overview: "Hakone Skyline" };
   document.title = `${heading[page]} · Touge`;
   epic = "";
+  search = "";
   menu.open = false;
   $("#map-modal").close();
   document.querySelectorAll(".mast nav > a, .mast details").forEach(a => {
@@ -396,6 +418,8 @@ document.addEventListener("click", event => {
     main.focus();
   }
   if (!menu.querySelector("summary").contains(event.target)) menu.open = false;
+  const more=$("#more-demos");
+  if(more && (!event.target.closest("#more-demos") || event.target.closest("#more-demos nav a")))more.open=false;
   if (event.target.closest("[data-map]")) openMap(route);
   if (event.target.closest("[data-reset]") && confirm("Reset all browser edits to the recorded project status?")) {
     edits = {};
@@ -404,9 +428,28 @@ document.addEventListener("click", event => {
 });
 
 document.addEventListener("keydown", event => {
+  const more=$("#more-demos");
+  if(event.key==="Escape" && more?.open) {
+    more.open=false;
+    more.querySelector("summary").focus();
+  }
   if (event.key === "Escape" && menu.open) {
     menu.open = false;
     menu.querySelector("summary").focus();
+  }
+});
+
+main.addEventListener("input", ({target})=>{
+  if(target.id==="demo-search") {
+    const links=[...main.querySelectorAll(".library-list nav a")];
+    for(const link of links)link.hidden=!matches(link.textContent,target.value);
+    $("#no-demos").hidden=links.some(link=>!link.hidden);
+  } else if(target.id==="task-search") {
+    search=target.value;
+    const next=document.createElement("template");
+    next.innerHTML=boardPage();
+    $(".board").replaceWith(next.content.querySelector(".board"));
+    $("#result-count").textContent=next.content.querySelector("#result-count").textContent;
   }
 });
 

@@ -329,7 +329,19 @@ def patch(path, info):
 
 
 def final_road(visual, transferred):
-    """Only a registered later flank split may change the post-transfer count."""
+    """Only registered panel and flank splits may change the post-transfer count."""
+    if "touge_south_dashes" in visual:
+        from integrations import south_dashes
+
+        transferred = south_dashes.transition(visual, transferred)
+    if "touge_inscription" in visual:
+        from integrations import inscription_builder
+
+        transferred = inscription_builder.transition(visual, transferred)
+    if "touge_vermilion" in visual:
+        from integrations import vermilion
+
+        transferred = vermilion.transition(visual, transferred)
     count = re.search(r"([0-9]+) triangles", visual["road"])
     if count is None:
         return False

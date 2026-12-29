@@ -746,3 +746,122 @@ def test_turn_cannot_reuse_the_kojiri_register_on_another_route(repo):
     )
     with pytest.raises(ValueError, match="Turn paint is registered"):
         recipe.plan("hill-2")
+
+
+def test_add_treatments_inherits_one_checked_layout(repo):
+    steps = recipe.plan("skyline", "b38")["steps"]
+    assert [s["name"] for s in steps] == [f"b{i}" for i in range(32, 39)]
+    raw, cuts, white = steps[-3:]
+    assert cuts["depends_on"] == [*raw["depends_on"], "b36"]
+    assert white["depends_on"] == [*cuts["depends_on"], "b37"]
+    assert cuts["unbound_slots"].count("<b36.paths.json>") == 1
+    assert cuts["argv"].count("<b36.paths.json>") == 3
+    assert "<b35.plant-plan.json>" in white["argv"]
+    assert "-WhiteReference" not in cuts["argv"]
+    assert "<b37.paths.json>" in white["argv"]
+    assert not white["unsupported_parameters"]
+    assert set(cuts["missing_inputs"]) - set(raw["missing_inputs"]) == {
+        f"routes/skyline.{k}.toml" for k in ("south-dashes", "inscription", "vermilion")
+    }
+    for flag in [
+        "-VermilionReference",
+        "-InscriptionReference",
+        "-SouthDashesReference",
+    ]:
+        assert cuts["argv"][cuts["argv"].index(flag) + 1] == "<b36.paths.json>"
+        assert white["argv"][white["argv"].index(flag) + 1] == "<b36.paths.json>"
+    assert set(white["argv"]) - set(cuts["argv"]) == {
+        "-WhiteReference",
+        "<b37.paths.json>",
+    }
+
+
+def test_finish_on_generic_white_only_needs_compact_base(repo):
+    body = """[options]
+compact_surface=true
+aprons=true
+[[step]]
+name="surface"
+mode="review"
+[[step]]
+name="white"
+finish_on="surface"
+add=["white"]
+"""
+    write(repo, body)
+    final = recipe.plan("hill-2", "white")["steps"][-1]
+    assert final["depends_on"] == ["surface"]
+    assert "-WhiteReference" in final["argv"]
+
+
+@pytest.mark.parametrize(
+    "parent, option, message",
+    [
+        ("b36", "add=[]", "distinct"),
+        ("b36", 'add=["white","vermilion"]', "own untreated"),
+        ("b36", 'add=["white","white"]', "distinct"),
+        ("b36", 'add=["foo"]', "distinct"),
+        ("b36", 'add=[{"opt"=1}]', "distinct"),
+        ("b36", 'add="-Flag"', "distinct"),
+        ("b37", 'add=["inscription"]', "already has"),
+        ("b38", 'add=["white"]', "own untreated"),
+        ("future", 'add=["white"]', "earlier review"),
+        ("b36", 'add=["vermilion"]\nfringe_cap=3', "Unknown field"),
+        ("b36", 'add=["white"]\nmode="package"', "Unknown field"),
+        ("b36", 'add=["white"]\nplant_from="b31"', "Unknown field"),
+    ],
+)
+def test_finish_on_cannot_change_any_other_setting(repo, parent, option, message):
+    path = repo / "routes/skyline.recipe.toml"
+    with path.open("a", encoding="utf8") as f:
+        f.write(f'\n[[step]]\nname="other"\nfinish_on="{parent}"\n{option}\n')
+    with pytest.raises(ValueError, match=message):
+        recipe.plan("skyline")
+
+
+@pytest.mark.parametrize("role", recipe.ROAD_FINISHES)
+def test_no_direct_control_overrides(repo, role):
+    path = repo / "routes/skyline.recipe.toml"
+    with path.open("a", encoding="utf8") as f:
+        f.write(f'\n[[step]]\nname="other"\nmode="review"\n{role}="b36"\n')
+    with pytest.raises(ValueError, match="Unknown field"):
+        recipe.plan("skyline")
+
+
+def test_no_finish_as_early_control(repo):
+    rows = [
+        {"name": "a", "mode": "review"},
+        {"name": "b", "finish_on": "a", "add": ["white"]},
+        {
+            "name": "c",
+            "mode": "review",
+            "flank_reference": "b",
+            "flank_trial": "extended",
+        },
+    ]
+    with pytest.raises(ValueError, match="unfinished"):
+        recipe._steps(rows, {"compact_surface": True, "aprons": True}, None)
+
+
+@pytest.mark.parametrize(
+    "key,choice,error",
+    [
+        ("center_dashes", "south_dashes", "original dashes"),
+        ("gutters", "inscription", "need gutters"),
+        ("gutters", "vermilion", "need gutters"),
+    ],
+)
+def test_surveyed_cuts_check_preconditions(key, choice, error):
+    rows = [
+        {"name": "a", "mode": "review"},
+        {"name": "b", "finish_on": "a", "add": [choice]},
+    ]
+    opts = {
+        "compact_surface": True,
+        "aprons": True,
+        "gutters": True,
+        "center_dashes": True,
+    }
+    del opts[key]
+    with pytest.raises(ValueError, match=error):
+        recipe._steps(rows, opts, None)

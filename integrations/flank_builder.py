@@ -313,6 +313,9 @@ def _control(stage, reference_stage, control, info, prior):
         dry = current
     _require(
         LAYER not in visual
+        and "touge_vermilion" not in visual
+        and "touge_inscription" not in visual
+        and "touge_south_dashes" not in visual
         and SECTION not in visual["sections"]
         and all(
             control["baked"]["dr2_triangles_per_material"][s["code"]] == s["triangles"]
@@ -588,6 +591,21 @@ def _verify(info, prior, metadata, report, *, stage=None):
     slots = visual["sections"]
     baked = report["baked"]["dr2_triangles_per_material"]
     _previous(visual, prior, info["input_road"])
+    flank_input, panel_delta = info["input_road"], 0
+    if "touge_south_dashes" in visual:
+        from integrations import south_dashes
+
+        flank_input = south_dashes.transition(visual, flank_input)
+    if "touge_inscription" in visual:
+        from integrations import inscription_builder
+
+        flank_input = inscription_builder.transition(visual, flank_input)
+        panel_delta += visual["touge_inscription"]["added_triangles"]
+    if "touge_vermilion" in visual:
+        from integrations import vermilion
+
+        flank_input = vermilion.transition(visual, flank_input)
+        panel_delta += visual["touge_vermilion"]["added_triangles"]
     _require(
         report["stage"] == info["stage"]
         and report["placement"] == info["placement"]
@@ -598,7 +616,7 @@ def _verify(info, prior, metadata, report, *, stage=None):
         and r["checked_after_wrap"] is True
         and re.fullmatch("[0-9a-f]{64}", r["corners_sha256"])
         and r["triangles"] == info["flank_triangles"] > 0
-        and r["input_road"] == info["input_road"]
+        and r["input_road"] == flank_input
         and r["output_road"] == _counts(visual)
         and r["matched_parents"] == info["source_triangles"]
         and r["placed_triangles"] == r["matched_parents"] + info["added_triangles"]
@@ -608,6 +626,7 @@ def _verify(info, prior, metadata, report, *, stage=None):
         == info["reference_triangles"]
         + info["added_triangles"]
         + _approach_delta(stage, info, visual)
+        + panel_delta
         and r["strip_records"] == info["strip_records"]
         and 0 <= r["retired_road_records"] <= 3 * r["matched_parents"]
         and info["added_vertices"]

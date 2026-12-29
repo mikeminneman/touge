@@ -219,3 +219,14 @@ plant_from = "b35"
 green_banks = true
 fringe_cap = 15
 fringe_profile = "nagao"
+
+# Repeat one entire checked layout. Change only the selected finishes.
+[[step]]
+name = "b37"
+finish_on = "b36"
+add = ["south_dashes", "inscription", "vermilion"]
+
+[[step]]
+name = "b38"
+finish_on = "b37"
+add = ["white"]

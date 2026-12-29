@@ -150,6 +150,114 @@ def rows(root, manifests, live=None):
                 and re.fullmatch("[0-9a-f]{64}", run.get("turn_rim_sha256", "")),
                 "Archived turn paint differs from its package",
             )
+        if (
+            "south_dashes" in run
+            or "south_dashes" in data
+            or any(k.startswith("south_dashes_") for k in run)
+            or "render/touge_south_dashes.json" in data["hashes"]
+        ):
+            dash = data["south_dashes"]
+            _require(
+                run.get("south_dashes") is True
+                and run.get("south_dashes_reference")
+                and re.fullmatch(
+                    "[0-9a-f]{64}", run.get("south_dashes_reference_sha256", "")
+                )
+                and run.get("south_dashes_sha256")
+                == dash["sha256"]
+                == data["hashes"]["render/touge_south_dashes.json"]
+                and re.fullmatch("[0-9a-f]{64}", dash["sha256"])
+                and dash["triangles"] > 0
+                and dash["paired_edges"] > 0,
+                "Archived southern dashes differ from package",
+            )
+            flags.append("Southern dashes")
+        if (
+            "inscription" in run
+            or "inscription" in data
+            or any(k.startswith("inscription_") for k in run)
+            or any(k.startswith("render/touge_inscription.") for k in data["hashes"])
+        ):
+            from integrations import inscription_builder
+
+            ink = data["inscription"]
+            _require(
+                run.get("inscription") is True
+                and run.get("inscription_reference")
+                and re.fullmatch(
+                    "[0-9a-f]{64}", run.get("inscription_reference_sha256", "")
+                )
+                and run.get("inscription_sha256") == ink["sha256"]
+                and all(
+                    re.fullmatch("[0-9a-f]{64}", ink[k])
+                    and ink[k] == data["hashes"][file]
+                    for k, file in zip(
+                        ("sha256", "binary_sha256"),
+                        inscription_builder.FILES,
+                        strict=True,
+                    )
+                )
+                and ink["triangles"] > 0
+                and ink["paired_edges"] > 0,
+                "Archived inscription differs from package",
+            )
+            flags.append("Toll warning")
+        if (
+            "vermilion" in run
+            or "vermilion" in data
+            or any(k.startswith("vermilion_") for k in run)
+            or any(k.startswith("render/touge_vermilion.") for k in data["hashes"])
+        ):
+            from integrations import vermilion_control
+
+            red = data["vermilion"]
+            _require(
+                run.get("vermilion") is True
+                and run.get("vermilion_reference")
+                and re.fullmatch(
+                    "[0-9a-f]{64}", run.get("vermilion_reference_sha256", "")
+                )
+                and run.get("vermilion_sha256") == red["sha256"]
+                and red["texture_sha256"]
+                == cost["textures"][vermilion_control.TILE]["sha256"]
+                and all(
+                    re.fullmatch("[0-9a-f]{64}", red[k])
+                    and red[k] == data["hashes"][file]
+                    for k, file in zip(
+                        ("sha256", "binary_sha256", "texture_sha256"),
+                        vermilion_control.FILES,
+                        strict=True,
+                    )
+                )
+                and type(red["panels"]) is int
+                and red["panels"] > 0
+                and red["paired_edges"] > 0,
+                "Archived vermilion panels differ from their package",
+            )
+            flags.append(f"{red['panels']} red panels")
+        if (
+            any(k.startswith("white_") for k in run)
+            or "white_finish" in data
+            or "render/touge_white.dds" in data["hashes"]
+        ):
+            from integrations import white_finish
+
+            pigment = data["white_finish"]
+            _require(
+                run.get("white_finish") is True
+                and run.get("white_reference")
+                and re.fullmatch("[0-9a-f]{64}", run.get("white_reference_sha256", ""))
+                and run.get("white_finish_sha256")
+                == pigment["sha256"]
+                == data["hashes"][white_finish.REGISTER]
+                and re.fullmatch("[0-9a-f]{64}", pigment["sha256"])
+                and pigment["texture_sha256"]
+                == data["hashes"][white_finish.TILE]
+                == cost["textures"][white_finish.TILE]["sha256"]
+                == white_finish.TEXTURE,
+                "Wrong archived white pigment",
+            )
+            flags.append("Muted white lines")
         sign_register = "render/touge_sign_finish.json"
         if (
             "sign_finish" in run

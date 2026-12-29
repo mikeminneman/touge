@@ -455,6 +455,15 @@ def _balance(info, visual, original_white):
         if s["name"] == white
     ]
     row = visual.get(LAYER, {})
+    expected = row.get("output_paint")
+    if "touge_south_dashes" in visual:
+        from integrations import south_dashes
+
+        expected = south_dashes.paint(visual, expected)
+    if "touge_inscription" in visual:
+        from integrations import inscription_builder
+
+        expected = inscription_builder.paint(visual, expected)
     transfer = visual.get("touge_center_dashes", visual.get("touge_fork_paint"))
     before = original_white
     if transfer is not None:
@@ -486,7 +495,7 @@ def _balance(info, visual, original_white):
         and row["output_paint"] - before == row["triangles"]
         and row["output_apron"] + row["triangles"]
         == row["input_apron"] + row["added_triangles"]
-        and native == [row["output_paint"]]
+        and native == [expected]
         and slots.count(white) == 1
         and len(slots) == len(visual["materials"])
         and visual["materials"][slots.index(white)] == "MI_lining_paint",

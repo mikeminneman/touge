@@ -1,0 +1,94 @@
+# Hand-drawn strokes in reading order. The five envelopes have separate survey fits.
+schema = 1
+stage = "skyline"
+frame = "a4d5ebe7fbf8424ccc68"
+id = "south-toll"
+station_m = 12870
+label = "料金所有リ"
+meaning = "Toll booth ahead"
+surface = "plaza"
+confidence = "estimated"
+source = "Virtual Shizuoka FY2019 LP Ground and Ortho, Shizuoka Prefecture via AIGID, CC BY 4.0"
+sheet = "08NF0105"
+ground_sha256 = "dd1b8489b453b1f1137d3ef8c97ce1583daed1717c56a022de1e85153e978b39"
+ortho_sha256 = "3b3009d9dabe7c1d2c4af80ac661824e622510e2d8a05a894c60b34efc7362a9"
+passes = [91, 92]
+across_m = [1.55, 3.45]
+# Reject a dash through this review. The base generator treats the toll as a plaza.
+single_lane_m = [12848, 13005]
+# Reproduce these controls before promoting a reviewed edit.
+evidence_sha256 = "4b4d7c16425e31bfb02c1ab0600717e5ce538b2e927c605ebae80ccac7e90787"
+binary_sha256 = "efefe72135102b83b8d9ad8be032f0e40db86c6f24ce349562c77267faf029fa"
+positions_sha256 = "04299556b260fe23587bdfb98b2a58cb53a3b91b6610f6376a9976cc66389171"
+# Reviewed controls in the local guide tangent and left normal.
+# pose = [u, v, length, width, lateral skew, stroke thickness], in metres.
+# Strokes use (right, down) on a 0 to 100 grid in each envelope.
+
+[[glyph]]
+character = "料"
+window = [5.55, 9.5]
+seed = [7.23, 2.46, 2.43, 1.13, 0.0, 0.13]
+pose = [7.25, 2.41, 2.6, 1.19, 0.04, 0.13]
+strokes = [
+  [[26, 1], [26, 99]],
+  [[1, 39], [49, 39]],
+  [[27, 40], [2, 81]],
+  [[27, 46], [47, 64]],
+  [[6, 8], [16, 29]],
+  [[47, 9], [36, 29]],
+  [[80, 1], [80, 99]],
+  [[53, 8], [68, 22]],
+  [[50, 36], [66, 51]],
+  [[46, 74], [98, 60]],
+]
+
+[[glyph]]
+character = "金"
+window = [2, 5.55]
+seed = [3.78, 2.53, 2.37, 1.08, 0.0, 0.14]
+pose = [3.75, 2.56, 2.38, 1.04, 0.01, 0.14]
+strokes = [
+  [[1, 32], [50, 2], [99, 32]],
+  [[21, 34], [80, 34]],
+  [[9, 55], [91, 55]],
+  [[1, 94], [99, 94]],
+  [[50, 35], [50, 92]],
+  [[19, 66], [31, 83]],
+  [[82, 65], [69, 83]],
+]
+
+[[glyph]]
+character = "所"
+window = [-1.5, 2]
+seed = [0.35, 2.59, 2.36, 1.12, 0.0, 0.135]
+pose = [0.35, 2.58, 2.48, 1.185, 0.01, 0.135]
+strokes = [
+  [[1, 9], [45, 9]],
+  [[6, 95], [12, 79], [12, 30], [41, 30], [41, 55], [13, 55]],
+  [[43, 94], [57, 78], [59, 55], [59, 14], [91, 5]],
+  [[59, 39], [98, 39]],
+  [[82, 41], [82, 98]],
+]
+
+[[glyph]]
+character = "有"
+window = [-5, -1.5]
+seed = [-3.1, 2.64, 2.29, 1.02, 0.0, 0.145]
+pose = [-3.25, 2.63, 2.27, 1.025, -0.06, 0.145]
+strokes = [
+  [[3, 15], [98, 15]],
+  [[47, 1], [32, 30], [3, 55]],
+  [[30, 98], [30, 34], [84, 34], [84, 96], [72, 96]],
+  [[32, 55], [82, 55]],
+  [[32, 75], [82, 75]],
+]
+
+[[glyph]]
+character = "リ"
+window = [-8, -5]
+seed = [-6.48, 2.62, 2.33, 1.02, 0.0, 0.15]
+pose = [-6.53, 2.64, 2.35, 0.84, -0.06, 0.15]
+strokes = [
+  [[8, 3], [8, 48]],
+  [[90, 1], [90, 48], [86, 66], [73, 83], [49, 97]],
+]

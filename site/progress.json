@@ -97,7 +97,7 @@
     "4.40": "done",
     "4.41": "todo",
     "4.42": "todo",
-    "4.43": "active",
+    "4.43": "blocked",
     "4.44": "todo",
     "4.45": "done",
     "4.46": "done",
@@ -215,9 +215,35 @@
     "4.134": "blocked",
     "4.VQ.022": "active",
     "4.135": "active",
-    "4.136": "active"
+    "4.136": "active",
+    "4.137": "blocked",
+    "4.138": "blocked"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "The full route has a searchable field guide",
+      "text": "Open the drive log first or jump straight to the latest export, route map or toll warning. Browse all demos to search by topic, place or build. On the task board, enter 12495 to see the interpolated road, or 4.123 for the cable review."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "The south toll and Kojiri both have unresolved paving edges",
+      "text": "At 12,849–12,853 m, five shadowed pixels affect the classification of eight triangles. Another 38 touch the edge. Measurements establish the grade but leave the material uncertain. The new chart shows the three notches."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Build 36 keeps the trees clear of the new divider",
+      "text": "All 3,417 tree positions and 1,417 low plants matched the earlier planted layout. The package grew by about 195 KiB over the unplanted comparison. Road coverage is complete. The drive log keeps the installed build distinct from later exports."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "The four-centimetre discrepancy is in the survey",
+      "text": "Near 7,495 m, flight strips overlap just beyond the sheet boundary. Closely paired returns on that same sheet differ by about 4 cm. The linked road has a shared surface across all 13 columns. At 12,495 m the returns excluded from fitting support the interpolation. Both warnings remain visible."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -794,18 +820,52 @@
     },
     {
       "milestone": 4,
+      "title": "Ashinoko overlap",
+      "src": "generated/projects/skyline/road-gap/ashinoko.png",
+      "caption": "A sharp change in laser intensity follows the sheet edge. The height discrepancy also appears within the small area of overlap.",
+      "type": "image",
+      "key": "overlap",
+      "label": "Ashinoko overlap",
+      "tasks": [
+        "4.43"
+      ]
+    },
+    {
+      "milestone": 4,
+      "title": "Minami ground returns",
+      "src": "generated/projects/skyline/road-gap/minami.png",
+      "caption": "The laser measured both lanes. Too few points were classified as ground for a direct fit. The lower plots show the reason for interpolation and the comparison with unused points.",
+      "type": "image",
+      "key": "minami-heights",
+      "label": "Minami heights",
+      "tasks": [
+        "4.43"
+      ]
+    },
+    {
+      "milestone": 4,
       "title": "Cable at 6,186 m",
       "src": "generated/projects/skyline/cable-depth/index.html",
       "requires": "generated/projects/skyline/cable-depth/evidence.json",
       "caption": "Build 31, Ashinoko. Drag the section across the two crossings. The upper cable is inferred. The strips come from one airborne campaign.",
-      "type": "iframe"
+      "type": "iframe",
+      "key": "cable-depth",
+      "label": "Compare the cable and bank",
+      "tasks": [
+        "4.123"
+      ]
     },
     {
       "milestone": 4,
       "title": "Kojiri kerb section",
       "src": "generated/projects/skyline/kojiri/kerb-34.png",
       "caption": "Build 34 at 4,948 m. Red areas on the plan are unresolved ground rendered as grass. The dotted line marks the beginning of vehicle coverage. Open separately to see the measurements.",
-      "type": "image"
+      "type": "image",
+      "key": "kerb",
+      "label": "Check the kerb",
+      "tasks": [
+        "4.134"
+      ]
     },
     {
       "milestone": 4,
@@ -813,7 +873,14 @@
       "src": "generated/crown/v6/index.html?take=toll&split=0",
       "requires": "generated/crown/v6/index.json",
       "caption": "Compare the ten and sixteen tree groups behind the offices. These are substitute shapes on Build 31. The soft bank edge is a browser study.",
-      "type": "iframe"
+      "type": "iframe",
+      "key": "pine-study",
+      "label": "Tree study",
+      "tasks": [
+        "4.VQ.022",
+        "4.131",
+        "4.136"
+      ]
     },
     {
       "milestone": 4,
@@ -821,7 +888,12 @@
       "src": "pass.html?project=skyline&map=0&layer=reference&vs=34&view=high&m=4958&yaw=90&pitch=-76",
       "requires": "generated/projects/skyline/history/b34/index.json",
       "caption": "Look across the southbound lane towards the grassy median. The two edges follow the airborne height steps. The 19 cm concrete border is estimated.",
-      "type": "iframe"
+      "type": "iframe",
+      "key": "divider",
+      "label": "Divider from above",
+      "tasks": [
+        "4.134"
+      ]
     },
     {
       "milestone": 4,
@@ -837,7 +909,13 @@
       "src": "turn.html",
       "requires": "generated/projects/skyline/turn/index.json",
       "caption": "Compare the mobile scan, airborne returns and survey photograph. Move the threshold to check which parts of the lettering remain visible.",
-      "type": "iframe"
+      "type": "iframe",
+      "key": "turn",
+      "label": "Paint evidence",
+      "tasks": [
+        "4.120",
+        "4.121"
+      ]
     },
     {
       "milestone": 4,
@@ -845,7 +923,12 @@
       "src": "pass.html?project=skyline&layer=reference&map=0&vs=32&view=branch",
       "requires": "generated/projects/skyline/history/b32/index.json",
       "caption": "Stop is written for traffic approaching the main road. Step forward to return to the through lane. Distances and grades always refer to the through road.",
-      "type": "iframe"
+      "type": "iframe",
+      "key": "side-road",
+      "label": "Side road",
+      "tasks": [
+        "4.48"
+      ]
     },
     {
       "milestone": 4,
@@ -853,7 +936,12 @@
       "src": "generated/crown/v4/index.html?take=north&split=0",
       "requires": "generated/crown/v4/index.json",
       "caption": "Use the artist’s moving comparison to see the 24 proposed trees and lower planting. This viewer approximates the foliage. Its timing measures the browser only.",
-      "type": "iframe"
+      "type": "iframe",
+      "key": "treeline",
+      "label": "Nagao tree line",
+      "tasks": [
+        "4.VQ.020"
+      ]
     },
     {
       "milestone": 4,
@@ -893,7 +981,10 @@
       "src": "edges.html",
       "requires": "generated/projects/skyline/edge.json",
       "caption": "Compare the ground mesh with rigid-tyre support, then open each section in Build 27. High priority means stronger evidence for further inspection.",
-      "type": "iframe"
+      "type": "iframe",
+      "key": "shoulder-survey",
+      "label": "Shoulder survey",
+      "tasks": []
     },
     {
       "milestone": 4,
@@ -909,7 +1000,12 @@
       "src": "access.html",
       "requires": "generated/projects/skyline/access.json",
       "caption": "Explore the measured access arm and inspect the five vehicle-scan disagreements. The 3D link opens the surface check in Build 27.",
-      "type": "iframe"
+      "type": "iframe",
+      "key": "fork",
+      "label": "Junction survey",
+      "tasks": [
+        "4.48"
+      ]
     },
     {
       "milestone": 4,
@@ -955,8 +1051,20 @@
       "title": "Free Practice · photos and drive log",
       "src": "drive-check.html",
       "type": "iframe",
-      "requires": "generated/projects/skyline/drive/b8/start.jpg",
-      "caption": "Choose the matching build, then check 18 locations from Nagao to the finish. Notes save in this browser and can be exported as JSON. The left and right captures have their own build numbers."
+      "requires": "drive-check.mjs",
+      "caption": "Choose the matching build, then check 18 locations from Nagao to the finish. Notes save in this browser and can be exported as JSON. The left and right captures have their own build numbers.",
+      "start": true,
+      "short": "Drive log",
+      "order": 0,
+      "key": "drive-log",
+      "label": "Drive log",
+      "tasks": [
+        "4.16",
+        "4.20",
+        "4.124",
+        "4.133",
+        "4.37"
+      ]
     },
     {
       "milestone": 4,
@@ -995,7 +1103,13 @@
       "src": "generated/projects/skyline/drainage/index.html",
       "type": "iframe",
       "requires": "generated/projects/skyline/drainage/index.html",
-      "caption": "Compare overhead photos with laser profiles. Follow a sample into the road viewer to inspect the painted line, shoulder and suspected channel together."
+      "caption": "Compare overhead photos with laser profiles. Follow a sample into the road viewer to inspect the painted line, shoulder and suspected channel together.",
+      "key": "gutters",
+      "label": "Gutter traces",
+      "tasks": [
+        "4.128",
+        "4.39"
+      ]
     },
     {
       "milestone": 4,
@@ -1019,7 +1133,12 @@
       "src": "skylines.html?m=749",
       "type": "iframe",
       "requires": "generated/skylines.json",
-      "caption": "Check the green lane edges against aerial photography at the first roof. The shaded intervals show where we joined the six surveys. Orange bands mark estimated road heights."
+      "caption": "Check the green lane edges against aerial photography at the first roof. The shaded intervals show where we joined the six surveys. Orange bands mark estimated road heights.",
+      "short": "Route map",
+      "order": 2,
+      "key": "survey",
+      "label": "Route map",
+      "tasks": []
     },
     {
       "milestone": 4,
@@ -1285,6 +1404,44 @@
       "type": "iframe",
       "caption": "Inspect each step of the last local generation. Review decisions can come from a person or a skill and remain separate from measurements.",
       "requires": "plan.js"
+    },
+    {
+      "milestone": 4,
+      "title": "Full route · latest local 3D review",
+      "src": "pass.html?project=skyline&layer=stage&map=0&m=710",
+      "key": "stage",
+      "short": "Latest 3D",
+      "order": 1,
+      "type": "iframe",
+      "requires": "generated/projects/skyline/stage/index.json",
+      "caption": "This is the latest local export. The drive log lists the last verified installation separately. Choose a viewpoint or ride south from the first toll."
+    },
+    {
+      "milestone": 4,
+      "title": "Toll booth ahead · tracing the five characters",
+      "src": "inscription.html",
+      "key": "lettering",
+      "short": "Toll warning",
+      "order": 3,
+      "tasks": [
+        "4.127"
+      ],
+      "label": "Compare the five characters",
+      "type": "iframe",
+      "requires": "generated/projects/skyline/inscription/index.json",
+      "caption": "Select a character, then move the stroke outlines 36 cm either way. The two flight strips are from one campaign. All 36 road warnings are retained."
+    },
+    {
+      "milestone": 4,
+      "title": "South toll · three grass notches",
+      "key": "toll-edge",
+      "tasks": [
+        "4.137"
+      ],
+      "label": "Check the three notches",
+      "src": "generated/projects/skyline/road-gap/toll-edge-35.png",
+      "caption": "Build 35, driver’s right. Laser intensity and grade give partial evidence. Five shadowed aerial cells trigger the original material holds.",
+      "type": "image"
     }
   ],
   "pilot": {

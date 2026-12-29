@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toll booth ahead · Hakone Pass</title>
+<style>
+:root{color-scheme:dark;--light:#f6f1e4;--mute:#bbcdcf;--sea:#87ead5;--orange:#ffaf72;--rule:#304448;--panel:#13262b}
+*{box-sizing:border-box}
+body{margin:0;background:#0b171c;color:var(--light);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1220px;margin:auto;padding:17px 22px}
+nav,header,.row,.tabs,.meta,.controls,.key,dd,figcaption{display:flex;align-items:center;justify-content:space-between;gap:10px}
+nav,.eyebrow{font-weight:725;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+nav a:first-child,.eyebrow,.warn{color:var(--orange)}a{color:var(--sea);text-underline-offset:4px}
+header{margin:15px 0 18px;align-items:flex-end;flex-wrap:wrap}
+h1,h2,p,dl,dd,figure{margin:0}h1{font-size:clamp(26px,3.5vw,40px);line-height:1.24;letter-spacing:-.035em}
+h2{font-size:18px}
+p,dt,footer,figcaption small{font-size:13px;color:var(--mute)}p+p{margin-top:9px}
+button{font:inherit;font-weight:675;border:1px solid var(--rule);border-radius:6px;color:var(--light);background:var(--panel);padding:7px 11px;cursor:pointer}
+button:hover{border-color:var(--sea)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+button[aria-pressed=true]{color:#092722;background:var(--sea)}
+.tabs{gap:6px}.tabs button{font:700 24px/1.4 system-ui;min-width:54px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(264px,25%);gap:14px}
+.panes,aside{background:var(--panel);border-radius:10px;border:1px solid var(--rule);overflow:hidden}
+.panes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}figure+figure{border-left:1px solid var(--rule)}
+figcaption{height:45px;padding:0 14px;font-weight:680}figcaption small{font-weight:500}
+canvas{display:block;width:100%;height:355px;background:#101e22}
+.controls,.key{grid-column:1/-1;padding:9px 13px;font-size:13px;flex-wrap:wrap;justify-content:flex-start;gap:7px}
+.controls{border-top:1px solid var(--rule)}.controls label{display:flex;gap:5px;align-items:center;margin-right:auto}
+input{accent-color:var(--sea);width:16px;height:16px}
+#where{color:var(--sea);padding-left:4px;font-size:13px}
+.key{gap:8px 19px;color:var(--mute)}.key span{display:flex;gap:6px;align-items:center}
+i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#f4e5bc}
+i.faint{background:#4e6970}i.drawing{border:1.6px solid var(--sea);background:transparent;border-radius:1px}
+aside{padding:15px 17px;display:flex;flex-direction:column;gap:12px}
+.meta{align-items:baseline}.meta span{font-size:13px;color:var(--orange)}
+dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--rule)}
+dd{color:var(--sea);font-weight:680;font-size:14px}.row{font-size:13px}.row span{color:var(--sea);font-weight:700}
+.scale{height:8px;border-radius:3px;background:#07151a;overflow:hidden;position:relative;margin:4px 0 9px}
+.scale:before{content:"";position:absolute;left:50%;height:100%;width:1px;background:var(--mute)}.scale b{display:block;position:absolute;inset:0 auto 0 0;background:var(--sea)}.scale em{position:absolute;inset:0 auto 0 0;width:3px;background:#f27939}
+.note{display:grid;grid-template-columns:1fr 1fr;gap:23px;margin:17px 0}
+footer{border-top:1px solid var(--rule);padding-top:9px;font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:910px){.layout{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr}canvas{height:315px}.meta{grid-column:1/-1}}
+@media(max-width:600px){main{padding:14px}.tabs{gap:5px}.tabs button{min-width:44px;font-size:21px}.panes{grid-template-columns:1fr 1fr}figure:last-of-type{grid-column:1/-1}figcaption{padding:5px 9px;font-size:13px;display:block}figcaption small{display:block}canvas{height:252px}.controls label{flex-basis:100%}.controls button{font-size:12px;padding:7px}aside,.note{grid-template-columns:1fr}nav{font-size:10px}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="index.html#m/4">Touge / Milestone 04 ↗</a><a href="turn.html">Kojiri stop marking ↗</a></nav>
+<header><div><h1>Toll booth ahead</h1><p id="status" role="status">Loading the two flyovers at Hakone Pass…</p></div>
+<div id="glyphs" class="tabs" role="group" aria-label="Choose a character"></div></header>
+<div class="layout" id="layout" hidden>
+<div class="panes">
+<figure><figcaption>Flight 91 <small id="first"></small></figcaption><canvas id="a" aria-label="Ground returns on the first pass"></canvas></figure>
+<figure><figcaption>Flight 92 <small id="second"></small></figcaption><canvas id="b" aria-label="Ground returns on the second pass"></canvas></figure>
+<figure><figcaption>Aerial <small>Darkest channel</small></figcaption><canvas id="c" aria-label="Aerial pixel brightness at original sample centres"></canvas></figure>
+<div class="controls" role="group" aria-label="Try shifting the outline">
+<label><input type="checkbox" id="outline" checked> Show strokes</label>
+<button data-shift="36">36 cm left</button><button data-shift="0">Registered</button><button data-shift="-36">36 cm right</button>
+</div>
+<div class="key"><span><i></i>Strong return</span><span><i class="faint"></i>Weak return</span><span><i class="drawing"></i>Drawn stroke</span><span id="where" role="status"></span></div>
+</div>
+<aside aria-live="polite">
+<div class="meta"><h2 id="glyph"></h2><span>Estimated</span></div>
+<div><div class="eyebrow">Fit on one flight, test on the other</div>
+<p>The bars show correlation with ground intensity. The scale runs from −1 to +1. Orange ticks mark the better of two 36 cm shifts.</p></div>
+<div id="scores"></div>
+<dl>
+<div><dt>Along-road disagreement</dt><dd id="u"></dd></div>
+<div><dt>Across-road disagreement</dt><dd id="v"></dd></div>
+<div><dt>Aerial contrast</dt><dd id="tone"></dd></div>
+</dl>
+<p>Values describe the saved fits. Moving the outline leaves the source points and scores fixed.</p>
+<p class="warn" id="flags"></p>
+</aside>
+</div>
+<section class="note">
+<div><h2>Reading southbound</h2><p>Choose a character to compare the same lane on two airborne laser passes and the aerial survey. Travel is upwards. Each white bar measures half a metre. Counts cover the central 1.9 m strip used for fitting.</p></div>
+<div><h2>Where the evidence ends</h2><p>The <a href="https://www.youtube.com/watch?v=YOIXo6VXK28&amp;t=131s" target="_blank" rel="noopener noreferrer">older drive ↗</a> helps interpret the wording. The strokes are drawn by hand. Both flights informed the drawing, so agreement checks placement without certifying the lettering, its wear or its current condition.</p></div>
+</section>
+<footer>Processed from Virtual Shizuoka FY2019 LP Ground and Ortho · Shizuoka Prefecture via AIGID · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Route guide © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>
+</main>
+<script type="module" src="inscription.mjs"></script>
+</body>
+</html>
