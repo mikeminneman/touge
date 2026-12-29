@@ -16,7 +16,7 @@ from touge.project import sha
 
 SITES = ("start", "finish", "stop", "layby")
 PLAN = Path("routes/skyline.events.json")
-ROOT = ground.ROOT.parent / "rally-controls" / "reviewed"
+ROOT = ground.ROOT.parent / "rally-controls" / "reviewed-v2"
 
 
 def _orient(yaw, slope):

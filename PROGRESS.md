@@ -491,3 +491,9 @@ Installed and independently verified all six files, 754,097,278 bytes. The previ
 The event plan adds twelve fixed crew poses and nineteen props via installed references. Two people and the car occupy an angled bay on the left at 10.71 km. The lot still has a grass surface. No new timing logic or collision was added. All 31 poses passed mounted checks within 0.481 mm in translation. The original 25 vegetation components, 26,634 placements and 856 collision bodies matched. Existing terrain is unchanged within 4 m of each selected footprint.
 
 The full Python run passed 3,451 tests and the final dashboard run passed 281. All five switch tests passed, including a simulated interruption and restore. A drive remains open under 4.197 for visibility, crew and timer orientation, the car, exit kerb, rock edges, pop-in and frame times.
+
+## 2026-12-29 · Brush clearance at rally controls · 4.198
+
+- The two preview layers store radius and height in opposite orders. The rally placement survey and the independent Lake View check now read each layout explicitly. Synthetic cases check that a low, wide plant blocks a footprint and a tall, narrow one can clear it.
+- Rebuilt four windows in a separate survey. The conservative brush gap at the closest start crew member changed from 0.732 to 0.775 m. Sixteen readings changed and the largest decrease was 30.4 mm. All 27 padded footprints pass. Both parking apron selections, the placement file for all 31 references and the local control diagram are byte-identical to their earlier versions.
+- Rechecked all six installed files against the release. The drive remains open under 4.197. All 92 focused tests, 3,506 Python tests and 282 dashboard tests passed.

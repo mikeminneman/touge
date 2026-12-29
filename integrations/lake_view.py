@@ -15,6 +15,7 @@ from integrations import (
 from integrations import route_signs as rs
 from integrations import toll_checks as checks
 from integrations.dash_evidence import ortho_path
+from integrations.plant_envelopes import envelopes
 from touge import survey
 from touge.acr import _require
 from touge.project import sha
@@ -515,15 +516,15 @@ def review(events=None):
             sh.distance(group, sh.points(local(points[:, [0, 2]] * [1, -1]))).min()
         )
 
-    def edge(rows):
-        a = np.array(rows)
-        return float((sh.distance(group, sh.points(local(a[:, :2]))) - a[:, 4]).min())
+    def edge(layer):
+        a = envelopes(scene, layer)
+        return float((sh.distance(group, sh.points(local(a[:, :2]))) - a[:, 3]).min())
 
     obstacles = {
         "instance_origins": nearest(stage["objects"]["instances"]),
         "low_roots": nearest(field["instances"]),
-        "tree_radii": edge(scene["trees"]),
-        "cover_radii": edge(scene["cover"]),
+        "tree_radii": edge("trees"),
+        "cover_radii": edge("cover"),
     }
     _require(min(obstacles.values()) > 10, "Scenery at event position")
     sight = landmarks.check_cameras(

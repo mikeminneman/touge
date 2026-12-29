@@ -305,9 +305,16 @@
     "4.194": "done",
     "4.195": "done",
     "4.196": "done",
-    "4.197": "todo"
+    "4.197": "todo",
+    "4.198": "done"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Checked all 27 rally footprints against vegetation · 4.198",
+      "text": "The survey had used brush height as its radius. Correcting the order changed 16 readings. The closest brush is 0.775 m from a padded crew position at the start. All 27 footprints pass, and all 31 people and props keep the same positions. No reinstall needed. The drive check remains open under 4.197."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -1070,7 +1077,7 @@
       "label": "Inspect the placements",
       "src": "rally-controls.html#start",
       "requires": "generated/projects/skyline/rally-controls/index.json",
-      "tasks": ["4.191", "4.192", "4.193", "4.194", "4.195", "4.196", "4.197"],
+      "tasks": ["4.191", "4.192", "4.193", "4.194", "4.195", "4.196", "4.197", "4.198"],
       "caption": "The diagram uses the installed plan. Look for twelve crew members across the four stops and a security car in the left bay near 10.71 km. The ground under the car still uses the grass surface. Check poses, shadows and visibility in ACR."
     },
     {

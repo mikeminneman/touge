@@ -1,4 +1,4 @@
-# Skyline rally controls and scenery · 4.191–197
+# Skyline rally controls and scenery · 4.191–198
 
 The installed release is the private `rally` successor. Its six files total 754,097,278 bytes. The [control plan](http://127.0.0.1:8711/rally-controls.html) is a top view of the placement records. The game still needs a drive.
 
@@ -22,6 +22,7 @@ The selected locations are editable in [the route register](../routes/skyline.ev
 * The building pass changed four of 39 visual sections and three texture packages. The other 35 sections matched exactly. The revised fascia and five buildings add 14,134 triangles. A separate comparison against the station geometry checked the retained gate parts and the new vertices, triangle order and texture coordinates.
 * [Darker stone and Deep Blue](CUTBANK_LAKE.md) changed two material packages and one texture. The guarded rock pass moved 2,239 distinct boundary points by at most 24.93 cm. One extra vertex stores a texture coordinate split. The road, road edges, paving and buildings survived byte comparisons. The conservative guard leaves the two previously flagged banks visibly jagged in the proxy review. Inspect them in the game.
 * The ground survey tested the 27 ground footprints at their original and padded sizes. Four smaller objects sit on desks. We rejected one finish position on its narrower footprint and moved the figure to 12 m beyond the finish on the left, 1.86 m outside the edge. The closest changed terrain face is 36.49 m from the selected placements. Vehicle wheel supports and human foot supports are approximations.
+* The second clearance survey reads tree height before radius and low cover radius before height. The previous survey had used brush height for horizontal clearance. Sixteen readings changed. The smallest conservative brush gap is 0.775 m at the start, above the 0.15 m buffer. All 27 padded footprints passed again. The 31 placement records and the local control diagram stayed byte-identical. Use the new survey for clearance and retain the original for historical comparisons.
 * Independent readback resolved all 31 placements. Maximum translation error was 0.481 mm relative to the input transforms. This measures serialization accuracy only. The earlier 25 vegetation components and 26,634 instances and all 856 collision bodies were preserved. The crew and props are collision-free. Check visible stance, shadows, the fronts of the timer and desks, and actual rendering cost. A few groups include objects at opposite ends of the route.
 
 ## Reproduce locally
@@ -46,7 +47,7 @@ uv run --frozen python -m integrations.event_ground --references
 uv run --frozen python -m integrations.event_plan
 uv run --frozen python -m scripts.rally_controls
 $parentSha = (Get-FileHash ".work/skyline/sward-toll/$label/summary.json").Hash.ToLower()
-$events = '.work/skyline/rally-controls/reviewed/events.json'
+$events = '.work/skyline/rally-controls/reviewed-v2/events.json'
 $eventSha = (Get-FileHash $events).Hash.ToLower()
 uv run --frozen python -m integrations.event_native rally-review --parent $label --parent-sha $parentSha --events $events --events-sha $eventSha
 uv run --frozen python -m integrations.event_readback rally-review $eventSha

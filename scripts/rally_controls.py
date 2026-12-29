@@ -8,12 +8,12 @@ import numpy as np
 
 from touge.acr import _require
 
-REVIEW = Path(".work/skyline/rally-controls/reviewed")
-GROUND = Path(".work/skyline/event-ground")
+REVIEW = Path(".work/skyline/rally-controls/reviewed-v2")
+GROUND = Path(".work/skyline/event-ground-v2")
 OUTPUT = Path("site/generated/projects/skyline/rally-controls/index.json")
-SURVEY = "6964965c3495d8322f6b19c1ea9aca5a6bbbb11111802ec6f2d05a803e6b7a62"
+SURVEY = "504f5715d4e4fb3285811a2f509527dea2562fe5387ffe66a200b4b80d375933"
 EVENTS = "4b26e753d2769258a40cc76cf86a271344c10f56461ca099341955b13c48955d"
-EDGES = "f6e7920287aa18dbf3963cf8af4d4b703e4aeafa43b7cda787eabe3fd03b7960"
+EDGES = "d5f0b3c66c0059299d20552bda025775bf95655a170a8ea00a5b6cadc728c82c"
 
 
 def pinned(path, digest):

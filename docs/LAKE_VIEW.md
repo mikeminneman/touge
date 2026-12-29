@@ -26,11 +26,13 @@ The private notebook draft keeps the adjacent registration issues and all 57 fla
 
 ## Reproduce locally
 
+The revised survey measures a minimum plan distance of 132.49 m from the padded event group to the brush envelopes in the B43 low cover layer. It checks grass patches separately. The radius correction leaves both apron selections unchanged.
+
 With the original B43 check, registered sward, local survey, and the lead's reviewed event plan available, run
 
 ```powershell
 uv run --frozen python -m integrations.lake_view
-uv run --frozen python -m integrations.lake_view --events .work/skyline/rally-controls/reviewed/survey.json
+uv run --frozen python -m integrations.lake_view --events .work/skyline/rally-controls/reviewed-v2/survey.json
 uv run --frozen python -m pytest tests/test_lake_view.py -q
 uv run --frozen touge notes --project minami --check .work/reviews/layby/minami.sections.json
 ```

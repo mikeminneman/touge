@@ -296,6 +296,7 @@ export const milestones = [
             ["4.195", "Seat the crews, control signs and parked car using installed ACR references"],
             ["4.196", "Verify all references and unchanged geometry before switching the six mod files"],
             ["4.197", "Check the lettering, lighting, crew poses, parked car and timing controls in a drive"],
+            ["4.198", "Check crew, car and equipment clearance using the correct brush and tree radii"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

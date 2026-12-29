@@ -30,6 +30,35 @@ def study(**overrides):
     return event.Ground(data)
 
 
+@pytest.mark.parametrize(
+    ("radius", "height", "clear"), [(0.6, 0.1, False), (0.1, 0.6, True)]
+)
+def test_cover_radius_controls_horizontal_clearance(monkeypatch, radius, height, clear):
+    monkeypatch.setattr(event, "_sward", lambda: np.empty((0, 5)))
+    preview = {
+        "origin": [20, 30, 900],
+        "trees": [[8, 4, 2, 9, 1.5]],
+        "cover": [[4, 5, -0.05, radius, height, 1, 1234]],
+    }
+    rows = event._plants(preview)
+    np.testing.assert_array_equal(rows["trees"], [[8, 4, 902, 1.5, 9]])
+    np.testing.assert_array_equal(rows["brush"], [[4, 5, 899.95, radius, height]])
+    result = study(**rows).query([3, 5], [1, 0], 1, 1)
+    assert result["ok"] is clear
+    assert ("brush" in result["reasons"]) is not clear
+    assert result["nearby_plants"]["brush"]["radius_m"] == radius
+    assert result["nearby_plants"]["brush"]["height_m"] == height
+
+
+def test_plant_envelopes_distinguish_empty_and_invalid_inputs():
+    preview = {"origin": [0, 0, 900], "trees": [], "cover": []}
+    for layer in ("trees", "cover"):
+        assert event.envelopes(preview, layer).shape == (0, 5)
+    for row in ([0, 0, 0, 2, 1], [0, 0, 0, -1, 2, 1, 0], [0, 0, 0, 1, np.nan, 1, 0]):
+        with pytest.raises(ValueError, match="cover"):
+            event.envelopes(dict(preview, cover=[row]), "cover")
+
+
 def test_packed_readback_recovers_ground_and_absolute_z():
     src = np.array(
         [

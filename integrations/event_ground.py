@@ -19,11 +19,12 @@ import shapely as sh
 from scipy.spatial.transform import Rotation
 
 from integrations import stage_preview, sward_field, toll_grass, toll_kerb
+from integrations.plant_envelopes import envelopes
 from touge import terrain_ir
 from touge.acr import _require
 from touge.project import sha
 
-ROOT = Path(".work/skyline/event-ground")
+ROOT = Path(".work/skyline/event-ground-v2")
 SITE = Path("site/generated/projects/skyline")
 PREVIEW = "33071123a5d615029ea09efd55387ce42f9ccc182cd91c352aea24b511bb0a58"
 FIELD = "4dad64dbf17cde32c4ac26e3dedbc705744bd47f633f6e09479f232a2a7d2fa5"
@@ -197,13 +198,11 @@ def _sward():
 
 
 def _plants(preview):
-    z = preview["origin"][2]
-    result = {}
-    for key, source in [("trees", preview["trees"]), ("brush", preview["cover"])]:
-        a = np.array(source)
-        result[key] = np.c_[a[:, :2], a[:, 2] + z, a[:, 4], a[:, 3]]
-    result["sward"] = _sward()
-    return result
+    return {
+        "trees": envelopes(preview, "trees"),
+        "brush": envelopes(preview, "cover"),
+        "sward": _sward(),
+    }
 
 
 def prepare():
