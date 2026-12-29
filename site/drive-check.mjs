@@ -1,3 +1,4 @@
+import {readTiming,timingFor} from "./gate-timing.mjs";
 import {ridgeCheck} from "./ridge-check.mjs";
 import {paintCheck} from "./paint-check.mjs";
 
@@ -8,7 +9,7 @@ export const stops = [
   [1608,"Wall face","Look for cable rails doubled over a wall on the left. Check for visible gaps around the retaining face."],
   [3675,"Fuji view","In clear conditions look down the descent. Watch for a ridge popping into view, a colour seam or a bare slope."],
   [4055,"Wall joints","Check the base and cap of the left wall. This run retains its original panels. Note any daylight, exposed earth or flickering at a join."],
-  [4915,"Kojiri fork","Follow the right fork. Check for grass in the pavement or paint across the turn by the island, about 50 m ahead. Does the car stay settled across the join?"],
+  [4915,"Kojiri fork","Stay on the main road between the two islands. Check for grass in the pavement or paint across the turn by the island, about 50 m ahead. Does the car stay settled across the join?"],
   [4954,"Side road","Stay on the main route. Look left across the junction for a detached wedge of asphalt, a bare slope or a floating kerb. Record which opening and how far from the island."],
   [5760,"Cable rails","Check the right shoulder and the short gap between two candidate runs. Their material and endpoints remain uncertain."],
   [6186,"Buried cable","Check the cable to the left as you head south. The model partly buries it in a steep bank. A drainage channel may be missing here. Its true depth is unresolved."],
@@ -21,7 +22,7 @@ export const stops = [
   [12495,"Minami grade","Check for a change in pitch or banking over the next four metres. Sparse ground coverage leaves eight interpolated stations. Watch for an uneven right edge from the through lane."],
   [12857,"Toll approach","Look at the bank above the offices on the left, then the transition under the toll roof. Check whether the lane stays legible."],
   [12890,"South toll","Look for grass slivers across the forecourt, signs floating over the bank or a roof clipping the car."],
-  [13840,"Finish","Check timing and the end call. Keep enough room to stop. Record any recovery or frame-time problems from the drive."],
+  [13840,"Finish approach","Check the end call and timing as you cross the line ahead. Keep enough room to stop. Record any recovery or frame-time problems from the drive."],
 ];
 const shots = {
   start: ["Stationary view up the climb at Nagao","The white lines and cable rail are visible. Look at the flat crest and yellow-green band on the right, and the open bank on the left."],
@@ -167,8 +168,10 @@ export function comparison(views,right,left){
   const earlier=others.find(v=>v.number===left)??others.find(v=>v.number<chosen.number)??others[0];
   return {chosen,earlier,others};
 }
-export function timingLabel(m){
+export function timingLabel(m,clock=null){
   if(!stops.some(stop=>stop[0]===m))throw Error("Unknown checkpoint");
+  const t=clock?.(m);
+  if (Number.isFinite(t))return Math.abs(t)<0.5?"Timing line":(t/1000).toFixed(3)+" km timed";
   return m===250?"Timing line":"≈ "+((m-250)/1000).toFixed(2)+" km timed";
 }
 const evidence={
@@ -179,7 +182,12 @@ const evidence={
 };
 function init(){
   const $ = id=>document.getElementById(id);
-  let current = 0, matched = null, notebook=null, edited=false;
+  let current = 0, matched = null, notebook=null, edited=false, timing=null;
+  const updateClock=()=>{
+    const clock=timingFor(timing,library?.builds.find(r=>r.number===notebook));
+    $("timed").textContent=timingLabel(rows[current].guide_m,clock);
+    $("timed").title=clock?"Distance along the exported centreline from the timing gate":"Approximation from the guide, less 250 m";
+  };
   const logs=new Map();
   function read(number){
     const key=logKey(number);
@@ -220,7 +228,7 @@ function init(){
     current=i;
     const {guide_m:m,name,notes,result}=rows[i];
     $("where").textContent=name+" · "+m.toLocaleString("en-US")+" m";
-    $("timed").textContent=timingLabel(m);
+    updateClock();
     if(matched)$("installed").href=archived(m,matched);
     $("selected-build").hidden=!notebook;
     if(notebook){
@@ -358,6 +366,7 @@ function init(){
   }
   tabs.forEach(tab=>tab.onclick=()=>shot(tab.dataset.shot));
   shot("start");
+  readTiming().then(value=>{timing=value;updateClock();});
   const initial=Number(new URLSearchParams(location.search).get("m"));
   choose(Math.max(0,rows.findIndex(row=>row.guide_m===initial)));
   fetch("generated/projects/skyline/builds.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(log=>{

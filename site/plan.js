@@ -255,6 +255,10 @@ export const milestones = [
             ["4.160", "Verify booth paint, the protected gap and the angled edge in an independent drive reference"],
             ["4.161", "Connect six morning drive checks to the installed files, survey profile and saved notes"],
             ["4.162", "Match paint and ridge photos to the original reference packages before comparing them"],
+            ["4.163", "Convert guide metres to distance from the actual timing gate and retain existing notes"],
+            ["4.164", "Register original screenshots with the checked installation and prevent accidental reuse"],
+            ["4.165", "Check the low ground and possible vegetation on the left just past the Nagao start"],
+            ["4.166", "Find an independent view of the opening around 21 m beyond the start before placing a drain or more trees"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

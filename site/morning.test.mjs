@@ -1,6 +1,7 @@
 import {test} from "node:test";
+import {stops} from "./drive-check.mjs";
 import assert from "node:assert/strict";
-import {comparisons,selectBuild,tasks,points,trace} from "./morning.mjs";
+import {readings,comparisons,selectBuild,tasks,points,trace} from "./morning.mjs";
 
 const build=(number,installed=false,shot=false)=>({
   number,installed,features:[],size:6000,triangles:1200,trees:80,plants:16,
@@ -88,4 +89,21 @@ test("missing photographs, missing links or an unrelated change cannot substitut
   const earlier=chain();
   earlier.builds[0].captures={};
   assert.deepEqual(comparisons(earlier).map(x=>x.check),["ridge"]);
+});
+
+test("every card opens the named stop in the notebook",()=>{
+  for (const [m,name] of points){
+    const stop=stops.find(r=>r[0]===m);
+    assert.equal(stop?.[1],m===250?"Nagao":name);
+  }
+});
+
+test("the morning comparison keeps asphalt beside the actual paint or ridge sample",()=>{
+  const paint=(v,weak=0)=>({lines:[{faint:weak},{value:v},{},{value:66}]});
+  const ridge=(brightness,green)=>[{brightness,green},{brightness:70}];
+  assert.deepEqual(readings("paint",[paint(225),paint(220)]),["Centre white 225.0 → 220.0","Asphalt 66.0 → 66.0",""]);
+  assert.match(readings("paint",[paint(225,1),paint(220)])[2],/Low contrast/);
+  assert.deepEqual(readings("ridge",[ridge(85,9),ridge(82,6)]),
+    ["Ridge brightness 85.0 → 82.0","Excess green 9.0 → 6.0","Road brightness 70.0 → 70.0"]);
+  assert.throws(()=>readings("other",[]));
 });

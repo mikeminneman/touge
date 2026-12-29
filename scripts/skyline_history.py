@@ -502,6 +502,7 @@ def rows(root, manifests, live=None):
                 "trees": index["trees"],
                 "plants": index.get("ground_cover", 0),
                 "collision": cost["collision_sha256"],
+                "stage": data["hashes"].get("stage.json"),
             }
         )
     _require(out, "No matched archives")

@@ -143,4 +143,15 @@ on the route stays in the review queue.
 
 Use the same car, camera, time of day and weather when comparing builds. Check that the installed package matches the selected archive before and after the session. Save only the corresponding views in `site/generated/projects/skyline/drive/bN`, where N is that verified archive number. Keep the original JPEGs local. Use `start.jpg`, `park.jpg` and `intro.jpg` when available. The latter two views may use moving cameras.
 
-In that folder, `captures.json` contains the archive's `hashes.report` value under `report` and a `views` object keyed by available view names without extension. Each view needs `sha256` of the original capture and a short `caption`. Rerun `uv run --frozen python scripts/skyline_history.py --mods $mods`. The viewer compares only registered views and keeps the ten manual checkpoint results separate. The hashes guard against swapped files after registration. Matching an image to the game session remains an operator check.
+In that folder, `captures.json` contains the archive's `hashes.report` value under `report` and a `views` object keyed by available view names without extension. Each view needs `sha256` of the original capture and a short `caption`. Rerun `uv run --frozen python scripts/skyline_history.py --mods $mods`. The viewer compares only registered views and keeps the 20 manual checkpoint results separate. The hashes guard against swapped files after registration. Matching an image to the game session remains an operator check.
+
+For a fresh capture set use the importer below in place of creating that folder by hand. Keep the original images in the private input folder. Supply the archive number and as many named views as you have from the same session. The importer creates the local registration once, verifies the six live files against the archive, then refreshes the review index. It leaves the installation alone. It requires a 1920 × 1080 start view for the built-in comparison. Other sizes can still be reviewed outside the fixed sampling areas. It rejects repeated images and existing capture folders.
+
+```powershell
+uv run --frozen python scripts/skyline_capture.py --mods $mods --build $number `
+  --view park "$photos/park.jpg" "Service menu with bonnet open" `
+  --view intro "$photos/intro.jpg" "Rear view before the countdown" `
+  --view start "$photos/start.jpg" "Clear noon, bonnet view, zero timer"
+```
+
+Read the registered [stationary comparison and drive guide](DRIVE_REVIEW.md#six-stops-on-the-morning-drive). Retain the original full-resolution files for review. Avoid resizing an unmatched capture to fit a test.

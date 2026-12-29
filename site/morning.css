@@ -47,6 +47,7 @@ svg{display:block;width:100%;height:88px}
 .number{color:var(--mint);font-size:1.2rem}
 .watch[data-result=flag] .number{color:var(--accent)}
 .watch small{color:var(--muted);font-size:.84rem}
+.watch .timed{display:block;color:var(--mint);font-variant-numeric:tabular-nums}
 .lab{padding:24px;background:#1b292d;border-left:3px solid var(--accent)}
 footer{margin-top:25px}footer p{font-size:.8rem;max-width:95ch;margin:8px 0}
 @media(max-width:850px){
@@ -58,3 +59,14 @@ footer{margin-top:25px}footer p{font-size:.8rem;max-width:95ch;margin:8px 0}
 }
 @media(max-width:490px){.pin{height:20px;width:20px;font-size:.72rem}header{font-size:10px}.title{margin:16px 0}.buttons a{font-size:.84rem}}
 @media(max-width:630px){.pin:first-child{translate:0 -12px}.pin:nth-child(2){translate:0 13px}.graph{margin-top:36px}}
+#pairs{margin:25px 0;padding-top:18px;border-top:1px solid var(--line)}
+#pairs>p:not(.tag){margin:9px 0 18px;max-width:92ch}
+.pair{margin:16px 0;display:grid;grid-template-columns:minmax(220px,.7fr) 1fr 1fr;align-items:center;gap:14px}
+.pair-text{font-variant-numeric:tabular-nums}
+.pair-text p{font-size:.86rem;margin-top:3px}
+.pair-text a{display:inline-block;margin-top:7px;font-size:.86rem}
+.crop{overflow:hidden;aspect-ratio:3;position:relative}
+.crop img{position:absolute}
+.pair figcaption{position:static;font:600 .8rem/1.45 ui-monospace,monospace;padding:5px 10px;background:transparent}
+@media(max-width:900px){.pair{grid-template-columns:1fr 1fr}.pair-text{grid-column:1/-1}}
+@media(max-width:580px){.pair{grid-template-columns:1fr;gap:8px;margin-top:24px}}

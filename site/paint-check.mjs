@@ -52,7 +52,7 @@ export function readLines(width,height,pixel) {
   return {lines,count:readings[0].length};
 }
 
-function fromImage(image){
+export function fromImage(image){
   if (!image.complete || !image.naturalWidth) throw Error("Waiting for a local capture.");
   const canvas=document.createElement("canvas");
   canvas.width=1920; canvas.height=bottom-top+1;

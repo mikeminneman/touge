@@ -120,3 +120,18 @@ Use the [drive card](http://127.0.0.1:8711/morning.html) after refreshing the in
 For each colour change keep the preceding manifest intact. The private history builder resolves its SHA-256 to one earlier archive and checks the feature change, collision, tree and plant counts and merged triangle count. Compare the packages separately as described in [the colour trial](GROVE_FINISH.md). Only a pair with both stationary photos gets a shortcut. Selecting an older pair from the card keeps the notebook on the drive build. A different car, view, time or weather can invalidate a visual comparison even when the archive links match.
 
 Check the service park as soon as it appears and through the menu sweep. At the start, capture the bonnet at zero speed and zero time. Repeat after several seconds with the same camera. Verify the stripe samples, horizon and road control in both frames. Track any temperature or lighting difference between sessions. Record the actual drive, replay, finish clock and frame times separately.
+
+### Guide stations and timed kilometres
+
+After archiving a new stage, run these steps with the reviewed build manifest, archive number and mod folder. For the [private capture importer](JUNCTIONS.md#registering-private-game-captures), verify each original against the session before registration.
+
+```powershell
+uv run --frozen python scripts/skyline_timing.py $manifest --archive $number
+uv run --frozen python scripts/skyline_history.py --mods $mods
+```
+
+The timing exporter validates the guide, mesh, road, prepared stage, collision file, ride frame and archived report together. It maps the survey guide to accumulated horizontal distance along the exported centreline. The first timing gate sets zero. All gate positions are retained. Additional samples limit the difference from this model to 1 cm along the route. The bound describes interpolation within the model. It says nothing about independent survey accuracy or the precision of the distance display in the car.
+
+The card and log read the local timing data only for matching stage and collision digests. Without that match the card keeps just guide metres and the notebook marks its approximate kilometres with ≈. Checkpoint notes keep their original keys in both cases. For example, guide 13,840 m is a reminder on the final approach at about 13.581 km timed, approximately 16 m before the finish.
+
+At Nagao, [compare the saved starts](http://127.0.0.1:8711/morning.html#pairs). The browser displays two regions from the original JPEGs. The white reading is the median along the centre track from the paint inspector. The ridge reading uses the fixed forest rectangle defined above. Each has its own asphalt control. Use the full-frame inspector to check sample alignment. A note on Build 43 can remain selected while inspecting the previous white paint pair.

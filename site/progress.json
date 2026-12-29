@@ -241,9 +241,31 @@
     "4.159": "active",
     "4.160": "blocked",
     "4.161": "done",
-    "4.162": "active"
+    "4.162": "active",
+    "4.163": "done",
+    "4.164": "done",
+    "4.165": "done",
+    "4.166": "blocked"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "The softer white stays visible at rest",
+      "text": "All three white stripes lost about seven brightness levels in Build 42. Bare asphalt moved by less than one level. The near paint shows more variation in the new photo. Open Morning to compare the originals, then check the markings under trees in motion."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "The note and the timer now agree",
+      "text": "The log matches each survey stop to the exported route. Look for Kojiri at 4.670 km and the southern toll approach at 12.597 km. The last note is just before the finish. The older guide positions and saved notes are unchanged."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Keep the dip beside the start",
+      "text": "Two airborne flight strips show lower ground on both sides at about 21 m. There may be a crossing beneath the road. The available returns do not establish what connects the two sides. The artist recommends keeping the narrow lip clear."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -1793,6 +1815,22 @@
         "4.162"
       ],
       "caption": "Choose the six numbered stops on the survey profile. Open a 3D view or add a note for the installed build. The guide starts about 250 m before the timing line."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Nagao · the dip beyond the start",
+      "key": "nagao-bench",
+      "short": "Low ground",
+      "order": 18,
+      "label": "See the cross-section",
+      "src": "generated/projects/skyline/Nagao-bench.html",
+      "requires": "generated/projects/skyline/Nagao-bench.html",
+      "tasks": [
+        "4.165",
+        "4.166"
+      ],
+      "caption": "The orange points sit well below the near road edge. Compare both sides in the cross-section. Two separate flight strips support the opening. Its purpose remains unknown."
     }
   ],
   "pilot": {

@@ -1,12 +1,15 @@
-import {archived,gameViews,historyInfo,logKey,restore} from "./drive-check.mjs";
+import {fromImage} from "./paint-check.mjs";
+import {patches,readCapture} from "./ridge-check.mjs";
+import {readTiming,timingFor} from "./gate-timing.mjs";
+import {archived,gameViews,historyInfo,logKey,restore,timingLabel} from "./drive-check.mjs";
 
 export const points=[
  [250,"Nagao start","Watch the ridge on the right and the three painted lines. Look for flicker, popping trees or distracting repetition as you move.","&pitch=3&yaw=12"],
  [710,"Hakone toll","Stay in the through lane. Watch the shadow under the roof, the concrete on the left and any grass breaking through the exit.","&pitch=0"],
- [4915,"Kojiri fork","Follow the right fork. Check the island, paint and the edge of the side road. Does the car stay settled across the join?","&pitch=-6"],
+ [4915,"Kojiri fork","Stay on the main road between the two islands. Check the paint and the edge of the side road. Does the car stay settled across the join?","&pitch=-6"],
  [7900,"Middle join","Watch for a bump, grip change or steering kick. Farther on, look for daylight past the right shoulder near 9,948 m.","&pitch=-5"],
  [11447,"Minami descent","Check the broken centre stripe through the left bend and the red markings on the descent. Watch for a flat strip outside the left edge near 12,206 m.","&pitch=-7"],
- [12857,"South toll","Check the road lettering and tree line above the offices. Look for grass on the apron and a sudden horizon cut. Confirm the final timing at Hakone Pass.","&pitch=0"]
+ [12857,"Toll approach","Check the road lettering and tree line above the offices. Look for grass on the apron and a sudden horizon cut. Confirm the final timing at Hakone Pass.","&pitch=0"]
 ];
 
 export function selectBuild(history) {
@@ -84,18 +87,61 @@ function make(tag,value,css=""){
 function remote(node,href){
   node.href=href; node.target="_blank"; node.rel="noopener"; return node;
 }
+export function readings(check,results) {
+  const show=field=>results.map(field).map(v=>v.toFixed(1)).join(" → ");
+  if (check==="paint"){
+    const weak=results.some(r=>r.lines.some(line=>line.faint>0));
+    return ["Centre white "+show(r=>r.lines[1].value),"Asphalt "+show(r=>r.lines[3].value),
+      weak?"Low contrast detected. Inspect the samples before judging the paint.":""];
+  }
+  if (check!=="ridge")throw Error("Unknown comparison.");
+  return ["Ridge brightness "+show(r=>r[0].brightness),"Excess green "+show(r=>r[0].green),
+    "Road brightness "+show(r=>r[1].brightness)];
+}
+
+async function comparePair(history,{check,left,right,href}) {
+  const frames=gameViews(history,"start");
+  const images=await Promise.all([left,right].map(async n=>{
+    const picture=new Image();
+    picture.alt="Build "+n+" · "+(check==="paint"?"Nagao stripes":"Nagao ridge");
+    picture.src=frames.find(f=>f.number===n).src;
+    await picture.decode();
+    if(picture.naturalWidth!==1920||picture.naturalHeight!==1080)throw Error("Incompatible framing.");
+    return picture;
+  }));
+  const paint=check==="paint", title=paint?"White road paint":"Distant forest";
+  const measures=images.map(image=>paint?fromImage(image):patches.map(p=>readCapture(image,p).stats));
+  const row=make("div","","pair"), words=make("div","","pair-text");
+  words.append(make("h3",title));
+  for(const value of readings(check,measures)){
+    if(value)words.append(make("p",value));
+  }
+  words.append(remote(make("a","Inspect the samples ↗"),href));
+  row.append(words);
+  const [x,y,w,h]=paint?[720,450,522,174]:[1290,220,615,205];
+  for (const [i,img] of images.entries()) {
+    const photo=make("figure",""),crop=make("div","","crop");
+    img.style.cssText="width:"+1920*100/w+"%;left:"+(-x*100/w)+"%;top:"+(-y*100/h)+"%";
+    crop.append(img);
+    photo.append(crop,make("figcaption","Build "+[left,right][i]));
+    row.append(photo);
+  }
+  return row;
+}
+
 async function start(){
   const read=async file=>{
     const r=await fetch("generated/projects/skyline/"+file+".json",{cache:"no-store"});
     if(!r.ok)throw Error("Missing local drive inputs. Refresh the ride and build history.");
     return r.json();
   };
-  const [history,ride]=await Promise.all([read("builds"),read("ride/index")]);
+  const [history,ride,timing]=await Promise.all([read("builds"),read("ride/index"),readTiming()]);
   const {row,frame,info}=selectBuild(history);
   const {path,marks}=trace(ride), number=row.number;
+  const clock=timingFor(timing,row,ride);
   const when=new Date(history.checked).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
   $("status").textContent="Build "+number+(info.matched?" · Installed at check":" · Archive only");
-  $("check").textContent=(info.matched?"All six files matched at the installation check on ":"No installed build matched at the check on ")+when+
+  $("check").textContent=(info.matched?"All six files matched at the installation check on ":"Archive only. Installation was unverified at the check on ")+when+
     ". The latest archive is Build "+info.latest+". "+(info.same?"All recorded builds share the same collision mesh. ":"Collision varies across builds. ")+
     "A parked check cannot verify the route in motion or the frame rate.";
   $("credit").textContent=ride.credit;
@@ -118,9 +164,26 @@ async function start(){
     $("frame").src=frame.src;
     $("source").textContent="Game capture · Build "+number+" · Stationary";
   } else unavailable();
-  for (const {label,left,right,href} of comparisons(history)){
-    $("comparisons").append(remote(make("a",label+" · "+left+" vs "+right+" ↗"),href));
+  const pairs=comparisons(history);
+  if (pairs.length) {
+    $("pairs").hidden=false;
+    const link=make("a","See before and after ↓");
+    link.href="#pairs";
+    $("comparisons").append(link);
+    for(const pair of pairs){
+      const {label,left,right,href}=pair;
+      $("comparisons").append(remote(make("a",label+" · "+left+" vs "+right+" ↗"),href));
+      const holder=make("div","Loading "+label.toLowerCase()+"…");
+      $("views").append(holder);
+      comparePair(history,pair).then(row=>holder.replaceWith(row)).catch(()=>{
+        holder.textContent="Could not read the matching "+label.toLowerCase()+" captures.";
+      });
+    }
   }
+  fetch("generated/projects/skyline/Nagao-bench.html",{method:"HEAD"}).then(r=>{
+    if (r.ok) $("bench").hidden=false;
+  }).catch(()=>{});
+
   function loadNotes(){
     let raw;
     try{raw=localStorage.getItem(logKey(number));}catch{raw=null;}
@@ -136,7 +199,9 @@ async function start(){
       pin.style.left=marks[i][0]/10+"%";pin.style.top=marks[i][1]/.8+"%";
       $("pins").append(pin);
       const title=make("div","");
-      title.append(make("h3",row.name),make("small",fmt(row.m)+" m · "+({pass:"Passed",flag:"Flagged"}[row.result]??"Unreviewed")));
+      title.append(make("h3",row.name));
+      if(clock)title.append(make("small",timingLabel(row.m,clock),"timed"));
+      title.append(make("small",fmt(row.m)+" m · "+({pass:"Passed",flag:"Flagged"}[row.result]??"Unreviewed")));
       const buttons=make("div","","links");
       buttons.append(remote(make("a","3D view ↗"),row.scene),remote(make("a","Log ↗"),row.log));
       item.append(make("span",String(i+1).padStart(2,"0"),"number"),title,make("p",row.text),buttons);
@@ -147,7 +212,7 @@ async function start(){
   loadNotes();
   $("message").hidden=true;
   $("review").hidden=false;
-  if(/^#at-\d+$/.test(location.hash))$(location.hash.slice(1))?.scrollIntoView();
+  if(/^#(?:at-\d+|pairs)$/.test(location.hash))$(location.hash.slice(1))?.scrollIntoView();
 }
 
 if(typeof document!=="undefined")start().catch(error=>{

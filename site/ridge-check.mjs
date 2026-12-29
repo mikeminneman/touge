@@ -46,7 +46,7 @@ export function ridgeSample(width,rows,patch,pixel) {
   return {n,brightness:brightness/n,green:green/n,detail:Math.sqrt(Math.max(0,squares/n-(total/n)**2))};
 }
 
-function readCapture(image,patch) {
+export function readCapture(image,patch) {
   if(!image.complete || !image.naturalWidth)throw Error("Waiting for a capture.");
   const canvas=document.createElement("canvas");
   const dx=40,dy=34;
