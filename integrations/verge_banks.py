@@ -97,12 +97,55 @@ def _same_mesh(mesh, xyz, faces):
     )
 
 
+def _painted(prepared, index):
+    """A painted approach must be present in both the prepared and packed TIN."""
+    from integrations import approach_paint as paint
+
+    record = f"render/{paint.LAYER}.json"
+    surface = "render/" + paint.SURFACE
+    active = (prepared / record).is_file()
+    pins = index.get("hashes", {})
+    _require(
+        active
+        == (prepared / surface).is_file()
+        == (record in pins)
+        == (surface in pins)
+        == ("approach_paint" in index)
+        and sum(m["name"] == paint.LAYER for m in index.get("meshes", ()))
+        == int(active),
+        "Missing or unexpected approach partition",
+    )
+    if active:
+        _require(
+            pins[record] == index["approach_paint"]["sha256"] == sha(prepared / record)
+            and pins[surface] == sha(prepared / surface),
+            "Stale approach preview",
+        )
+    return active
+
+
+def _apron_hits(prepared, preview, index, xy, radius):
+    """Protect the entire apron under both finishes, including painted interiors."""
+    layers = ["touge_apron"]
+    if _painted(prepared, index):
+        layers.append("touge_approach_paint")
+    polygons = []
+    for layer in layers:
+        v, f = vc.verge_sites._mesh(preview, index, layer)
+        polygons.append(sh.polygons(v[f, :2]))
+    return sh.STRtree(np.concatenate(polygons)).query(
+        sh.points(xy), predicate="dwithin", distance=radius + 4
+    )[0]
+
+
 def _partition(prepared, preview, index, terrain, origin):
     """Reconcile each disjoint display stream with the last registered TIN."""
     lining = "render/touge_gutter.json"
     enabled = (prepared / lining).is_file()
+    painted = _painted(prepared, index)
     _require(
-        (lining in index["hashes"]) == enabled
+        (not painted or enabled)
+        and (lining in index["hashes"]) == enabled
         and sum(m["name"] == "touge_gutter" for m in index["meshes"]) == int(enabled),
         "Missing or stale gutter partition",
     )
@@ -118,11 +161,29 @@ def _partition(prepared, preview, index, terrain, origin):
                 index["hashes"].get(key) == sha(prepared / key),
                 "Stale gutter preview",
             )
-        vertices, faces, ids, gutter = gutter_builder.read_surface(prepared)
+        if painted:
+            from integrations import approach_paint
+
+            vertices, faces, ids, gutter, white = approach_paint.read_surface(prepared)
+        else:
+            vertices, faces, ids, gutter = gutter_builder.read_surface(prepared)
     else:
         vertices, faces, ids = apron.read_surface(prepared)
         gutter = np.empty(0, dtype=int)
     xyz = vc.stage_preview.local(vertices, origin[2])
+    _same_mesh(vc.verge_sites._mesh(preview, index, "touge_apron"), xyz, faces[ids])
+    if painted:
+        _require(
+            len(white) == index["approach_paint"]["triangles"] > 0
+            and not np.intersect1d(white, ids).size,
+            "Invalid or overlapping approach paint",
+        )
+        _same_mesh(
+            vc.verge_sites._mesh(preview, index, "touge_approach_paint"),
+            xyz,
+            faces[white],
+        )
+        ids = np.r_[ids, white]
     keep = np.ones(len(faces), bool)
     keep[ids] = False
     if enabled:
@@ -132,7 +193,6 @@ def _partition(prepared, preview, index, terrain, origin):
             vc.verge_sites._mesh(preview, index, "touge_gutter"), xyz, faces[gutter]
         )
     _same_mesh(terrain, xyz, faces[keep])
-    _same_mesh(vc.verge_sites._mesh(preview, index, "touge_apron"), xyz, faces[ids])
     return xyz, faces, ids
 
 

@@ -92,6 +92,90 @@ def test_trimmed_partition_must_preserve_positions_and_topology(banks):
         banks._same_mesh((packed + [0, 0, 0.01], triangles), vertices, faces)
 
 
+def _display(banks, tmp_path, monkeypatch, painted=True):
+    """A divided apron, with one triangle each of grass and gutter outside."""
+    from integrations import approach_paint, gutter_builder
+
+    index = {"hashes": {}, "meshes": []}
+    files = ["touge_gutter.json", "touge_gutter.dds", gutter_builder.SURFACE]
+    if painted:
+        files.extend(["touge_approach_paint.json", approach_paint.SURFACE])
+    (tmp_path / "render").mkdir()
+    for file in files:
+        path = tmp_path / "render" / file
+        path.write_bytes(file.encode())
+        index["hashes"]["render/" + file] = sha(path)
+    vertices = np.array(
+        [[x, 900, z] for z in (0, 20) for x in (0, 20, 40)], dtype="<f4"
+    )
+    faces = np.array([[0, 3, 4], [0, 4, 1], [1, 4, 5], [1, 5, 2]])
+    xyz = banks.vc.stage_preview.local(vertices, 900)
+    paving = np.array([0] if painted else [0, 1])
+    gutter, white = np.array([2]), np.array([1])
+    base = vertices, faces, paving, gutter
+    layers = {"touge_apron": paving, "touge_gutter": gutter, "ground": [3]}
+    if painted:
+        index["approach_paint"] = {
+            "sha256": index["hashes"]["render/touge_approach_paint.json"],
+            "triangles": 1,
+        }
+        layers["touge_approach_paint"] = white
+        monkeypatch.setattr(approach_paint, "read_surface", lambda _: (*base, white))
+    else:
+        monkeypatch.setattr(gutter_builder, "read_surface", lambda _: base)
+    for layer, ids in layers.items():
+        v, f = banks.vc.stage_preview.packed(xyz, faces[ids])
+        file = tmp_path / (layer + ".bin")
+        file.write_bytes(v.tobytes() + f.tobytes())
+        index["meshes"].append(
+            {
+                "name": layer,
+                "file": file.name,
+                "vertices": len(v),
+                "indices": f.size,
+                "sha256": sha(file),
+            }
+        )
+    terrain = banks.vc.verge_sites._mesh(tmp_path, index, "ground")
+    return tmp_path, tmp_path, index, terrain, [0, 0, 900]
+
+
+@pytest.mark.parametrize("painted", [False, True])
+def test_protected_paving_includes_white_faces_and_setback(
+    banks, tmp_path, monkeypatch, painted
+):
+    args = _display(banks, tmp_path, monkeypatch, painted)
+    xyz, faces, ids = banks._partition(*args)
+    assert xyz[1].tolist() == [20, 0, 0] and ids.tolist() == [0, 1]
+    assert faces[ids].tolist() == [[0, 3, 4], [0, 4, 1]]
+    # The first two roots are >5 m from asphalt when the second face is white.
+    xy = np.array([[17, -2], [17, 5], [17, 5.001], [2, -17]])
+    hits = banks._apron_hits(*args[:3], xy, np.ones(len(xy)))
+    assert set(hits) == {0, 1, 3}
+
+
+@pytest.mark.parametrize("fault", ["mesh", "receipt", "surface", "layer", "count"])
+def test_bad_approach_partition_rejected(banks, tmp_path, monkeypatch, fault):
+    args = _display(banks, tmp_path, monkeypatch)
+    index = args[2]
+    if fault == "mesh":
+        # Rehash a plausible white stream that duplicates the asphalt face.
+        layer = index["meshes"][-1]
+        path = tmp_path / layer["file"]
+        path.write_bytes((tmp_path / "touge_apron.bin").read_bytes())
+        layer["sha256"] = sha(path)
+    elif fault == "receipt":
+        index["approach_paint"]["sha256"] = "stale"
+    elif fault == "surface":
+        (tmp_path / "render/touge_approach_surface.glb").write_bytes(b"stale")
+    elif fault == "layer":
+        index["meshes"].pop()
+    else:
+        index["approach_paint"]["triangles"] += 1
+    with pytest.raises(ValueError, match="approach|partition"):
+        banks._partition(*args)
+
+
 def test_each_gate_requires_original_returns_in_plan_and_height(banks):
     rng = np.random.default_rng(61)
     points = rng.normal(size=(320, 3))

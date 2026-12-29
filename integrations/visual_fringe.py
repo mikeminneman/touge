@@ -23,7 +23,7 @@ from touge.project import sha
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from integrations import marker_builder, visual_footprint, visual_planting
+from integrations import marker_builder, verge_banks, visual_footprint, visual_planting
 from integrations import verge_corridor as vc
 from integrations import visual_native as native
 from integrations import visual_woods as woods
@@ -200,10 +200,7 @@ def _unoccupied(
         sh.points(xy * [1, -1]), predicate="dwithin", distance=radius + 0.25
     )
     _require(not len(j), "Fringe overlaps marker")
-    v, f = vc.verge_sites._mesh(preview, index, "touge_apron")
-    j, _ = sh.STRtree(sh.polygons(v[f, :2])).query(
-        sh.points(xy), predicate="dwithin", distance=radius + 4
-    )
+    j = verge_banks._apron_hits(prepared, preview, index, xy, radius)
     _require(not len(j), "Fringe overhangs apron")
     plants = np.asarray(plan["sites"])
     j, _ = sh.STRtree(sh.points(xy)).query(

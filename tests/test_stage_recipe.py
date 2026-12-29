@@ -304,6 +304,7 @@ def test_unsafe_name_rejected_before_file_access(repo, bad):
         "[options]\naprons = 1",
         "[options]\ngrove_detail = true",
         "[options]\nbranch_apron = true",
+        "[options]\nslip_road = true",
         "[options]\ngutters = true",
         "[options]\nterrain_guard = true",
         '[options]\nleaf_strength = "0.73"',

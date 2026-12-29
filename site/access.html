@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touge · The second approach to Kojiri</title>
+<link rel="stylesheet" href="stage.css">
+<style>
+body{max-width:1150px;padding:18px 24px 26px;font-size:15px}
+header{padding-bottom:12px;border-bottom:1px solid var(--line)}
+header span,footer,dt,.hint{color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(285px,1.1fr) minmax(285px,1fr);gap:clamp(20px,3vw,44px);margin:20px auto}
+h1{font-size:clamp(26px,3vw,38px);line-height:1.07;margin:6px 0 12px}
+h2{font-size:19px;margin:0}
+.kicker{color:var(--ember);font:600 12px/1.6 monospace;letter-spacing:.08em;text-transform:uppercase}
+p{max-width:62ch;line-height:1.45;margin:10px 0}
+button{border:1px solid var(--line);font:600 14px system-ui;padding:8px 11px;border-radius:6px;background:#14292c;color:var(--paper)}
+button:hover{border-color:var(--mint)}
+button[aria-pressed=true]{background:var(--mint);color:#102325}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--ember);outline-offset:3px}
+.controls{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+#map{width:100%;height:clamp(385px,68vh,655px);aspect-ratio:auto;display:block;border:1px solid #364f51;border-radius:9px;cursor:crosshair;touch-action:pan-y}
+#key{display:flex;flex-wrap:wrap;gap:6px 15px;margin-top:10px;font-size:13px}
+#key span:before{display:inline-block;content:"";background:var(--swatch);width:11px;height:11px;border-radius:3px;margin-right:6px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:17px 0 10px}
+dd{margin:5px 0 0;font-size:clamp(20px,2.1vw,27px);font-weight:650;color:var(--mint)}
+.red{color:#ff9272}
+.wrap{border-top:1px solid var(--line);margin-top:15px;padding-top:14px}
+.reading{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;margin:13px 0 0}
+.reading dd{font:600 15px/1.25 monospace;color:var(--paper)}
+#status{font-size:13px;margin-top:10px}
+summary{cursor:pointer;color:var(--mint);font-size:14px}
+details{margin-top:16px}
+footer{display:block;border-top:1px solid var(--line);padding:11px 0 0;line-height:1.5}
+@media(max-width:745px){body{padding:12px}.layout{grid-template-columns:1fr;gap:13px}#map{height:52vh}header span{font-size:11px}.controls{gap:4px}button{font-size:13px;padding:8px}}
+</style>
+</head>
+<body>
+<header><a href="index.html#m/4">← TOUGE / MILESTONE 04</a><span>KOJIRI &nbsp; · &nbsp; GUIDE 4,973 m</span></header>
+<main class="layout">
+<section aria-label="Survey map">
+  <div class="controls" id="modes" aria-label="Evidence layer">
+    <button data-mode="before" aria-pressed="false">Before</button>
+    <button data-mode="paving" aria-pressed="true">New paving</button>
+    <button data-mode="mobile" aria-pressed="false">Vehicle scan</button>
+  </div>
+  <canvas id="map" tabindex="0" aria-label="Kojiri access road plan. Select a triangle for its survey data or use the review buttons."></canvas>
+  <div id="key"></div>
+</section>
+<section>
+  <div class="kicker">Survey review &nbsp; / &nbsp; Side road</div>
+  <h1>The second approach to Kojiri</h1>
+  <p>The approach branches off to the left before the junction. The vehicle scan covers part of the turn. The outer section relies mainly on airborne measurements and aerial photography.</p>
+  <dl class="stat">
+    <div><dt>Added paving</dt><dd id="area">—</dd></div>
+    <div><dt>Faces held back</dt><dd id="held">—</dd></div>
+    <div><dt>Scan conflicts</dt><dd id="conflict" class="red">—</dd></div>
+  </dl>
+  <p class="hint" id="status">Reading the local survey…</p>
+  <div class="wrap">
+    <h2 id="name" aria-live="polite">Inspect a triangle</h2>
+    <p id="note"></p>
+    <div class="controls">
+      <button id="previous" aria-label="Previous conflict">←</button>
+      <button id="next">Next conflict →</button>
+      <button id="overview">Full map</button>
+    </div>
+    <dl class="reading">
+      <div><dt>Mobile height difference</dt><dd id="error">—</dd></div>
+      <div><dt>Probe radius</dt><dd id="reach">—</dd></div>
+      <div><dt>Survey easting</dt><dd id="east">—</dd></div>
+      <div><dt>Survey northing</dt><dd id="north">—</dd></div>
+    </dl>
+  </div>
+  <details><summary>How to read this comparison</summary>
+    <p>The axes run forward and left along the local road tangent, in metres. Coordinates refer to each triangle’s centre in EPSG:6676. Click the coloured shapes for details.</p>
+    <p>Four points on each triangle are compared with the median of the nearest three occupied 4 cm cells. All three neighbours must be within 7 cm at every probe. The readout is the largest absolute height difference. Withhold the face if this exceeds 10 cm. Missing coverage is a separate result.</p>
+    <p>This is a display change. The tyre surface, timing and route remain unchanged. Some original rejections are still visible at the join. The new paving stops 44 m left of the main guide where the terrain becomes uncertain.</p>
+  </details>
+  <p><a id="drive" href="pass.html?project=skyline&amp;map=0&amp;m=4954&amp;layer=reference&amp;vs=27&amp;pitch=-9">Open the turn in Build 27 ↗</a></p>
+</section>
+</main>
+<footer>Survey adapted from <a href="https://registry.opendata.aws/virtual_shizuoka/">Virtual Shizuoka FY2019</a> by Shizuoka Prefecture via AIGID. Airborne ground and ortho, mobile ground 08MF8048 and 08MF8049 under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Guide © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</footer>
+<script type="module" src="access.mjs"></script>
+</body>
+</html>

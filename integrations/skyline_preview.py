@@ -483,6 +483,10 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             from integrations import branch_apron
 
             branch_apron.verify(prepared, build)
+            if "slip_review" in reviewed:
+                from integrations import slip_road
+
+                slip_road.verify(prepared)
         elif report and "material_review" in reviewed:
             from integrations import apron_review
 
@@ -645,6 +649,19 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         index["notes"][-1] = (
             "Marker positions and finish are procedural driving aids. The muted insert has no verified reflector colour."
         )
+    if paving in hashes and "slip_review" in reviewed:
+        access = reviewed["slip_review"]
+        index["slip_road"] = {
+            "sha256": hashes[paving],
+            "triangles": access["new_paving"],
+            "area_m2": access["added_m2"],
+            "mobile_disagreements": sum(
+                len(row["groups"]["disagree"]["faces"]) for row in access["sections"]
+            ),
+        }
+        index["notes"].append(access["warning"])
+        if access["credit"] not in index["sources"]:
+            index["sources"].append(access["credit"])
     if has_approach:
         raw = (prepared / approach).read_bytes()
         _require(

@@ -135,6 +135,7 @@ def test_margin_hook_refuses_unrecognized_source():
     [
         ("--aprons --compact --apron-review", "--apron-review requires"),
         ("--aprons --compact --apron-edges --branch-apron", "--branch-apron requires"),
+        ("--slip-road", "--slip-road requires --branch-apron"),
         ("--aprons --apron-edges --apron-review", "--apron-review requires"),
         ("--aprons --fork-paint", "--fork-paint requires"),
         ("--compact --fork-paint", "--fork-paint requires"),

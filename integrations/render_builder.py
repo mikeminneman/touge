@@ -133,6 +133,7 @@ def main():
     parser.add_argument("--apron-edges", action="store_true")
     parser.add_argument("--apron-review", action="store_true")
     parser.add_argument("--branch-apron", action="store_true")
+    parser.add_argument("--slip-road", action="store_true")
     parser.add_argument("--fork-paint", action="store_true")
     parser.add_argument("--center-dashes", action="store_true")
     parser.add_argument("--approach-paint", action="store_true")
@@ -154,6 +155,8 @@ def main():
         parser.error("--apron-review requires --apron-edges and --compact")
     if args.branch_apron and not args.apron_review:
         parser.error("--branch-apron requires --apron-review")
+    if args.slip_road and not args.branch_apron:
+        parser.error("--slip-road requires --branch-apron")
     if args.fork_paint and not (args.aprons and args.compact):
         parser.error("--fork-paint requires --aprons and --compact")
     if args.center_dashes and not (args.aprons and args.compact):
@@ -184,6 +187,8 @@ def main():
         from integrations import apron_review
     if args.branch_apron:
         from integrations import branch_apron
+    if args.slip_road:
+        from integrations import slip_road
     if args.fork_paint:
         from integrations import fork_paint
     if args.center_dashes:
@@ -216,6 +221,9 @@ def main():
             )
         if args.branch_apron:
             branch = branch_apron.verify(args.stage, report)
+            if args.slip_road:
+                access = slip_road.verify(args.stage)
+                print("Access paving", access["new_paving"], access["added_m2"])
             print("Branch apron", {k: v for k, v in branch.items() if k != "groups"})
         elif args.apron_review:
             print("Reviewed approaches", apron_review.verify(args.stage, report))
@@ -283,6 +291,8 @@ def main():
             info = apron_review.prepare(args.stage, args.survey, info)
         if args.branch_apron:
             info = branch_apron.prepare(args.stage, args.survey, info)
+        if args.slip_road:
+            info = slip_road.prepare(args.stage, args.survey, info)
         apron.patch(private.with_name("Visuals.cs"), info)
     if args.gutters:
         plan = args.stage.parent.parent / "plant-plan.json"

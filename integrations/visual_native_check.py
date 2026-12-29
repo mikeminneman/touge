@@ -109,9 +109,27 @@ def _component(key, row, ids, actual):
     )
 
 
+def _approach(plan, visuals):
+    """The plant pass precedes paint creation. Require the final display hash."""
+    key = "touge_approach_paint"
+    _require(
+        ("approach_sha256" in plan) == (key in visuals)
+        and (
+            key not in visuals
+            or (
+                "gutter_sha256" in plan
+                and re.fullmatch("[0-9a-f]{64}", plan["approach_sha256"])
+                and plan["approach_sha256"] == visuals[key]["surface_sha256"]
+            )
+        ),
+        "Stale native cover approach paint",
+    )
+
+
 def _verify(stage, report):
     plan = stage["validation"]["native_cover"]
     visuals = report["cell"]["visuals"]
+    _approach(plan, visuals)
     _require(
         stage["id"] == report["stage"]
         and report["checks"]["done"] is True

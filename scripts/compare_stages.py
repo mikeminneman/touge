@@ -103,7 +103,8 @@ def _render(folder, stage, v, hashes):
     render = folder / "render"
     values, masks, counts = {}, {}, {}
     active = dict.fromkeys(
-        ("terrain_guard", "apron_edges", "apron_review", "branch_apron"), False
+        ("terrain_guard", "apron_edges", "apron_review", "branch_apron", "slip_road"),
+        False,
     )
     if "touge_surface_sha256" in v:
         grid = render_builder.surface_info(folder)
@@ -173,7 +174,13 @@ def _render(folder, stage, v, hashes):
                     apron_edges="edge_alignment" in info,
                     apron_review="material_review" in info,
                     branch_apron="branch_review" in info,
+                    slip_road="slip_review" in info,
                 )
+                if active["slip_road"]:
+                    from integrations import slip_road
+
+                    receipt = slip_road.verify(folder)
+                    counts["access_paving_faces"] = receipt["new_paving"]
                 refined = info["refined_sha256"]
                 seams = info["refinement"]
             else:

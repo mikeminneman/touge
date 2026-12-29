@@ -209,6 +209,9 @@ export const milestones = [
             ["4.114", "Test narrower roadside markers without changing their anchor points"],
             ["4.115", "Compare service park positions against the survey, approach and replay views"],
             ["4.116", "Test a joined turf mesh around the Kojiri island without moving the kerb"],
+            ["4.117", "Map the other sudden shoulder drops and compare them against measured ground"],
+            ["4.118", "Trace the white line, stop marking and arrow on the second Kojiri approach"],
+            ["4.119", "Count the embedded reflector texture and compare marker shape in package reviews"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

@@ -25,6 +25,7 @@ SWITCHES = {
     "apron_edges": "ApronEdges",
     "apron_review": "ApronReview",
     "branch_apron": "BranchApron",
+    "slip_road": "SlipRoad",
     "fork_paint": "ForkPaint",
     "center_dashes": "CenterDashes",
     "approach_paint": "ApproachPaint",
@@ -51,6 +52,7 @@ NEEDS = {
     "apron_edges": {"aprons"},
     "apron_review": {"apron_edges", "island", "compact_surface"},
     "branch_apron": {"apron_review"},
+    "slip_road": {"branch_apron"},
     "approach_paint": {"branch_apron", "gutters"},
     "fork_paint": {"compact_surface", "aprons"},
     "center_dashes": {"compact_surface", "aprons"},
@@ -67,6 +69,7 @@ REGISTERS = {
     "fixtures": "fixtures.toml",
     "apron_review": "apron-review.toml",
     "branch_apron": "branch.toml",
+    "slip_road": "slip.toml",
     "approach_paint": "approach-paint.toml",
     "fork_paint": "fork-paint.toml",
     "center_dashes": "center-dashes.toml",
@@ -437,6 +440,8 @@ def plan(project, target=None, allocations=(), compare=()):
     ]
     if opts.get("relief", "off") != "off":
         registers.append(f"routes/{project}.relief.json")
+    if opts.get("slip_road"):
+        registers.append(f"routes/{project}.landing.toml")
     generation = [
         f"routes/{project}.toml",
         f"{ir}/stage.json",

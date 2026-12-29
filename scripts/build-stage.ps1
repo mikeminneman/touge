@@ -26,6 +26,7 @@ param(
     [switch]$ApronEdges,
     [switch]$ApronReview,
     [switch]$BranchApron,
+    [switch]$SlipRoad,
     [switch]$ForkPaint,
     [switch]$CenterDashes,
     [switch]$ApproachPaint,
@@ -70,6 +71,9 @@ if ($CompareInstalled -and (-not $ArchiveNumber -or $Id -ne "TougeSkylinePilot")
     throw "Use -CompareInstalled with a numbered Skyline archive"
 }
 if ($ApronEdges -and -not $Aprons) { throw "-ApronEdges requires -Aprons" }
+if ($SlipRoad -and -not $BranchApron) {
+    throw "-SlipRoad requires -BranchApron"
+}
 if ($BranchApron -and -not $ApronReview) {
     throw "-BranchApron requires -ApronReview"
 }
@@ -267,6 +271,7 @@ try {
         if ($ApronEdges) { $renderOptions += '--apron-edges' }
         if ($ApronReview) { $renderOptions += '--apron-review' }
         if ($BranchApron) { $renderOptions += '--branch-apron' }
+        if ($SlipRoad) { $renderOptions += '--slip-road' }
         if ($ForkPaint) { $renderOptions += '--fork-paint' }
         if ($CenterDashes) { $renderOptions += '--center-dashes' }
         if ($ApproachPaint) { $renderOptions += '--approach-paint' }
@@ -339,6 +344,7 @@ try {
             apron_edges=[bool]$ApronEdges
             apron_review=[bool]$ApronReview; fork_paint=[bool]$ForkPaint
             branch_apron=[bool]$BranchApron
+            slip_road=[bool]$SlipRoad
             center_dashes=[bool]$CenterDashes
             compact=[bool]$CompactSurface; slim_markers=[bool]$SlimMarkers; aprons=[bool]$Aprons
         }

@@ -50,10 +50,84 @@ def _clearance(mesh, xy, radius):
     return result
 
 
+def _horizontal(parts, xy):
+    """Project complete IR quads, preserving thin and vertical members."""
+    from integrations import utility_spans
+
+    quads = np.vstack(list(utility_spans._quads(parts)))
+    _require(np.isfinite(quads).all(), "Invalid projected strip bounds")
+    polygons = sh.convex_hull(sh.multipoints(quads[:, :, [0, 2]] * [1, -1]))
+    points = sh.points(xy)
+    (i, _), dist = sh.STRtree(polygons).query_nearest(
+        points, all_matches=False, return_distance=True
+    )
+    _require(len(i) == len(points), "Incomplete projected strip clearance")
+    result = np.empty(len(points))
+    result[i] = dist
+    return result
+
+
+def _utility(stage, xy, radius):
+    """Reserve complete projected spans, including the undersides of arms.
+
+    Source strip transforms use IR X east, Y up, Z south. A pole may
+    be hollow in plan, so reserve the area inside each pole as well.
+    """
+    from integrations import utility_spans as lines
+
+    obj = stage.get("objects", {})
+    summary = stage["validation"].get("utility")
+    present = {k for k in obj.get("templates", {}) if k.startswith(lines.PREFIX)}
+    if summary is None:
+        _require(
+            not present
+            and not any(
+                item["template"].startswith(lines.PREFIX)
+                for item in obj.get("instances", ())
+            ),
+            "Unregistered utility strip",
+        )
+        return None
+    parts = lines._selection(obj)
+    _require(
+        summary.get("enabled")
+        and present == parts.keys()
+        and len(parts) == summary["strips"] > 0
+        and lines._digest(parts) == summary["strip_sha256"],
+        "Stale utility placement",
+    )
+    roots = np.asarray(summary["roots"], dtype=float)
+    shaft = summary.get("camera", {}).get("terminal", {}).get("radius_m", lines.RADIUS)
+    _require(
+        roots.ndim == 2
+        and roots.shape[1] == 3
+        and len(roots)
+        and np.isfinite(roots).all()
+        and np.isfinite(shaft)
+        and shaft > 0,
+        "Invalid utility bounds",
+    )
+    result = _horizontal(parts, xy)
+    for centre in roots[:, [0, 2]] * [1, -1]:
+        result = np.minimum(result, np.linalg.norm(xy - centre, axis=1) - shaft)
+    return result - radius
+
+
 def exclusion(stage, prepared, preview, index, xy, radius):
     """Check added layers in plan view, including their interiors and overhangs."""
+    from integrations import path_fence
+
     keep = np.ones(len(xy), bool)
     checks = {}
+    fence = path_fence._registered(stage)
+    if fence is not None:
+        gap = _horizontal(fence[0], xy) - radius
+        keep &= gap > 0.35
+        checks["path_fence"] = gap
+    utility = _utility(stage, xy, radius)
+    if utility is not None:
+        keep &= utility > 0.35
+        checks["utility"] = utility
     for name, margin in (("gutter", 0.35), ("grove", 1.5)):
         layer = "touge_" + name
         active = (

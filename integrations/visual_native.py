@@ -49,6 +49,8 @@ STAND_MESH = "/Game/Foliage/Trees/Silverbirch/SM_Silverbirch11"
 SURFACE = "render/touge_surface.glb"
 APRON = "render/touge_apron_surface.glb"
 GUTTER = "render/touge_gutter_surface.glb"
+APPROACH = "render/touge_approach_surface.glb"
+CAMERAS = "replay/cameras.json"
 SITE_ID = "xy-template-v1"
 
 
@@ -341,6 +343,16 @@ def plan(
         payload["site_id"] = SITE_ID
     if "gutter" in distances:
         payload["gutter_sha256"] = sha(prepared / GUTTER)
+    if (prepared / APPROACH).is_file():
+        _require("gutter" in distances, "Missing gutter under approach paint")
+        payload["approach_sha256"] = sha(prepared / APPROACH)
+    if "camera" in stage["validation"].get("utility", {}):
+        pin = sha(prepared / CAMERAS)
+        _require(
+            stage["validation"]["utility"]["camera"]["plan_sha256"] == pin,
+            "Stale utility camera",
+        )
+        payload["inputs"][CAMERAS] = pin
     if "grove" in distances:
         payload["inputs"].update(
             {
@@ -413,6 +425,20 @@ def _read_plan(data, prepared):
         )
     elif (prepared / GUTTER).exists():
         raise ValueError("Missing planting gutter surface")
+    if "approach_sha256" in p:
+        pin = p["approach_sha256"]
+        _require(
+            "gutter_sha256" in p
+            and isinstance(pin, str)
+            and len(pin) == 64
+            and all(c in "0123456789abcdef" for c in pin)
+            and (not (prepared / APPROACH).exists() or sha(prepared / APPROACH) == pin),
+            "Stale planting approach surface",
+        )
+    elif (prepared / APPROACH).exists():
+        raise ValueError("Missing planting approach surface")
+    if (prepared / CAMERAS).exists():
+        observed[CAMERAS] = sha(prepared / CAMERAS)
     for key in ("render/touge_grove.glb", "render/touge_grove.dds"):
         if (prepared / key).exists():
             observed[key] = sha(prepared / key)
@@ -608,7 +634,7 @@ def attach(prepared, plant_plan):
                 "proposals_sha256",
             )
         }
-        for key in ("site_id", "gutter_sha256"):
+        for key in ("site_id", "gutter_sha256", "approach_sha256"):
             if key in p:
                 record[key] = p[key]
         record.update(

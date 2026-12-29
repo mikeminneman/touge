@@ -247,10 +247,7 @@ def generate(
         sh.points(xy * [1, -1]), predicate="dwithin", distance=radius + 0.25
     )
     valid[j] = False
-    vertices, faces = vc.verge_sites._mesh(preview, index, "touge_apron")
-    j, _ = sh.STRtree(sh.polygons(vertices[faces, :2])).query(
-        sh.points(xy), predicate="dwithin", distance=radius + 4
-    )
+    j = verge_banks._apron_hits(prepared, preview, index, xy, radius)
     valid[j] = False
     plants = np.asarray(native_plan["sites"])
     if native_plan.get("checks", {}).get("green_banks"):
