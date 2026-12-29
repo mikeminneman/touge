@@ -456,6 +456,7 @@ def manifest(path, run, stage, report):
         "source",
         "markers",
         "plant_plan",
+        "minami_stand",
         *ALL_OPTIONS,
         *white_finish.OPTIONS,
     }
@@ -464,7 +465,7 @@ def manifest(path, run, stage, report):
         == {k: v for k, v in base.items() if k not in ignore},
         "Recipe differs from road reference",
     )
-    for key in ("markers", "plant_plan"):
+    for key in ("markers", "plant_plan", "minami_stand"):
         _require(
             (key in run) == (key in base)
             and (

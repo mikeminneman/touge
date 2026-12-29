@@ -45,9 +45,12 @@ def prepare(
     leaf_strength=0.93,
     island=False,
     plant_plan: Path | None = None,
+    minami_stand: Path | None = None,
     coping_control: Path | None = None,
     chord_control: Path | None = None,
 ):
+    if minami_stand is not None and plant_plan is None:
+        raise ValueError("Minami stand requires the matching parent planting plan")
     if sign_finish and not fixtures:
         raise ValueError("Sign finish needs the registered Skyline fixtures")
     if utility_camera_control is not None and not utility_spans:
@@ -176,6 +179,13 @@ def prepare(
         from visual_native import attach
 
         print("Ground cover", attach(target, plant_plan))
+        if minami_stand is not None:
+            import minami_native
+
+            stand = minami_native.attach(target, minami_stand, plant_plan)
+            print(
+                "Minami canopy", stand["instances"], "references", stand["plan_sha256"]
+            )
     if sign_finish:
         from sign_finish import apply as finish_signs
 
@@ -206,6 +216,7 @@ if __name__ == "__main__":
     )
     parser.add_argument("--island", action="store_true")
     parser.add_argument("--plant-plan", type=Path)
+    parser.add_argument("--minami-stand", type=Path)
     parser.add_argument("--coping-control", type=Path)
     parser.add_argument("--chord-control", type=Path)
     prepare(**vars(parser.parse_args()))

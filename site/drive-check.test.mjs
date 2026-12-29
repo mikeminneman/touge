@@ -147,3 +147,21 @@ test("survey stops open the individual notebooks and unpainted drives lack panel
     assert.equal(item.result,added?"":"flag");
   }
 });
+
+test("later hillside and drainage comparisons only appear with matching receipts",()=>{
+  const all={number:88,features:["Minami canopy","Extended gutters (both)","Surveyed slopes","Paving edges"]};
+  const one={number:99,features:["Extended gutters (section)"]};
+  const plain={number:111,features:["Gutters"]};
+  const refs=(m,build)=>promptAt(m,build).references.map(([,href])=>href);
+  assert.deepEqual(refs(12206,plain),[]);
+  assert.deepEqual(refs(12206,one),["generated/projects/skyline/road-gap/drains-34.png"]);
+  assert.equal(refs(12206,all).length,2);
+  assert.deepEqual(refs(12857,one),[]);
+  for(const [m,station] of [[4055,4043.75],[710,754],[12206,12820],[12857,12835],[12890,12910]]){
+    const href=refs(m,all).find(s=>s.startsWith("pass.html"));
+    const q=new URL(href,"http://localhost/").searchParams;
+    assert.equal(q.get("m"),String(station));
+    assert.equal(q.get("vs"),"88");
+    assert.equal(q.get("layer"),"reference");
+  }
+});

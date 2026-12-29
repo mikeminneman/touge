@@ -219,10 +219,20 @@
     "4.137": "blocked",
     "4.138": "blocked",
     "4.139": "active",
-    "4.140": "active",
-    "4.141": "active"
+    "4.140": "done",
+    "4.141": "active",
+    "4.142": "active",
+    "4.143": "active",
+    "4.144": "active",
+    "4.145": "done"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Softer paint and a close look at the ridge",
+      "text": "Build 38 changes the white pigment alone. Use the split over the red bands or approach the toll warning from the left lane. The drive log can now compare the same 12,288 pixels of the ridge and the asphalt in two real game captures. The ridge in Build 24 was sharper and greener than in Build 15."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -1482,6 +1492,62 @@
       "requires": "generated/projects/skyline/panels/index.json",
       "caption": "Switch between 22 Shakushi and 40 Minami panels. Compare aerial colour to the laser intensity in each half. The aerial peak on panel 40 comes 42 cm before the fitted centre. Open the driver view to see the band in Build 37.",
       "type": "iframe"
+    },
+    {
+      "milestone": 4,
+      "type": "image",
+      "title": "Two short drains and a third on hold",
+      "key": "drain-profiles",
+      "label": "Compare transverse profiles",
+      "tasks": [
+        "4.128",
+        "4.135",
+        "4.39"
+      ],
+      "src": "generated/projects/skyline/road-gap/drains-34.png",
+      "caption": "The shaded widths show where the narrow lining can go. The wheel and display surfaces are still above the measured trough. Near guide 12,829 m the median error reaches 11.2 cm, so the longer extension stays off."
+    },
+    {
+      "milestone": 4,
+      "type": "image",
+      "title": "Left wall · recess at 4,053 m",
+      "key": "left-recess",
+      "label": "Read the wall comparison",
+      "src": "generated/projects/skyline/road-gap/wall-37.png",
+      "tasks": [
+        "4.140"
+      ],
+      "caption": "The 117 mm opening narrows in the forward view. All 526 sampled rays meet the end cap or the next block. The 4,055 m stop keeps the original notes and links to the best view on approach."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Nagao · ridge colour in two game captures",
+      "key": "ridge-colour",
+      "src": "drive-check.html?m=250&check=ridge&left=15&right=24",
+      "requires": "generated/projects/skyline/drive/b24/start.jpg",
+      "tasks": [
+        "4.141",
+        "4.29",
+        "4.VQ.020"
+      ],
+      "label": "Measure ridge colour",
+      "caption": "The same 256 × 48 patch on the ridge looks sharper and greener from Build 15 to 24. Switch to the road to check changes in the rest of the scene. These two captures predate the darker canopy trial."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "White paint · the same bend under two finishes",
+      "key": "white-paint",
+      "src": "pass.html?project=skyline&layer=reference&map=0&vs=38&m=11447&pitch=-7&prior=50",
+      "label": "Compare white finishes",
+      "tasks": [
+        "4.124",
+        "4.126",
+        "4.127"
+      ],
+      "requires": "generated/projects/skyline/history/b38/touge_white.png",
+      "caption": "Build 38 uses the same geometry as Build 37. Slide the divider to compare the earlier flat browser colour with the new two-metre texture. Both screens use the same camera. Motion and night visibility still need a drive."
     }
   ],
   "pilot": {

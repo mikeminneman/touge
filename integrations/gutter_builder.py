@@ -74,6 +74,10 @@ def obstacles(stage, origin, markers, plant_plan):
         )
         for x, y, _, radius, *_ in plan["sites"]:
             blocks.append(sh.Point(x, -y).buffer(radius))
+    if "minami_canopy" in stage["validation"]:
+        from integrations import minami_control
+
+        blocks.extend(minami_control.envelopes(stage))
     return sh.STRtree(blocks)
 
 

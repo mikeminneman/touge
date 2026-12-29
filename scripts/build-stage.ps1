@@ -34,6 +34,7 @@ param(
     [switch]$ApproachPaint,
     [switch]$TurnPaint,
     [switch]$TaperedMedian,
+    [ValidateSet('section', 'both')][string]$GutterExtension,
     [string]$SouthDashesReference,
     [string]$InscriptionReference,
     [string]$VermilionReference,
@@ -50,6 +51,7 @@ param(
     [switch]$TerrainGuard,
     [switch]$Gutters,
     [string]$PlantPlan,
+    [string]$MinamiStand,
     [switch]$Review,
     [ValidateRange(1,9999)][int]$ArchiveNumber,
     [switch]$CompareInstalled,
@@ -108,6 +110,9 @@ if ($ApproachPaint -and -not ($BranchApron -and $Gutters)) {
 }
 if ($TurnPaint -and (-not ($Package -and $ApproachPaint -and $SlipRoad) -or $Id -cne 'TougeSkylinePilot')) {
     throw "-TurnPaint requires the Skyline package with -ApproachPaint and -SlipRoad"
+}
+if ($PSBoundParameters.ContainsKey('GutterExtension') -and (-not $TaperedMedian -or $GutterExtension -cnotin @('section', 'both'))) {
+    throw "-GutterExtension requires -TaperedMedian and one of section or both"
 }
 if ($TaperedMedian -and -not ($TurnPaint -and $IslandFinish)) {
     throw "-TaperedMedian requires -TurnPaint and -IslandFinish"
@@ -181,6 +186,14 @@ if ($CanopyShade -and (-not $Grove -or $Relief -eq "off")) {
 if ($Grove -and -not ($Aprons -and $Foothills -and $Ridge -eq "balanced")) {
     throw "-Grove requires -Aprons, -Foothills and -Ridge balanced"
 }
+if ($PSBoundParameters.ContainsKey('MinamiStand')) {
+    if (-not ($MinamiStand -and $PlantPlan -and $Package -and $FlankReference) -or
+        $Id -cne 'TougeSkylinePilot' -or $FlankTrial -cne 'extended' -or $GutterExtension -cne 'both') {
+        throw "-MinamiStand needs the planted Skyline package with -PlantPlan, -FlankReference, -FlankTrial extended and -GutterExtension both"
+    }
+    $MinamiStand = (Resolve-Path -LiteralPath $MinamiStand).Path
+    $minamiHash = (Get-FileHash -LiteralPath $MinamiStand -Algorithm SHA256).Hash.ToLowerInvariant()
+}
 if ($PlantPlan) {
     if (-not ($Package -and $CompactSurface -and $Aprons)) {
         throw "The planting plan needs the matching packaged surface and apron"
@@ -220,6 +233,14 @@ if ($PlantPlan) {
     if ((Get-FileHash -LiteralPath $snapshot -Algorithm SHA256).Hash.ToLowerInvariant() -ne $plantHash) {
         throw "Planting plan changed during snapshot"
     }
+    if ($MinamiStand) {
+        $companion = Join-Path $job "minami-stand.json"
+        Copy-Item -LiteralPath $MinamiStand -Destination $companion
+        $MinamiStand = $companion
+        if ((Get-FileHash -LiteralPath $MinamiStand -Algorithm SHA256).Hash.ToLowerInvariant() -ne $minamiHash) {
+            throw "Minami companion changed during snapshot"
+        }
+    }
 }
 $backup = @{}
 foreach ($key in @("PATH", "PYTHONPATH", "ACR_USMAP", "ACRXS_WORK", "DOTNET_ROOT",
@@ -250,6 +271,7 @@ try {
     if ($GroveDetail) { $prepareOptions += @('--grove-detail','--leaf-strength',$LeafStrength) }
     if ($CanopyShade) { $prepareOptions += '--canopy-shade' }
     if ($PlantPlan) { $prepareOptions += @('--plant-plan', $PlantPlan) }
+    if ($MinamiStand) { $prepareOptions += @('--minami-stand', $MinamiStand) }
     if ($ChordControl) { $prepareOptions += @('--chord-control', $ChordControl) }
     if ($CopingControl) { $prepareOptions += @('--coping-control', $CopingControl) }
     & $python (Join-Path $root "integrations/prepare_stage.py") $source $prepared `
@@ -330,6 +352,7 @@ try {
         if ($ApproachPaint) { $renderOptions += '--approach-paint' }
         if ($TurnPaint) { $renderOptions += '--turn-paint' }
         if ($TaperedMedian) { $renderOptions += '--tapered-median' }
+        if ($GutterExtension) { $renderOptions += @('--gutter-extension', $GutterExtension) }
         if ($FlankReference) {
             $renderOptions += @('--flank-reference', $FlankReference, '--flank-trial', $FlankTrial.ToLowerInvariant())
         }
@@ -413,6 +436,11 @@ try {
             $medianFile = Join-Path $prepared "render/touge_tapered_median.json"
             $run['tapered_median'] = $true
             $run['tapered_median_sha256'] = (Get-FileHash -LiteralPath $medianFile -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
+        if ($GutterExtension) {
+            $extraFile = Join-Path $prepared "render/touge_gutter_extension.json"
+            $run['gutter_extension'] = $GutterExtension
+            $run['gutter_extension_sha256'] = (Get-FileHash -LiteralPath $extraFile -Algorithm SHA256).Hash.ToLowerInvariant()
         }
         if ($ApproachPaint) {
             $paintFile = Join-Path $prepared "render/touge_approach_paint.json"
@@ -509,6 +537,13 @@ try {
             }
             $run['plant_plan']=$PlantPlan
             $run['plant_sha256']=$plantHash
+        }
+        if ($MinamiStand) {
+            if ((Get-FileHash -LiteralPath $MinamiStand -Algorithm SHA256).Hash.ToLowerInvariant() -ne $minamiHash) {
+                throw "Minami companion changed during packaging"
+            }
+            $run['minami_stand']=$MinamiStand
+            $run['minami_sha256']=$minamiHash
         }
         if ($cutNames.Count) {
             if ((Get-FileHash -LiteralPath $cutControl -Algorithm SHA256).Hash.ToLowerInvariant() -ne $cutHash) {

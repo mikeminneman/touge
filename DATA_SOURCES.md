@@ -64,3 +64,13 @@ The [GSI summit list](https://cyberjapandata.gsi.go.jp/3d/mountain/mountain.html
 ### Regional terrain and Lake Ashi
 
 SRTM data courtesy of the U.S. Geological Survey via [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). The [Lake Ashi polygon](routes/hakone.lake.geojson) derives from [relation 10349338](https://www.openstreetmap.org/relation/10349338) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [coverage, transformation, cache and attribution](docs/HORIZON.md). These layers only supply visual scenery.
+
+### Plantation above the Minami offices
+
+出典：静岡県 VIRTUAL SHIZUOKA（静岡県3次元点群データ）. Touge filtered and processed [Shizuoka Prefecture’s Virtual Shizuoka survey via AIGID](https://registry.opendata.aws/virtual_shizuoka/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). FY2019 LP Ground sheets 08NF0104, 08NF0105, 08NF0114 and 08NF0115 supply ground and elevated returns. Two point-source IDs come from the same campaign. Six selected cells have only one or two direct ground hits. The grid uses filtered height and soil estimates. Coordinates are projected east and north in metres in EPSG:6676. Survey elevation is retained with no datum adjustment. Absolute vertical agreement is unconfirmed.
+
+Touge clipped four 2002 source polygons from [現存植生図2024](https://www.biodic.go.jp/ikimonomap.html) (環境省生物多様性センター) under the [Ministry of the Environment terms, PDL 1.0](https://www.biodic.go.jp/copyright/terms_of_service.html). This is a separate crop from the 2004 Hakone polygons. The group lies inside feature 2902935, 540100, スギ・ヒノキ・サワラ植林. The nearest edge is 1.898 m outside the registered crown envelopes. The polygon supports plantation character. The exact 16 stem positions, template choices, crowns and sizes are procedural approximations. Species and individual stems were not identified.
+
+出典：国土地理院. Touge projected Kengamine from the [GSI summit list](https://cyberjapandata.gsi.go.jp/3d/mountain/mountain.html) under the [GSI terms](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html) for the visibility test. The ridge stays at its original survey elevation. The projected summit is a view check.
+
+The [2012 drive by saso0000](https://www.youtube.com/watch?v=YOIXo6VXK28&t=131s) was viewed for context only. No image, sound or asset from that drive is incorporated. Installed vegetation remains a local reference by identifier. This group includes no extracted models, textures, footage or commercial imagery.

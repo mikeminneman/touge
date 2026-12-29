@@ -49,6 +49,21 @@
     <p id="sample-status" role="status"></p>
     <p class="hint">Values show median brightness on a 0–255 scale. The last column compares each stripe with the asphalt beside it. The 40-level flag helps spot missed samples. Exposure and compression affect the readings. Judge flicker and visibility on a drive.</p>
    </details>
+   <details id="ridge-check" hidden>
+    <summary>Compare ridge colour and detail</summary>
+    <div class="line ridge-tools">
+      <strong>Nagao · same camera</strong>
+      <label><input type="checkbox" id="ridge-road"> Show road control</label>
+    </div>
+    <div id="ridge-crops"></div>
+    <p id="ridge-status" role="status"></p>
+    <div class="archive"><table>
+     <thead><tr><th id="ridge-title">Ridge</th><th id="ridge-left">Left</th><th id="ridge-right">Right</th><th>Change</th><th id="ridge-other">Road change</th></tr></thead>
+     <tbody id="ridge-table"></tbody>
+    </table></div>
+    <p class="hint">Negative changes mean darker, less green or less fine detail. The last column shows the change in the other patch. Look for changes in exposure, shadows and JPEG compression before attributing a difference to the trees.</p>
+    <p class="hint">All values use the captured 0–255 colours. Green excess compares green with the average of red and blue. Fine detail measures how much brightness varies from a lightly blurred copy. This cannot measure flicker.</p>
+   </details>
    <details id="history" hidden>
     <summary><b id="matched"></b><span id="reviewed"></span></summary>
     <p class="hint" id="verified"></p>

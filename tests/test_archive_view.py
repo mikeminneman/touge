@@ -71,3 +71,52 @@ def test_reject_mismatch_before_publishing(tmp_path, issue):
     with pytest.raises(ValueError):
         av.archive(manifest, source, 9, tmp_path)
     assert not (tmp_path / "skyline/history/b9").exists()
+
+
+@pytest.mark.parametrize(
+    "problem", [None, "missing", "stale", "path", "register", "source", "duplicate"]
+)
+def test_shared_white_not_owned_by_an_individual_mesh(tmp_path, monkeypatch, problem):
+    from integrations import white_finish
+
+    manifest, source = fixture(tmp_path)
+    paths = json.loads(manifest.read_bytes())
+    paths["white_finish"] = True
+    manifest.write_text(json.dumps(paths))
+    tile = tmp_path / white_finish.TILE
+    tile.parent.mkdir()
+    tile.write_bytes(b"synthetic pigment")
+    sha = av.digest(tile)
+    monkeypatch.setattr(white_finish, "TEXTURE", sha)
+    file = source / "touge_white.png"
+    file.write_bytes(b"review")
+    index = source / "index.json"
+    doc = json.loads(index.read_bytes())
+    doc["hashes"][white_finish.TILE] = sha
+    doc["white_finish"] = {"texture_sha256": sha}
+    doc["lining_review"] = {
+        "schema": 1,
+        "texture": file.name,
+        "source_sha256": sha,
+        "texture_sha256": av.digest(file),
+    }
+    if problem == "missing":
+        file.unlink()
+    if problem == "stale":
+        file.write_bytes(b"stale")
+    if problem == "path":
+        doc["lining_review"]["texture"] = "../other.png"
+    if problem == "register":
+        del doc["lining_review"]
+    if problem == "source":
+        tile.write_bytes(b"stale pigment")
+    if problem == "duplicate":
+        doc["meshes"][0].update(texture=file.name, texture_sha256=av.digest(file))
+    index.write_text(json.dumps(doc))
+    if problem:
+        with pytest.raises(ValueError, match="shared white"):
+            av.archive(manifest, source, 38, tmp_path)
+        assert not (tmp_path / "skyline/history/b38").exists()
+    else:
+        output = av.archive(manifest, source, 38, tmp_path)
+        assert (output / file.name).read_bytes() == file.read_bytes()

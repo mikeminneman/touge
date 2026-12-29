@@ -230,3 +230,57 @@ add = ["south_dashes", "inscription", "vermilion"]
 name = "b38"
 finish_on = "b37"
 add = ["white"]
+
+# Register the two short lining extensions on an otherwise identical dry layout.
+[[step]]
+name = "b39"
+mode = "review"
+slip_road = true
+approach_paint = true
+turn_paint = true
+coping_control = "b32"
+chord_control = "b33"
+utility_spans = true
+utility_camera_control = "b32"
+sign_finish = true
+path_fence = "survey"
+marker_finish = true
+island_finish = true
+tapered_median = true
+gutter_control = "b34"
+gutter_extension = "both"
+
+[[step]]
+name = "b40"
+mode = "review"
+slip_road = true
+approach_paint = true
+turn_paint = true
+coping_control = "b32"
+chord_control = "b33"
+utility_spans = true
+utility_camera_control = "b32"
+sign_finish = true
+path_fence = "survey"
+marker_finish = true
+island_finish = true
+tapered_median = true
+gutter_extension = "both"
+flank_reference = "b39"
+flank_trial = "extended"
+plant_from = "b35"
+green_banks = true
+fringe_cap = 15
+fringe_profile = "nagao"
+minami_stand = true
+
+# Repeat one entire checked layout. Change only the selected finishes.
+[[step]]
+name = "b41"
+finish_on = "b40"
+add = ["south_dashes", "inscription", "vermilion"]
+
+[[step]]
+name = "b42"
+finish_on = "b41"
+add = ["white"]

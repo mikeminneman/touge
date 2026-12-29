@@ -159,6 +159,20 @@ def _postfit(stage, count, utility, fence=None):
             "Unregistered plants after chord fit",
         )
         allowed.update(keys & palette)
+    if "minami_canopy" in meta:
+        from integrations import minami_native
+
+        n = minami_native.verify_group(stage)
+        keys = set(minami_native.PINES)
+        _require(
+            len(after) == n == minami_native.TOTAL
+            and all(row["template"] in keys for row in after)
+            and keys.isdisjoint(row["template"] for row in items[:-n])
+            and keys.isdisjoint(allowed),
+            "Unexpected Minami group after chord fit",
+        )
+        allowed.update(keys)
+        after = []
     for k in allowed:
         tpl = obj["templates"][k]
         _require(
@@ -174,6 +188,9 @@ def _fixed(stage, count, additions):
     obj = stage["objects"]
     meta = stage["validation"]
     extra = len(obj["instances"]) - count
+    minami = (
+        "minami_canopy" in meta and set(meta["minami_canopy"]["templates"]) <= additions
+    )
     fixed = {
         **obj,
         "instances": obj["instances"][:count],
@@ -182,6 +199,7 @@ def _fixed(stage, count, additions):
             k: v
             for k, v in obj["scenery"].items()
             if k not in ("ground_cover", "ground_cover_colliders", "procedural_trees")
+            and not (minami and k == "minami_trees")
         },
     }
     for key in ("instances_total", "instances_in_corridor"):
@@ -193,6 +211,7 @@ def _fixed(stage, count, additions):
         k: v
         for k, v in meta.items()
         if k not in ("native_cover", "native_canopy", "utility", "path_fence")
+        and not (minami and k == "minami_canopy")
     }
     checks["roadside"] = {k: v for k, v in meta["roadside"].items() if k != "chords"}
     sources = {k: v for k, v in stage["sources"].items() if k != "attribution"}
@@ -256,7 +275,8 @@ def apply(
         and survey.name == stage["id"] == index["project"]
         and [origin["easting"], origin["northing"]] == index["origin"][:2]
         and not (
-            {"native_cover", "native_canopy", "utility", "path_fence"} & meta.keys()
+            {"native_cover", "native_canopy", "minami_canopy", "utility", "path_fence"}
+            & meta.keys()
         )
         and "chords" not in meta["roadside"]
         and all(sha(target / k) == v for k, v in controls.items())

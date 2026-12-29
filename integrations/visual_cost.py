@@ -101,6 +101,10 @@ def audit(manifest: Path) -> dict:
         if p.is_file()
     }
     visuals = report["cell"]["visuals"]
+    from integrations import gutter_extension, minami_control
+
+    gutter_extension.registration(prepared, visuals, paths)
+    minami = minami_control.manifest(manifest.parent, paths, prepared, stage, report)
     vista = "render/touge_vista.dds"
     targets = {vista} | {
         k.removeprefix("strip:") for k in visuals["objects"] if k.startswith("strip:")
@@ -253,6 +257,7 @@ def audit(manifest: Path) -> dict:
         "collision_sha256": collision,
         "textures": textures,
         "builder": _counts(report),
+        **({"minami": minami} if minami else {}),
     }
 
 

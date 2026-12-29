@@ -372,6 +372,14 @@ def prepare(stage, folder, reference, trial="core"):
             from integrations import median_review
 
             info["reference_median"] = median_review.signature(visual)
+        if "touge_gutter_extension" in visual:
+            from integrations import gutter_extension
+
+            _require(
+                reference_stage is not None, "Extended gutters need dry paths.json"
+            )
+            registered = gutter_extension.registration(reference_stage, visual)
+            info["reference_gutter_extension"] = gutter_extension.signature(registered)
         survey.write_json(manifest, info)
         for item in (binary, texture_path, manifest):
             item.replace(render / item.name)
@@ -578,6 +586,16 @@ def _approach_delta(stage, info, visual):
 
 def _verify(info, prior, metadata, report, *, stage=None):
     visual = report["cell"]["visuals"]
+    if "reference_gutter_extension" in info or "touge_gutter_extension" in visual:
+        from integrations import gutter_extension
+
+        _require(
+            stage is not None
+            and "touge_gutter_extension" in visual
+            and info.get("reference_gutter_extension")
+            == gutter_extension.signature(gutter_extension.registration(stage, visual)),
+            "Terminal surface differs from the flank reference",
+        )
     if "reference_median" in info or "touge_tapered_median" in visual:
         from integrations import median_review
 

@@ -16,6 +16,9 @@ import shapely as sh
 import trimesh
 from scipy.spatial import cKDTree
 
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from touge import acr, scenery, terrain_ir
 from touge.acr import _require
 from touge.survey import FWD
@@ -335,6 +338,9 @@ def add_trees(stage_dir: Path, folder: Path) -> dict:
 def verify_trees(stage, report):
     """Reject missing, copied or colliding trees in an additive build report."""
     _require(report["stage"] == stage["id"], "Wrong stage for tree verification")
+    from integrations import minami_receipt
+
+    minami = minami_receipt.verify_group(stage, report)
     n = stage["validation"]["trees"]["statuses"].get("placed", 0)
     objects = stage["objects"] or {}
     # Strip templates have independent checks in the water and roadside adapters.
@@ -351,6 +357,7 @@ def verify_trees(stage, report):
         cover = verify_cover(stage, report)
         _require(n > 0, "Ground cover needs a verified tree baseline")
         n += verify_stand(stage)
+        n += minami
         strips.update(stage["validation"]["native_cover"]["templates"])
     else:
         _require(
@@ -393,6 +400,8 @@ def verify_trees(stage, report):
     summary = {"by_reference": n, "templates": len(expected), "copied_bytes": 0}
     if cover:
         summary["native_cover"] = cover
+    if minami:
+        summary["minami_trees"] = minami
     return summary
 
 

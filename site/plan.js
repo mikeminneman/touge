@@ -234,6 +234,10 @@ export const milestones = [
             ["4.139", "Measure how much the visible white strokes extend into real gaps and test shorter ends"],
             ["4.140", "Inspect the retaining wall joint near 4,053 m and check why the cap stayed in place"],
             ["4.141", "Compare a muted forest texture with the original from the same in-game start view"],
+            ["4.142", "Check the grass showing through the left island at the Hakone exit"],
+            ["4.143", "Identify the pavement breaks beside both toll stations and distinguish shadows from real grass"],
+            ["4.144", "Map the repeatable build steps to their local comparisons, costs and driving checks"],
+            ["4.145", "Keep shared paint textures in archived browser comparisons"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

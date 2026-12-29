@@ -456,6 +456,13 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
     from integrations import median_review
 
     median = median_review.registration(prepared, visuals)
+    from integrations import gutter_extension
+
+    extra = gutter_extension.registration(prepared, visuals)
+    if extra:
+        _require(median is not None, "Extended gutters require tapered median")
+        hashes["render/" + gutter_extension.MANIFEST] = extra["sha256"]
+        hashes["render/" + gutter_extension.SURFACE] = extra["surface_sha256"]
     median_layer = None
     if median is not None:
         _require(
@@ -626,12 +633,16 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
                 if median is not None:
                     from integrations import tapered_median
 
-                    ground, faces, ids, gutter, white, concrete = (
-                        tapered_median.read_surface(
-                            prepared, report=build if report else None
-                        )
+                    reader = gutter_extension if extra else tapered_median
+                    ground, faces, ids, gutter, white, concrete = reader.read_surface(
+                        prepared, report=build if report else None
                     )
                     concrete = np.asarray(concrete, int)
+                    if extra:
+                        _require(
+                            len(gutter) == extra["output_gutter"],
+                            "Incomplete terminal gutters",
+                        )
                     _require(
                         np.array_equal(concrete, median["concrete_faces"])
                         and len(ids) == median["output_apron"]
@@ -692,6 +703,9 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         if median is not None:
             _require(expected == median["input_ground"], "Stale median ground input")
             expected = median["output_ground"]
+        if extra:
+            _require(expected == extra["input_ground"], "Stale terminal gutter ground")
+            expected = extra["output_ground"]
         _require(len(grass) == expected, "Incorrect island setback partition")
         add(
             "touge_island_setback",
@@ -748,6 +762,12 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
     trees = preview.tree_points(prepared, scenery, instances, z0)
     _require(len(trees) == meta["trees"]["statuses"]["placed"], "Incorrect tree count")
     trees.extend(meta.get("native_canopy", {}).get("preview", []))
+    from integrations import minami_control
+
+    minami = minami_control.summary(stage, build if report else None)
+    if minami:
+        trees.extend(meta["minami_canopy"]["preview"])
+        _require(len(trees) == minami["trees"], "Incorrect Minami preview total")
     boxes = None
     if markers:
         hashes["markers"] = preview.sha(markers)
@@ -918,6 +938,11 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         index["notes"].append(median["warning"])
         if median["credit"] not in index["sources"]:
             index["sources"].append(median["credit"])
+    if extra:
+        index["gutter_extension"] = gutter_extension.summary(extra)
+        index["notes"].append(extra["warning"])
+        if extra["credit"] not in index["sources"]:
+            index["sources"].append(extra["credit"])
     if "path_fence" in meta:
         from integrations import path_fence
 
@@ -1007,6 +1032,14 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         )
         if record["credit"] not in index["sources"]:
             index["sources"].append(record["credit"])
+    if minami:
+        index["minami"] = minami
+        if report:
+            index["build"]["minami_trees"] = minami["count"]
+        index["notes"].append(
+            "The Minami canopy uses estimated tree shapes and survey-supported positions. "
+            "The preview does not simulate wind or distant detail changes."
+        )
     if report and "native_cover" in meta:
         index["build"]["ground_cover"] = meta["native_cover"]["instances"]
         index["build"]["infill"] = meta.get("native_canopy", {}).get("instances", 0)
@@ -1033,6 +1066,7 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             package_bytes=cost["package_bytes"],
             decor_triangles=cost["builder"]["decor_triangles"],
         )
+        minami_control.archive(index, cost)
     (output / "index.json").write_text(
         json.dumps(index, ensure_ascii=False, allow_nan=False, separators=(",", ":")),
         encoding="utf8",
@@ -1256,6 +1290,9 @@ def review(manifest, *, reference=False):
     from integrations import median_review
 
     median_review.registration(prepared, data["cell"]["visuals"], paths)
+    from integrations import gutter_extension
+
+    gutter_extension.registration(prepared, data["cell"]["visuals"], paths)
     sign_finish.check_manifest(prepared, paths, data["cell"]["visuals"])
     from integrations import delineator
 

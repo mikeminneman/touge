@@ -42,6 +42,56 @@ def captures(root, number, report):
     return result
 
 
+def _gutter_extension(run, data):
+    """Match the last pre-verge terrain partition to its archived preview."""
+    from integrations import gutter_extension as extra
+
+    hashes = data.get("hashes", {})
+    manifest = "render/" + extra.MANIFEST
+    surface = "render/" + extra.SURFACE
+    if not (
+        "gutter_extension" in run
+        or "gutter_extension_sha256" in run
+        or "gutter_extension" in data
+        or manifest in hashes
+        or surface in hashes
+    ):
+        return None
+    info = data.get("gutter_extension", {})
+    prior = data.get("tapered_median", {})
+    mode = run.get("gutter_extension")
+    _require(
+        run.get("tapered_median") is True
+        and mode in ("section", "both")
+        and mode == info.get("mode")
+        and info.get("collision_changed") is False
+        and info.get("sha256")
+        == run.get("gutter_extension_sha256")
+        == hashes.get(manifest)
+        and info.get("surface_sha256") == hashes.get(surface)
+        and info.get("input_sha256") == prior.get("surface_sha256")
+        and all(
+            re.fullmatch("[0-9a-f]{64}", info.get(k, ""))
+            for k in ("sha256", "surface_sha256", "input_sha256")
+        )
+        and all(type(info.get(k)) is int and info[k] > 0 for k in extra.COUNTS)
+        and info["input_ground"] == prior.get("output_ground")
+        and info["output_ground"] + info["extra_gutter"]
+        == info["input_ground"] + info["added_triangles"]
+        and info["output_gutter"] == info["input_gutter"] + info["extra_gutter"]
+        and all(
+            [m.get("indices") for m in data.get("meshes", []) if m.get("name") == name]
+            == [3 * info[key]]
+            for name, key in (
+                ("ground", "output_ground"),
+                ("touge_gutter", "output_gutter"),
+            )
+        ),
+        "Archived terminal gutters differ from package",
+    )
+    return mode
+
+
 def rows(root, manifests, live=None):
     """Only the local archive and public-friendly measurements enter the web page."""
     candidates = {}
@@ -334,6 +384,9 @@ def rows(root, manifests, live=None):
                 "Archived tapered median differs from package",
             )
             flags.append("Kojiri tapered median")
+        mode = _gutter_extension(run, data)
+        if mode:
+            flags.append(f"Extended gutters ({mode})")
         if "path_fence" in run or "path_fence_sha256" in run or "path_fence" in data:
             fence = data.get("path_fence", {})
             _require(
@@ -390,6 +443,10 @@ def rows(root, manifests, live=None):
             )
         if index.get("ground_cover"):
             flags.append("Understory")
+        from integrations import minami_control
+
+        if minami_control.archive(data, cost, run):
+            flags.append("Minami canopy")
         out.append(
             {
                 "number": number,

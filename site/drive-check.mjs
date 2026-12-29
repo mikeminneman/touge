@@ -1,3 +1,4 @@
+import {ridgeCheck} from "./ridge-check.mjs";
 import {paintCheck} from "./paint-check.mjs";
 
 export const stops = [
@@ -57,6 +58,29 @@ export function promptAt(m,build){
   if(m===250 && has("Muted white lines")){
     checks.push("Check the muted white line in sunshine and in shadow. Look for a repeating pattern near the bonnet.");
     references.push(["Compare the two white finishes",archived(m,number)+"&prior=50"]);
+  }
+  if(m===710 && has("Surveyed slopes")){
+    checks.push("Look for grass breaking through the left concrete island as you leave the roof.");
+    references.push(["Inspect the exit slab",archived(754,number)+"&pitch=-5"]);
+  }
+  if(m===12206 && (has("Extended gutters (both)") || has("Extended gutters (section)"))){
+    checks.push("Look for a short grey strip at the edge. The extra lining does not change wheel contact.");
+    references.push(["Check the measured profiles","generated/projects/skyline/road-gap/drains-34.png"]);
+    if(has("Extended gutters (both)")){
+      references.push(["Second strip near the toll",archived(12820,number)+"&pitch=-10&yaw=-12"]);
+    }
+  }
+  if(m===12857 && has("Minami canopy")){
+    checks.push("Check for new trees appearing suddenly behind the offices or covering the roof.");
+    references.push(["Check the hillside trees",archived(12835,number)+"&pitch=-2"]);
+  }
+  if(m===12890 && has("Paving edges")){
+    references.push(["Inspect the toll passage",archived(12910,number)+"&pitch=3"]);
+  }
+  if(m===4055){
+    checks.push("Look high on the left from 4,044 m. The narrow recess is near 4,053 m. The drive log keeps its original stop.");
+    references.push(["Approach the wall",archived(4043.75,number)+"&view=lane&pitch=-6"],
+      ["Check the Build 37 recess","generated/projects/skyline/road-gap/wall-37.png"]);
   }
   if(m===4954 && has("Kojiri turn markings")){
     checks.push("The stop marking faces side traffic. Check that it stays off the main road.");
@@ -267,10 +291,27 @@ function init(){
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   };
-  const measure=paintCheck($);
+  const query=new URLSearchParams(location.search);
+  const colour=ridgeCheck($), lines=paintCheck($);
+  const panel={ridge:"ridge-check",paint:"line-check"}[query.get("check")];
+  let reveal=typeof panel==="string";
+  function measure(left,right){
+    lines(left,right);
+    colour(left,right);
+    if(left && right && reveal){
+      reveal=false;
+      // Wait for the expanded table and matched crops to set their height.
+      const detail=$(panel);
+      detail.addEventListener("toggle",()=>{
+        if(detail.open && !detail.hidden)detail.scrollIntoView({block:"start"});
+      },{once:true});
+      detail.open=true;
+    }
+  }
   let captureLoad=0;
   const tabs=document.querySelectorAll("[data-shot]");
-  let library=null, selected="start", requested, reference;
+  let library=null, selected="start";
+  let requested=Number(query.get("right")), reference=Number(query.get("left"));
   $("divide").oninput=()=>$("full").style.setProperty("--split",$("divide").value+"%");
   $("capture").onchange=()=>{
     const right=Number($("capture").value);

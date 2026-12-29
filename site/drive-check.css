@@ -56,3 +56,13 @@ footer{margin-top:18px;border-top:1px solid var(--line);padding-top:13px}
 .archive :is(td,th){padding:7px 9px;text-align:right;border-bottom:1px solid var(--line)}
 .archive :is(td,th):first-child{text-align:left}
 .archive tr.matched{background:#183537}
+#ridge-check{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+#ridge-check summary{cursor:pointer;color:var(--mint);font-size:14px}
+.ridge-tools{margin:18px 0 9px;font-size:14px}
+#ridge-crops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:8px}
+#ridge-crops div{min-width:0;background:#0b181d;border-radius:7px;overflow:hidden}
+#ridge-crops span{display:block;padding:7px 9px;font-size:12px}
+#ridge-crops canvas{display:block;width:100%;height:auto;aspect-ratio:auto;touch-action:auto;cursor:default;background:none}
+#ridge-status{font-size:13px;margin:10px 0}
+#ridge-check .hint{margin:8px 0}
+#ridge-road{accent-color:var(--mint)}

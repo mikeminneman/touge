@@ -264,6 +264,18 @@ def _recipe(run, report, meta, active):
         utility_spans="utility" in meta,
     )
     values = {}
+    from integrations import minami_control
+
+    if minami_control.selected(run, "minami_canopy" in meta):
+        values["minami_stand"] = True
+    if "gutter_extension" in run or "gutter_extension_sha256" in run:
+        _require(
+            run.get("gutter_extension") in ("section", "both")
+            and active.get("tapered_median") is True
+            and re.fullmatch("[0-9a-f]{64}", run.get("gutter_extension_sha256", "")),
+            "Unknown gutter extension or missing tapered median",
+        )
+        values["gutter_extension"] = run["gutter_extension"]
     if "park_control" in run:
         values["park_trial"] = True
     if (
@@ -362,6 +374,9 @@ def _archive(stage, hashes, cost):
             ),
             "Archive differs from package",
         )
+        from integrations import minami_control
+
+        minami_control.archive(data, cost)
         sources = {}
         for key in ("mesh", "road"):
             value = records.get(key + ".npz")
@@ -409,7 +424,14 @@ def inspect(manifest):
     root = manifest.parent
     files = {
         k: _local(root, run[k])
-        for k in ("prepared", "report", "source", "markers", "plant_plan")
+        for k in (
+            "prepared",
+            "report",
+            "source",
+            "markers",
+            "plant_plan",
+            "minami_stand",
+        )
         if k in run
     }
     folder, dist = files["prepared"], files["source"]
@@ -497,9 +519,17 @@ def inspect(manifest):
     number, sources = _archive(stage["id"], hashes, cost)
     physics = _physics(folder, stage, report)
     geometry, masks, active = _render(folder, stage, v, hashes)
+    if "minami" in cost:
+        stand = cost["minami"]["group"]
+        geometry["minami_stand"] = stand["instances_sha256"]
+        masks["minami_trees"] = stand["count"]
+        masks["minami_lod0_triangles"] = stand["lod0_triangles"]
     from integrations import median_review
 
     median = median_review.registration(folder, v, run)
+    from integrations import gutter_extension
+
+    extra = gutter_extension.registration(folder, v, run)
     if median is not None:
         from integrations import plaza, tapered_median
 
@@ -513,6 +543,16 @@ def inspect(manifest):
         )
         masks["median_concrete"] = median["concrete_triangles"]
         masks["median_paving"] = median["paving_triangles"]
+    if extra:
+        replayed = gutter_extension.verify(folder, report)
+        _require(
+            median is not None and replayed["sha256"] == extra["sha256"],
+            "Wrong terminal gutter register",
+        )
+        geometry["gutter_extension_surface"] = extra["surface_sha256"]
+        geometry["gutter_extension"] = _hash(extra["faces"])
+        masks["gutter_extension_faces"] = extra["extra_gutter"]
+        masks["gutter_extension_added"] = extra["added_triangles"]
     if island_review:
         active["island_finish"] = True
         geometry["island_turf"] = island_review["binary_sha256"]
@@ -716,6 +756,123 @@ def compare(before, after, *, max_triangles=3_000_000, max_mib=None):
     }
 
 
+def _gutter_totals(v):
+    """Extract final triangle totals independently for the native ground and edge bands."""
+    match = re.fullmatch(
+        r"(\d+) vertices, (\d+) triangles in (\d+) sections", v["terrain"]
+    )
+    _require(match is not None, "Unknown native terrain counts")
+    rows = v["native_ground"]["sections"]
+    strips = v["road_edges"]["strips"]
+    _require(
+        rows
+        and strips
+        and all(
+            type(r["triangles"]) is int and r["triangles"] > 0 for r in rows + strips
+        ),
+        "Missing native surface totals",
+    )
+    return (
+        int(match[2]),
+        sum(r["triangles"] for r in rows),
+        sum(r["triangles"] for r in strips),
+        v["triangles_total"],
+    )
+
+
+def _gutter_delta(a, b, added, extra):
+    """Only the residual grass enters native re-cutting. The lining keeps one section."""
+    t0, n0, e0, f0 = _gutter_totals(a)
+    t1, n1, e1, f1 = _gutter_totals(b)
+    fixed = (
+        "road",
+        "materials",
+        "sections",
+        "service_park_pad",
+        "touge_gutter_sha256",
+        "touge_gutter_triangles",
+        "touge_approach_paint",
+        "touge_tapered_median",
+    )
+
+    def edge(v):
+        d = v["road_edges"]
+        return {
+            **d,
+            "strips": [
+                {k: x for k, x in row.items() if k not in ("triangles", "vertices")}
+                for row in d["strips"]
+            ],
+        }
+
+    _require(
+        all(a[k] == b[k] for k in fixed)
+        and edge(a) == edge(b)
+        and 0 < extra < added <= 400
+        and t1 - t0 == n1 - n0 + extra
+        and f1 - f0 == (t1 - t0) + (e1 - e0)
+        and abs(t1 - t0) + abs(e1 - e0) <= 4 * added,
+        "Changed road or unaccounted terrain and verge totals",
+    )
+
+
+def check_gutter_extension(data, before, after):
+    """Optional direct comparison of the unplanted, pre-flank controls."""
+    from integrations import gutter_extension as extra
+
+    metrics = data["metrics"]
+    variants = data["recipe"]
+    changed = {k for k, (a, b) in metrics.items() if a != b}
+    _require(
+        set(data["unexpected_for_material_only"])
+        == {"builder_geometry", "gutter_extension", "gutter_extension_surface"}
+        and data["registration"]["stage_ir"][0] == data["registration"]["stage_ir"][1]
+        and {k for k, (a, b) in variants.items() if a != b} == {"gutter_extension"}
+        and variants["gutter_extension"][0] is None
+        and variants["gutter_extension"][1] in ("section", "both")
+        and all(
+            not any(variants.get(k, []))
+            for k in (
+                "planting",
+                "flank_trial",
+                "white_finish",
+                "south_dashes",
+                "vermilion",
+                "inscription",
+            )
+        )
+        and not data["texture_changes"]
+        and set(data["material_changes"]) <= {"uv_and_color", "terrain_sections"}
+        and changed
+        <= {
+            "merged_triangles",
+            "package_bytes",
+            "prepared_bytes",
+            "visual_export_bytes",
+            "gutter_extension_added",
+            "gutter_extension_faces",
+        },
+        "Unexpected difference in dry terminal gutter trial",
+    )
+    logs = []
+    for i, manifest in enumerate((before, after)):
+        path = _local(manifest.parent, _read(manifest)["report"])
+        _require(
+            sha(path) == data["registration"]["report"][i], "Gutter report changed"
+        )
+        logs.append(_read(path)["cell"]["visuals"])
+    receipt = logs[1][extra.LAYER]
+    _require(
+        extra.LAYER not in logs[0]
+        and receipt["checked_after_wrap"] is True
+        and receipt["mode"] == variants["gutter_extension"][1]
+        and metrics["gutter_extension_added"] == [None, receipt["added_triangles"]]
+        and metrics["gutter_extension_faces"] == [None, receipt["extra_gutter"]],
+        "Unexpected extra gutter counts",
+    )
+    _gutter_delta(*logs, receipt["added_triangles"], receipt["extra_gutter"])
+
+
 def check_vermilion(data, before, after):
     check_cuts(data, before, after, red=True, ink=False)
 
@@ -902,6 +1059,11 @@ def main(argv=None):
         help="Fail on changed geometry, placements, notes or timing",
     )
     parser.add_argument(
+        "--gutter-extension-only",
+        action="store_true",
+        help="Require only the terminal gutter change in two dry pre-flank controls",
+    )
+    parser.add_argument(
         "--south-dashes-only",
         action="store_true",
         help="Require the southern dash transfer, optionally with other registered cuts",
@@ -936,6 +1098,8 @@ def main(argv=None):
             max_triangles=args.max_triangles,
             max_mib=args.max_mib,
         )
+        if args.gutter_extension_only:
+            check_gutter_extension(data, args.before, args.after)
         if args.vermilion_only or args.inscription_only or args.south_dashes_only:
             check_cuts(
                 data,

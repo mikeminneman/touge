@@ -96,3 +96,19 @@ In the [local drive log](http://127.0.0.1:8711/drive-check.html?m=250), choose *
 - These measurements are specific to the local game captures. Lighting, compression, view angle and exposure can affect them. They cannot verify reflective paint, real dimensions, flicker or frame time. A human drive remains necessary.
 
 For the crossing near 6,186 m, the [bank cross-sections](CABLE_DEPTH.md) stay tied to Build 31 even while comparing later drives. Check the reverse view of the selected build separately.
+
+### Comparing the road and the Nagao ridge
+
+Open [two saved starts](http://127.0.0.1:8711/drive-check.html?check=ridge&left=15&right=24). The capture selectors are independent of the notebook. They offer only local pictures whose file hashes and report match the selected builds. The numbers beside the crops indicate the actual pair. Check the framing in the two full-size images before interpreting the values. A shifted camera, foreground branches or a change in weather can invalidate the comparison.
+
+The [inspector](../site/ridge-check.mjs) samples the same 256 × 48 rectangles in each 1920 × 1080 image, measured from the top left in pixels. It uses columns 1504–1759 and rows 288–335 on the crest. **Show road control** switches the view and the first three numeric columns to columns 1104–1359 and rows 576–623 on plain asphalt. The last column always shows the change in the other rectangle. The mint box sits outside the measured region.
+
+- Brightness is mean luma in encoded 8-bit sRGB values using weights 0.2126, 0.7152 and 0.0722.
+- Green excess is the mean green channel minus the average of red and blue.
+- Fine detail is the population standard deviation of the difference between luma and its Gaussian average. The filter uses a 1.5 pixel standard deviation and a six-pixel border on every side.
+
+In this browser, Build 15 to Build 24 changed ridge brightness by +1.93, green excess by +2.43 and fine detail by +2.43. The road changed by +0.27, −0.31 and +0.51 respectively. A comparison with the earlier drive suggests there was a genuine increase in visible detail, but the pavement also changed. Use a matched pair before attributing a difference to one texture. JPEG decoders can differ slightly. This test gives no evidence about motion or frame time.
+
+### Left wall after the Fuji viewpoint
+
+Keep the 4,055 m log entry to preserve existing notes. The affected base is at guide 4,053.09 m. The old 4,056.79 m figure used a different station axis. Start [a little earlier](http://127.0.0.1:8711/pass.html?project=skyline&map=0&layer=reference&vs=37&m=4043.75&view=lane&pitch=-6). In the [Build 37 diagram](http://127.0.0.1:8711/generated/projects/skyline/road-gap/wall-37.png), 248 sightlines meet the following block and 278 meet an end cap. The opening along the wall reaches 117 mm at the top, yet shows a recess of at most four pixels at 1080p from that approach. The continuous crest would enter the bank by 237 mm near 4,094.29 m. Keep the fallback. Inspect the joint under game lighting and from the rear.

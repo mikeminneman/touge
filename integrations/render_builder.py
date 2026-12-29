@@ -140,6 +140,7 @@ def main():
     parser.add_argument("--approach-paint", action="store_true")
     parser.add_argument("--turn-paint", action="store_true")
     parser.add_argument("--tapered-median", action="store_true")
+    parser.add_argument("--gutter-extension", choices=("section", "both"))
     parser.add_argument("--south-dashes-reference", type=Path)
     parser.add_argument("--inscription-reference", type=Path)
     parser.add_argument("--vermilion-reference", type=Path)
@@ -157,6 +158,8 @@ def main():
         if not (args.turn_paint and args.island_finish):
             parser.error("--tapered-median requires --turn-paint and --island-finish")
         from integrations import median_review, tapered_median
+    if args.gutter_extension and not args.tapered_median:
+        parser.error("--gutter-extension requires --tapered-median")
     if args.park_control and not args.gutters:
         parser.error("--park-control needs --gutters")
     if args.marker_finish and not args.slim:
@@ -343,6 +346,17 @@ def main():
             verified = tapered_median.verify(args.stage, report)
             _require(verified["sha256"] == row["sha256"], "Stale tapered median")
             print("Tapered median", median_review.summary(row))
+        from integrations import gutter_extension
+
+        extra = gutter_extension.registration(args.stage, report["cell"]["visuals"])
+        _require(
+            (extra or {}).get("mode") == args.gutter_extension,
+            "Gutter extension selection mismatch",
+        )
+        if extra:
+            checked = gutter_extension.verify(args.stage, report)
+            _require(checked["sha256"] == extra["sha256"], "Stale gutter extension")
+            print("Gutter extension", gutter_extension.summary(extra))
         if args.approach_paint:
             paint_result = approach_paint.verify(args.stage, report)
             _require(
@@ -428,7 +442,13 @@ def main():
         info = flank_builder.prepare(
             args.stage, args.survey, args.flank_reference, trial=trial
         )
+        _require(
+            info.get("reference_gutter_extension", {}).get("mode")
+            == args.gutter_extension,
+            "Select the same gutter extension as the dry flank reference",
+        )
         flank_builder.patch(private.with_name("Visuals.cs"), info)
+        info_flank = info
     if args.approach_paint:
         info = approach_paint.prepare(args.stage, args.survey, turn=args.turn_paint)
         approach_paint.patch(private.with_name("Visuals.cs"), info)
@@ -438,6 +458,23 @@ def main():
     if args.tapered_median:
         info = tapered_median.prepare(args.stage, args.survey)
         tapered_median.patch(private.with_name("Visuals.cs"), info)
+    if args.gutter_extension:
+        from integrations import gutter_extension
+
+        extra = gutter_extension.prepare(
+            args.stage,
+            args.survey,
+            args.work / "touge-markers.json",
+            plant_plan=plan if plan.is_file() else None,
+            mode=args.gutter_extension,
+        )
+        if args.flank_reference:
+            _require(
+                info_flank.get("reference_gutter_extension")
+                == gutter_extension.signature(extra),
+                "Terminal ground differs from the dry flank reference",
+            )
+        gutter_extension.patch(private.with_name("Visuals.cs"), extra)
     if args.park_control:
         from integrations import park_control
 

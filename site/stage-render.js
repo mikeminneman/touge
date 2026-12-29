@@ -171,8 +171,26 @@ export function trees(rows) {
   }));
 }
 
+// This registered group is appended at export. Toggle its draw range without
+// reseeding, reuploading or changing any of the earlier stand-ins.
+export function minamiCount(index) {
+  const count=index.build?.minami_trees;
+  if (count===undefined && index.minami===undefined) return 0;
+  if (count!==16 || index.minami?.count!==count || !Array.isArray(index.trees) ||
+      index.trees.length<=count || index.trees.length!==index.build.trees)
+    throw Error("The hillside tree count does not match this preview.");
+  return count;
+}
+
+export function beforeStand(indices,total,stand) {
+  if (!Number.isSafeInteger(indices) || indices<=0 || !Number.isSafeInteger(total) ||
+      !Number.isSafeInteger(stand) || stand<0 || total<=stand || indices%(total*3)!==0)
+    throw Error("Expected a fixed triangle count per tree.");
+  return indices/total*(total-stand);
+}
+
 // Plan-view ambient shadow under tree estimates. Preview lighting only.
-function canopyShade(gl,rows,uniforms){
+function canopyShade(gl,rows,uniforms,texture){
   const size=1024, data=new Uint8Array(size*size);
   const xs=rows.map(r=>r[0]),ys=rows.map(r=>r[1]);
   const x0=rows.length?Math.min(...xs)-30:0, y0=rows.length?Math.min(...ys)-30:0;
@@ -187,7 +205,7 @@ function canopyShade(gl,rows,uniforms){
       }
   }
   gl.activeTexture(gl.TEXTURE1);
-  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,size,size,0,gl.RED,gl.UNSIGNED_BYTE,data);
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.uniform1i(uniforms.shadows,1);
@@ -275,13 +293,19 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[]}=
     const layer=liningLayer(index,spec,mesh.points);
     await upload({spec:layer,...mesh});
   }
-  if (index.trees?.length) for (const group of trees(index.trees)) await upload(group);
+  const stand=minamiCount(index);
+  if (index.trees?.length) for (const group of trees(index.trees)) {
+    await upload(group);
+    if (stand) batches.at(-1).beforeStand=beforeStand(group.faces.length,index.trees.length,stand);
+  }
   if (index.cover?.length) for (const group of groundCover(index.cover)) await upload(group);
   // Independent seeds keep the existing stand and its preview shadows fixed.
   for (const [id,rows] of treeTrials.entries()) {
     for (const group of trees(rows)) await upload(group,id);
   }
-  canopyShade(gl,index.trees||[],uniforms);
+  const shadowTexture=gl.createTexture();
+  let hidden=false;
+  canopyShade(gl,index.trees||[],uniforms,shadowTexture);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.GEQUAL); gl.clearDepth(0);
   const types={vista:0,road:1,ground:2,paint:3,tree:4,vermilion:8};
   function draw(settings) {
@@ -306,6 +330,11 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[]}=
     gl.uniform1f(paintBoundary,w*(settings.paintSplit??0));
     gl.uniform1i(uniforms.amber,+settings.amber);
     gl.uniform1i(uniforms.shaded,+settings.trees);
+    if (stand && hidden!==!!settings.hideMinami) {
+      hidden=!!settings.hideMinami;
+      const rows=hidden ? index.trees.slice(0,-stand) : index.trees;
+      canopyShade(gl,rows,uniforms,shadowTexture);
+    }
     for (const b of batches) {
       if (b.trial!==null && (settings.trial!==b.trial || settings.split>=1)) continue;
       if (!settings.trees && (b.kind==="tree" || b.name==="touge_grove") || !settings.rail && (b.kind==="rail" || b.name==="touge_side_post")) continue;
@@ -326,7 +355,7 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[]}=
         gl.enable(gl.SCISSOR_TEST);
         gl.scissor(x,0,w-x,h);
       }
-      gl.drawElements(gl.TRIANGLES,b.count,gl.UNSIGNED_INT,0);
+      gl.drawElements(gl.TRIANGLES,hidden ? b.beforeStand??b.count : b.count,gl.UNSIGNED_INT,0);
       if (b.trial!==null) gl.disable(gl.SCISSOR_TEST);
     }
   }

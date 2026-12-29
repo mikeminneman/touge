@@ -182,14 +182,17 @@ def _island(prepared, paths, visuals, place):
 
 def _median(prepared, paths, report, place):
     """Recover each actual one-sided concrete face in placed metres."""
-    from integrations import median_review
+    from integrations import gutter_extension, median_review
 
+    extra = gutter_extension.registration(prepared, report["cell"]["visuals"], paths)
     row = median_review.registration(prepared, report["cell"]["visuals"], paths)
+    _require(not extra or row is not None, "Missing median under extended gutters")
     if row is None:
         return None
     from integrations import tapered_median
 
-    v, f, _, _, _, ids = tapered_median.read_surface(prepared, report=report)
+    reader = gutter_extension if extra else tapered_median
+    v, f, _, _, _, ids = reader.read_surface(prepared, report=report)
     _require(np.array_equal(ids, row["concrete_faces"]), "Changed median concrete IDs")
     placed = place(v[f[ids]].astype("f4")).astype(float) / 100
     return row, placed

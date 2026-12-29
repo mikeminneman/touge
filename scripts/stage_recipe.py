@@ -101,6 +101,9 @@ STEP_KEYS = {
     *STEP_FINISH,
     "turn_paint",
     "tapered_median",
+    "gutter_extension",
+    "gutter_control",
+    "minami_stand",
     "island_finish",
     "path_fence",
     "utility_spans",
@@ -265,6 +268,24 @@ def _steps(rows, opts, target):
                 and row.get("island_finish"),
                 "tapered_median requires true with turn_paint and island_finish",
             )
+        if "gutter_extension" in row or "gutter_control" in row:
+            require(
+                row.get("gutter_extension") in ("section", "both")
+                and row.get("tapered_median"),
+                "gutter_extension needs section or both and the tapered median",
+            )
+            require(
+                ("gutter_control" in row) != ("flank_reference" in row),
+                "Use gutter_control on the dry step and flank_reference on its descendants",
+            )
+            if "gutter_control" in row:
+                require(
+                    mode == "review"
+                    and "plant_from" not in row
+                    and not row.keys() & ROAD_FINISHES.keys(),
+                    "A gutter control comparison needs a dry review",
+                )
+                deps[name].append(_name(row["gutter_control"]))
         if "path_fence" in row:
             require(
                 row["path_fence"] in ("measured", "survey")
@@ -304,7 +325,21 @@ def _steps(rows, opts, target):
         raise ValueError("Cyclic control references") from None
     # All controls inherit exactly the same base options. A dry comparison must
     # isolate the requested change, and a plant plan must bind to that exact view.
-    for row in rows:
+    for row in steps.values():
+        if "gutter_control" in row:
+            # This manifest is used by the separate dry comparator, never
+            # passed as a fictitious PowerShell builder argument.
+            require(
+                {
+                    k: v
+                    for k, v in row.items()
+                    if k not in ("name", "gutter_extension", "gutter_control")
+                }
+                == {
+                    k: v for k, v in steps[row["gutter_control"]].items() if k != "name"
+                },
+                "Gutter control must match the complete dry layout",
+            )
         for role in REFERENCES:
             if role not in row:
                 continue
@@ -325,6 +360,11 @@ def _steps(rows, opts, target):
                 require(
                     row.get("tapered_median") == control.get("tapered_median"),
                     "Tapered median must match the control",
+                )
+            if role in ("park_control", "flank_reference"):
+                require(
+                    row.get("gutter_extension") == control.get("gutter_extension"),
+                    "Gutter treatment must match the dry control",
                 )
             if role == "park_control":
                 require(
@@ -421,13 +461,30 @@ def _steps(rows, opts, target):
                     "Island finish must match the flank reference",
                 )
             if role == "plant_from":
+                # The original planting receipt binds to the pre-extension dry
+                # geometry. The terminal pass rechecks each unchanged footprint.
+                dry = row.get("flank_reference")
+                if row.get("gutter_extension"):
+                    require(
+                        dry and steps[dry].get("gutter_control"),
+                        "Extended planting needs a paired dry control",
+                    )
+                    dry = steps[dry]["gutter_control"]
                 require(
-                    all(
-                        control.get(k) == row.get(k)
-                        for k in ("flank_reference", "flank_trial")
-                    ),
+                    not control.get("gutter_extension")
+                    and control.get("flank_reference") == dry
+                    and control.get("flank_trial") == row.get("flank_trial"),
                     "Planting must match dry paint",
                 )
+        if "minami_stand" in row:
+            require(
+                row["minami_stand"] is True
+                and "plant_from" in row
+                and row.get("fringe_profile") == "nagao"
+                and row.get("flank_trial") == "extended"
+                and row.get("gutter_extension") == "both",
+                "Minami needs a true switch, the Nagao planting plan, extended flanks and both drains",
+            )
     if target is not None:
         require(target in steps, "Unknown target step")
         selected = {target}
@@ -708,6 +765,46 @@ def plan(project, target=None, allocations=(), compare=()):
                     ],
                 }
             )
+        if row.get("minami_stand"):
+            parent = row["plant_from"]
+            flags["MinamiStand"] = f"<{parent}.minami-stand.json>"
+            needs.append(
+                {
+                    "kind": "minami_stand",
+                    "from": parent,
+                    "slot": flags["MinamiStand"],
+                    "register": "integrations/minami_register.json",
+                    "verify": [
+                        "parent_file",
+                        "registered_companion",
+                        "unchanged_planting",
+                        "hillside_clearance",
+                        "protected_views",
+                        "native_instance_totals",
+                    ],
+                }
+            )
+        if row.get("gutter_extension"):
+            flags["GutterExtension"] = row["gutter_extension"]
+            evidence = {
+                "kind": "gutter_extension",
+                "register": f"routes/{project}.gutter-extension.toml",
+                "verify": [
+                    "complete_footprint",
+                    "placed_centimetres",
+                    "unchanged_planting",
+                    "wrapped_lining",
+                ],
+            }
+            if "gutter_control" in row:
+                evidence.update(
+                    {
+                        "from": row["gutter_control"],
+                        "slot": f"<{row['gutter_control']}.paths.json>",
+                        "compare_after_build": "--gutter-extension-only",
+                    }
+                )
+            needs.append(evidence)
         if row.get("island_finish"):
             flags["IslandFinish"] = None
             needs.append(

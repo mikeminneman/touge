@@ -1,5 +1,5 @@
 import {camera, clamp} from "./stage-model.mjs";
-import {stageRenderer} from "./stage-render.js";
+import {minamiCount, stageRenderer} from "./stage-render.js";
 
 export function routeFiles(project) {
   if (!/^[a-zA-Z0-9_-]+$/.test(project || "")) throw Error("Choose a valid survey project.");
@@ -44,6 +44,7 @@ export function buildRows(first,current) {
     triangles:"Merged visual triangles", sections:"Render sections",
     visual_bytes:"Visual export", physics:"Collision triangles",trees:"Trees", posts:"Edge markers",
     package_bytes:"Six local package files",decor_triangles:"Instanced decorations at full detail",
+    ...(first?.minami_trees || current.minami_trees ? {minami_trees:"Minami hillside trees included above"} : {}),
     ...(current.ground_cover ? {ground_cover:"Low plants in game",infill:"Estimated trees included above"} : {})
   };
   const number=new Intl.NumberFormat("en-US");
@@ -231,6 +232,8 @@ async function main() {
     }).catch(()=>{});
   }
   $("canopy").hidden = !trees.length;
+  const stand=prepared ? minamiCount(scene) : 0;
+  $("stand-switch").hidden=!stand;
   $("inset").checked=params.get("map")!=="0";
   $("mapBox").hidden = !$("inset").checked;
   $("drains").hidden = $("traceNote").hidden = !gutters.length;
@@ -249,6 +252,7 @@ async function main() {
     "The survey stops at the visible edges. Game lighting, barriers and distant scenery are omitted.";
   if (prepared) $("limits").textContent="Prepared scenery in WebGL. The road, plaza models, retaining walls and regional relief follow the private build. Lighting, vegetation and surface materials are approximations. In-game performance and collision need a drive.";
   if (prepared && scene.cover?.length) $("limits").textContent+=" The canopy toggle includes "+fmt(scene.cover.length)+" low plant stand-ins.";
+  if (stand) $("limits").textContent+=" Minami hillside hides or shows "+stand+" estimated trees and their local preview shadows. Costs always describe the complete package.";
   if (!available && params.get("layer")==="stage") $("limits").textContent="No matching scenery export yet. "+$("limits").textContent;
   slider.max = span;
   let preset = "lane", drawing, animation, lastTime, drag;
@@ -263,6 +267,7 @@ async function main() {
   function currentQuery() {
     const q=new URLSearchParams({project,s:options.distance.toFixed(4),view:preset});
     if (against.number) q.set("vs",against.number);
+    if (stand && options.hideMinami) q.set("stand",0);
     if (options.paintSplit) q.set("prior",Math.round(100*options.paintSplit));
     if (options.yaw!==cameras[preset].yaw) q.set("yaw",options.yaw.toFixed(2));
     if (options.pitch!==cameras[preset].pitch) q.set("pitch",options.pitch.toFixed(2));
@@ -385,7 +390,14 @@ async function main() {
     jump(path[index][0]);
   };
   for (const b of document.querySelectorAll("[data-preset]")) b.onclick = () => look(b.dataset.preset);
-  $("trees").onchange = e => {options.trees=e.target.checked; refresh();};
+  options.hideMinami=!!stand && params.get("stand")==="0";
+  $("stand").checked=!options.hideMinami;
+  $("stand").onchange=e=>{options.hideMinami=!e.target.checked; refresh();};
+  $("trees").onchange = e => {
+    options.trees=e.target.checked;
+    $("stand").disabled=!options.trees;
+    refresh();
+  };
   $("rails").onchange = e => {options.rail=e.target.checked; refresh();};
   $("clear").onchange = e => {options.grade[2]=e.target.checked ? .38 : 1; refresh();};
   $("inset").onchange = e => {$("mapBox").hidden=!e.target.checked; refresh();};
@@ -422,6 +434,7 @@ async function main() {
   if (Object.hasOwn(cameras, params.get("view"))) setPreset(params.get("view"));
   Object.assign(options,reviewCamera(params,cameras[preset]));
   $("trees").checked=options.trees;
+  $("stand").disabled=!options.trees;
   $("rails").checked=options.rail;
   $("clear").checked=options.grade[2]<1;
   if (linked) {

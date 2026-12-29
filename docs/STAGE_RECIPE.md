@@ -115,3 +115,21 @@ Each applicable treatment in the first step takes the **same** untreated package
 Use [white finish](WHITE_FINISH.md) alone in a separate step against the exact desired geometry. Verify that only the white material and its texture change. A second white finish, adding new cuts after white, or binding earlier geometry passes to one of these late controls is rejected. The planner lists the manifest slot once even if several arguments need it. Each occurrence must receive the same verified file.
 
 Run `uv run --frozen python scripts/stage_recipe.py skyline --step b38` to inspect the entire chain. The tool emits a plan and keeps private manifests unbound.
+
+## Checking the two short drain runs
+
+Run `uv run --frozen python scripts/stage_recipe.py skyline --step b42` to include the [gutter extension](GUTTER_CONTROL.md). Use fresh archive numbers for new runs. The names B39–B42 identify steps and can be remapped to free slots.
+
+1. Compare the untreated B34 layout with B39. Supply `gutter_control` for the separate dry comparison. It is a dependency and a slot in the plan. It never becomes a builder flag. Review the comparison before using this new dry parent.
+2. For B40 keep the exact B35 planting plan and point the paint reference to B39. The dry geometry before adding drains must match the one used to generate the plan. Check every placed footprint on the extended surface and keep all earlier exclusions.
+3. Use B40 to register the three cuts in B41 and B41 to check the white finish in B42. Always specify the same gutter mode throughout the new chain. The value `section` enables only the first registered run. Use `both` to include the second.
+
+The planner verifies these relationships and lists the evidence still required. Geometric checks need the actual private builds.
+
+### Optional Minami hillside
+
+See [the Minami planting trial](MINAMI_STAND.md) for the survey limits, credits and companion check. With `minami_stand = true` in B40, issue one extra companion for the same dry origin as the regular Nagao plan. Keep the original plan unchanged. The separate `<b35.minami-stand.json>` slot binds that plan to the checks for sixteen proposed trees on the south approach. A valid companion requires the exact survey frame, matching parent, fresh exclusion and sightline checks, and a complete replay of the native tree receipt. B41 and B42 inherit both slots.
+
+To review a layout without the extra group, omit the switch from B40 and use fresh archives for the entire subsequent chain. A section-only drainage test also requires omitting this switch. The named group is specific to these surveyed positions.
+
+Open the matching route preview and toggle **Minami hillside** near the southern toll. The control hides the sixteen stand-ins and recalculates their shadow contribution. The trees and low vegetation already present remain in place. Use `&stand=0` to share the comparison. Package counts always show the full export. Wind, tree models and draw distance need a separate game check.

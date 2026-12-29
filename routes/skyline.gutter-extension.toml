@@ -1,0 +1,48 @@
+# Optional terminal selections, guide metres for the search and fitted arc metres for the masks.
+schema = 1
+original_register = "bc5b4a007db39aebc0f5fc60b42d785b3df4dd07618ddebf76dc98d2b28c53d8"
+original_faces = 305
+frame = "a4d5ebe7fbf8424ccc68"
+collision_sha256 = "eb76f47b2bc29c2f20256203da35877393d9ae4d19a8ca8a82a39d5d4ac3eb56"
+
+[runs.section]
+review_sha256 = "a3425cefe2965116733c41321dad08f1f6243eae5de103e56078ed3dfe2b3232"
+id = "lp/channel/211f490a6569c7f08419/left/3805"
+section = "minami"
+side = "left"
+bins = [2, 3]
+extent_m = [12191.8655, 12195.1012]
+half_depth_m = [-0.176266, 0.206486]
+flags = 14
+tile = "08MF9184"
+archive_sha256 = "5a22caad872abf77aff96528e26ce9ae206f8ed8e3609c23c008f589e92f4ae3"
+strips = [63, 64]
+
+[runs.connector]
+review_sha256 = "f4196e6620941689805c12eb14510358518126b7a9b36c6aa62767fba8728b17"
+id = "lp/connector/a4d5ebe7fbf8424ccc68/left/127867718"
+section = "junctions"
+side = "left"
+bins = [15, 16]
+extent_m = [12809.7497, 12812.846753]
+half_depth_m = [-0.121478, 0.184196]
+flags = 93
+tile = "08NF0104"
+archive_sha256 = "96d0a469d625eb57509879a067780b61cf9ac24e502faa123a3b9b14e2809bd4"
+strips = [64, 92]
+search_guide_m = [12800, 13120]
+samples_sha256 = "bdfceb51795fcd2eaec4f5043c00f9c48ee2fefc0a917cad1bbfa753744b7f2b"
+
+[controls.section]
+parents_sha256 = "963cbe39e70aa74a74e905d4e7893dedb17030703e9a39afce39b129544376b2"
+children_sha256 = "0847d5fe505d6e5e0084c1942d6c5cbbf930a2adffa0c7c2c4c436e85885f3af"
+lining_sha256 = "9ef992ceb6c23d78848180ef0d6ebf689f0631bbbe8a35526db883998fc46ad6"
+added_triangles = 78
+extra_gutter = 39
+
+[controls.both]
+parents_sha256 = "28f85817430e78846b632d9c4288abde1da89a438e85de307d94d07c409259ff"
+children_sha256 = "1a0067402be23ecbd3774cb8d0656f59afc877594be027bc2b9d99bee2323f02"
+lining_sha256 = "7cd011decf88c0b3388ec2d363e9d3772703dfb49f267bb3db6ed4672d5a6ef0"
+added_triangles = 160
+extra_gutter = 84

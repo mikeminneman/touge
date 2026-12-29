@@ -695,6 +695,18 @@ def adapt(source, info):
     choices = [name]
     if name == "gutterGround":
         choices.extend(["approachGround", "taperGround"])
+        if "new Glb(extraGround)" in source or "touge_gutter_extension" in source:
+            _require(
+                source.count("new Glb(extraGround)") == 1
+                and source.count("ApronHash(taperGround)") == 1
+                and source.count("ApronHash(extraGround)") == 1
+                and source.count(
+                    'r["touge_gutter_extension"]!["checked_after_wrap"] = true;'
+                )
+                == 1,
+                "Unverified terminal gutter carrier",
+            )
+            choices.append("extraGround")
     loading = [
         f"var glb = new Glb({key});"
         for key in choices

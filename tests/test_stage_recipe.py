@@ -865,3 +865,127 @@ def test_surveyed_cuts_check_preconditions(key, choice, error):
     del opts[key]
     with pytest.raises(ValueError, match=error):
         recipe._steps(rows, opts, None)
+
+
+def test_extended_dry_controls_and_unchanged_plant_plan(repo):
+    steps = recipe.plan("skyline", "b42")["steps"]
+    assert [s["name"] for s in steps] == [
+        "b32",
+        "b33",
+        "b34",
+        "b35",
+        "b39",
+        "b40",
+        "b41",
+        "b42",
+    ]
+    for row in steps:
+        assert not row["unsupported_parameters"]
+        flagged = row["name"] in {"b39", "b40", "b41", "b42"}
+        assert ("-GutterExtension" in row["argv"]) == flagged
+        assert (
+            "routes/skyline.gutter-extension.toml" in row["missing_inputs"]
+        ) == flagged
+        if flagged:
+            assert row["argv"][row["argv"].index("-GutterExtension") + 1] == "both"
+    dry, wet, cuts, white = steps[-4:]
+    assert "b34" in dry["depends_on"]
+    assert "<b34.paths.json>" in dry["unbound_slots"]
+    assert "<b34.paths.json>" not in dry["argv"]
+    assert any(
+        r.get("compare_after_build") == "--gutter-extension-only"
+        for r in dry["requires"]
+    )
+    for row in (wet, cuts, white):
+        assert "<b39.paths.json>" in row["argv"]
+        assert "<b35.plant-plan.json>" in row["argv"]
+    assert cuts["argv"].count("<b40.paths.json>") == 3
+    assert "<b41.paths.json>" in white["argv"]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        (
+            'gutter_extension = "both"',
+            'gutter_extension = "off"',
+            "gutter_extension needs",
+        ),
+        (
+            'gutter_extension = "both"',
+            'gutter_extension = "section"',
+            "Gutter treatment",
+        ),
+        ('gutter_control = "b34"', "", "Use gutter_control"),
+        (
+            'gutter_control = "b34"',
+            'gutter_control = "b35"',
+            "Gutter control must match",
+        ),
+        ('flank_reference = "b39"', 'flank_reference = "b34"', "Gutter treatment"),
+        (
+            'flank_reference = "b39"',
+            'flank_reference = "b39"\ngutter_control = "b34"',
+            "Use gutter_control",
+        ),
+        (
+            'flank_trial = "extended"',
+            'flank_trial = "core"',
+            "Planting must match dry paint",
+        ),
+    ],
+)
+def test_gutter_mismatch_fails_before_planning(repo, old, new, message):
+    p = repo / "routes/skyline.recipe.toml"
+    a, b = p.read_text("utf8").split('name = "b39"')
+    assert old in b
+    p.write_text(a + 'name = "b39"' + b.replace(old, new, 1), encoding="utf8")
+    with pytest.raises(ValueError, match=message):
+        recipe.plan("skyline", "b42")
+
+
+def test_section_only_requires_a_matching_reference(repo):
+    p = repo / "routes/skyline.recipe.toml"
+    p.write_text(
+        p.read_text("utf8")
+        .replace('gutter_extension = "both"', 'gutter_extension = "section"')
+        .replace("minami_stand = true", ""),
+        encoding="utf8",
+    )
+    steps = recipe.plan("skyline", "b42")["steps"]
+    assert all("section" in row["argv"] for row in steps[-4:])
+
+
+def test_minami_requires_distinct_companion_of_same_dry_parent(repo):
+    rows = recipe.plan("skyline", "b42")["steps"]
+    assert all("-MinamiStand" not in row["argv"] for row in rows[:-3])
+    for row in rows[-3:]:
+        assert "<b35.plant-plan.json>" in row["unbound_slots"]
+        assert row["unbound_slots"].count("<b35.minami-stand.json>") == 1
+        assert "integrations/minami_register.json" in row["missing_inputs"]
+        assert (
+            row["argv"][row["argv"].index("-MinamiStand") + 1]
+            == "<b35.minami-stand.json>"
+        )
+        assert not row["unsupported_parameters"]
+
+
+@pytest.mark.parametrize("value", ["false", "1", "'yes'"])
+def test_reject_bad_minami_switch(repo, value):
+    p = repo / "routes/skyline.recipe.toml"
+    p.write_text(
+        p.read_text("utf8").replace("minami_stand = true", f"minami_stand = {value}"),
+        encoding="utf8",
+    )
+    with pytest.raises(ValueError, match="Minami needs"):
+        recipe.plan("skyline", "b42")
+
+
+def test_minami_cannot_replace_the_nagao_plan(repo):
+    p = repo / "routes/skyline.recipe.toml"
+    a, b = p.read_text("utf8").split('name = "b40"')
+    p.write_text(
+        a + 'name = "b40"' + b.replace('fringe_profile = "nagao"', ""), encoding="utf8"
+    )
+    with pytest.raises(ValueError, match="Minami needs"):
+        recipe.plan("skyline", "b42")

@@ -322,7 +322,7 @@ def manifest(path, run, stage, report):
         and run["white_finish_sha256"] == current["sha256"],
         "White manifest registration mismatch",
     )
-    for key in ("markers", "plant_plan"):
+    for key in ("markers", "plant_plan", "minami_stand"):
         _require(
             (key in run) == (key in original)
             and (
@@ -332,7 +332,15 @@ def manifest(path, run, stage, report):
             ),
             "Different markers or planting plan",
         )
-    ignore = {"prepared", "report", "source", "markers", "plant_plan", *OPTIONS}
+    ignore = {
+        "prepared",
+        "report",
+        "source",
+        "markers",
+        "plant_plan",
+        "minami_stand",
+        *OPTIONS,
+    }
     _require(
         {k: v for k, v in run.items() if k not in ignore}
         == {k: v for k, v in original.items() if k not in ignore},
