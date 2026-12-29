@@ -174,6 +174,7 @@ def input_hashes(path, config):
             ".toml",
             ".width.json",
             ".overrides.json",
+            ".rails.toml",
             ".sections.json",
         )
     ]

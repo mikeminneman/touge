@@ -23,20 +23,24 @@ if __name__ == "__main__":
 
 from integrations import stage_preview as preview
 
-MATERIALS = preview.STRIPS | {
-    "touge_plaza_" + role: "plaza"
-    for role in (
-        "kerb",
-        "steel",
-        "glazing",
-        "roof",
-        "hazard",
-        "reflector",
-        "sand",
-        "mist",
-        "nose",
-    )
-}
+MATERIALS = (
+    preview.STRIPS
+    | {"touge_landmark_" + role: "plaza" for role in ("clay", "slate", "siding")}
+    | {
+        "touge_plaza_" + role: "plaza"
+        for role in (
+            "kerb",
+            "steel",
+            "glazing",
+            "roof",
+            "hazard",
+            "reflector",
+            "sand",
+            "mist",
+            "nose",
+        )
+    }
+)
 
 
 def save(out, prepared, meshes, name, kind, points, faces, uv=None, color=None):
@@ -177,7 +181,11 @@ def backdrop(prepared, h, hashes, outer, z0, visuals):
 
 def strips(objects, instances, meta, z0, visuals):
     expected = {"touge_lake": meta["horizon"]["water_strips"] * 4}
-    for key, prefix in (("roadside", "touge_side_"), ("plazas", "touge_plaza_")):
+    for key, prefix in (
+        ("roadside", "touge_side_"),
+        ("plazas", "touge_plaza_"),
+        ("landmarks", "touge_landmark_"),
+    ):
         expected.update(
             {prefix + k: v for k, v in meta.get(key, {}).get("triangles", {}).items()}
         )
@@ -195,6 +203,7 @@ def strips(objects, instances, meta, z0, visuals):
             and template["source"]
             in (
                 "Touge visual plaza proposal",
+                "Touge survey roof and inferred facade",
                 "Touge visual roadside",
                 "Touge lake surface",
             ),

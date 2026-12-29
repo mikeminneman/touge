@@ -192,7 +192,9 @@ def _skirts(vertices, faces, center, extent):
     )
 
 
-def build(rim, origin, heights, lake=None, level=None, extent=12288):
+def build(
+    rim, origin, heights, lake=None, level=None, extent=12288, *, survey_band=None
+):
     """Visual ring inset 6 m below the edge for the builder's cover/settle pass."""
     rim = np.asarray(rim, dtype="<f4").astype(float)
     shell = sh.Polygon(rim[:, :2])
@@ -213,11 +215,23 @@ def build(rim, origin, heights, lake=None, level=None, extent=12288):
             "Lake outside distant terrain or too near surveyed ground",
         )
     xy = np.vstack([rim[:, :2], _samples(center, shell, lake, extent)])
+    detail = {}
+    if survey_band is not None:
+        from .foothills import lattice
+
+        extra = lattice(rim, shell, center, xy)
+        _check(domain.contains(shell.buffer(194)), "No room for survey transition")
+        xy = np.vstack([xy, extra])
     z, tiles = heights(xy + origin)
     _check(
         z.shape == (len(xy),) and np.isfinite(z).all(), "Unsupported regional sample"
     )
     mismatch = _join(xy, z, rim)
+    if survey_band is not None:
+        detail["foothills"] = {
+            **survey_band.apply(xy, z, rim),
+            "extra_vertices": len(extra),
+        }
     if lake is not None:
         _waterbed(z, xy, lake, level)
     mesh = Delaunay(xy)
@@ -230,6 +244,7 @@ def build(rim, origin, heights, lake=None, level=None, extent=12288):
     validate_rim(vertices, f, rim)
     vertices, f = _skirts(vertices, f, center, extent)
     stats = {
+        **detail,
         "source_tiles": tiles,
         "rim_vertices": len(rim),
         "span_m": 2 * extent,
@@ -293,7 +308,17 @@ def _ground_fields(vertices, faces, rim, center, extent, size):
     return grade.astype("f4"), np.minimum(d, 140).astype("f4")
 
 
-def colour_layer(vertices, faces, rim, lake, size=2048, *, sampler=None, origin=None):
+def colour_layer(
+    vertices,
+    faces,
+    rim,
+    lake,
+    size=2048,
+    *,
+    sampler=None,
+    origin=None,
+    narrow_edge=False,
+):
     """Registered diffuse colour, with an original forest/grass fallback."""
     center = (vertices[:, :2].min(axis=0) + vertices[:, :2].max(axis=0)) / 2
     extent = float(np.ptp(vertices[:, 0])) / 2
@@ -331,6 +356,11 @@ def colour_layer(vertices, faces, rim, lake, size=2048, *, sampler=None, origin=
     axis = _offsets(size, extent)
     if sampler is not None:
         border = transition(enlarge(distance) / 60)
+        if narrow_edge:
+            # On long routes a quarter-resolution texel can span the entire
+            # transition and paint an unobserved grass strip along a crest.
+            # Keep a muted verge, with the registered scene dominant by 24 m.
+            tree = cKDTree(rim[:, :2])
         for row in range(0, size, 64):
             rows = slice(row, row + 64)
             x, y = np.meshgrid(center[0] + axis, center[1] - axis[rows])
@@ -342,7 +372,12 @@ def colour_layer(vertices, faces, rim, lake, size=2048, *, sampler=None, origin=
             )
             photo = samples.reshape(rgb[rows].shape)
             w = border[rows, :, None]
-            rgb[rows] = np.rint(rgb[rows] * (1 - w) + photo * w)
+            edge_rgb = rgb[rows]
+            if narrow_edge:
+                d = tree.query(batch - origin, distance_upper_bound=36)[0]
+                w = transition(d.reshape(photo.shape[:2]) / 36)[:, :, None]
+                edge_rgb = edge_rgb * [0.78, 0.76, 0.90]
+            rgb[rows] = np.rint(edge_rgb * (1 - w) + photo * w)
     if lake is not None:
         sh.prepare(lake)
         water = sh.contains_xy(lake, center[0] + axis, center[1] - axis[:, None])

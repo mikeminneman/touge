@@ -88,7 +88,7 @@ def export(prepared, out):
     for grade in dict.fromkeys([profile, "balanced"]):
         source = sampler if grade == "source" else lambda xy: visual.ridge(sampler(xy))
         uv, rgb = horizon.colour_layer(v, f, rim, lake, sampler=source, origin=origin)
-        modes = ["off", "lean", "balanced"] if grade == "balanced" else ["off"]
+        modes = list(visual_relief.PROFILES) if grade == "balanced" else ["off"]
         for mode in modes:
             name = (
                 "control"

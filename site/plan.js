@@ -149,6 +149,14 @@ export const milestones = [
             ["4.58", "Check surfaces below the game’s driving line and replay cameras"],
             ["4.59", "Investigate missing rails on the southern Skyline with independent roadside evidence"],
           ]],
+          ["Match the view from the car", [
+            ["4.60", "Check the full route in Free Practice from the menu to the stationary start"],
+            ["4.61", "Trace the bright hillside at the start back to the survey and regional terrain"],
+            ["4.62", "Place five measured building roofs around the two tolls and check the inferred walls"],
+            ["4.63", "Separate steep walls from inferred rails and review two exposed southern spans"],
+            ["4.64", "Compare local game captures and record observations at drive checkpoints"],
+            ["4.65", "Check the toll paving edges for thin grass slivers and repair material boundaries"],
+          ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
             ["4.2", "Resolve tile seams, bridges and overlapping roads"],

@@ -101,7 +101,9 @@ def boundary(stage, doc, data):
     return ground[n : n + specs["outer_count"], [0, 2, 1]] * [1, -1, 1]
 
 
-def add_horizon(target: Path, folder: Path, *, profile="source", relief="off"):
+def add_horizon(
+    target: Path, folder: Path, *, profile="source", relief="off", sheets=None
+):
     """The presence of a route lake file opts this stage into regional scenery."""
     root = Path(__file__).resolve().parents[1]
     from touge.project import region_path
@@ -109,7 +111,7 @@ def add_horizon(target: Path, folder: Path, *, profile="source", relief="off"):
     source = region_path(root / "routes" / folder.name, ".lake.geojson")
     if not source.is_file():
         _require(
-            profile == "source" and relief == "off",
+            profile == "source" and relief == "off" and sheets is None,
             "Ridge trial needs regional scenery",
         )
         return {"enabled": False}
@@ -137,6 +139,15 @@ def add_horizon(target: Path, folder: Path, *, profile="source", relief="off"):
     settings = (
         tomllib.loads(config.read_text(encoding="utf8")) if config.exists() else {}
     )
+    survey_band = None
+    if sheets is not None:
+        from touge import foothills
+
+        _require(
+            settings.get("stage", {}).get("terrain_profile") == "long",
+            "Foothills require a long survey",
+        )
+        survey_band, reserved = foothills.load(folder, sheets, rim, origin)
     positions, faces, stats = horizon.build(
         rim,
         origin,
@@ -144,9 +155,17 @@ def add_horizon(target: Path, folder: Path, *, profile="source", relief="off"):
         lake,
         level,
         extent=settings.get("stage", {}).get("vista_extent_m", 12288),
+        survey_band=survey_band,
     )
+    if survey_band is not None:
+        stats["foothills"]["reserved"] = foothills.check_surface(
+            positions, faces, rim, reserved
+        )
+        del survey_band, reserved
     (target / "render").mkdir(exist_ok=True)
     sampler = satellite.load(folder.name, root)
+    if sheets is not None:
+        _require(sampler is not None, "Foothills need a registered satellite source")
     if profile != "source":
         _require(sampler is not None, "Ridge trial needs a reviewed satellite source")
         stats["ridge_profile"] = profile
@@ -159,6 +178,7 @@ def add_horizon(target: Path, folder: Path, *, profile="source", relief="off"):
         if profile == "source"
         else lambda xy: visual.ridge(sampler(xy)),
         origin=origin,
+        narrow_edge=sheets is not None,
     )
     if relief != "off":
         manifest = config.with_suffix(".relief.json")

@@ -16,9 +16,10 @@ param(
     [switch]$SlimMarkers,
     [switch]$CompactSurface,
     [switch]$Aprons,
+    [switch]$Foothills,
     [switch]$Review,
     [ValidateRange(400, 800)][int]$WorldMarginM = 400,
-    [ValidateSet("off", "lean", "balanced")][string]$Relief = "off",
+    [ValidateSet("off", "lean", "balanced", "refined")][string]$Relief = "off",
     [ValidateSet("source", "lean", "balanced")][string]$Ridge = "source",
     [ValidateSet("source", "lean", "balanced")][string]$Walls = "source"
 )
@@ -57,8 +58,10 @@ try {
     }
     $env:ACR_USMAP = $null
     $env:PYTHONPATH = "$(Join-Path $root src);$(Join-Path $tree src)"
+    $prepareOptions = @()
+    if ($Foothills) { $prepareOptions += '--foothills' }
     & $python (Join-Path $root "integrations/prepare_stage.py") $source $prepared `
-        --ridge $Ridge.ToLowerInvariant() --walls $Walls.ToLowerInvariant() --relief $Relief.ToLowerInvariant()
+        --ridge $Ridge.ToLowerInvariant() --walls $Walls.ToLowerInvariant() --relief $Relief.ToLowerInvariant() @prepareOptions
     if ($LASTEXITCODE) { throw "IR preparation failed" }
     & (Join-Path $builder "scripts/gen-ir-spec.ps1") -Ir $prepared -Id $Id -ContentRoot Touge `
         -LocationRow $LocationRow -ServicePark MonteCarloServicePark -OutDir $specDir -SkyTimeZone 9 -NoPlates -ReplayCameras `
@@ -143,7 +146,7 @@ try {
         if ($LASTEXITCODE) { throw "Missing line paint or edge posts" }
         & $python (Join-Path $root "integrations/trees.py") $prepared $reportFile
         if ($LASTEXITCODE) { throw "Tree placement verification failed" }
-        foreach ($adapter in @("roadside", "horizon", "plaza")) {
+        foreach ($adapter in @("roadside", "horizon", "plaza", "landmarks")) {
             & $python (Join-Path $root "integrations/$adapter.py") $prepared $reportFile
             if ($LASTEXITCODE) { throw "$adapter verification failed" }
         }
@@ -156,6 +159,7 @@ try {
             prepared=$prepared; report=$reportFile; source=(Join-Path $env:ACRXS_WORK 'acr/additive/dist')
             upstream=$revision; id=$Id; location=$LocationRow; maximum_m=$MaxLengthM
             margin_m=$WorldMarginM; ridge=$Ridge; walls=$Walls; relief=$Relief
+            foothills=[bool]$Foothills
             compact=[bool]$CompactSurface; slim_markers=[bool]$SlimMarkers; aprons=[bool]$Aprons
         }
         if ($SlimMarkers) { $run['markers']=Join-Path $env:ACRXS_WORK 'touge-markers.json' }

@@ -1,0 +1,30 @@
+body{max-width:1480px}
+main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(350px,1fr);gap:clamp(18px,3vw,44px)}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.line{gap:8px}
+.meta,.hint,footer,#save{color:var(--muted);font-size:13px}
+strong,#count{color:var(--mint)}
+section>.line:first-child{min-height:45px;margin-bottom:10px}
+small{color:var(--ember);font:600 12px/1.5 ui-monospace,monospace;margin-left:4px}
+figure a{display:block;position:relative}
+figure span{position:absolute;top:10px;right:10px;background:#091819cf;color:#eaffff;padding:6px 9px;font-size:12px;border-radius:6px}
+img{width:100%;height:auto;display:block;border-radius:9px}
+figcaption{position:static;background:none;border:none;padding:0;margin:13px 0 9px;font-size:16px;line-height:1.5;font-weight:500}
+#absent{padding:40px 20px;background:#172b30}
+#stops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#stops button{display:grid;grid-template-columns:4.1em 1fr auto;text-align:left;align-items:center;font-weight:500;padding:7px 8px;min-width:0}
+#stops span{font-size:11px;font-family:ui-monospace,monospace;opacity:.85}
+#stops b{font-weight:500;white-space:normal}
+#stops i{font-style:normal}
+#stops button[data-result=flag]{box-shadow:inset 3px 0 #ff9e6e}
+#stops button[data-result=pass]{box-shadow:inset 3px 0 #63c9ae}
+#stops button[aria-pressed=true]{background:var(--mint);color:var(--base)}
+article{margin-top:18px}
+#look{margin-top:6px;min-height:3em}
+.location{margin:12px 0 17px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+label{font-weight:600;font-size:13px}
+textarea{display:block;width:100%;font:inherit;background:#142529;color:var(--paper);border:1px solid #41585d;border-radius:7px;padding:8px 10px;resize:vertical;margin:5px 0 9px}
+#save{display:block;margin-top:8px}
+footer{margin-top:18px;border-top:1px solid var(--line);padding-top:13px}
+@media(max-width:870px){main{grid-template-columns:minmax(0,1fr)}#look{min-height:0}}
+@media(max-width:450px){#stops button{font-size:12px;grid-template-columns:1fr auto}#stops span{grid-column:1/-1}}

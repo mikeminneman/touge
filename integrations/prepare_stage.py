@@ -10,6 +10,7 @@ import numpy as np
 from acr_map_generator.export import difficulty
 from acr_map_generator.export.pacenotes import make_pacenotes
 from horizon import add_horizon
+from landmarks import add_landmarks
 from plaza import add_plazas
 from roadside import add_roadside
 from trees import add_trees
@@ -26,7 +27,13 @@ from touge.visual_relief import PROFILES as RELIEF_PROFILES
 
 
 def prepare(
-    source: Path, target: Path, *, ridge="source", walls="source", relief="off"
+    source: Path,
+    target: Path,
+    *,
+    ridge="source",
+    walls="source",
+    relief="off",
+    foothills=False,
 ):
     print(validate(source))
     stage = json.loads((source / "stage.json").read_text(encoding="utf-8"))
@@ -76,7 +83,17 @@ def prepare(
         add_roadside(target, cloud.parent, allow_rail_offset=allow, walls=walls),
     )
     print("Plazas", add_plazas(target, cloud.parent))
-    print("Horizon", add_horizon(target, cloud.parent, profile=ridge, relief=relief))
+    print("Landmarks", add_landmarks(target, cloud.parent))
+    print(
+        "Horizon",
+        add_horizon(
+            target,
+            cloud.parent,
+            profile=ridge,
+            relief=relief,
+            sheets=support["tiles"] if foothills else None,
+        ),
+    )
     photo = import_photos(cloud.parents[3], cloud.parent.name, menu_only=True)
     print("Menu preview", prepare_preview(target, cloud, photo))
     print(f"Prepared {len(notes['tokens'])} draft pace note tokens in {target}")
@@ -89,4 +106,5 @@ if __name__ == "__main__":
     for name in ("ridge", "walls"):
         parser.add_argument("--" + name, choices=PROFILES, default="source")
     parser.add_argument("--relief", choices=RELIEF_PROFILES, default="off")
+    parser.add_argument("--foothills", action="store_true")
     prepare(**vars(parser.parse_args()))

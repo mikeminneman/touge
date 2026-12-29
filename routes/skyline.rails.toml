@@ -1,0 +1,23 @@
+# Virtual Shizuoka FY2019 LP Ground and Ortho, Shizuoka Prefecture, processed
+# by Touge. CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+# See docs/RAIL_REVIEW.md. Indices count 12 m windows at a 6 m stride
+# from the section start. Limits are conservative approval bounds, not vertices.
+frame = "a4d5ebe7fbf8424ccc68"
+
+[[beam]]
+source_project = "ashinoko"
+source_frame = "a8f81d7fa28b10159c79"
+side = "right"
+windows = [110, 111, 112, 113]
+limits_m = [5767.67, 5791.16]
+upper_hits = 83
+photo_review = "FY2019 LP Ortho. Pale streak 0.2-0.4 m outward in three overlapping windows. The first six metres of window 110 have no raised support. Material unknown."
+
+[[beam]]
+source_project = "ashinoko"
+source_frame = "a8f81d7fa28b10159c79"
+side = "right"
+windows = [117]
+limits_m = [5803.64, 5812.11]
+upper_hits = 50
+photo_review = "FY2019 LP Ortho. Partial pale streak 0.2 m outward. The raised band ends before the window does. No extension to the adjacent trace."

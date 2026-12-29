@@ -36,10 +36,18 @@ $route = @{
     MaxLengthM = 15000
 }
 ./scripts/build-stage.ps1 @route -WorldMarginM 600
-./scripts/build-stage.ps1 @route -Package -Review -WorldMarginM 600 -SlimMarkers -CompactSurface -Aprons -Ridge balanced -Walls lean -Relief lean
+./scripts/build-stage.ps1 @route -Package -Review -WorldMarginM 600 -SlimMarkers -CompactSurface -Aprons -Ridge balanced -Walls lean -Relief lean -Foothills
 ```
 
 For this route, also use `-WorldMarginM 600` on the fit-only invocation. The stock 400 m boundary lost 2,199 terrain triangles behind the [service park](PARK_PLACEMENT.md). The selected 600 m boundary preserved the surveyed road and the expanded ground. Inspect each future road's own footprint and fit. Raising the length cap or margin does not guarantee a playable route.
+
+### Rebuild the view from the road
+
+* Use [reviewed rail spans](RAIL_REVIEW.md) for bounded roadside corrections. The join recomputes the two southern candidates from the point cloud. Three inferred rails are still in the inventory with placement disabled. Check both the detection and placement reports.
+* The [building file](../routes/skyline.landmarks.toml) is optional per route. North and south eaves, slopes and heights come from FY2019 LP Ground and Ortho. Each footprint uses metres in the local guide tangent and left axes. The adapter checks the guide and lane hashes, tests roof clearance against the pavement and other canopies, and grounds each inferred wall independently. Wall setbacks, foundation details, glazing, siding and roof colours are proposals. The game strips have no collision. Check sightlines and the three material counts against the package report.
+* Use `-Foothills` on a long route with a registered lake and satellite layer. This reads the same ground sheets as the collision mesh. A shared 8 m lattice beyond the rim becomes a 16 m lattice beyond 80 m and ends at 192 m. Local class 2 fits with enough support set elevations through 96 m. Corrections taper into the regional elevation model through 144 m, with a separate fade where coverage ends. Never snap the wheel surface to this background. The original rim must match exactly.
+* The foothill check reserves one 1 m square in each 4 × 4 m block from the new fits. Read sample count and vertical error at median, 95th percentile and maximum in `validation.horizon.foothills.reserved` in the prepared stage. Both bands compare returns from the same survey. The unchanged rim already used the full ground source. Inspect large differences in the outer band where coarse data resumes. Never use these numbers to certify road width.
+* To reproduce a visual issue, save local captures from an authorized single-player session. The [drive log](http://127.0.0.1:8711/drive-check.html) reads the three Build 8 files `start.jpg`, `intro.jpg` and `park.jpg` under ignored `site/generated/projects/skyline/drive/b8/`. Keep later captures in separate, correctly labelled folders. Compare at the same guide station, heading and light. Start-line stills cannot establish pace, contact, recovery, timing or frame rate on the descent. The ten checkpoint results stay in this browser and export as JSON. No captures travel with the public code.
 
 ### Inspect the private build
 

@@ -2,6 +2,7 @@
 
 import numpy as np
 from PIL import Image
+from scipy.interpolate import LinearNDInterpolator
 from scipy.ndimage import map_coordinates
 from scipy.spatial import Delaunay
 
@@ -11,7 +12,7 @@ from .horizon import _check
 # Fixed bands keep the original high-detail survey projection in the inner chart.
 # No camera, baked fog, vertical offset, lod switch, or separate sky material.
 BAND = 448 / 2048
-PROFILES = ("off", "lean", "balanced")
+PROFILES = ("off", "lean", "balanced", "refined")
 
 
 def _strip(vertices, faces):
@@ -61,7 +62,7 @@ def _strip(vertices, faces):
 
 def _points(span, reach, focus, profile):
     """New points in west/north relative to the inner NW corner."""
-    step = 576 if profile == "lean" else 288
+    step = 288 if profile == "balanced" else 576
     regions = []
     for size, radius in [
         (step, np.inf),
@@ -81,6 +82,36 @@ def _points(span, reach, focus, profile):
         regions.append(np.c_[x[keep], y[keep]])
     # The west and north portions share the entire positive north axis.
     return np.unique(np.vstack(regions), axis=0)
+
+
+def _refine_west(border, border_z, extra, z, origin, nw, span, reach, heights):
+    """Add only missed crests. No change to existing positions or measured heights."""
+    west, north = reach
+    axes = np.arange(48, west, 48), np.arange(-span + 48, north, 48)
+    _check(len(axes[0]) * len(axes[1]) <= 500000, "Outside refinement window")
+    grid = np.stack(np.meshgrid(*axes), axis=-1).reshape(-1, 2)
+    dem, pins = heights(grid * [-1, 1] + nw + origin)
+    _check(np.isfinite(dem).all(), "Missing adaptive heights")
+    budget = 3800
+    for size in (288, 144):
+        p = np.vstack([border, extra])
+        h = np.r_[border_z, z].astype("<f4")
+        use = p[:, 0] >= 0
+        prediction = LinearNDInterpolator(p[use], h[use])(grid)
+        _check(np.isfinite(prediction).all(), "Outside western lattice")
+        # One maximum per cell. Stable ties keep sampling repeatable.
+        miss = dem - prediction
+        idx = np.flatnonzero(miss > 15)
+        rank = idx[np.argsort(-miss[idx], kind="stable")]
+        _, first = np.unique(grid[rank] // size, axis=0, return_index=True)
+        add = rank[np.sort(first)[:budget]]
+        add = add[np.lexsort((grid[add, 1], grid[add, 0]))]
+        extra = np.vstack([extra, grid[add]])
+        z = np.r_[z, dem[add]]
+        budget -= len(add)
+        if not len(add) or budget == 0:
+            break
+    return extra, z, pins
 
 
 def _stitch(points, ids, span):
@@ -161,19 +192,30 @@ def extend(vertices, faces, origin, settings, profile, heights):
         "Misregistered outer lattice",
     )
     extra = _points(span, reach, focus, profile)
-    ids = np.r_[rim, np.arange(len(extra)) + len(core)]
-    far = _stitch(np.vstack([p[rim], extra]), ids, span)
     xy = extra * [-1, 1] + nw
     z = np.zeros(len(xy))
     tiles = {}
+
+    def register(sources):
+        # Overlapping passes can read the same tile. Check each digest before
+        # merging so a later read cannot conceal a changed source.
+        _check(
+            sources.items() <= settings["tiles"].items(), "Unreviewed far relief sample"
+        )
+        tiles.update(sources)
+
     for m in (extra[:, 0] > 0, extra[:, 0] <= 0):
         z[m], sources = heights(xy[m] + origin)
-        tiles.update(sources)
-    _check(
-        np.isfinite(z).all()
-        and all(settings["tiles"].get(k) == v for k, v in tiles.items()),
-        "Unreviewed far relief sample",
-    )
+        register(sources)
+    if profile == "refined":
+        extra, z, pins = _refine_west(
+            p[rim], core[rim, 2], extra, z, origin, nw, span, reach, heights
+        )
+        register(pins)
+        xy = extra * [-1, 1] + nw
+    ids = np.r_[rim, np.arange(len(extra)) + len(core)]
+    far = _stitch(np.vstack([p[rim], extra]), ids, span)
+    _check(np.isfinite(z).all(), "Unreviewed far relief sample")
     points = np.vstack([core, np.c_[xy, z]]).astype("<f4")
     v, f = _skirt(points, np.vstack([ground, far]))
     _check(
@@ -262,7 +304,7 @@ def reviewed_mask(classes, bounds, review):
 class Mosaic:
     """Overlap-weighted windows from the same pass as the original atlas."""
 
-    def __init__(self, base, settings, cache):
+    def __init__(self, base, settings, cache, *, recover_snow=False):
         self.transform = base.transform
         self.parts = [(base.metadata["bounds"], base.rgb)]
         self.sources = []
@@ -272,6 +314,14 @@ class Mosaic:
             "Expected one reviewed UTM 54N pass",
         )
         total = 0
+        if recover_snow:
+            band = settings.get("snow_band")
+            _check(
+                band
+                and band["bounds"] == settings["snow_review_utm54n"]
+                and sum(s["id"] == band["id"] for s in settings["windows"]) == 1,
+                "Unregistered snow band",
+            )
         _check(
             len({s["id"] for s in settings["windows"]}) == len(settings["windows"]),
             "Duplicate satellite window",
@@ -287,7 +337,15 @@ class Mosaic:
             )
             rgb, classes = satellite.acquire(scene, scene["epsg"], bounds, cache)
             mask, n = reviewed_mask(classes, bounds, settings["snow_review_utm54n"])
+            snow = None
+            if recover_snow and scene["id"] == band["id"]:
+                from .visual_snow import recover
+
+                _check(n > 0, "No classified snow within registered scene")
+                rgb, snow = recover(rgb, classes, scene, band, cache)
             image, stats = satellite.compose([(rgb, mask)])
+            if snow:
+                stats["snow_recovery"] = {"source": band, "comparison": snow}
             self.parts.append((bounds, image))
             self.sources.append(dict(**scene, quality=stats, snow_cells=n))
             total += n
@@ -378,7 +436,9 @@ def prepare(
         {**core_tiles, **info["tiles"]} == settings["tiles"],
         "Incomplete terrain registration",
     )
-    mosaic = Mosaic(sampler, settings, sentinel_cache)
+    mosaic = Mosaic(
+        sampler, settings, sentinel_cache, recover_snow=profile == "refined"
+    )
     info["satellite_windows"] = mosaic.sources
     rgb = atlas(core, origin, info, mosaic, visual.ridge if graded else lambda c: c)
     mapping = uv(v[:, :2], info)

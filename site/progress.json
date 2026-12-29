@@ -125,14 +125,38 @@
     "4.51": "done",
     "4.52": "done",
     "4.53": "done",
-    "4.54": "active",
+    "4.54": "done",
     "4.55": "active",
     "4.56": "done",
-    "4.57": "active",
+    "4.57": "done",
     "4.58": "done",
-    "4.59": "done"
+    "4.59": "done",
+    "4.60": "done",
+    "4.61": "done",
+    "4.62": "done",
+    "4.63": "done",
+    "4.64": "done",
+    "4.65": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "A closer ridge and five measured roofs",
+      "text": "Build 9 uses ground returns beyond the driving surface and a narrower colour transition. Check both toll plazas for buildings with measured roof outlines and inferred walls. Two short southern rail spans were added and three likely wall duplicates deferred. The private package grew by about 5 MiB with the same collision mesh. The drive log shows Build 8 in the game. Build 9 has passed offline checks."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Roadside planting and the empty start bank · 4.VQ.013",
+      "text": "Full-stage Build 8 offline trials placed 1,311 or 4,836 low plants after spacing and summit checks from 16,797 camera samples. Nearby triangle cost at the 95th percentile was 3,809 or 16,151 before view culling. Both reuse three existing mesh references. No game performance result yet. In the start view the left bank has one tree despite broad measured crown cover. Testing a separate canopy fill there and outside the study area. The Fuji comparison includes the prior control, finer relief and same-date snow shading."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "The two Skylines load as one practice stage",
+      "text": "Build 8 reached the start in ACR. The menu shows 13.597 km of timing over three sectors. The car, road markings and cable rail rendered above ground. The camera still shows a bright band on a flat-looking hillside. Both canopies and the paved fork are visible in the local viewer, with ragged edges on some side paving. Time, grip, recovery and frame rate over a complete drive still need checking."
+    },
     {
       "milestone": 4,
       "date": "2026-12-28",
@@ -399,6 +423,14 @@
     }
   ],
   "demos": [
+    {
+      "milestone": 4,
+      "title": "Free Practice · photos and drive log",
+      "src": "drive-check.html",
+      "type": "iframe",
+      "requires": "generated/projects/skyline/drive/b8/start.jpg",
+      "caption": "Inspect the actual stationary start, opening sequence and service park from Build 8. Follow ten checkpoints in the latest viewer and save notes on this device."
+    },
     {
       "milestone": 4,
       "title": "First build vs current · Mount Fuji",

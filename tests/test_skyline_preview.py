@@ -145,12 +145,14 @@ def test_original_strip_layers_only_with_exact_report_counts_and_relative_files(
     tmp_path,
 ):
     meta = {"horizon": {"water_strips": 1}, "plazas": {"triangles": {"sand": 4}}}
+    meta["landmarks"] = {"triangles": {"slate": 4}}
     templates = {}
     instances = {}
     report = {"objects": {}}
     for name, source in (
         ("touge_lake", "Touge lake surface"),
         ("touge_plaza_sand", "Touge visual plaza proposal"),
+        ("touge_landmark_slate", "Touge survey roof and inferred facade"),
     ):
         texture = f"render/{name}.dds"
         templates[name] = {
@@ -176,7 +178,10 @@ def test_original_strip_layers_only_with_exact_report_counts_and_relative_files(
     def layers():
         return list(view.strips(objects, instances, meta, 900, report))
 
-    lake, plaza = layers()
+    lake, building, plaza = layers()
+    assert (
+        building[0] == "touge_landmark_slate" and view.MATERIALS[building[0]] == "plaza"
+    )
     assert view.MATERIALS[lake[0]] == "water"
     assert view.MATERIALS[plaza[0]] == "plaza"
     name, xyz, faces, uv = plaza

@@ -1,0 +1,14 @@
+{
+  "lp/roadside/fd4b8c6debe3ee34410b/guardrail/left/inferred/504799": {
+    "preview": false,
+    "note": "1428.0-1437.5 m left. Inferred rail follows a continuous steep face. Rear ground rises 1.99 m. Wall trace within 0.09 m median. Wall remains withheld for ground disagreement."
+  },
+  "lp/roadside/fd4b8c6debe3ee34410b/guardrail/left/inferred/684765": {
+    "preview": false,
+    "note": "1608.0-1617.5 m left. Inferred rail follows a continuous steep face. Rear ground rises 1.86 m. Wall trace within 0.19 m median. Wall already placed on this span."
+  },
+  "lp/roadside/fd4b8c6debe3ee34410b/guardrail/left/inferred/2764474": {
+    "preview": false,
+    "note": "3687.7-3698.7 m left. Inferred rail follows a continuous steep face. Rear ground rises 1.48 m. Wall trace within 0.21 m median. Wall already placed on this span."
+  }
+}

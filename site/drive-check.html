@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Touge · Skyline drive log</title>
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="drive-check.css">
+<script type="module" src="drive-check.mjs"></script>
+</head>
+<body>
+<header>
+ <div><a id="back" href="index.html#m/4" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; MILESTONE 04 ↗</a>
+ <h1>Skyline drive log</h1></div>
+ <div class="meta"><strong>13.597 km</strong> timed &nbsp; · &nbsp; 3 sectors &nbsp; · &nbsp; 850–1,022 m</div>
+</header>
+<main>
+ <section aria-label="Game evidence">
+   <div class="line"><h2>Free Practice <small>Build 8</small></h2>
+    <nav aria-label="Captured views">
+     <button data-shot="start" aria-pressed="true">Start</button>
+     <button data-shot="intro" aria-pressed="false">Intro</button>
+     <button data-shot="park" aria-pressed="false">Service park</button>
+    </nav>
+   </div>
+   <figure>
+    <a target="_blank" id="full" rel="noopener"><img id="shot" alt="" width="1920" height="1080"><span>Full size ↗</span></a>
+    <p hidden id="absent">No local capture here. The drive log is still available.</p>
+    <figcaption id="caption" aria-live="polite"></figcaption>
+   </figure>
+   <p class="hint">Stationary check · clear midday · Peugeot 306 Maxi. Timing stayed at zero. The views above document this build alone.</p>
+ </section>
+ <section aria-label="Road review">
+  <div class="line"><h2>Drive checkpoints</h2><output id="count"></output></div>
+  <div id="stops" role="group" aria-label="Select a checkpoint"></div>
+  <article>
+   <h2 id="where"></h2><p id="look"></p>
+   <div class="line location"><a id="scene" target="_blank" rel="noopener">Latest 3D view ↗</a><a id="survey" target="_blank" rel="noopener">Survey ↗</a><a id="aerial" target="_blank" rel="noopener">Aerial map ↗</a></div>
+   <label for="notes">Drive notes</label>
+   <textarea id="notes" rows="3" maxlength="3000" placeholder="Build, car, weather and what you saw or felt"></textarea>
+   <div class="line">
+    <label>Result <select id="result"><option value="">Unreviewed</option><option value="pass">Looks right</option><option value="flag">Needs work</option></select></label>
+    <button id="export">Save log ↓</button>
+   </div>
+   <output id="save" role="status"></output>
+  </article>
+ </section>
+</main>
+<footer>Distances use the survey guide from Nagao. The timed section starts about 250 m into the route. Viewer links follow the latest local generation and may differ from the installed package. Record notes when stopped.</footer>
+</body>
+</html>

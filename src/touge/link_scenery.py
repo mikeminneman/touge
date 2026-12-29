@@ -40,7 +40,7 @@ def _overrides(folder):
     return folder.parents[2] / "routes" / (folder.name + ".overrides.json")
 
 
-def _inventory(folder):
+def _inventory(folder, reserved=None):
     path = folder / "scenery.geojson"
     collection = json.loads(path.read_bytes())
     if collection.get("unmatched_overrides"):
@@ -72,6 +72,10 @@ def _inventory(folder):
                 "properties": json.loads(props),
             }
             expected = scenery.resolve(detection, patches.get(uid, {}))
+            # Do not rediscover the footprint of an edited or suppressed rail
+            # under a new ID during an optional connected-route review.
+            if reserved is not None and uid in patches:
+                reserved.append(detection)
             if expected["properties"].get("skip"):
                 if uid not in omitted:
                     raise ValueError(stale)
@@ -201,6 +205,9 @@ def _outside(features, target, intervals):
 def generate(folder: Path, sources):
     """Write a fresh SQLite and GeoJSON inventory. Keep section IDs for edits."""
     target = _load(folder)
+    review = _overrides(folder).with_name(folder.name + ".rails.toml")
+    surveyed = {}
+    reserved = []
     features = {}
     omitted = set()
     intervals = []
@@ -219,7 +226,9 @@ def generate(folder: Path, sources):
         ):
             raise ValueError(f"Source road {section.name} outside the common guide")
         intervals.append((s[0], s[-1]))
-        records, skipped = _inventory(section)
+        lo, hi = np.interp(s[[0, -1]], target["s"], target["arc"])
+        surveyed[section.name] = (section, source["frame"], lo, hi)
+        records, skipped = _inventory(section, reserved)
         omitted.update(skipped)
         for f in records:
             key, p = f["id"], f["properties"]
@@ -239,6 +248,12 @@ def generate(folder: Path, sources):
         raise ValueError("Expected source sections")
     outside = _outside(features, target, intervals)
     records = [f for k, f in features.items() if k not in omitted and k not in outside]
+    if review.exists():
+        from . import reviewed_rails
+
+        records.extend(
+            reviewed_rails.detect(review, folder, target, surveyed, records + reserved)
+        )
     collection = scenery.write_collection(folder, _overrides(folder), records, [])
     return {
         "frame": target["frame"],
