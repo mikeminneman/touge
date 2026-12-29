@@ -21,6 +21,7 @@ param(
     [switch]$ApronEdges,
     [switch]$ApronReview,
     [switch]$ForkPaint,
+    [switch]$CenterDashes,
     [switch]$Island,
     [switch]$Grove,
     [switch]$Gutters,
@@ -45,6 +46,9 @@ if ($ApronReview -and -not ($ApronEdges -and $Island -and $CompactSurface)) {
 }
 if ($ForkPaint -and -not ($Aprons -and $CompactSurface)) {
     throw "-ForkPaint requires -Aprons and -CompactSurface"
+}
+if ($CenterDashes -and -not ($Aprons -and $CompactSurface)) {
+    throw "-CenterDashes requires -Aprons and -CompactSurface"
 }
 if ($Gutters -and -not ($SlimMarkers -and $CompactSurface -and $Aprons)) {
     throw "-Gutters requires -SlimMarkers, -CompactSurface and -Aprons"
@@ -177,6 +181,7 @@ try {
         if ($ApronEdges) { $renderOptions += '--apron-edges' }
         if ($ApronReview) { $renderOptions += '--apron-review' }
         if ($ForkPaint) { $renderOptions += '--fork-paint' }
+        if ($CenterDashes) { $renderOptions += '--center-dashes' }
         if ($Gutters) { $renderOptions += '--gutters' }
         if ($Grove) { $renderOptions += '--grove' }
         if ($WorldMarginM -ne 400) { $renderOptions += @('--margin', "$WorldMarginM") }
@@ -228,6 +233,7 @@ try {
             island=[bool]$Island; grove=[bool]$Grove; gutters=[bool]$Gutters
             apron_edges=[bool]$ApronEdges
             apron_review=[bool]$ApronReview; fork_paint=[bool]$ForkPaint
+            center_dashes=[bool]$CenterDashes
             compact=[bool]$CompactSurface; slim_markers=[bool]$SlimMarkers; aprons=[bool]$Aprons
         }
         if ($SlimMarkers) { $run['markers']=Join-Path $env:ACRXS_WORK 'touge-markers.json' }

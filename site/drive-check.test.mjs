@@ -1,6 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {archived,gameViews,historyInfo,links,restore,stops,summary} from "./drive-check.mjs";
+import {archived,comparison,gameViews,historyInfo,links,restore,stops,summary,timingLabel} from "./drive-check.mjs";
+
+test("pair defaults to the closest older capture and never compares a build with itself",()=>{
+  const photos=[19,15,8].map(number=>({number}));
+  for(const [right,left,r,l] of [[undefined,undefined,19,15],[19,8,19,8],[15,15,15,8],[8,8,8,19],[99,8,19,8]]){
+    const {chosen,earlier,others}=comparison(photos,right,left);
+    assert.equal(chosen.number,r);
+    assert.equal(earlier.number,l);
+    assert.equal(others.length,2);
+    assert.ok(!others.includes(chosen));
+  }
+  assert.equal(comparison(photos.slice(1,2)).earlier,undefined);
+  assert.equal(comparison([]).chosen,undefined);
+});
+
+test("approximate race distances exclude the lead-in and retain the guide for navigation",()=>{
+  assert.equal(timingLabel(250),"Timing line");
+  assert.equal(timingLabel(710),"≈ 0.46 km timed");
+  assert.equal(timingLabel(13840),"≈ 13.59 km timed");
+  assert.throws(()=>timingLabel(NaN));
+});
 
 test("a private build without a matching capture is never offered as a game view",()=>{
   const row={features:[],size:100,triangles:50,trees:1,plants:2,collision:"b".repeat(64),installed:false};

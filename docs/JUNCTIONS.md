@@ -130,6 +130,15 @@ The vehicle survey at Kojiri shows pavement under two groups of airborne returns
 * Use `-ForkPaint` together with `-CompactSurface -Aprons`. The [edge review](FORK_PAINT.md) selects white triangles on the final compact surface and transfers them to tarmac in the private renderer after edge generation. Check that the 65 faces leave one section and enter the other. Collision, forecourt and gutter geometry stay in place.
 * Review the [approach](http://127.0.0.1:8711/pass.html?project=skyline&layer=stage&m=4966&vs=14&yaw=-26&pitch=-5&map=0) and [turn](http://127.0.0.1:8711/pass.html?project=skyline&layer=stage&m=4974&vs=14&yaw=-70&pitch=-12&map=0). Compare against the unedited archive at the same pose. A white cap can stop short of a measured endpoint because whole triangles must transfer. Inspect visual edge quality separately from the physical driving test.
 
+### A surveyed run of dashes
+
+Add `-CenterDashes` with `-Aprons -CompactSurface` to apply the reviewed
+[Shakushi gaps](CENTER_DASHES.md). Add `-ForkPaint` to include Kojiri in the same
+transfer. The preview must match the combined report. Compare the
+[approach](http://127.0.0.1:8711/pass.html?project=skyline&map=0&layer=stage&vs=16&m=8222&pitch=-5)
+against the previous continuous line. An ambiguous intensity drop elsewhere
+on the route stays in the review queue.
+
 ### Registering private game captures
 
 Use the same car, camera, time of day and weather when comparing builds. Check that the installed package matches the selected archive before and after the session. Save only the corresponding views in `site/generated/projects/skyline/drive/bN`, where N is that verified archive number. Keep the original JPEGs local. Use `start.jpg`, `park.jpg` and `intro.jpg` when available. The latter two views may use moving cameras.

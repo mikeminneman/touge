@@ -123,6 +123,7 @@ def main():
     parser.add_argument("--apron-edges", action="store_true")
     parser.add_argument("--apron-review", action="store_true")
     parser.add_argument("--fork-paint", action="store_true")
+    parser.add_argument("--center-dashes", action="store_true")
     parser.add_argument("--gutters", action="store_true")
     parser.add_argument("--grove", action="store_true")
     parser.add_argument("--slim", action="store_true")
@@ -134,6 +135,8 @@ def main():
         parser.error("--apron-review requires --apron-edges and --compact")
     if args.fork_paint and not (args.aprons and args.compact):
         parser.error("--fork-paint requires --aprons and --compact")
+    if args.center_dashes and not (args.aprons and args.compact):
+        parser.error("--center-dashes requires --aprons and --compact")
     if args.gutters and not (args.slim and args.compact and args.aprons):
         parser.error("--gutters needs --aprons --slim --compact")
     if args.grove and not args.aprons:
@@ -148,6 +151,8 @@ def main():
         from integrations import apron_review
     if args.fork_paint:
         from integrations import fork_paint
+    if args.center_dashes:
+        from integrations import center_dashes
 
     if args.report:
         report = json.loads(args.report.read_bytes())
@@ -164,7 +169,12 @@ def main():
             )
         if args.apron_review:
             print("Reviewed approaches", apron_review.verify(args.stage, report))
-        if args.fork_paint:
+        if args.center_dashes:
+            print(
+                "Centre gaps",
+                center_dashes.verify(args.stage, report, include_fork=args.fork_paint),
+            )
+        elif args.fork_paint:
             print("Fork edge lines", fork_paint.verify(args.stage, report))
         print(
             verify(
@@ -221,6 +231,13 @@ def main():
         grove_builder.patch(private.with_name("Visuals.cs"), args.stage)
     if args.fork_paint:
         info = fork_paint.prepare(args.stage, args.survey)
+    # Both passes index the same paint faces. Transfer their union once.
+    if args.center_dashes:
+        info = center_dashes.prepare(
+            args.stage, args.survey, include_fork=args.fork_paint
+        )
+        center_dashes.patch(private.with_name("Visuals.cs"), info)
+    elif args.fork_paint:
         fork_paint.patch(private.with_name("Visuals.cs"), info)
     horizon_builder.publish_project(args.builder, args.work, private)
 

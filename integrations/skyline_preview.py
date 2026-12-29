@@ -388,16 +388,32 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
     del data, grid
     road, asphalt, paint, ground, grass, outer = dataset
     fork = "render/touge_fork_paint.json"
-    if (prepared / fork).is_file():
+    dashes = "render/touge_center_dashes.json"
+    has_fork = (prepared / fork).is_file()
+    has_dashes = (prepared / dashes).is_file()
+    if visuals is not None:
+        _require(
+            ("touge_center_dashes" in visuals) == has_dashes
+            and ("touge_fork_paint" in visuals) == (has_fork and not has_dashes),
+            "Paint registers disagree with the private renderer",
+        )
+    if has_fork:
+        hashes[fork] = preview.sha(prepared / fork)
+    if has_dashes:
+        from integrations import center_dashes
+
+        _require(reduced, "Missing compact surface for centre lines")
+        if report:
+            center_dashes.verify(prepared, build, include_fork=has_fork)
+        hashes[dashes] = preview.sha(prepared / dashes)
+        asphalt, paint = center_dashes.read_surface(prepared, road, asphalt, paint)
+    elif has_fork:
         from integrations import fork_paint
 
         _require(reduced, "Missing compact surface for fork lines")
         if report:
             fork_paint.verify(prepared, build)
-        hashes[fork] = preview.sha(prepared / fork)
         asphalt, paint = fork_paint.read_surface(prepared, road, asphalt, paint)
-    elif visuals is not None:
-        _require("touge_fork_paint" not in visuals, "Missing fork line preview")
     meshes = []
     output.mkdir(exist_ok=True, parents=True)
 
@@ -551,6 +567,24 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             "Marker boxes are visual proxies." if boxes else "No marker plan shown.",
         ],
     }
+    if has_dashes and report:
+        # Publish the evidence with the geometry it produced. Never expose
+        # local input paths, point records or private renderer reports.
+        raw = (prepared / dashes).read_bytes()
+        _require(
+            hashlib.sha256(raw).hexdigest() == hashes[dashes],
+            "Centre register changed during preview",
+        )
+        dash_review = json.loads(raw)
+        index["center_dashes"] = {
+            "windows": [
+                {k: w[k] for k in ("limits_m", "caps_m", "flagged_samples", "evidence")}
+                for w in dash_review["windows"]
+            ],
+            "metres": dash_review["dash_length_m"],
+            "triangles": dash_review["dash_triangles"],
+            "sha256": hashes[dashes],
+        }
     if report and "native_cover" in meta:
         index["build"]["ground_cover"] = meta["native_cover"]["instances"]
         index["build"]["infill"] = meta.get("native_canopy", {}).get("instances", 0)

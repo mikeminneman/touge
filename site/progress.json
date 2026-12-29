@@ -157,7 +157,7 @@
     "4.80": "done",
     "4.81": "done",
     "4.82": "done",
-    "4.83": "active",
+    "4.83": "done",
     "4.84": "done",
     "4.85": "done",
     "4.86": "done",
@@ -166,11 +166,22 @@
     "4.89": "active",
     "4.90": "active",
     "4.91": "done",
-    "4.92": "active",
-    "4.93": "active",
-    "4.94": "active"
+    "4.92": "done",
+    "4.93": "done",
+    "4.94": "active",
+    "4.95": "done",
+    "4.96": "done",
+    "4.97": "active",
+    "4.98": "active",
+    "4.99": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Where the line breaks · Shakushi",
+      "text": "Build 17 opens 22 centre gaps over 215 m of road. Check each gap against the two surveys, compare both builds from the same seat and see the remaining road flags. The drive log now supports any two available captures and displays approximate race distance next to the survey station."
+    },
     {
       "milestone": 4,
       "date": "2026-12-28",
@@ -527,6 +538,14 @@
     }
   ],
   "demos": [
+    {
+      "milestone": 4,
+      "title": "Shakushi · evidence for each break in the line",
+      "src": "dashes.html?b=17",
+      "type": "iframe",
+      "requires": "generated/projects/skyline/history/b17/index.json",
+      "caption": "Select a gap to compare aerial brightness, laser intensity and the asphalt visible in the stage. Open both 3D views to check the old line at the same location."
+    },
     {
       "milestone": 4,
       "title": "Free Practice · photos and drive log",

@@ -1,11 +1,11 @@
 export const stops = [
-  [250,"Nagao","Look right at the ridge and left at the bank. Check that the car starts above ground and the clock starts as you cross the line."],
+  [250,"Nagao","Check the clock on launch. Look right for a pale strip or rounded treetops, left for repeated straw clumps. Watch for a change in centre markings about 180 m into the climb."],
   [710,"Hakone toll","Stay on the through lane. Check the divider, roof clearance, lane markings and shadows under the canopy."],
   [1608,"Wall face","Look for cable rails doubled over a wall on the left. Check for visible gaps around the retaining face."],
   [3675,"Fuji view","In clear conditions look down the descent. Watch for a ridge popping into view, a colour seam or a bare slope."],
-  [4915,"Kojiri fork","Check whether the right fork is readable from the approach and whether the car stays settled across the join."],
+  [4915,"Kojiri fork","Follow the right fork. Check for grass in the pavement or paint across the turn by the island, about 50 m ahead. Does the car stay settled across the join?"],
   [5760,"Cable rails","Check the right shoulder and the short gap between two candidate runs. Their material and endpoints remain uncertain."],
-  [7900,"Middle join","Check for a steering kick, bump or missing road surface as survey sections meet. Note any late calls."],
+  [7900,"Middle join","Check for a steering kick, bump or missing road surface at the join. About 330 m later, look for the start of the measured dashes. Note any late calls."],
   [10300,"South join","Check the road edge, camber and sense of speed. Note any sudden change in grip or frame rate."],
   [12890,"South toll","Look for grass slivers across the forecourt, signs floating over the bank or a roof clipping the car."],
   [13840,"Finish","Check timing and the end call. Keep enough room to stop. Record any recovery or frame-time problems from the drive."],
@@ -63,6 +63,16 @@ export function gameViews(log,id){
     src:"generated/projects/skyline/drive/b"+r.number+"/"+id+".jpg"
   })).reverse();
 }
+export function comparison(views,right,left){
+  const chosen=views.find(v=>v.number===right)??views[0];
+  const others=views.filter(v=>v!==chosen);
+  const earlier=others.find(v=>v.number===left)??others.find(v=>v.number<chosen.number)??others[0];
+  return {chosen,earlier,others};
+}
+export function timingLabel(m){
+  if(!stops.some(stop=>stop[0]===m))throw Error("Unknown checkpoint");
+  return m===250?"Timing line":"≈ "+((m-250)/1000).toFixed(2)+" km timed";
+}
 const evidence={
   250:["forest/crest.png","How close is the distant tree line?"],
   3675:["lake-b14.json","Where can you see Lake Ashi?"],
@@ -71,7 +81,7 @@ const evidence={
 };
 function init(){
   const $ = id=>document.getElementById(id);
-  let raw = null, current = 0;
+  let raw = null, current = 0, matched = null;
   $("save").textContent = "Saved in this browser. Save log exports a JSON copy.";
   try { raw = localStorage.getItem(key); }
   catch { $("save").textContent = "Browser storage unavailable. Use Save log."; }
@@ -103,6 +113,8 @@ function init(){
     current=i;
     const {guide_m:m,name,notes,result}=rows[i];
     $("where").textContent=name+" · "+m.toLocaleString("en-US")+" m";
+    $("timed").textContent=timingLabel(m);
+    if(matched)$("installed").href=archived(m,matched);
     $("look").textContent=stops[i][2];
     for(const [id,url] of Object.entries(links(m))) $(id).href=url;
     for(const {a,number} of archives) a.href=archived(m,number);
@@ -139,26 +151,37 @@ function init(){
     setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   };
   const tabs=document.querySelectorAll("[data-shot]");
-  let library=null, selected="start", requested;
+  let library=null, selected="start", requested, reference;
   $("divide").oninput=()=>$("full").style.setProperty("--split",$("divide").value+"%");
-  $("capture").onchange=()=>{requested=Number($("capture").value);shot(selected);};
+  $("capture").onchange=()=>{
+    const right=Number($("capture").value);
+    if(right===Number($("earlier").value))reference=Number($("build").dataset.number);
+    requested=right;
+    shot(selected);
+  };
+  $("earlier").onchange=()=>{reference=Number($("earlier").value);shot(selected);};
   function shot(id){
     selected=id;
     const [alt,caption]=shots[id];
     const views=gameViews(library,id);
-    const earlier=views.find(row=>row.number===8);
-    const chosen=views.find(row=>row.number===requested)??views[0];
+    const {chosen,earlier,others}=comparison(views,requested,reference);
     const n=chosen?.number??8;
     $("capture").replaceChildren(...views.map(row=>new Option("Build "+row.number,String(row.number))));
     $("capture").value=String(n);
+    $("earlier").replaceChildren(...others.map(row=>new Option("Build "+row.number,String(row.number))));
     $("comparison").hidden=views.length<2;
     $("prior").hidden=$("wipe").hidden=true;
-    $("build").textContent=$("newer").textContent="Build "+n;
+    $("build").dataset.number=String(n);
+    $("build").textContent=earlier?"Builds "+earlier.number+" / "+n:"Build "+n;
     $("enlarge").textContent="Build "+n+" ↗";
     $("shot").alt=alt+", Build "+n;
     $("caption").textContent=chosen?.caption??caption;
-    if(earlier&&n!==8){
+    if(earlier){
+      $("earlier").value=String(earlier.number);
+      $("left-label").textContent="Build "+earlier.number;
+      $("control").alt=alt+", Build "+earlier.number;
       $("control").onload=()=>{$("prior").hidden=$("wipe").hidden=false;};
+      $("control").onerror=()=>{$("prior").hidden=$("wipe").hidden=true;};
       $("control").src=earlier.src;
     }else $("control").onload=null;
     $("shot").onload=()=>{$("full").hidden=false;$("absent").hidden=true;};
@@ -174,6 +197,12 @@ function init(){
     const info=historyInfo(log);
     if(!info)return;
     library=log;
+    matched=info.matched;
+    if(matched){
+      $("installed").textContent="Installed at check · "+matched+" ↗";
+      $("installed").href=archived(rows[current].guide_m,matched);
+      $("installed").hidden=false;
+    }
     shot(selected);
     $("matched").textContent=info.matched?"Installed at last check · Build "+info.matched:"Private builds";
     $("reviewed").textContent="Latest archive · "+info.latest;

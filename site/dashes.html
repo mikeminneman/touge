@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Touge · Shakushi road markings</title>
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="dashes.css">
+<script type="module" src="dashes.mjs"></script>
+</head>
+<body>
+<header>
+ <div><a href="index.html#m/4" id="back" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; MILESTONE 04 ↗</a>
+ <h1>Where the centre line breaks</h1></div>
+ <span id="version">Shakushi · survey review</span>
+</header>
+<p id="notice" role="status">Reading the local paint register…</p>
+<main hidden>
+<section class="overview" aria-label="Measured centre gaps">
+ <div class="line"><h2 id="run"></h2><p id="totals"></p></div>
+ <div id="sequence" role="group" aria-label="Choose a gap"></div>
+ <div class="line"><span id="lo"></span><span>Guide distance from Nagao</span><span id="hi"></span></div>
+</section>
+<div class="split">
+ <section>
+  <div class="line"><h2 id="location" aria-live="polite"></h2>
+   <div class="buttons">
+    <button type="button" id="prev" aria-label="Previous gap">←</button>
+    <button type="button" id="next" aria-label="Next gap">→</button>
+   </div>
+  </div>
+  <p class="sub">Intervals with no bright centre stripe, in metres</p>
+  <div id="tracks"></div>
+  <p id="explain"></p>
+  <div class="links"><a id="view" target="_blank" rel="noopener">Inspect in 3D ↗</a>
+   <a id="before" target="_blank" rel="noopener">Earlier line ↗</a>
+   <a id="photo" target="_blank" rel="noopener">Aerial view ↗</a></div>
+ </section>
+ <section class="detail">
+  <h2>How clear is the gap?</h2>
+  <p class="sub">Median response compared with nearby asphalt</p>
+  <table>
+   <thead><tr><th>Evidence</th><th>Before</th><th>Gap</th><th>After</th></tr></thead>
+   <tbody id="scores"></tbody>
+  </table>
+  <p id="flags"></p>
+  <p>Photo contrast is a brightness difference on a 0–255 scale. A laser ratio of 1× matches nearby asphalt. Held returns come from the same flight and test repeatability.</p>
+ </section>
+</div>
+</main>
+<footer>Virtual Shizuoka FY2019 Ortho and LP Ground · Shizuoka Prefecture via AIGID · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, processed by Touge. Guide © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Paint changes affect appearance only.</footer>
+</body>
+</html>

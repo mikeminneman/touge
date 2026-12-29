@@ -26,12 +26,13 @@
    <figure>
     <a target="_blank" id="full" rel="noopener">
      <img id="shot" alt="" width="1920" height="1080">
-     <div id="prior" hidden><img id="control" alt="Build 8 at the same checkpoint" width="1920" height="1080"><span>Build 8</span></div>
+     <div id="prior" hidden><img id="control" alt="" width="1920" height="1080"><span id="left-label"></span></div>
      <span id="enlarge">Full size ↗</span>
     </a>
     <div class="line" id="comparison" hidden>
-     <label>Game capture <select id="capture"></select></label>
-     <label id="wipe" hidden>Build 8 <input id="divide" type="range" min="0" max="100" value="45" aria-label="Share of Build 8 in comparison"><b id="newer"></b></label>
+     <label>Left <select id="earlier"></select></label>
+     <label id="wipe" hidden>Split <input id="divide" type="range" min="0" max="100" value="45" aria-label="Share of left capture in comparison"></label>
+     <label>Right <select id="capture"></select></label>
     </div>
     <p hidden id="absent">No local capture here. The drive log is still available.</p>
     <figcaption id="caption" aria-live="polite"></figcaption>
@@ -51,8 +52,8 @@
   <div class="line"><h2>Drive checkpoints</h2><output id="count"></output></div>
   <div id="stops" role="group" aria-label="Select a checkpoint"></div>
   <article>
-   <h2 id="where"></h2><p id="look"></p>
-   <div class="line location"><a id="scene" target="_blank" rel="noopener">Latest 3D ↗</a><a id="baseline" target="_blank" rel="noopener">Build 8 3D ↗</a><a id="survey" target="_blank" rel="noopener">Survey ↗</a><a id="aerial" target="_blank" rel="noopener">Aerial ↗</a></div>
+   <div class="line"><h2 id="where"></h2><output id="timed"></output></div><p id="look"></p>
+   <div class="line location"><a hidden id="installed" target="_blank" rel="noopener"></a><a id="scene" target="_blank" rel="noopener">Latest 3D ↗</a><a id="baseline" target="_blank" rel="noopener">Build 8 3D ↗</a><a id="survey" target="_blank" rel="noopener">Survey ↗</a><a id="aerial" target="_blank" rel="noopener">Aerial ↗</a></div>
    <a hidden id="evidence" target="_blank" rel="noopener"></a>
    <label for="notes">Drive notes</label>
    <textarea id="notes" rows="3" maxlength="3000" placeholder="Build, car, weather and what you saw or felt"></textarea>

@@ -137,6 +137,8 @@ def test_margin_hook_refuses_unrecognized_source():
         ("--aprons --apron-edges --apron-review", "--apron-review requires"),
         ("--aprons --fork-paint", "--fork-paint requires"),
         ("--compact --fork-paint", "--fork-paint requires"),
+        ("--compact --center-dashes", "--center-dashes requires"),
+        ("--aprons --center-dashes", "--center-dashes requires"),
     ],
 )
 def test_junction_edits_require_registered_surfaces(
@@ -182,3 +184,32 @@ def test_junction_report_checks_visual_edits_separately(monkeypatch, tmp_path):
     assert calls == [
         (m.__name__, tmp_path, 2) for m in (apron, apron_review, fork_paint)
     ]
+
+
+@pytest.mark.parametrize("with_fork", [False, True])
+def test_center_dashes_check_one_transfer(tmp_path, monkeypatch, with_fork):
+    from integrations import apron, center_dashes, fork_paint
+
+    report = tmp_path / "report.json"
+    report.write_text(json.dumps(example(tmp_path)))
+    monkeypatch.setattr(apron, "verify", lambda *args, **kwargs: {})
+    monkeypatch.setattr(
+        fork_paint, "verify", lambda *args: pytest.fail("second transfer")
+    )
+    calls = []
+
+    def once(stage, data, *, include_fork):
+        calls.append((stage, include_fork))
+        return {}
+
+    monkeypatch.setattr(center_dashes, "verify", once)
+    flags = ["--compact", "--aprons", "--center-dashes"]
+    if with_fork:
+        flags.append("--fork-paint")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["render_builder.py", str(tmp_path), "--report", str(report), *flags],
+    )
+    render.main()
+    assert calls == [(tmp_path, with_fork)]

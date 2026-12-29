@@ -187,6 +187,11 @@ export const milestones = [
             ["4.92", "Compare the start markings with the survey before changing their paint or width"],
             ["4.93", "Trace the remaining grass at the Kojiri kerb and where the side road goes"],
             ["4.94", "Test a white centre stripe with narrow warm flanks near the start"],
+            ["4.95", "Compare any two Free Practice captures and show distance from the timing line"],
+            ["4.96", "Inspect the two surveys for every proposed Shakushi paint gap"],
+            ["4.97", "Refit the shoulder surface without introducing new steps beside the road"],
+            ["4.98", "Package and verify the five weathered roadside materials"],
+            ["4.99", "Extend the Kojiri branch to the limit of reliable ground coverage"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

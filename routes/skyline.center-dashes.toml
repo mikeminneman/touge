@@ -1,0 +1,119 @@
+# Hand-reviewed forward Shakushi gaps. Each record lists photo start/end,
+# then LP start/end, in metres along the original guide. Both must agree.
+stage = "skyline"
+frame = "a4d5ebe7fbf8424ccc68"
+source_project = "shakushi"
+source_frame = "5621c0e59c07872fefa1"
+ortho = ["08MF9100", "08MF9110"]
+range_m = [8216, 8454]
+credit = "Shizuoka Prefecture, Virtual Shizuoka FY2019 LP Ground and Ortho via AIGID, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ (processed by Touge). Guide © OpenStreetMap contributors https://www.openstreetmap.org/copyright"
+
+[[gap]]
+limits_m = [8229.6, 8234.2, 8229.6, 8234.4]
+triangles = 35
+positions_sha256 = "7dcb6770c4070eb84cfc0cf0ee704f3954ae3c73984768b5a367623f52fd6136"
+
+[[gap]]
+limits_m = [8239.8, 8244.4, 8239.6, 8244.4]
+triangles = 40
+positions_sha256 = "65dba9c21e7635bed6fde3904f83ce1b270c4eb1dd7b2457a94789ffebc64a56"
+
+[[gap]]
+limits_m = [8249.6, 8254.4, 8249.8, 8254.4]
+triangles = 13
+positions_sha256 = "12efe156abd5b689ccde763e0fb06b55baa853dc8f82054e97d69e5375eb3dab"
+
+[[gap]]
+limits_m = [8259.8, 8264.6, 8259.6, 8264.6]
+triangles = 30
+positions_sha256 = "312d34c5a65735451f4587c629fd87484d3c0805582708ab179259664c45dc2b"
+
+[[gap]]
+limits_m = [8270.0, 8274.8, 8269.8, 8274.6]
+triangles = 47
+positions_sha256 = "27f7822fcec054cac625e330fcb32e072559d1b6a3db24b9adc094866d807bc9"
+
+[[gap]]
+limits_m = [8280.0, 8285.0, 8279.8, 8285.2]
+triangles = 39
+positions_sha256 = "cb47aa1cf57042aa42854bbe9dd995f7b07f70579745fcaddb650395375653a9"
+
+[[gap]]
+limits_m = [8290.6, 8295.4, 8290.2, 8295.4]
+triangles = 48
+positions_sha256 = "3c26fe4eef15088034603ac4e619ad1b0e57c1b2cca68da26a4b67363d86ab08"
+
+[[gap]]
+limits_m = [8301.0, 8305.8, 8300.8, 8306.4]
+triangles = 30
+positions_sha256 = "f3779d1b3fd1b548da040a95bae269011500cf8a8c8637fb5a94fe8c97c458ab"
+
+[[gap]]
+limits_m = [8311.2, 8315.8, 8311.0, 8315.6]
+triangles = 8
+positions_sha256 = "aa8ee85a5d81524e44ced352901b49576c0f82d5a2fd7cd545a2f44e0b853a23"
+
+[[gap]]
+limits_m = [8321.2, 8325.6, 8321.4, 8325.8]
+triangles = 13
+positions_sha256 = "e7a86730e903aab177f0ea8d63f0b6a38c3441372bec797702cf01b2976439ea"
+
+[[gap]]
+limits_m = [8331.2, 8335.4, 8331.0, 8335.6]
+triangles = 25
+positions_sha256 = "675e51f20aad2522c3a051d96055692d2a67114556338c343aedc950e4980918"
+
+[[gap]]
+limits_m = [8340.8, 8345.4, 8341.0, 8345.6]
+triangles = 25
+positions_sha256 = "e9037514bd3f78348e646238f0c16e5f7f8b981c0332ad9ff4c8aa5e7e032547"
+
+[[gap]]
+limits_m = [8351.0, 8355.4, 8350.8, 8355.4]
+triangles = 35
+positions_sha256 = "a7446664b3c2296627b26b29ce1ca70d0b19b66b0bec3cc4cfd6770b23b6fb77"
+
+[[gap]]
+limits_m = [8360.8, 8365.4, 8360.6, 8365.6]
+triangles = 18
+positions_sha256 = "41ae705875e907b2f5a44ebca7f723c87bac60447ede60ac39220664d50e57a6"
+
+[[gap]]
+limits_m = [8370.8, 8375.4, 8370.8, 8375.8]
+triangles = 30
+positions_sha256 = "8fa0b48914a717ce94a9db6b8188088616ab90effa724d80e1bae333ae099d3a"
+
+[[gap]]
+limits_m = [8380.8, 8385.2, 8380.8, 8385.4]
+triangles = 12
+positions_sha256 = "4afad6fd7ff2d34be7f16c53ce7cc0511f88297f311866e715b793e3eda828d7"
+
+[[gap]]
+limits_m = [8390.8, 8395.2, 8390.6, 8395.2]
+triangles = 42
+positions_sha256 = "73707d129357fbaf31e7423d1402675fc3c1bce300b1013313a1783b8d447054"
+
+[[gap]]
+limits_m = [8400.8, 8405.2, 8400.6, 8405.0]
+triangles = 20
+positions_sha256 = "dae476904dc3ae320cf138101f7ea0152bccb3f0efeb46a2786a8d789d8a21a7"
+
+[[gap]]
+limits_m = [8410.4, 8415.0, 8410.4, 8415.2]
+triangles = 30
+positions_sha256 = "98053984788a06f0d4f3fdd9e0821ebf86fe66efd0f8d086f4385106d4832565"
+
+[[gap]]
+limits_m = [8420.4, 8424.8, 8420.4, 8425.0]
+triangles = 22
+positions_sha256 = "d713cadd7cfb376817e2cdeec48dd5ae2abc0696db89aa9211296b95e09fa0bc"
+
+[[gap]]
+limits_m = [8430.2, 8434.6, 8430.2, 8434.8]
+triangles = 34
+positions_sha256 = "a3623d5448b0ea6008df0fbda00c16bbb43717b22a770043f3201835418b62ac"
+
+[[gap]]
+limits_m = [8439.8, 8444.6, 8440.0, 8445.0]
+triangles = 36
+positions_sha256 = "5aeac6be73e502c2b19776d91d72fdd454f6484f79c58fb23a5322114b148f99"
