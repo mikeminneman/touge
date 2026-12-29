@@ -238,6 +238,13 @@ export const milestones = [
             ["4.143", "Identify the pavement breaks beside both toll stations and distinguish shadows from real grass"],
             ["4.144", "Map the repeatable build steps to their local comparisons, costs and driving checks"],
             ["4.145", "Keep shared paint textures in archived browser comparisons"],
+            ["4.146", "Find evidence for the bare right slope at 12,856 m and keep the Fuji view open"],
+            ["4.147", "Check the native mesh and texture alignment after splitting the southern dash ends"],
+            ["4.148", "Locate the raised divider at Hakone from separate laser flights and compare it with the driving lane"],
+            ["4.149", "Test a divider that follows the surveyed crest without doubling the height or closing the exit"],
+            ["4.150", "Recheck the right edge of the Minami apron against the visible pavement and the two laser passes"],
+            ["4.151", "Inspect the line of raised returns near 765 m before placing any object at the toll exit"],
+            ["4.152", "Check the dark near slope between the lake and the road around 12,202 m against local relief"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

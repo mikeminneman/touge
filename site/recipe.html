@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Touge · Stage recipe</title>
+<link rel="stylesheet" href="recipe.css">
+<script type="module" src="recipe.mjs"></script>
+</head>
+<body>
+<main>
+<header>
+  <div><a class="home" href="index.html#m/4">峠 &nbsp; TOUGE &nbsp; / &nbsp; MILESTONE 04 ↗</a>
+  <h1>Stage recipe</h1></div>
+  <label for="target">Follow a build
+    <select id="target" disabled></select>
+  </label>
+</header>
+<p id="message" role="status">Opening the local recipe…</p>
+<section id="board" hidden>
+  <div class="summary">
+    <div><small id="project"></small><strong id="count"></strong></div>
+    <div id="meter" aria-hidden="true"></div>
+    <button id="scope" type="button" aria-pressed="false">Show every step</button>
+  </div>
+  <div class="sheet">
+    <nav id="flow" aria-label="Recipe steps"></nav>
+    <article id="focus" aria-live="polite">
+      <div class="kicker"><span id="key"></span><span id="state"></span></div>
+      <h2 id="headline"></h2>
+      <p id="story"></p>
+      <div id="stats"></div>
+      <div id="actions"></div>
+      <h3>Earlier work this step uses</h3>
+      <div id="parents"></div>
+      <details>
+        <summary id="parameters">Build options</summary>
+        <div id="options"></div>
+      </details>
+    </article>
+  </div>
+  <footer id="foot"></footer>
+</section>
+</main>
+</body>
+</html>

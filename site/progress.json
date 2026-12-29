@@ -206,7 +206,7 @@
     "4.125": "done",
     "4.126": "done",
     "4.127": "done",
-    "4.128": "active",
+    "4.128": "done",
     "4.129": "active",
     "4.130": "done",
     "4.131": "done",
@@ -218,15 +218,46 @@
     "4.136": "active",
     "4.137": "blocked",
     "4.138": "blocked",
-    "4.139": "active",
+    "4.139": "done",
     "4.140": "done",
     "4.141": "active",
     "4.142": "active",
     "4.143": "active",
-    "4.144": "active",
-    "4.145": "done"
+    "4.144": "done",
+    "4.145": "done",
+    "4.146": "blocked",
+    "4.147": "active",
+    "4.148": "active",
+    "4.149": "blocked",
+    "4.150": "active",
+    "4.151": "active",
+    "4.152": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Two extra drains on the left",
+      "text": "Build 39 adds 6.33 m of visible lining south of Kojiri. We kept the next 6.19 m out because the held laser returns and displayed floor differ by 11.2 cm. Both new strips are flush. They show where water runs, but the tyre surface still misses the full dip."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "See where each build came from",
+      "text": "Pick a build in Stage recipe. Follow its earlier controls, compare the camera views and check what changed in the six files. A planned step has no size or capture until its local evidence is matched."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Why the southern white dashes look too long",
+      "text": "We currently remove complete mesh rows inside each measured break. At gap 105 this leaves only 2.40 m of unpainted road. Splitting the end rows would recover 1.60 m there. The offline trial keeps five unsupported breaks painted. It still needs a native export and a drive."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "The Hakone median starts too close to the driving lane",
+      "text": "The current strip follows the conservative deck width. At 772 m three laser passes put the raised feature about 3.7 m farther to the right. The through line is on smooth ground. Moving the whole kerb may double the rise where the collision surface already includes it."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -1548,6 +1579,51 @@
       ],
       "requires": "generated/projects/skyline/history/b38/touge_white.png",
       "caption": "Build 38 uses the same geometry as Build 37. Slide the divider to compare the earlier flat browser colour with the new two-metre texture. Both screens use the same camera. Motion and night visibility still need a drive."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Paint study · how much of each gap survives?",
+      "key": "gap-length",
+      "label": "Inspect gap 105",
+      "tasks": [
+        "4.139",
+        "4.147"
+      ],
+      "src": "generated/projects/skyline/gap-length/index.html",
+      "requires": "generated/projects/skyline/gap-length/index.html",
+      "caption": "Trace the gap ends from the aerial view and laser returns into the current mesh. The proposed cuts are an offline geometry trial. The linked drive view still shows the original mesh."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Stage recipe · trace each build",
+      "key": "recipe",
+      "short": "Recipe",
+      "order": 5,
+      "label": "Follow a build",
+      "tasks": [
+        "4.122",
+        "4.132",
+        "4.144"
+      ],
+      "src": "recipe.html",
+      "requires": "generated/projects/skyline/recipe.json",
+      "caption": "Select a target to see its dependencies, then open a step for the package cost and matching 3D views. The install label records the most recent check. A start capture only covers the parked car."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "The southern gutter · two airborne passes",
+      "key": "drain-39",
+      "label": "See the new lining",
+      "tasks": [
+        "4.128",
+        "4.135"
+      ],
+      "src": "pass.html?project=skyline&map=0&layer=reference&vs=39&m=12202&pitch=-10&yaw=-15",
+      "requires": "generated/projects/skyline/history/b39/index.json",
+      "caption": "Look immediately outside the white line on the left. The first extension is about 34 cm wide. The two flights put the dip at 6.6 and 7.4 cm. The material follows the existing terrain, so the visible depth is understated."
     }
   ],
   "pilot": {
