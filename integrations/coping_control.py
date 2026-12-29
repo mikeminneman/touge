@@ -127,7 +127,7 @@ def _eligible(record, p):
     )
 
 
-def _replace(objects, instances, prefix, original, trial):
+def _replace(objects, instances, prefix, original, trial, *, plinth=False):
     _require(len(original) == len(trial) > 0, "Coping strip count changed")
 
     def totals(parts):
@@ -148,7 +148,7 @@ def _replace(objects, instances, prefix, original, trial):
             "Coping source strip mismatch",
         )
         new_template, new_pose = roadside._strip(key, *new)
-        if old[0] == "curb":
+        if old[0] == "curb" and not plinth:
             _require(
                 (template, pose) == (new_template, new_pose), "Coping moved the kerb"
             )
@@ -187,7 +187,19 @@ def _replay(stage, review, features, collision, road, guard):
             and before | {"prefix": record["prefix"]} == record,
             "Coping changed the placement record",
         )
-        _replace(obj, instances, record["prefix"], original, trial)
+        updated = trial
+        if guard.graded and status == "continuous":
+            from integrations.civil_wall import footing
+
+            updated = footing(feature, base, trial, guard)
+        _replace(
+            obj,
+            instances,
+            record["prefix"],
+            original,
+            updated,
+            plinth=updated is not trial,
+        )
         results[record["id"]] = status
     _require("continuous" in results.values(), "No eligible wall passed the guard")
     return results
@@ -211,7 +223,7 @@ def _strip_digest(stage):
     )
 
 
-def apply(target, survey, control, *, history=None):
+def apply(target, survey, control, *, history=None, graded=False):
     """Run after scenery generation and before any planting in a fresh IR."""
     paths = _read(control)
     folder = Path(paths["prepared"])
@@ -256,6 +268,7 @@ def apply(target, survey, control, *, history=None):
     grid = vertices[:count].reshape(-1, meta["columns"], 3)
     road = sh.Polygon(perimeter(grid)[:, ::2])
     guard, materials = _registered_guard(road, folder, preview, index, posts)
+    guard.graded = graded
     features = _read(survey / "scenery.geojson")["features"]
     source = {f["id"]: f for f in features}
     _require(len(source) == len(features), "Ambiguous feature IDs")
@@ -278,6 +291,8 @@ def apply(target, survey, control, *, history=None):
         "strips": _strip_digest(stage),
         "walls": results,
     }
+    if graded:
+        checks["graded"] = True
     meta["roadside"]["coping"] = checks
     write_json(target / "stage.json", stage)
     return dict(Counter(results.values()))

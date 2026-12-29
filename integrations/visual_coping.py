@@ -159,6 +159,8 @@ class Guard:
     Keep inputs fixed during replay and recheck marker selections afterwards.
     """
 
+    graded = False
+
     def __init__(self, road, points, faces, markers_xz, marker_radius, *, obstacles=()):
         vertices = np.array(points, dtype=float, copy=True)
         faces = np.array(faces, copy=True)
@@ -370,12 +372,28 @@ def continuous(base, heights, batter, outward, original, guard):
     profile = _grade(s, raw, np.minimum(toe + 0.25, raw))
     if profile is None or np.any(profile - toe <= 0.1):
         return original, "infeasible-grade"
-    rise = profile - toe
     (index, _), d = guard.border.query_nearest(
         sh.points(xy), all_matches=False, return_distance=True
     )
     margin = np.empty(n)
     margin[index] = d
+    args = base, batter, outward, original, guard, s, toe, margin, count
+    previous = _assemble(profile, *args)
+    if not guard.graded or previous[1] != "continuous":
+        return previous
+    from integrations.civil_wall import grades
+
+    for proposal in grades(s, raw, profile, toe):
+        parts, status = _assemble(proposal, *args)
+        if status == "continuous":
+            return parts, status
+    return previous
+
+
+def _assemble(profile, base, batter, outward, original, guard, s, toe, margin, count):
+    """Fit and guard a complete candidate. Never keep isolated panel changes."""
+    n = len(base)
+    rise = profile - toe
     cuts = _panels(s, outward, rise, batter, margin, count)
     if cuts is None:
         return original, "infeasible-panels"

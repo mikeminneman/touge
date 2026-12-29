@@ -1,0 +1,38 @@
+# Visual review, 29 Dec 2026. The reviewed floor under the two
+# island groups is paved. Do not widen the driven lane or infer wheel contact.
+# EPSG:6676 metres, forward guide stations. Keep the original survey flags.
+frame = "a4d5ebe7fbf8424ccc68"
+origin = [43072.8238889594, -82134.17447920142, 907.9273217012517]
+aprons_sha256 = "4bf777e8c7af40301386e623b422139b4cb88dc4062f7450f6fe3d0eae82002f"
+plazas_sha256 = "8adf2ccd3185259201a9555e004c1ef54b74df54d1ba065e2b0f209a2dfea3b7"
+credit = "Processed Virtual Shizuoka FY2019 LP Ground and Ortho, Shizuoka Prefecture via AIGID, CC BY 4.0. Guide © OpenStreetMap contributors, ODbL."
+
+[inputs]
+"stage.json" = "15717756816a39d005d6e565bf742f14b2639dee04fcb3bbf053cfa8dffa268f"
+"collision.glb" = "eb76f47b2bc29c2f20256203da35877393d9ae4d19a8ca8a82a39d5d4ac3eb56"
+"render/touge_extended_surface.glb" = "91cf786d9ba6ea0ae23cef6e005e5baddf246fcea3a66f77cd6604389232f140"
+
+[layers]
+ground = "4aacbbcc8928047a94174da7c64c8e4242b85fc868cb228adaf99c469c76e03f"
+touge_apron = "cdda4e9a416b9800fa93f40bd3543a2ab319da69d6e28d743eb0a38a2204ee85"
+touge_plaza_kerb = "5070118c45b3130258b4918cd6622c55c39c67d0af9191cfeb50139a6333b640"
+touge_plaza_nose = "d18589be6b7b2451bc2c2e902fe36e88fed170a3b8a59c3ca94401cfa911b7ab"
+
+[[gate]]
+id = "hakone-toll"
+window_m = [705, 769]
+# Northern island extends beyond the original inferred paving. Include whole
+# terrain triangles touching the kerb, bounded by the checked outer setback.
+kerb_limit_m = 0.40
+fill_enclosed = false
+count = 8038
+area_m2 = 220.609485
+
+[[gate]]
+id = "hakonepass-toll"
+window_m = [12920, 12960]
+kerb_limit_m = 0
+# Include sealed pinholes along both approaches within this apron only.
+fill_enclosed = true
+count = 6083
+area_m2 = 165.406144

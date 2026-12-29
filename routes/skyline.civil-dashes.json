@@ -1,0 +1,104 @@
+{
+  "stage": "skyline",
+  "credit": "Virtual Shizuoka FY2019 LP Ground and Ortho, Shizuoka Prefecture via AIGID, processed by Touge under CC BY 4.0. Guide © OpenStreetMap contributors, ODbL.",
+  "frame": "a4d5ebe7fbf8424ccc68",
+  "source_project": "koji",
+  "source_frame": "fd4b8c6debe3ee34410b",
+  "range_m": [
+    2728,
+    3202
+  ],
+  "ortho": [
+    "08MF8008",
+    "08MF8018"
+  ],
+  "windows": [
+    {
+      "limits_m": [
+        3068.4,
+        3073.2,
+        3068.4,
+        3073.2
+      ],
+      "evidence": {
+        "before": {
+          "photo": 69.298712,
+          "intensity": 1.663193,
+          "held": 1.648408,
+          "held_points": 17
+        },
+        "gap": {
+          "photo": 3.797712,
+          "intensity": 1.025495,
+          "held": 1.118603,
+          "held_points": 11
+        },
+        "after": {
+          "photo": 67.051121,
+          "intensity": 1.779866,
+          "held": 1.279921,
+          "held_points": 16
+        }
+      },
+      "flagged_samples": 10
+    },
+    {
+      "limits_m": [
+        3078.8,
+        3083.6,
+        3078.6,
+        3083.2
+      ],
+      "evidence": {
+        "before": {
+          "photo": 67.513432,
+          "intensity": 1.761444,
+          "held": 1.294462,
+          "held_points": 16
+        },
+        "gap": {
+          "photo": 4.528481,
+          "intensity": 1.022831,
+          "held": 1.049228,
+          "held_points": 13
+        },
+        "after": {
+          "photo": 70.203536,
+          "intensity": 2.072603,
+          "held": 2.423225,
+          "held_points": 18
+        }
+      },
+      "flagged_samples": 10
+    },
+    {
+      "limits_m": [
+        3089.2,
+        3094.2,
+        3089.0,
+        3093.8
+      ],
+      "evidence": {
+        "before": {
+          "photo": 71.341539,
+          "intensity": 2.03597,
+          "held": 2.387709,
+          "held_points": 19
+        },
+        "gap": {
+          "photo": 7.812934,
+          "intensity": 1.064725,
+          "held": 0.966613,
+          "held_points": 24
+        },
+        "after": {
+          "photo": 69.530072,
+          "intensity": 2.251762,
+          "held": 1.307065,
+          "held_points": 29
+        }
+      },
+      "flagged_samples": 11
+    }
+  ]
+}

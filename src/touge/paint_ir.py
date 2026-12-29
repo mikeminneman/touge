@@ -106,8 +106,8 @@ def _split(vertices, faces, delta):
     return np.vstack((vertices, extra)), np.vstack(low), np.vstack(high)
 
 
-def divide(grid, faces, cuts):
-    """Carry station row and lateral column with each interpolation."""
+def divide(grid, faces, cuts, *, track_stripes=False):
+    """Optionally return the source row interval and stripe of each paint face."""
     rows, cols = grid.shape[:2]
     coords = np.indices((rows, cols)).reshape(2, -1).T
     vertices = np.column_stack((grid.reshape(-1, 3), coords))
@@ -123,6 +123,12 @@ def divide(grid, faces, cuts):
     xyz = vertices[:, :3].astype("<f4")
     acr._check_faces(xyz, road)
     acr._check_faces(xyz, paint)
+    if track_stripes:
+        # Each original triangle belongs to one longitudinal interval. Every
+        # descendant keeps that interval even if a cut crosses the diagonal.
+        intervals = np.floor(vertices[paint, 3].mean(axis=1)).astype(int)
+        stripes = np.repeat(np.arange(3), [len(group) for group in groups[1::2]])
+        return xyz, road, paint, intervals, stripes
     return xyz, road, paint
 
 
