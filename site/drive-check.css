@@ -33,6 +33,9 @@ figcaption{position:static;background:none;border:none;padding:0;margin:13px 0 9
 #stops button[data-result=pass]{box-shadow:inset 3px 0 #63c9ae}
 #stops button[aria-pressed=true]{background:var(--mint);color:var(--base)}
 article{margin-top:18px}
+.log-choice{margin:10px 0 14px;gap:9px}
+.log-choice select{max-width:min(44vw,230px)}
+.log-choice a{font-size:13px}
 #look{margin-top:6px;min-height:3em}
 .location{margin:12px 0 17px;padding-bottom:14px;border-bottom:1px solid var(--line)}
 label{font-weight:600;font-size:13px}

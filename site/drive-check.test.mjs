@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {archived,comparison,gameViews,historyInfo,links,restore,stops,summary,timingLabel} from "./drive-check.mjs";
+import {logKey,preferredLog,archived,comparison,gameViews,historyInfo,links,restore,stops,summary,timingLabel} from "./drive-check.mjs";
 
 test("pair defaults to the closest older capture and never compares a build with itself",()=>{
   const photos=[19,15,8].map(number=>({number}));
@@ -65,13 +65,34 @@ test("checkpoints use increasing guide stations and preserve station in each vie
   }
 });
 test("drive notes follow stations and no static screenshot counts as a drive",()=>{
-  for(const raw of [null,"bad","{}","false"])assert.match(summary(restore(raw)),/^0 \/ 10 reviewed/);
+  for(const raw of [null,"bad","{}","false"])assert.match(summary(restore(raw)),/^0 \/ 14 reviewed/);
   const copy=restore(JSON.stringify([
     {guide_m:710,notes:"test",result:"flag"},{guide_m:250,result:"pass"},
     {guide_m:4915,notes:"a".repeat(3010),result:"maybe"}
   ]));
-  assert.equal(copy[1].notes,"test");
-  assert.equal(copy[4].notes.length,3000);
-  assert.equal(summary(copy),"2 / 10 reviewed · 1 flagged");
+  assert.equal(copy.find(row=>row.guide_m===710).notes,"test");
+  assert.equal(copy.find(row=>row.guide_m===4915).notes.length,3000);
+  assert.equal(summary(copy),"2 / 14 reviewed · 1 flagged");
   assert.deepEqual(restore(JSON.stringify(copy)),copy);
+});
+
+
+test("new drive logs retain older notes without assigning them to a build",()=>{
+  const row={features:[],size:1,triangles:10,trees:2,plants:1,collision:"b".repeat(64)};
+  const log={checked:"2026-12-29T00:50-05:00",builds:[{...row,number:15,installed:true},{...row,number:24,installed:false}]};
+  assert.equal(preferredLog(log,24),24);
+  assert.equal(preferredLog(log,25),15);
+  assert.equal(preferredLog(log,null),15);
+  assert.equal(preferredLog(log,"unassigned"),null);
+  log.builds[0].installed=false;
+  assert.equal(preferredLog(log,null),null);
+  assert.equal(logKey(null),"touge.drive.skyline.v1");
+  assert.notEqual(logKey(15),logKey(24));
+  for(const key of ["24",0,-1,10000,NaN])assert.throws(()=>logKey(key));
+  assert.ok(archived(4055,24).includes("yaw=-42"));
+  assert.ok(archived(4954,24).includes("vs=24"));
+  const prior=restore(JSON.stringify([{guide_m:710,notes:"An old drive"},{guide_m:4915,result:"flag"}]));
+  assert.equal(prior.find(r=>r.guide_m===710).notes,"An old drive");
+  assert.equal(prior.find(r=>r.guide_m===4915).result,"flag");
+  assert.equal(prior.find(r=>r.guide_m===4954).result,"");
 });

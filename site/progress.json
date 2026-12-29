@@ -117,12 +117,12 @@
     "4.VQ.011": "done",
     "4.VQ.012": "done",
     "4.VQ.013": "done",
-    "4.VQ.014": "active",
+    "4.VQ.014": "blocked",
     "4.VQ.015": "todo",
     "4.VQ.016": "done",
     "4.VQ.017": "blocked",
     "4.VQ.018": "done",
-    "4.VQ.019": "todo",
+    "4.VQ.019": "active",
     "4.2": "active",
     "4.3": "done",
     "4.4": "active",
@@ -187,9 +187,16 @@
     "4.108": "active",
     "4.109": "active",
     "4.110": "active",
-    "4.111": "active"
+    "4.111": "active",
+    "4.112": "done"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] Green banks and the lake approach · 4.VQ.014 and 019",
+      "text": "The Build 24 proposal keeps 1,414 low plants and 20 added trees. A fresh check found no loss of previously visible Fuji samples across 23,802 views. Await the combined archive for final costs. At Kojiri the mobile survey confirms a handrail on the northeast part of the path. One smaller tree downhill at 4,974 m kept more lake visible over the approach than the taller pair. Check contact and the moving comparison before using it."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",

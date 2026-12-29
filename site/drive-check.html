@@ -50,13 +50,17 @@
  </section>
  <section aria-label="Road review">
   <div class="line"><h2>Drive checkpoints</h2><output id="count"></output></div>
+  <div class="line log-choice">
+    <label>Notes for <select id="log-build"><option value="">Unassigned drives</option></select></label>
+    <a hidden id="selected-build" target="_blank" rel="noopener"></a>
+  </div>
   <div id="stops" role="group" aria-label="Select a checkpoint"></div>
   <article>
    <div class="line"><h2 id="where"></h2><output id="timed"></output></div><p id="look"></p>
    <div class="line location"><a hidden id="installed" target="_blank" rel="noopener"></a><a id="scene" target="_blank" rel="noopener">Latest 3D ↗</a><a id="baseline" target="_blank" rel="noopener">Build 8 3D ↗</a><a id="survey" target="_blank" rel="noopener">Survey ↗</a><a id="aerial" target="_blank" rel="noopener">Aerial ↗</a></div>
    <a hidden id="evidence" target="_blank" rel="noopener"></a>
    <label for="notes">Drive notes</label>
-   <textarea id="notes" rows="3" maxlength="3000" placeholder="Build, car, weather and what you saw or felt"></textarea>
+   <textarea id="notes" rows="3" maxlength="3000" placeholder="Car, weather and what you saw or felt"></textarea>
    <div class="line">
     <label>Result <select id="result"><option value="">Unreviewed</option><option value="pass">Looks right</option><option value="flag">Needs work</option></select></label>
     <button id="export">Save log ↓</button>
@@ -65,6 +69,6 @@
   </article>
  </section>
 </main>
-<footer>Distances use the survey guide from Nagao. The timed section starts about 250 m into the route. Viewer links follow the latest local generation and may differ from the installed package. Record notes when stopped.</footer>
+<footer>Distances follow the survey guide from Nagao. Timing starts about 250 m into the route. Capture comparisons are independent of your selected drive log. Older notes stay under Unassigned drives. Record observations when stopped.</footer>
 </body>
 </html>

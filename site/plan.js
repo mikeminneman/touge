@@ -204,6 +204,7 @@ export const milestones = [
             ["4.109", "Check power poles across the entire replay camera shot"],
             ["4.110", "Fit sign colours to the Kojiri survey and keep unconfirmed lettering blank"],
             ["4.111", "Identify the low fence or rail beside the Kojiri path"],
+            ["4.112", "Keep drive notes and review status separate for each archived build"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

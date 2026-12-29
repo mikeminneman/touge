@@ -1,11 +1,15 @@
 export const stops = [
-  [250,"Nagao","Check the clock on launch. Look right for a pale strip or rounded treetops, left for repeated straw clumps. Watch for a change in centre markings about 180 m into the climb."],
+  [250,"Nagao","Check the clock at launch. Look for a clean white centre stripe between warm bands. Check whether straw clumps still repeat on the left and whether the right crest looks bare."],
+  [424,"Paint transition","Watch the two narrow bands as they end about 6 m ahead. Note shimmer, gaps in the white line or a conspicuously sharp cut. Their final 90 m are less certain."],
   [710,"Hakone toll","Stay on the through lane. Check the divider, roof clearance, lane markings and shadows under the canopy."],
   [1608,"Wall face","Look for cable rails doubled over a wall on the left. Check for visible gaps around the retaining face."],
   [3675,"Fuji view","In clear conditions look down the descent. Watch for a ridge popping into view, a colour seam or a bare slope."],
+  [4055,"Wall joints","Check the base and cap of the left wall. This run retains its original panels. Note any daylight, exposed earth or flickering at a join."],
   [4915,"Kojiri fork","Follow the right fork. Check for grass in the pavement or paint across the turn by the island, about 50 m ahead. Does the car stay settled across the join?"],
+  [4954,"Side road","Stay on the main route. Look left across the junction for a detached wedge of asphalt, a bare slope or a floating kerb. Record which opening and how far from the island."],
   [5760,"Cable rails","Check the right shoulder and the short gap between two candidate runs. Their material and endpoints remain uncertain."],
   [7900,"Middle join","Check for a steering kick, bump or missing road surface at the join. About 330 m later, look for the start of the measured dashes. Note any late calls."],
+  [9948,"Right shoulder","Watch the drop on the right from the through lane. Note daylight through the terrain or a sudden change of bank. Do not drive onto the verge to test it."],
   [10300,"South join","Check the road edge, camber and sense of speed. Note any sudden change in grip or frame rate."],
   [12890,"South toll","Look for grass slivers across the forecourt, signs floating over the bank or a roof clipping the car."],
   [13840,"Finish","Check timing and the end call. Keep enough room to stop. Record any recovery or frame-time problems from the drive."],
@@ -15,7 +19,16 @@ const shots = {
   intro: ["Stage introduction in Free Practice","The opening camera gives a second angle on the trees, guardrail spacing and road surface."],
   park: ["Car in the service park","The car is above ground. A large, artificial bank rises behind the service area where the game levels its pad."],
 };
-const key = "touge.drive.skyline.v1";
+export function logKey(number){
+  if(number===null)return "touge.drive.skyline.v1";
+  if(!Number.isInteger(number)||number<1||number>9999)throw Error("Unknown drive log");
+  return "touge.drive.skyline.v2.b"+number;
+}
+export function preferredLog(log,requested){
+  const info=historyInfo(log);
+  if(!info||requested==="unassigned")return null;
+  return log.builds.some(row=>row.number===requested)?requested:info.matched;
+}
 export function restore(raw) {
   let saved;
   try { saved = JSON.parse(raw); } catch { saved = {}; }
@@ -32,7 +45,7 @@ export function summary(rows) {
 }
 export function links(m) {
   const path = "pass.html?project=skyline&m="+m;
-  const view=path+"&vs=8&map=0"+({250:"&clear=1&yaw=15&pitch=4",710:"&yaw=-12&pitch=3",3675:"&clear=1&pitch=3&yaw=30",5760:"&yaw=16"}[m]??"");
+  const view=path+"&vs=8&map=0"+({250:"&clear=1&yaw=15&pitch=4",424:"&pitch=-6",710:"&yaw=-12&pitch=3",3675:"&clear=1&pitch=3&yaw=30",4055:"&yaw=-42&pitch=-3",4954:"&yaw=-16&pitch=-6",5760:"&yaw=16",9948:"&yaw=20&pitch=-6"}[m]??"");
   return {
     scene:view+"&layer=stage",
     baseline:view+"&layer=reference",
@@ -81,11 +94,20 @@ const evidence={
 };
 function init(){
   const $ = id=>document.getElementById(id);
-  let raw = null, current = 0, matched = null;
+  let current = 0, matched = null, notebook=null, edited=false;
+  const logs=new Map();
+  function read(number){
+    const key=logKey(number);
+    if(!logs.has(key)){
+      let raw=null;
+      try { raw=localStorage.getItem(key); }
+      catch { $("save").textContent = "Browser storage unavailable. Use Save log."; }
+      logs.set(key,restore(raw));
+    }
+    return logs.get(key);
+  }
   $("save").textContent = "Saved in this browser. Save log exports a JSON copy.";
-  try { raw = localStorage.getItem(key); }
-  catch { $("save").textContent = "Browser storage unavailable. Use Save log."; }
-  const rows = restore(raw);
+  let rows = read(null);
   const archives=[];
   const controls = rows.map(({guide_m:m,name},i)=>{
     const button=document.createElement("button");
@@ -94,7 +116,7 @@ function init(){
       child.textContent=value;
       button.append(child);
     }
-    button.onclick=()=>choose(i);
+    button.onclick=()=>{choose(i);pinSelection();};
     $("stops").append(button);
     return button;
   });
@@ -115,6 +137,11 @@ function init(){
     $("where").textContent=name+" · "+m.toLocaleString("en-US")+" m";
     $("timed").textContent=timingLabel(m);
     if(matched)$("installed").href=archived(m,matched);
+    $("selected-build").hidden=!notebook;
+    if(notebook){
+      $("selected-build").textContent="View Build "+notebook+" ↗";
+      $("selected-build").href=archived(m,notebook);
+    }
     $("look").textContent=stops[i][2];
     for(const [id,url] of Object.entries(links(m))) $(id).href=url;
     for(const {a,number} of archives) a.href=archived(m,number);
@@ -134,19 +161,36 @@ function init(){
     progress();
   }
   function save(){
+    edited=true;
     rows[current].notes=$("notes").value;
     rows[current].result=$("result").value;
     progress();
-    try {localStorage.setItem(key,JSON.stringify(rows)); $("save").textContent="Saved in this browser. Save log exports a JSON copy.";}
+    try {localStorage.setItem(logKey(notebook),JSON.stringify(rows)); $("save").textContent="Saved in this browser. Save log exports a JSON copy.";}
     catch { $("save").textContent="Changes are in memory only. Use Save log before leaving."; }
   }
   $("notes").oninput=save;
   $("result").onchange=save;
+  function openLog(number){
+    notebook=number;
+    rows=read(number);
+    $("log-build").value=number===null?"":String(number);
+    choose(current);
+  }
+  function pinSelection(){
+    const url=new URL(location.href);
+    url.searchParams.set("m",String(rows[current].guide_m));
+    if(library)url.searchParams.set("build",String(notebook??"unassigned"));
+    history.replaceState(null,"",url);
+  }
+  $("log-build").onchange=()=>{
+    openLog(Number($("log-build").value)||null);
+    pinSelection();
+  };
   $("export").onclick=()=>{
-    const data={project:"skyline",station:"guide metres from Nagao",at:new Date().toISOString(),checkpoints:rows};
+    const data={project:"skyline",build:notebook,station:"guide metres from Nagao",at:new Date().toISOString(),checkpoints:rows};
     const a=document.createElement("a");
     a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
-    a.download="skyline-drive-"+data.at.slice(0,10)+".json";
+    a.download="skyline-drive-"+(notebook?"b"+notebook:"unassigned")+"-"+data.at.slice(0,10)+".json";
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   };
@@ -198,6 +242,12 @@ function init(){
     if(!info)return;
     library=log;
     matched=info.matched;
+    for(const {number} of log.builds.slice().reverse()){
+      const label="Build "+number+(number===matched?" · installed at check":"");
+      $("log-build").append(new Option(label,String(number)));
+    }
+    const desired=new URLSearchParams(location.search).get("build");
+    if(!edited)openLog(preferredLog(log,desired==="unassigned"?desired:Number(desired)));
     if(matched){
       $("installed").textContent="Installed at check · "+matched+" ↗";
       $("installed").href=archived(rows[current].guide_m,matched);
