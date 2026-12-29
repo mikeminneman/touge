@@ -29,6 +29,7 @@ MATERIALS = (
     preview.STRIPS
     | {"touge_landmark_" + role: "plaza" for role in ("clay", "slate", "siding")}
     | {"touge_fixture_" + role: "fixture" for role in ("indigo", "metal", "oxide")}
+    | {"touge_island_" + role: "plaza" for role in ("kerb", "grass")}
     | {
         "touge_plaza_" + role: "plaza"
         for role in (
@@ -50,7 +51,17 @@ def save(out, prepared, meshes, name, kind, points, faces, uv=None, color=None):
     """Keep the interleaved vertex layout used by stage-render.js."""
     _require(
         name in MATERIALS
-        or name in ("touge_vista", "markers", "road", "paint", "ground", "touge_apron"),
+        or name
+        in (
+            "touge_vista",
+            "markers",
+            "road",
+            "paint",
+            "ground",
+            "touge_apron",
+            "touge_grove",
+            "touge_gutter",
+        ),
         "Unknown preview layer",
     )
     vertices, indices = preview.packed(points, faces, uv)
@@ -69,7 +80,10 @@ def save(out, prepared, meshes, name, kind, points, faces, uv=None, color=None):
     if color:
         entry["color"] = color
     else:
-        _require(name in MATERIALS or name == "touge_vista", "Unknown preview texture")
+        _require(
+            name in MATERIALS or name in ("touge_vista", "touge_grove"),
+            "Unknown preview texture",
+        )
         png = out / (name + ".png")
         with Image.open(prepared / "render" / (name + ".dds")) as image:
             image.convert("RGB").save(png, compress_level=2)
@@ -189,6 +203,7 @@ def strips(objects, instances, meta, z0, visuals):
         ("plazas", "touge_plaza_"),
         ("landmarks", "touge_landmark_"),
         ("fixtures", "touge_fixture_"),
+        ("island", "touge_island_"),
     ):
         expected.update(
             {prefix + k: v for k, v in meta.get(key, {}).get("triangles", {}).items()}
@@ -209,6 +224,7 @@ def strips(objects, instances, meta, z0, visuals):
                 "Touge visual plaza proposal",
                 "Touge survey roof and inferred facade",
                 "Touge survey fixture proposal",
+                "Touge surveyed splitter island",
                 "Touge visual roadside",
                 "Touge lake surface",
             ),
@@ -381,14 +397,44 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
     add("road", "road", xyz, asphalt, color="#555357")
     add("paint", "paint", xyz, paint, color="#f6f4de")
     paving = "render/touge_apron.json"
+    lining = "render/touge_gutter.json"
+    if (prepared / lining).exists():
+        _require((prepared / paving).exists(), "Gutter has no compatible apron")
+    elif visuals:
+        _require(
+            not any("touge_gutter" in s for s in visuals["sections"]),
+            "Missing gutter preview",
+        )
     if (prepared / paving).exists():
         from integrations import apron
 
         if report:
             apron.verify(prepared, build)
         hashes[paving] = preview.sha(prepared / paving)
-        ground, faces, ids = apron.read_surface(prepared)
-        grass, side = partition_grass(faces, ids)
+        if (prepared / lining).exists():
+            from integrations import gutter_builder
+
+            if report:
+                gutter_builder.verify(prepared, build)
+            for item in (
+                lining,
+                "render/touge_gutter.dds",
+                "render/" + gutter_builder.SURFACE,
+            ):
+                hashes[item] = preview.sha(prepared / item)
+            ground, faces, ids, gutter = gutter_builder.read_surface(prepared)
+            grass, _ = partition_grass(faces, np.r_[ids, gutter])
+            side = faces[ids]
+            add(
+                "touge_gutter",
+                "lining",
+                preview.local(ground, z0),
+                faces[gutter],
+                color="#68635d",
+            )
+        else:
+            ground, faces, ids = apron.read_surface(prepared)
+            grass, side = partition_grass(faces, ids)
         add("touge_apron", "road", preview.local(ground, z0), side, color="#666467")
     elif visuals:
         _require("touge_apron_sha256" not in visuals, "Missing side paving")
@@ -398,6 +444,30 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         "vista",
         *backdrop(prepared, meta["horizon"], hashes, outer, z0, visuals),
     )
+    if "grove" in meta:
+        from integrations import grove_builder
+
+        if report:
+            grove_builder.verify(prepared, build)
+        for ext in ("glb", "dds"):
+            item = "render/touge_grove." + ext
+            hashes[item] = preview.sha(prepared / item)
+            _require(hashes[item] == meta["grove"][ext + "_sha256"], "Stale grove file")
+        trees_mesh = trimesh.load_scene(
+            prepared / "render/touge_grove.glb", process=False
+        ).geometry["grove"]
+        _require(
+            len(trees_mesh.faces) == meta["grove"]["triangles"], "Missing grove faces"
+        )
+        add(
+            "touge_grove",
+            "vista",
+            preview.local(trees_mesh.vertices, z0),
+            trees_mesh.faces,
+            trees_mesh.visual.uv * [1, -1] + [0, 1],
+        )
+    elif visuals:
+        _require("touge_grove_triangles" not in visuals, "Missing grove preview")
     objects = stage["objects"]
     instances = {i["id"]: i for i in objects["instances"]}
     _require(len(instances) == len(objects["instances"]), "Duplicate stage object")
@@ -471,6 +541,14 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         index["build"]["infill"] = meta.get("native_canopy", {}).get("instances", 0)
         index["notes"].append(
             "Extra tree crowns and low plants use approximate shapes at the prepared locations."
+        )
+    if "grove" in meta:
+        index["notes"].append(
+            "The distant forest uses grouped upper returns. Its shape is an estimate."
+        )
+    if lining in hashes:
+        index["notes"].append(
+            "Drainage lining uses a flat preview colour on the checked display triangles."
         )
     if cost is not None:
         _require(

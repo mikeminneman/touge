@@ -1,0 +1,46 @@
+# Derived from Virtual Shizuoka FY2019 LP Ground, MMS Ground and Ortho,
+# Shizuoka Prefecture via AIGID, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+# Guide © OpenStreetMap contributors https://www.openstreetmap.org/copyright
+# Loading this file alone does not enable the visual replacement.
+source = "FY2019 Virtual Shizuoka LP Ground, MMS 08MF8048 and Ortho, Shizuoka Prefecture via AIGID, CC BY 4.0"
+guide_m = 4973.0
+replace = { start = 4978, end = 4987, side = "left" }
+supports = ["K4", "K5"]
+
+# Forward, left in the rigid guide tangent frame, absolute LP top Z.
+# Metres in EPSG:6676. The approach and lane faces use MMS plan control
+# where available. The far tip and the receding side rely principally on LP.
+# Individual anchors include interpolated sections. The two surveys differ
+# in plan and Z. Retain the separate review statistics below.
+rim = [
+ [4.95,1.53,850.14], [5.06,1.38,850.14], [5.28,1.30,850.14],
+ [7.4,1.15,850.14], [9.4,0.98,850.14], [11.4,0.78,850.14],
+ [13.4,0.50,850.14], [14.4,0.42,850.14], [15.4,0.22,850.14],
+ [16.1,0.09,850.14], [16.5,0.08,850.14], [16.85,0.30,850.14],
+ [17.13,0.62,850.14], [17.20,1.00,850.14], [17.12,1.42,850.14],
+ [16.78,1.88,850.14], [16.36,2.22,850.14], [15.4,2.67,850.12],
+ [13.4,4.0,850.10], [11.4,5.23,850.10], [10.4,6.12,850.07],
+ [9.4,6.86,850.08], [8.4,7.85,850.06], [7.4,8.74,850.06],
+ [6.4,9.73,850.03], [5.4,10.92,850.02], [4.4,12.01,850.01],
+ [3.94,12.65,850.01], [3.4,12.94,850.01], [3.0,12.92,850.02],
+ [2.65,12.72,850.03], [2.47,12.5,850.04], [2.38,12.10,850.04],
+ [2.45,11.50,850.05], [2.93,9.50,850.07], [3.43,7.50,850.10],
+ [3.91,5.50,850.14], [4.41,3.50,850.14]
+]
+
+# Visual-only lane setback. Pairs of zero-based rim index and revised left
+# offset. Preserve survey Z and leave the original rim above intact.
+setback = [[2,1.319],[5,0.814],[6,0.650],[7,0.556],[8,0.453],[9,0.377],[10,0.333]]
+
+# Two piecewise-linear profiles fitted jointly to 2,416 airborne samples
+# inside the island. Top elevation is z_u(forward) + dz_v(left).
+z_u = [[2.4,850.2503],[4,850.2181],[6,850.2309],[9,850.1942],[13,850.1719],[17.2,850.1637]]
+dz_v = [[0,0.0],[1,-0.0381],[3,-0.0335],[4,-0.0344],[7,-0.1016],[10,-0.1740],[13,-0.1880]]
+
+# Measured median lip heights, metres, by approach, lane and receding side.
+[review]
+sections = [[32,33,34,35,36,37,0],[2,3,4,5,6,7,8,9,10],[16,17,18,19,20,21,22,23,24,25,26]]
+lp = [0.18,0.20,0.20]
+mms = [0.172,0.193,0.198]
+matched_sections = [20,19,15]
+median_plan_differences_m = [0.05,0.10,0.31]

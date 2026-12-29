@@ -170,3 +170,70 @@ def test_reject_incomplete_or_mismatched_build(
     path.write_bytes(path.read_bytes().replace(original, replacement))
     with pytest.raises(ValueError, match=error):
         cost.audit(build)
+
+
+@pytest.fixture
+def extended(apron_build):
+    root = apron_build.parent
+    stage = json.loads((root / "ir/stage.json").read_bytes())
+    data = json.loads((root / "report.json").read_bytes())
+    visuals = data["cell"]["visuals"]
+    for n, role in enumerate(("grove", "gutter", "island_kerb", "island_grass")):
+        layer = "touge_" + role
+        file = "render/" + layer + ".dds"
+        dds, packed = _texture_bytes(20 + n * 10)
+        (root / "ir" / file).write_bytes(dds)
+        with (root / "dist/zz_touge_s_road_P.ucas").open("ab") as stream:
+            stream.write(packed)
+        sha = hashlib.sha256(dds).hexdigest()
+        if n < 2:
+            visuals[layer + "_triangles"] = 2
+            visuals["sections"].append(("terrain:lining_" if n else "") + layer)
+            if not n:
+                stage["validation"]["grove"] = {"dds_sha256": sha}
+                visuals[layer + "_dds_sha256"] = sha
+            else:
+                doc = json.dumps({"texture_sha256": sha}).encode()
+                (root / "ir/render/touge_gutter.json").write_bytes(doc)
+                visuals[layer + "_sha256"] = hashlib.sha256(doc).hexdigest()
+        else:
+            visuals["objects"]["strip:" + file] = "2 triangles"
+            visuals["sections"].append("strip:" + file)
+        visuals["materials"].append("MI_" + layer)
+    (root / "ir/stage.json").write_text(json.dumps(stage))
+    (root / "report.json").write_text(json.dumps(data))
+    return apron_build
+
+
+def test_grove_gutter_and_both_island_strips(extended):
+    result = cost.audit(extended)
+    assert len(result["textures"]) == 6
+    assert result["textures"]["render/touge_gutter.dds"]["payload_bytes"] == 24
+
+
+@pytest.mark.parametrize("role", ["grove", "gutter"])
+@pytest.mark.parametrize("bad", ["alias", "digest", "slot", "zero", "duplicate", "mip"])
+def test_optional_texture_must_match_its_section_and_mips(extended, role, bad):
+    path = extended.parent / "report.json"
+    data = json.loads(path.read_bytes())
+    v = data["cell"]["visuals"]
+    layer = "touge_" + role
+    if bad == "alias":
+        v["objects"]["strip:render/" + layer + ".dds"] = "2 triangles"
+    elif bad == "digest":
+        v[layer + ("_dds_sha256" if role == "grove" else "_sha256")] = "0" * 64
+    elif bad == "slot":
+        idx = v["materials"].index("MI_" + layer)
+        v["sections"][idx], v["sections"][0] = v["sections"][0], v["sections"][idx]
+    elif bad == "zero":
+        v[layer + "_triangles"] = 0
+    elif bad == "duplicate":
+        v["materials"].append("MI_" + layer)
+        v["sections"].append("extra")
+    else:
+        packed = extended.parent / "dist/zz_touge_s_road_P.ucas"
+        block = bytes([21 if role == "grove" else 31]) * 8
+        packed.write_bytes(packed.read_bytes().replace(block, b"bad mip!"))
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="(?i)" + role):
+        cost.audit(extended)

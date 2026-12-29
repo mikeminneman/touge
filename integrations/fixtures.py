@@ -201,7 +201,7 @@ def parts(item, bases, profile, ground):
     yield from plate(kind, item["finish"], profile)
 
 
-def obstacles(objects):
+def obstacles(objects, *, island=False):
     """Test already placed strips and trees. Keep later planting outside item hulls."""
     if __package__:
         from .landmarks import strip_xz
@@ -209,6 +209,9 @@ def obstacles(objects):
         from landmarks import strip_xz
     for item in objects["instances"]:
         t = objects["templates"][item["template"]]
+        if island and item["template"].startswith("touge_island_"):
+            # The complete surveyed footprint is checked per fixture below.
+            continue
         if "acr_strip" in t:
             if t["acr_strip"]["texture"] != "render/touge_lake.dds":
                 yield sh.MultiPoint(strip_xz(t, item)).convex_hull
@@ -217,6 +220,22 @@ def obstacles(objects):
             # at 44 m. Use this loose upper bound rather than inspect assets.
             p = np.asarray(item["transform"]["position"])[[0, 2]]
             yield sh.Point(p).buffer(44.0)
+
+
+def island_obstacle(island, item, bases, profile):
+    """Reserve the planting bed except for explicitly surveyed supports."""
+    footprint = sh.Polygon(island["footprint_xz"])
+    seat = island["supports"].get(item["id"])
+    if seat is None:
+        return [footprint]
+    _require(
+        item["kind"] in ("rectangle", "inverted_triangle")
+        and np.allclose(bases[:, [0, 2]], seat["supports_xz"], rtol=0, atol=1e-5)
+        and footprint.buffer(-0.23).covers(sh.MultiPoint(bases[:, [0, 2]]))
+        and profile[:, 1].min() - max(seat["top_z_m"]) > 0.55,
+        "Moved or buried island sign",
+    )
+    return []
 
 
 def clearance(strips, road, grid, gate_tree, occupied):
@@ -329,7 +348,8 @@ def add_fixtures(stage_dir: Path, folder: Path):
     xy = np.vstack([b[:, [0, 2]] for b, _ in surveyed])
     ground = _heights(xy, land, faces)
     obj = ensure_objects(stage, stage_dir)
-    blocked = list(obstacles(obj))
+    island = meta.get("island")
+    blocked = list(obstacles(obj, island=island is not None))
     gates = cKDTree(np.asarray(stage["centreline"])[:, [0, 2]])
     totals = Counter()
     records = []
@@ -337,7 +357,10 @@ def add_fixtures(stage_dir: Path, folder: Path):
     for item, (bases, profile) in zip(entries, surveyed, strict=True):
         levels, ground = ground[: len(bases)], ground[len(bases) :]
         strips = list(parts(item, bases, profile, levels))
-        plan, side, headroom = clearance(strips, pavement, grid, gates, blocked)
+        occupied = blocked
+        if island is not None:
+            occupied = blocked + island_obstacle(island, item, bases, profile)
+        plan, side, headroom = clearance(strips, pavement, grid, gates, occupied)
         blocked.append(plan)
         records.append(
             {

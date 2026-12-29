@@ -1,0 +1,45 @@
+# Reviewed, disjoint survey bins for visual shoulder detail only. Offsets
+# are measured from the curved trace at half depth. No lid is asserted.
+frame = "a4d5ebe7fbf8424ccc68"
+
+[[run]]
+section = "ashinoko"
+id = "lp/channel/a8f81d7fa28b10159c79/right/424"
+bins = [3, 4]
+extent_m = [5320.0114, 5322.8108]
+half_depth_m = [-0.150948, 0.173631]
+
+[[run]]
+section = "ashinoko"
+id = "lp/channel/a8f81d7fa28b10159c79/right/4544"
+bins = [8, 9]
+extent_m = [7385.1346, 7388.1921]
+half_depth_m = [-0.148413, 0.225276]
+
+[[run]]
+section = "shakushi"
+id = "lp/channel/5621c0e59c07872fefa1/left/1245"
+bins = [0, 1]
+extent_m = [8516.6701, 8519.4302]
+half_depth_m = [-0.122675, 0.237000]
+
+[[run]]
+section = "minami"
+id = "lp/channel/211f490a6569c7f08419/left/3511"
+bins = [7, 8, 9, 10, 11]
+extent_m = [12052.3134, 12060.1993]
+half_depth_m = [-0.100729, 0.167297]
+
+[[run]]
+section = "minami"
+id = "lp/channel/211f490a6569c7f08419/left/3594"
+bins = [0, 1]
+extent_m = [12083.0582, 12086.3084]
+half_depth_m = [-0.145857, 0.212655]
+
+[[run]]
+section = "minami"
+id = "lp/channel/211f490a6569c7f08419/left/3613"
+bins = [8, 9, 10]
+extent_m = [12104.6559, 12109.2851]
+half_depth_m = [-0.183491, 0.189795]

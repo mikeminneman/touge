@@ -19,8 +19,13 @@ param(
     [switch]$Foothills,
     [switch]$Fixtures,
     [switch]$ApronEdges,
+    [switch]$Island,
+    [switch]$Grove,
+    [switch]$Gutters,
     [string]$PlantPlan,
     [switch]$Review,
+    [ValidateRange(1,9999)][int]$ArchiveNumber,
+    [switch]$CompareInstalled,
     [ValidateRange(400, 800)][int]$WorldMarginM = 400,
     [ValidateSet("off", "lean", "balanced", "refined")][string]$Relief = "off",
     [ValidateSet("source", "lean", "balanced")][string]$Ridge = "source",
@@ -28,7 +33,18 @@ param(
 )
 $ErrorActionPreference = "Stop"
 if ($Review -and -not $Package) { throw "Use -Review with -Package for a verified stage" }
+if ($ArchiveNumber -and -not $Review) { throw "-ArchiveNumber needs -Review" }
+if ($CompareInstalled -and (-not $ArchiveNumber -or $Id -ne "TougeSkylinePilot")) {
+    throw "Use -CompareInstalled with a numbered Skyline archive"
+}
 if ($ApronEdges -and -not $Aprons) { throw "-ApronEdges requires -Aprons" }
+if ($Gutters -and -not ($SlimMarkers -and $CompactSurface -and $Aprons)) {
+    throw "-Gutters requires -SlimMarkers, -CompactSurface and -Aprons"
+}
+if ($Island -and -not ($Fixtures -and $Aprons)) { throw "-Island requires -Fixtures and -Aprons" }
+if ($Grove -and -not ($Aprons -and $Foothills -and $Ridge -eq "balanced")) {
+    throw "-Grove requires -Aprons, -Foothills and -Ridge balanced"
+}
 if ($PlantPlan) {
     if (-not ($Package -and $CompactSurface -and $Aprons)) {
         throw "The planting plan needs the matching packaged surface and apron"
@@ -39,6 +55,14 @@ if ($PlantPlan) {
 $root = Split-Path -Parent $PSScriptRoot
 $scratch = Join-Path $root ".work/acr"
 $source = (Resolve-Path -LiteralPath $Ir).Path
+if ($ArchiveNumber) {
+    $projectName = (Get-Content -LiteralPath (Join-Path $source 'stage.json') -Raw | ConvertFrom-Json).id
+    if ($projectName -notmatch '^[a-zA-Z0-9_-]+$') { throw "Invalid project ID" }
+    $projectSite = Join-Path $root "site/generated/projects/$projectName"
+    if (Test-Path -LiteralPath (Join-Path $projectSite "history/b$ArchiveNumber")) {
+        throw "Archive already exists. Use a fresh number."
+    }
+}
 $tree = (Resolve-Path -LiteralPath $Upstream).Path
 $builder = Join-Path $tree "builder"
 $revision = git -C $tree rev-parse HEAD
@@ -81,6 +105,8 @@ try {
     $prepareOptions = @()
     if ($Foothills) { $prepareOptions += '--foothills' }
     if ($Fixtures) { $prepareOptions += '--fixtures' }
+    if ($Island) { $prepareOptions += '--island' }
+    if ($Grove) { $prepareOptions += '--grove' }
     if ($PlantPlan) { $prepareOptions += @('--plant-plan', $PlantPlan) }
     & $python (Join-Path $root "integrations/prepare_stage.py") $source $prepared `
         --ridge $Ridge.ToLowerInvariant() --walls $Walls.ToLowerInvariant() --relief $Relief.ToLowerInvariant() @prepareOptions
@@ -141,6 +167,8 @@ try {
         if ($CompactSurface) { $renderOptions += '--compact' }
         if ($Aprons) { $renderOptions += '--aprons' }
         if ($ApronEdges) { $renderOptions += '--apron-edges' }
+        if ($Gutters) { $renderOptions += '--gutters' }
+        if ($Grove) { $renderOptions += '--grove' }
         if ($WorldMarginM -ne 400) { $renderOptions += @('--margin', "$WorldMarginM") }
         if ($renderOptions.Count -and -not $customVista) {
             throw "Stage rendering options require the custom vista builder"
@@ -171,6 +199,7 @@ try {
         if ($LASTEXITCODE) { throw "Tree placement verification failed" }
         $adapters = @("roadside", "horizon", "plaza", "landmarks")
         if ($Fixtures) { $adapters += "fixtures" }
+        if ($Island) { $adapters += "island" }
         foreach ($adapter in $adapters) {
             & $python (Join-Path $root "integrations/$adapter.py") $prepared $reportFile
             if ($LASTEXITCODE) { throw "$adapter verification failed" }
@@ -186,6 +215,7 @@ try {
             margin_m=$WorldMarginM; ridge=$Ridge; walls=$Walls; relief=$Relief
             foothills=[bool]$Foothills
             fixtures=[bool]$Fixtures
+            island=[bool]$Island; grove=[bool]$Grove; gutters=[bool]$Gutters
             apron_edges=[bool]$ApronEdges
             compact=[bool]$CompactSurface; slim_markers=[bool]$SlimMarkers; aprons=[bool]$Aprons
         }
@@ -204,6 +234,16 @@ try {
             try {
                 & $python (Join-Path $root "integrations/skyline_preview.py") --manifest $manifest
                 if ($LASTEXITCODE) { throw "Private build review failed" }
+                if ($ArchiveNumber) {
+                    & $python "integrations/archive_view.py" $manifest (Join-Path $projectSite 'stage') $ArchiveNumber
+                    if ($LASTEXITCODE) { throw "Archive verification failed" }
+                    if ($projectName -eq 'skyline') {
+                        $historyOptions = @()
+                        if ($CompareInstalled) { $historyOptions += @('--mods', (Join-Path $Game 'acr/Content/Paks/~mods')) }
+                        & $python "scripts/skyline_history.py" @historyOptions
+                        if ($LASTEXITCODE) { throw "Archive saved. Check the build catalog and local game receipt." }
+                    }
+                }
             }
             finally { Pop-Location }
         }

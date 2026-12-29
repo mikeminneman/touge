@@ -1,0 +1,9 @@
+{
+  "description": "Stationary Nagao start, 1920 x 1080. Pose estimated from the posts, before assessing the right crest. Local east and north, absolute survey height in metres. Yaw clockwise from grid north, pitch, roll.",
+  "origin_en_m": [43072.823889, -82134.174479],
+  "eye_enh_m": [-160.946346, -174.513611, 923.56408],
+  "orientation_deg": [210.929189, -2.930048, 0.465526],
+  "focal_px": 1253.004908,
+  "frame_px": [1920, 1080],
+  "columns": [1320, 1820]
+}

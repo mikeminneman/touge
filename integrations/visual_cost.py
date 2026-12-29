@@ -105,21 +105,40 @@ def audit(manifest: Path) -> dict:
     targets = {vista} | {
         k.removeprefix("strip:") for k in visuals["objects"] if k.startswith("strip:")
     }
-    # The optional paving reassigns existing terrain faces, outside strip objects.
-    apron = "render/touge_apron.dds"
-    triangles = visuals.get("touge_apron_triangles", 0)
+    # These optional materials live outside strip objects. Island kerbs and
+    # grass are ordinary strips and are already accounted for above.
     materials = visuals.get("materials")
-    if (
-        type(triangles) is not int
-        or triangles < 0
-        or not isinstance(materials, list)
-        or (triangles > 0) != ("MI_touge_apron" in materials)
-        or (not triangles and "touge_apron_sha256" in visuals)
-        or apron in targets
-    ):
-        raise ValueError("Invalid apron triangle count or material declaration")
-    if triangles:
-        targets.add(apron)
+    for role in ("apron", "grove", "gutter"):
+        layer = "touge_" + role
+        file = f"render/{layer}.dds"
+        triangles = visuals.get(layer + "_triangles", 0)
+        if (
+            type(triangles) is not int
+            or triangles < 0
+            or not isinstance(materials, list)
+            or materials.count("MI_" + layer) != int(triangles > 0)
+            or file in targets
+            or (
+                not triangles
+                and any(
+                    k.startswith(layer + "_") and k.endswith("_sha256") for k in visuals
+                )
+            )
+        ):
+            raise ValueError(f"Invalid {role} triangle count or material declaration")
+        if not triangles:
+            continue
+        if role != "apron":
+            section = "terrain:lining_" + layer if role == "gutter" else layer
+            sections = visuals["sections"]
+            if (
+                len(sections) != len(materials)
+                or sections.count(section) != 1
+                or materials[sections.index(section)] != "MI_" + layer
+                or (role == "gutter" and "render/touge_apron.dds" not in targets)
+            ):
+                raise ValueError(f"Unregistered {role} section")
+        targets.add(file)
     if targets != {k for k in files if k.endswith(".dds")}:
         raise ValueError("Prepared DDS inventory and builder report disagree")
     with (
@@ -128,6 +147,23 @@ def audit(manifest: Path) -> dict:
     ):
         digest = hashlib.sha256(packed).hexdigest()
         textures = {k: _texture(prepared / k, packed) for k in sorted(targets)}
+    grove = "render/touge_grove.dds"
+    if grove in targets and not (
+        textures[grove]["sha256"]
+        == visuals.get("touge_grove_dds_sha256")
+        == stage["validation"].get("grove", {}).get("dds_sha256")
+    ):
+        raise ValueError("Grove texture digest mismatch")
+    if "render/touge_gutter.dds" in targets:
+        path = prepared / "render/touge_gutter.json"
+        if not (
+            path.is_file()
+            and hashlib.sha256(path.read_bytes()).hexdigest()
+            == visuals.get("touge_gutter_sha256")
+            and json.loads(path.read_bytes()).get("texture_sha256")
+            == textures["render/touge_gutter.dds"]["sha256"]
+        ):
+            raise ValueError("Gutter register or texture digest mismatch")
     if not (
         stage["validation"]["horizon"]["albedo_sha256"]
         == textures[vista]["sha256"]

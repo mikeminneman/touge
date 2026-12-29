@@ -35,6 +35,8 @@ def prepare(
     relief="off",
     foothills=False,
     fixtures=False,
+    grove=False,
+    island=False,
     plant_plan: Path | None = None,
 ):
     print(validate(source))
@@ -84,7 +86,7 @@ def prepare(
         "Roadside",
         add_roadside(target, cloud.parent, allow_rail_offset=allow, walls=walls),
     )
-    print("Plazas", add_plazas(target, cloud.parent))
+    print("Plazas", add_plazas(target, cloud.parent, island=island))
     print("Landmarks", add_landmarks(target, cloud.parent))
     if fixtures:
         from fixtures import add_fixtures
@@ -103,6 +105,10 @@ def prepare(
             sheets=support["tiles"] if foothills else None,
         ),
     )
+    if grove:
+        from grove_layer import add_grove
+
+        print("Distant forest", add_grove(target, cloud.parent))
     photo = import_photos(cloud.parents[3], cloud.parent.name, menu_only=True)
     print("Menu preview", prepare_preview(target, cloud, photo))
     if plant_plan is not None:
@@ -121,5 +127,7 @@ if __name__ == "__main__":
     parser.add_argument("--relief", choices=RELIEF_PROFILES, default="off")
     parser.add_argument("--foothills", action="store_true")
     parser.add_argument("--fixtures", action="store_true")
+    parser.add_argument("--grove", action="store_true")
+    parser.add_argument("--island", action="store_true")
     parser.add_argument("--plant-plan", type=Path)
     prepare(**vars(parser.parse_args()))

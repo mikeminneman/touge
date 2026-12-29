@@ -144,13 +144,22 @@
     "4.70": "done",
     "4.71": "done",
     "4.72": "active",
-    "4.73": "active",
-    "4.74": "active",
-    "4.75": "active",
+    "4.73": "done",
+    "4.74": "done",
+    "4.75": "done",
     "4.76": "active",
-    "4.77": "active"
+    "4.77": "active",
+    "4.79": "active",
+    "4.80": "active",
+    "4.81": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Kojiri island, six gutter runs and the first distant forest",
+      "text": "Build 13 passed the offline package checks. It is held for visual corrections. The fitted crest is much closer, but the forest has a cliff-like front edge. Look at the area just beyond the cables at the start or look back from 500 m. At Kojiri, the mobile survey confirms two openings that our continuous side stripes still cross. The island and flush drainage lining are visual only."
+    },
     {
       "milestone": 4,
       "date": "2026-12-28",
@@ -466,6 +475,21 @@
       "type": "iframe",
       "requires": "generated/projects/skyline/drive/b8/start.jpg",
       "caption": "Inspect the actual stationary start, opening sequence and service park from Build 8. Follow ten checkpoints in the latest viewer and save notes on this device."
+    },
+    {
+      "milestone": 4,
+      "title": "Nagao · ridge and forest",
+      "src": "generated/projects/skyline/forest/crest.png",
+      "type": "image",
+      "caption": "The upper returns and forest mesh share a survey. Read the gap in image pixels at the fitted starting camera. The comparison excludes foreground trees, weather and lighting. The first forest edge still looks too steep."
+    },
+    {
+      "milestone": 4,
+      "title": "Kojiri · kerb and crossing",
+      "src": "pass.html?project=skyline&m=4966&yaw=-26&pitch=-5&map=0&layer=stage&vs=12",
+      "type": "iframe",
+      "requires": "generated/projects/skyline/history/b12/index.json",
+      "caption": "Look left at the island under the two sign panels. Switch to Build 12 to see the short divider it replaced. The survey also shows worn paint missing here. Panel lettering is unconfirmed."
     },
     {
       "milestone": 4,

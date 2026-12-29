@@ -40,6 +40,22 @@ export function links(m) {
     aerial:"skylines.html?section=skyline&m="+m
   };
 }
+export function historyInfo(log){
+  const rows=log?.builds;
+  if(!Array.isArray(rows) || !rows.length || rows.some((row,i)=>
+    !Number.isInteger(row?.number) || row.number<1 || row.number>9999 ||
+    (i && row.number<=rows[i-1].number) || typeof row.installed!=="boolean" ||
+    ![row.size,row.triangles,row.trees,row.plants].every(n=>Number.isSafeInteger(n) && n>=0) ||
+    !Array.isArray(row.features) || !/^[a-f0-9]{64}$/.test(row.collision))) return null;
+  const match=rows.filter(r=>r.installed);
+  if(match.length>1 || !Number.isFinite(Date.parse(log.checked))) return null;
+  return {matched:match[0]?.number??null,latest:rows.at(-1).number,
+    same:rows.every(row=>row.collision===rows[0].collision)};
+}
+export function archived(m,number){
+  if(!Number.isInteger(number)||number<1||number>9999)throw Error("Unknown archive");
+  return links(m).baseline.replace("&vs=8&","&vs="+number+"&");
+}
 function init(){
   const $ = id=>document.getElementById(id);
   let raw = null, current = 0;
@@ -47,6 +63,7 @@ function init(){
   try { raw = localStorage.getItem(key); }
   catch { $("save").textContent = "Browser storage unavailable. Use Save log."; }
   const rows = restore(raw);
+  const archives=[];
   const controls = rows.map(({guide_m:m,name},i)=>{
     const button=document.createElement("button");
     for(const [tag,value] of [["span",m.toLocaleString("en-US")+" m"],["b",name],["i",""]]){
@@ -75,6 +92,7 @@ function init(){
     $("where").textContent=name+" · "+m.toLocaleString("en-US")+" m";
     $("look").textContent=stops[i][2];
     for(const [id,url] of Object.entries(links(m))) $(id).href=url;
+    for(const {a,number} of archives) a.href=archived(m,number);
     $("notes").value=notes;
     $("result").value=result;
     progress();
@@ -109,5 +127,32 @@ function init(){
   tabs.forEach(tab=>tab.onclick=()=>shot(tab.dataset.shot));
   shot("start");
   choose(0);
+  fetch("generated/projects/skyline/builds.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(log=>{
+    const info=historyInfo(log);
+    if(!info)return;
+    $("matched").textContent=info.matched?"Installed at last check · Build "+info.matched:"Private builds";
+    $("reviewed").textContent="Latest archive · "+info.latest;
+    const when=new Date(log.checked).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
+    $("verified").textContent=when+(info.matched?" · All six files matched.":".")+(info.same?" All builds share the same collision mesh.":" Collision changed between builds.");
+    for(const row of log.builds.slice().reverse()){
+      const tr=document.createElement("tr"), cell=document.createElement("td"), a=document.createElement("a");
+      a.href=archived(rows[current].guide_m,row.number);
+      a.textContent="Build "+row.number+" ↗";
+      a.target="_blank";
+      a.rel="noopener";
+      a.title=row.features.join(" · ")||"First connected package";
+      archives.push({a,number:row.number});
+      cell.append(a);
+      tr.append(cell);
+      for(const v of [(row.size/1048576).toFixed(1),(row.triangles/1e6).toFixed(3)+"M",row.trees.toLocaleString(),row.plants.toLocaleString()]){
+        const td=document.createElement("td");
+        td.textContent=v;
+        tr.append(td);
+      }
+      if(row.installed)tr.className="matched";
+      $("builds").append(tr);
+    }
+    $("history").hidden=false;
+  }).catch(()=>{ /* Notes and captures also work without a local archive. */ });
 }
 if(typeof document!=="undefined")init();

@@ -106,3 +106,18 @@ uv run --frozen python scripts/pilot_files.py remove --stage skyline --mods $mod
 ```
 
 After reviewing each preview, repeat that command with `--apply --expect <receipt_sha256>` using its printed digest. To restore the pilot, remove Skyline, then preview and apply installation with `--stage pilot` and the saved pilot distribution. Stop on a conflict, changed hash or retained pending directory. Keep packages and mappings private.
+
+### Optional details and private review
+
+The [distant forest](DISTANT_FOREST.md), [Kojiri splitter](KOJIRI_ISLAND.md) and [gutter lining](GUTTER_LINING.md) are separately selected. The geometry, costs and package checks belong to the road's private job. Use the same options when generating the unplanted reference and the matching [planted stage](PLANTING.md).
+
+* `-Island` replaces the reviewed generic median. Include `-Fixtures -Aprons`. The support check permits the two attached signs inside this island only.
+* `-Gutters` requires `-SlimMarkers -CompactSurface -Aprons`. A second face partition after the forecourt pass preserves every selected apron triangle. Only the six reviewed runs receive a flush material. No hidden trough, cover or grate has been inferred.
+* `-Grove` adds one forest section before object budgeting. Include `-Foothills -Ridge balanced -Aprons`. The forest uses its own colour map and stays out of the ground coverage mask.
+* `-Package -Review -ArchiveNumber 14` saves a new local build for comparison. Choose an unused positive archive number. Add `-CompareInstalled` for a read-only receipt check when a previously archived Skyline package is installed. The game stays closed. The [drive log](http://127.0.0.1:8711/drive-check.html) shows the last match and links each archive to the selected checkpoint. Local screenshots, survey caches and generated packages remain outside Git.
+
+To refresh the matched build after changing an installation, run the following with `$mods` pointing to the game's mod directory. It rechecks the receipt and six local files. The published local JSON omits machine paths.
+
+```powershell
+& $uv run --frozen python scripts/skyline_history.py --mods $mods
+```

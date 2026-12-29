@@ -274,7 +274,7 @@ export async function stageRenderer(canvas, index, dir, update) {
     gl.uniform1i(uniforms.amber,+settings.amber);
     gl.uniform1i(uniforms.shaded,+settings.trees);
     for (const b of batches) {
-      if (!settings.trees && b.kind==="tree" || !settings.rail && (b.kind==="rail" || b.name==="touge_side_post")) continue;
+      if (!settings.trees && (b.kind==="tree" || b.name==="touge_grove") || !settings.rail && (b.kind==="rail" || b.name==="touge_side_post")) continue;
       if (study && settings.planting===2 && !settings.split && b.name==="canopy") continue;
       gl.uniform3fv(uniforms.tint,b.rgb);
       gl.uniform1i(uniforms.mapped,+!!b.texture);

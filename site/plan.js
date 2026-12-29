@@ -171,6 +171,9 @@ export const milestones = [
             ["4.76", "Compare wall blocks, cable colour and glare against the last drive"],
             ["4.77", "Report which cable runs still intersect the bank and show the evidence"],
             ["4.78", "Compare a verified candidate with the first stationary view in Free Practice"],
+            ["4.79", "Remove the vertical streak along the front edge of the Nagao forest"],
+            ["4.80", "Correct two uninterrupted edge stripes across the Kojiri crossing"],
+            ["4.81", "Review the exposed grass around the Kojiri kerb against vehicle scans"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

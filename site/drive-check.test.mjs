@@ -1,6 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {links,restore,stops,summary} from "./drive-check.mjs";
+import {archived,historyInfo,links,restore,stops,summary} from "./drive-check.mjs";
+
+test("the archive distinguishes installed content from the newest scene",()=>{
+  const row={features:[],size:100,triangles:50,trees:1,plants:2,collision:"b".repeat(64)};
+  const log={checked:"2026-12-28T22:00-05:00",builds:[{...row,number:8,installed:true},{...row,number:13,installed:false}]};
+  assert.deepEqual(historyInfo(log),{matched:8,latest:13,same:true});
+  const link=new URL(archived(250,13),"http://localhost/");
+  for (const [name,v] of Object.entries({vs:"13",layer:"reference",yaw:"15",pitch:"4",m:"250"}))
+    assert.equal(link.searchParams.get(name),v);
+  assert.throws(()=>archived(710,"12&vs=1"));
+  log.builds[1].collision="0".repeat(64);
+  assert.equal(historyInfo(log).same,false);
+  log.builds[1].installed=true;
+  assert.equal(historyInfo(log),null);
+  for(const bad of [null,{builds:[]},{...log,builds:[{...row,number:-1}]}]) assert.equal(historyInfo(bad),null);
+});
 
 test("checkpoints use increasing guide stations and preserve station in each view",()=>{
   let last=0;

@@ -301,7 +301,7 @@ def check_clearance(parts, grid):
     }
 
 
-def add_plazas(stage_dir: Path, folder: Path):
+def add_plazas(stage_dir: Path, folder: Path, *, island=False):
     """Append non-colliding strips to the prepared stage for opted-in projects."""
     source = (
         Path(__file__).resolve().parents[1] / "routes" / (folder.name + ".plazas.toml")
@@ -336,6 +336,12 @@ def add_plazas(stage_dir: Path, folder: Path):
         expected = acr._ir(mesh["vertices"], mesh["origin"][2])
         _require(
             np.array_equal(vertices[:count], expected.astype("<f4")), "Wrong plaza mesh"
+        )
+    if island:
+        import island as splitter
+
+        settings, island_parts, review = splitter.prepare(
+            source, settings, stage, guide, grid, doc, data
         )
     parts = list(geometry(settings, station, grid))
     if settings.get("divider"):
@@ -378,6 +384,8 @@ def add_plazas(stage_dir: Path, folder: Path):
         collision=False,
     )
     meta["plazas"] = summary
+    if island:
+        splitter.add(stage_dir, stage, obj, island_parts, review)
     write_json(stage_dir / "stage.json", stage)
     return summary
 

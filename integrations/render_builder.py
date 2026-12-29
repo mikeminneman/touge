@@ -121,16 +121,32 @@ def main():
     parser.add_argument("--compact", action="store_true")
     parser.add_argument("--aprons", action="store_true")
     parser.add_argument("--apron-edges", action="store_true")
+    parser.add_argument("--gutters", action="store_true")
+    parser.add_argument("--grove", action="store_true")
     parser.add_argument("--slim", action="store_true")
     parser.add_argument("--margin", type=int, default=400)
     args = parser.parse_args()
     if args.apron_edges and not args.aprons:
         parser.error("--apron-edges requires --aprons")
+    if args.gutters and not (args.slim and args.compact and args.aprons):
+        parser.error("--gutters needs --aprons --slim --compact")
+    if args.grove and not args.aprons:
+        parser.error("--grove needs --aprons")
+    if args.gutters:
+        from integrations import gutter_builder
+    if args.grove:
+        from integrations import grove_builder
     if args.aprons:
         from integrations import apron
 
     if args.report:
         report = json.loads(args.report.read_bytes())
+        if args.gutters:
+            print("Flush lining", gutter_builder.verify(args.stage, report))
+        if args.grove:
+            result = grove_builder.verify(args.stage, report)
+            _require(result["enabled"], "Missing far forest")
+            print("Distant forest", result)
         if args.aprons:
             print(
                 "Approach paving",
@@ -176,6 +192,17 @@ def main():
     if args.aprons:
         info = apron.prepare(args.stage, args.survey, align_edges=args.apron_edges)
         apron.patch(private.with_name("Visuals.cs"), info)
+    if args.gutters:
+        plan = args.stage.parent.parent / "plant-plan.json"
+        info = gutter_builder.prepare(
+            args.stage,
+            args.survey,
+            args.work / "touge-markers.json",
+            plant_plan=plan if plan.is_file() else None,
+        )
+        gutter_builder.patch(private.with_name("Visuals.cs"), info)
+    if args.grove:
+        grove_builder.patch(private.with_name("Visuals.cs"), args.stage)
     horizon_builder.publish_project(args.builder, args.work, private)
 
 
