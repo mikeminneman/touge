@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Fuji sightlines · Touge</title>
+  <link rel="stylesheet" href="fuji.css">
+</head>
+<body>
+<header>
+  <a href="/#board" class="brand" aria-label="Touge board"><svg viewBox="0 0 40 23" width="34"><path d="M1 21 13 7l4 5L25 2l14 19M9 21l8-9m5-6 4 3 3-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg> TOUGE</a>
+  <span>FIELD STUDY &nbsp; / &nbsp; 03</span><nav><a href="pass.html?project=skyline&amp;layer=stage">Stage</a><a href="verge.html">Pilot verge</a><a href="#sources">Sources</a></nav>
+</header>
+<main>
+  <section class="title"><div><span class="id">HAKONE &nbsp; / &nbsp; ASHINOKO</span><h1>Fuji sightlines</h1></div><span class="length">13.997 km &nbsp; · &nbsp; <span lang="ja">富士山</span></span></section>
+  <div class="work">
+    <section class="left">
+      <div id="viewer">
+        <canvas aria-label="Three dimensional comparison along the Skyline road" id="scene"></canvas>
+        <span class="tag before" id="before">Original extent</span><span class="tag after" id="after">Extended relief</span>
+        <div id="divider"><b>‹›</b></div>
+        <input type="range" aria-label="Before and after divider" min="0" max="1000" id="split" value="360">
+        <div class="caption"><span id="bearing"></span><span id="angle"></span></div>
+        <div id="status" role="status">Loading local scenery…</div>
+      </div>
+      <div class="transport">
+        <button id="play">▶ Ride</button><input type="range" min="0" value="5945" step=".1" max="13996.7" id="station" aria-label="Road midpoint distance">
+        <input type="number" id="m" min="0" max="13996.7" value="5945" step=".1" aria-label="Station in metres"><small>m</small>
+      </div>
+      <div id="scenes" aria-label="Review positions"></div>
+      <p id="note">Camera at 1.32 m over the road midpoint. Drag the divider to compare.</p>
+    </section>
+    <aside>
+      <div class="sub">01 &nbsp; Comparison</div>
+      <div class="options"><button id="old">Before</button><button id="both" class="chosen">Split</button><button id="new">After</button></div>
+      <label>Before<select id="compare"><option value="control">Old horizon</option><option value="lean">Lean relief</option><option value="cover">Existing trees</option><option value="snow">Flat snow</option></select></label>
+      <label>Mountain mesh<select id="profile"><option value="lean">Lean</option><option value="balanced">Dense</option></select></label>
+      <label>Verge study<select id="plants"><option value="0">No new growth</option><option value="1" selected>Scattered</option><option value="2">Full pockets</option></select></label>
+      <div class="row"><label><input type="checkbox" id="trees" checked> Tree cover</label><label><input type="checkbox" id="shade" checked> Shadows</label></div>
+      <div class="sub">02 &nbsp; Camera</div>
+      <div class="options"><button id="forward">Southbound</button><button id="back" class="chosen">Reverse</button><button id="aim">Face Fuji</button></div>
+      <div id="sliders"></div>
+      <div class="row"><button id="reset">Reset view</button><button id="perf">Run timing</button></div>
+      <div id="stats"></div>
+    </aside>
+  </div>
+  <div id="timing" hidden></div>
+  <section id="details">
+    <article><span class="id">THE VIEW</span><h2>Read the ridgeline</h2>
+      <p>Watch the snowy channels and the lower left shoulder disappear behind the nearer hills. The summit should vanish behind the bank at 3,725 m. “Face Fuji” turns the camera without moving it. The bearing readout describes direction only.</p>
+      <p>Distances follow the road midpoint from the north end, including the approach. Subtract 249.94 m for the southbound clock. Looking back uses the same path in reverse and keeps the same centre position.</p>
+    </article>
+    <article><span class="id">THE TRADEOFF</span><h2>What changes</h2>
+      <div id="cost"></div>
+      <p id="method">Both sides use the same road, paint, banks, walls, daylight and camera. Atmospheric perspective, canopies and proposed undergrowth are WebGL approximations. Package checks cannot establish ACR draw distance or speed.</p>
+    </article>
+    <article id="sources"><span class="id">FIELD REFERENCES</span><h2>Snow and distance</h2>
+      <p><a href="https://commons.wikimedia.org/wiki/File:Mount_Fuji_20101204.jpg">Ashinoko in December</a> · Batholith, public domain. <a href="https://find47.jp/ja/i/n6Xj6.html">Hakone at sunset</a> · © m_someya, FIND/47. <a href="https://find47.jp/ja/i/uKv4A.html">Otome Pass in daylight</a> · © Makoto_Lab, FIND/47. Both FIND/47 photographs are <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Linked for comparison only.</p>
+      <p>Contains modified Copernicus Sentinel data 2023 · <a href="https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice">17 May overpass</a>. SRTM data courtesy of the U.S. Geological Survey via <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen</a>. Summit check <a href="https://cyberjapandata.gsi.go.jp/3d/mountain/mountain.html">出典：国土地理院</a>.</p>
+    </article>
+  </section>
+  <details><summary>Build, rendering limits and source credits</summary><div id="credits"></div></details>
+</main>
+<script type="module" src="fuji.js"></script>
+</body></html>

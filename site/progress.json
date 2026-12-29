@@ -115,8 +115,8 @@
     "4.VQ.009": "done",
     "4.VQ.010": "done",
     "4.VQ.011": "done",
-    "4.VQ.012": "todo",
-    "4.VQ.013": "active",
+    "4.VQ.012": "active",
+    "4.VQ.013": "done",
     "4.VQ.014": "todo",
     "4.2": "active",
     "4.3": "done",
@@ -136,19 +136,44 @@
     "4.62": "done",
     "4.63": "done",
     "4.64": "done",
-    "4.65": "active",
+    "4.65": "done",
     "4.66": "done",
     "4.67": "done",
-    "4.68": "active",
-    "4.69": "active",
-    "4.70": "done"
+    "4.68": "done",
+    "4.69": "done",
+    "4.70": "done",
+    "4.71": "done",
+    "4.72": "active",
+    "4.73": "active",
+    "4.74": "active",
+    "4.75": "active",
+    "4.76": "active",
+    "4.77": "active"
   },
   "updates": [
     {
       "milestone": 4,
       "date": "2026-12-28",
+      "title": "Build 11 · Two short rail connections and five roadside fixtures",
+      "text": "Kojiri gets two measured panels and the north toll gets three masts. The lettering is unknown. Paving now reaches the surveyed forecourt edges more closely. Four cables meet each pair of linked posts. Seven other breaks stay open. Four posts and about 20 m of rail are still buried. This private control has no extra planting while we recheck the new footprints."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Check the foothill edge, block walls and cables · 4.VQ.012",
+      "text": "At 3,200 m below Fuji and on the northern approach, distinguish genuine hillside overlap from the colour break at the survey edge. Compare the current Lean wall and rail materials against weathered versions on both roads. Keep the current footprint unless there is a visible gain at speed. Build 10 vegetation replayed exactly. In three browser passes its 95th percentile was 16.8 ms at 1280 × 720. Game performance remains open."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
       "title": "Build 10 · A matching view across builds",
       "text": "Use the drive log to switch from the first connected drive to the latest private package. The camera stays in place. Build 10 passed the placement checks for 1,389 low plants and nine additional trees. Vegetation and the finer summit together added 0.48 MiB. Collision stayed identical. Only Build 8 has in-game captures so far."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Compare the start bank at bonnet height · 4.VQ.013",
+      "text": "The new comparison shows 1,389 low plants across the full route and nine additional trees at the Nagao start. The lowest bank has measured upper canopy and undergrowth. Original peaks and the hollow stay untouched. Minimum eaves clearance after plant radius is 2.976 m. The Build 10 input matches the isolated replay, with 78,939 additional nominal foliage triangles before culling. Check Grass bank and Open ridge for the remaining gaps."
     },
     {
       "milestone": 4,
@@ -685,11 +710,19 @@
     },
     {
       "milestone": 4,
+      "title": "[Visual] Start bank and roadside planting",
+      "src": "fuji.html?view=12&plants=3&compare=cover&split=.22",
+      "type": "iframe",
+      "caption": "Drag across the left shoulder or switch Before and After. Compare the nine proposed crowns, tall grass and underlying ground. The browser uses original plant proxies at the planned positions. Contains modified Copernicus Sentinel data 2023.",
+      "requires": "generated/skyline-art/v6/index.json"
+    },
+    {
+      "milestone": 4,
       "title": "[Visual] Fuji sightlines and the full road",
       "src": "fuji.html?view=0&split=.28",
       "type": "iframe",
       "caption": "Compare the old horizon and a registered extension with the same camera. Try Southbound glimpse, Screened bend and Far approach. The vegetation trial and haze are browser estimates. Contains modified Copernicus Sentinel data 2023.",
-      "requires": "generated/skyline-art/b5/index.json"
+      "requires": "generated/skyline-art/v6/index.json"
     },
     {
       "milestone": 5,

@@ -1,0 +1,28 @@
+# Shizuoka Prefecture, VIRTUAL SHIZUOKA FY2019 LP Ground and Ortho.
+# Processed by Touge. CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+# The pairs explicitly approve only the two short gaps between these three runs.
+frame = "a4d5ebe7fbf8424ccc68"
+
+[[link]]
+source_project = "ashinoko"
+source_frame = "a8f81d7fa28b10159c79"
+side = "right"
+anchor_ids = [
+    "lp/roadside/a4d5ebe7fbf8424ccc68/guardrail/right/reviewed/5767678",
+    "lp/roadside/a8f81d7fa28b10159c79/guardrail/right/691765",
+]
+stations_m = [5791.1593, 5793.1528]
+upper_hits = 9
+photo_review = "FY2019 LP Ortho 08MF8059. Pale streak 0.2 m outward on 10 of 11 samples. Keep the measured endpoints. Material unresolved."
+
+[[link]]
+source_project = "ashinoko"
+source_frame = "a8f81d7fa28b10159c79"
+side = "right"
+anchor_ids = [
+    "lp/roadside/a8f81d7fa28b10159c79/guardrail/right/691765",
+    "lp/roadside/a4d5ebe7fbf8424ccc68/guardrail/right/reviewed/5803642",
+]
+stations_m = [5801.0410, 5803.6421]
+upper_hits = 11
+photo_review = "FY2019 LP Ortho 08MF8059. Pale streak along the chord on 13 of 13 samples. Keep the measured endpoints. Material unresolved."

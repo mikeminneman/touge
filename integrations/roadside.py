@@ -416,7 +416,34 @@ def _runs(base, road, partial):
             yield i, j
 
 
-def _placement(feature, observed, base, floor, road, forbidden, anchors):
+def _joined_strips(strips, ids, ends, ground):
+    """Use the actual serialized cable ends. Keep both original end posts."""
+    if (
+        len(strips) != 4
+        or len(ground) < 2
+        or not np.isfinite(ground).all()
+        or any(len(ends.get(uid, [])) != 4 for uid in ids)
+    ):
+        return []
+    result = []
+    for i, (role, points, delta, repeat) in enumerate(strips):
+        exact = np.stack((ends[ids[0]][i][1], ends[ids[1]][i][0]))
+        if (
+            role != "cable"
+            or points.shape != (2, 3)
+            or np.max(abs(points - exact)) > 0.00001
+        ):
+            return []
+        low = np.linspace(exact[0, 1], exact[1, 1], len(ground)) + delta[1]
+        if (low - ground < 0.1).any():
+            return []
+        result.append((role, exact, delta, repeat))
+    return result
+
+
+def _placement(
+    feature, observed, base, floor, road, forbidden, anchors, ends=None, link_floor=None
+):
     p = feature["properties"]
     if p["category"] != "guardrail":
         return _geometry(feature, base, floor, road, forbidden)
@@ -427,6 +454,7 @@ def _placement(feature, observed, base, floor, road, forbidden, anchors):
     style = p.get("asset") or STYLES["guardrail"][0]
     side = p.get("side")
     inferred = p.get("method") == "raised_return_continuation"
+    link = p.get("method") == "measured_rail_link"
     record = {
         "id": feature["id"],
         "category": "guardrail",
@@ -443,7 +471,25 @@ def _placement(feature, observed, base, floor, road, forbidden, anchors):
         # anchors may be shared. Removing a run never removes a neighbour's post.
         keys = [(side, style, *base[k].round(6)) for k in (i, j)]
         joins = [None, None]
-        if inferred and not p.get("override"):
+        if link:
+            ids = p["anchor_ids"]
+            if (
+                p.get("override")
+                or p.get("conflicts")
+                or len(ids) != 2
+                or ids[0] == ids[1]
+                or len(base) != 2
+                or np.max(offsets) > 0
+                or ends is None
+                or link_floor is None
+            ):
+                return record | {"status": "unverified_link"}, []
+            joins = [
+                anchors.get((uid, key)) for uid, key in zip(ids, keys, strict=True)
+            ]
+            if any(height is None for height in joins):
+                return record | {"status": "missing_anchor"}, []
+        elif inferred and not p.get("override"):
             for idx, key in enumerate(keys):
                 for uid in p.get("anchor_ids", []):
                     if (uid, key) in anchors:
@@ -455,7 +501,11 @@ def _placement(feature, observed, base, floor, road, forbidden, anchors):
         if not strips:
             record["status"] = item["status"]
             continue
-        if not inferred:
+        if link:
+            strips = _joined_strips(strips, ids, ends, link_floor)
+            if not strips:
+                return record | {"status": "link_clearance_or_registration"}, []
+        elif not inferred:
             for key in keys:
                 anchors[feature["id"], key] = p["height_m"]
         parts.extend(strips)
@@ -507,6 +557,7 @@ def add_roadside(
     features = sorted(
         [f for f in collection["features"] if f["properties"]["category"] in STYLES],
         key=lambda f: (
+            f["properties"].get("method") == "measured_rail_link",
             f["properties"].get("method") == "raised_return_continuation",
             f["id"],
         ),
@@ -550,8 +601,26 @@ def add_roadside(
             acr._position_digest(terrain) == meta["terrain"]["position_sha256"],
             "Stale terrain",
         )
-        coords = np.concatenate([b[:, [0, 2]] for _, _, b in selected])
+        probes = {}
+        owners = set()
+        for f, _, base in selected:
+            p = f["properties"]
+            if p.get("method") == "measured_rail_link":
+                owners.update(p["anchor_ids"])
+                a, b = base[[0, -1], :][:, [0, 2]]
+                probes[f["id"]] = np.linspace(
+                    a, b, 1 + int(np.ceil(np.linalg.norm(b - a) / 0.05))
+                )
+        coords = np.concatenate(
+            [b[:, [0, 2]] for _, _, b in selected] + list(probes.values())
+        )
         floor = _heights(coords, terrain, faces)
+        link_floors = {}
+        pos = sum(len(b) for _, _, b in selected)
+        for uid, samples in probes.items():
+            link_floors[uid] = floor[pos : pos + len(samples)]
+            pos += len(samples)
+        ends = {}
         pos = 0
         anchors = {}
         for feature, observed, base in selected:
@@ -563,6 +632,8 @@ def add_roadside(
                 road,
                 forbidden,
                 anchors,
+                ends,
+                link_floors.get(feature["id"]),
             )
             pos += len(base)
             review.append(record)
@@ -575,6 +646,17 @@ def add_roadside(
                 name = f"{key}_{j}"
                 _require(name not in obj["templates"], "Duplicate roadside template")
                 template, instance = _strip(name, role, points, delta, repeat)
+                if (
+                    role == "cable"
+                    and feature["id"] in owners
+                    and not feature["properties"].get("override")
+                    and record["offset_max_m"] == 0
+                ):
+                    serialized = (
+                        np.array(template["acr_strip"]["line"])[[0, -1]]
+                        + instance["transform"]["position"]
+                    )
+                    ends.setdefault(feature["id"], []).append(serialized)
                 obj["templates"][name] = template
                 obj["instances"].append(instance)
                 totals[role] += 4 * (len(points) - 1)

@@ -16,7 +16,7 @@ Distances below use the forward fitted road arc in metres. The aerial strip slid
 
 The [connected route overrides](../routes/skyline.overrides.json) set only `preview` and `note` for three inferred rails. They retain those observations in the inventory and defer 28.69 m of previously placed geometry. A barrier can coexist with a steep bank. Ten other placed traces with raised ground behind them retain their previous decisions pending more evidence.
 
-The two proposed traces cover 31.94 m along the road. Their estimated base polylines total 34.77 m because the verge follows the outside of a bend. Gaps to neighbouring rails remain. The original 251 rail detections and two proposals make 253 in the linked inventory before any manual skips. A separate placement check decides what actually renders.
+The two proposed traces cover 31.94 m along the road. Their estimated base polylines total 34.77 m because the verge follows the outside of a bend. The original 251 rail detections and these two proposals make 253. The subsequent [short-break review](RAIL_OCCLUSION.md) supports two separate connections to an earlier trace, bringing the linked inventory to 255 before any manual skips. A separate placement check decides what actually renders.
 
 ## Rebuild and audit
 

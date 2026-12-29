@@ -162,6 +162,16 @@ export const milestones = [
             ["4.69", "Trace buried cables and separate supported rail continuations from real openings"],
             ["4.70", "Check if an alternate service park position reduces the earthworks visible from the road"],
           ]],
+          ["Rebuild the details a driver sees", [
+            ["4.71", "Compare the right-hand ridge with the original ground and treetop returns"],
+            ["4.72", "Fit a distant forest to the measured crest and check the view from both directions"],
+            ["4.73", "Replace the short Kojiri divider with the surveyed grass island and kerb"],
+            ["4.74", "Check if the six best-supported gutter runs can take a flush lining"],
+            ["4.75", "Recheck planting around the new signs, masts and forecourts"],
+            ["4.76", "Compare wall blocks, cable colour and glare against the last drive"],
+            ["4.77", "Report which cable runs still intersect the bank and show the evidence"],
+            ["4.78", "Compare a verified candidate with the first stationary view in Free Practice"],
+          ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
             ["4.2", "Resolve tile seams, bridges and overlapping roads"],

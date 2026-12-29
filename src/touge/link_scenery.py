@@ -254,6 +254,15 @@ def generate(folder: Path, sources):
         records.extend(
             reviewed_rails.detect(review, folder, target, surveyed, records + reserved)
         )
+    links = review.with_name(folder.name + ".rail_links.toml")
+    if links.exists():
+        from . import rail_links
+
+        overrides = _overrides(folder)
+        edits = json.loads(overrides.read_bytes()) if overrides.exists() else {}
+        records.extend(
+            rail_links.detect(links, folder, target, records, reserved, edits)
+        )
     collection = scenery.write_collection(folder, _overrides(folder), records, [])
     return {
         "frame": target["frame"],
