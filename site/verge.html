@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hakone · Roadside vegetation | Touge</title>
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="visual.css">
+  <link rel="stylesheet" href="verge.css">
+</head>
+<body>
+<header>
+  <div><a id="back" href="./#m/4" target="_top">峠　TOUGE　 /　 VISUAL REVIEW 02 ↗</a>
+    <h1>Hakone · Roadside vegetation</h1></div>
+  <nav aria-label="Vegetation">
+    <button data-v="0">Before</button>
+    <button data-v="1">Grass</button>
+    <button data-v="2">Grass + scrub</button>
+  </nav>
+</header>
+<main>
+  <section id="screen">
+    <figure>
+      <canvas aria-label="Southbound road, WebGL planting study"></canvas>
+      <figcaption id="caption">Preparing the road…</figcaption>
+      <div id="message" role="status">Reading the registered ground…</div>
+      <div id="seam" hidden><span>Before</span><b>↔</b><span id="after"></span></div>
+      <input id="wipe" hidden type="range" min="0" max="1000" value="500" aria-label="Drag boundary between original and proposed planting">
+      <button id="expand" aria-label="Expand road view">⛶</button>
+    </figure>
+  </section>
+  <div class="line" id="travel">
+    <button id="play">▶ Ride</button><output id="location"></output>
+    <input type="range" id="metres" aria-label="Distance from timing start in metres" min="0" max="650" step="0.1">
+    <button id="compare">Split view</button><button id="hold">Hold for before</button>
+    <div id="stops" class="buttons"></div>
+  </div>
+  <div class="line" id="controls">
+    <div class="buttons">
+      <label>Look <input id="yaw" type="range" min="-35" max="45" value="0"><output id="angle"></output></label>
+      <button id="straight">Ahead</button><button id="hollow">Valley +30°</button>
+      <label>Valley <select id="valley"><option value="lean">Original Lean</option><option value="soft">Lift shadows</option></select></label>
+      <label>Hills <select id="view"><option>Lit</option><option>Texture only</option><option>Light only</option></select></label>
+    </div>
+    <a id="share">Open this view ↗</a>
+  </div>
+  <p id="verdict"></p>
+  <p id="note" class="small"></p>
+  <section id="cost">
+    <div class="line"><h2>From bare ground to scrub</h2><button id="benchmark">Profile three passes each</button></div>
+    <p id="hardware" class="small"></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>WebGL preview</th><th>Clumps</th><th>Draws</th><th>Submitted triangles</th><th>Plant buffers¹</th><th>Median / p95</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="sizes" class="small"></p>
+    <p id="measured" hidden>28 Dec · 1280 × 720 on the review laptop. No interval exceeded 50 ms in twelve passes. Mixed adds 9,681 verge clumps and replaces the old crowns with 5,405 sprays on the same 235 trees. The thin right verge and kinked wire at 607 m still need review.</p>
+    <p id="status" role="status"></p>
+    <details id="runs"><summary>Timings and method</summary>
+      <p>Three passes per treatment at 1280 × 720. Each starts with 30 warm-up frames, then 326 animation intervals measured every 2 m from the grid to 650 m. The order changes between rounds. Original markers, tree proxies, full road, 80° horizontal field, 1.32 m camera, −3° pitch. Over 50 ms counts as a hitch. Ride at 14 m/s for the visual check.</p>
+      <pre id="log"></pre>
+    </details>
+    <aside id="record">
+      <strong>Why the valley goes dark</strong>
+      <p>Look right at 411 m and switch to Texture only. The terrain darkens before lighting. Lift shadows restores brightness near the survey edge while keeping the distant crest cool. Light only shows the hill shading without colour or haze.</p>
+      <p class="small">The small blue strip is consistent with the preview lake. ACR uses different shadows, vegetation and sightlines. Seven right-side cable openings and the buried wire remain under review. The placement study changes no game files.</p>
+    </aside>
+    <p class="small"><a id="data">Placement data</a> · <a href="visual.html?set=v1&amp;v=lean&amp;m=153">Material review</a> · <a href="stage.html?view=match&amp;shot=12">Drive 04 valley</a> · <a href="https://www.youtube.com/watch?v=t8QqWWLHZyM&amp;t=285s" target="_blank" rel="noopener">Leafy descent ↗</a> · <a href="https://www.youtube.com/watch?v=ixwybNtUDGM&amp;t=233s" target="_blank" rel="noopener">Dry descent ↗</a></p>
+  </section>
+</main>
+<footer>Contains modified Copernicus Sentinel data 2023 · 静岡県 VIRTUAL SHIZUOKA FY2019 LP, CC BY 4.0 · USGS SRTM via Mapzen · © OpenStreetMap contributors, ODbL
+  <small>Planting proposals use the 2004 zones of 現存植生図2024 (環境省生物多様性センター) · <a href="https://www.biodic.go.jp/copyright/terms_of_service.html">PDL 1.0</a> · accessed 28 Dec 2026</small>
+</footer>
+<script type="module" src="verge.js"></script>
+</body>
+</html>

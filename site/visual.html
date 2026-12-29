@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hakone · Material review | Touge</title>
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="visual.css">
+</head>
+<body>
+<header>
+  <div><a id="back" href="./#m/4" target="_top">峠　TOUGE　 /　 VISUAL REVIEW 01 ↗</a>
+    <h1>Hakone Skyline</h1></div>
+  <nav aria-label="Material version">
+    <button data-version="source">Pilot 04</button>
+    <button data-version="lean">Lean</button>
+    <button data-version="balanced">Balanced</button>
+  </nav>
+</header>
+<main>
+  <section id="workspace">
+    <div id="screen">
+      <figure>
+        <canvas aria-label="Southbound road preview, local WebGL"></canvas>
+        <figcaption id="caption">Preparing the road…</figcaption>
+        <div id="message" role="status">Loading the local comparison…</div>
+        <button id="expand" aria-label="Expand road view">⛶</button>
+      </figure>
+    </div>
+    <div class="line" id="travel">
+      <button id="play">▶ Ride</button>
+      <output id="location"></output>
+      <input type="range" id="metres" aria-label="Distance from timing start in metres" min="0" max="620" step="0.1">
+      <div class="buttons" id="stops"></div>
+    </div>
+    <div class="line" id="controls">
+      <div class="buttons">
+        <label>Compare
+          <select id="layer"><option value="both">Both materials</option><option value="ridge">Ridge only</option><option value="walls">Wall only</option></select>
+        </label>
+        <label>Marker trial
+          <select id="width"><option value="30">30 cm · original</option><option value="15">15 cm</option><option value="10.8">10.8 cm</option></select>
+        </label>
+      </div>
+      <div class="buttons"><button id="hold">Hold for original</button><a id="share" target="_blank" rel="noopener">Open this view ↗</a></div>
+    </div>
+    <p id="verdict"></p>
+    <p class="small" id="note">Only the markers change width in the browser trial. Road, trees and light are approximations. No game settings change.</p>
+  </section>
+
+  <section id="cost">
+    <div class="line"><h2>What each build costs</h2><button id="benchmark">Profile three passes each</button></div>
+    <p id="hardware" class="small"></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Version</th><th>ACR package</th><th>Change</th><th>Prepared</th><th>BC1 maps</th><th>WebGL files</th><th>Ridge / wall</th><th>WebGL p50 / p95</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="detail" class="small"></p>
+    <aside id="record" hidden>
+      <strong>28 Dec · Laptop review</strong>
+      <p>Lean kept the bend readable at 500 m. All three kept similar frame times. Lean had one 283 ms hitch at 460 m in the first series. It did not recur in the second series shown above.</p>
+      <p class="small">WebGL 2 · 1280 × 720 · Core i7-10875H · RTX 3080 Laptop installed. First view medians on repeat visits were 472 ms for Pilot 04, 349 ms for Lean and 445 ms for Balanced. Watch the dark valley at 411 m and the kink in the cables at 607 m.</p>
+    </aside>
+    <p id="status" role="status"></p>
+    <details id="runs"><summary>Frame times and method</summary>
+      <p>Three rotating runs per version after warm-up. Each run draws 311 frames at 2 m steps from the grid through the runoff. The browser measures animation frame intervals at 1280 × 720 with all scenery, both materials and original posts. A hitch is an interval over 50 ms. Keep this tab visible. Ride at 14 m/s to judge the view at speed.</p>
+      <pre id="log"></pre>
+    </details>
+    <p class="small"><a id="data">Local package audit</a> · <a href="stage.html?view=drives&amp;shot=5">Private captures</a> · <a href="stage.html?grade=violet&amp;m=153">Violet at 15%</a> · <a href="https://www.youtube.com/watch?v=t8QqWWLHZyM&amp;t=283s" target="_blank" rel="noopener">Leafy descent ↗</a> · <a href="https://www.youtube.com/watch?v=ixwybNtUDGM&amp;t=232s" target="_blank" rel="noopener">Dry descent ↗</a></p>
+  </section>
+</main>
+<footer>Contains modified Copernicus Sentinel data 2023 · 静岡県 VIRTUAL SHIZUOKA FY2019 LP, CC BY 4.0 · USGS SRTM via Mapzen · © OpenStreetMap contributors, ODbL</footer>
+<script type="module" src="visual.js"></script>
+</body>
+</html>

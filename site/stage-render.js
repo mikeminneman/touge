@@ -7,13 +7,13 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec2 tex;
 uniform vec3 eye, forward, right, up;
 uniform vec2 focal;
-uniform bool slim;
+uniform float markerScale;
 uniform highp int material;
 out vec2 uv;
 out vec3 n, point;
 void main() {
   vec3 local = pos;
-  if (slim && material==6) local.xy-=tex*.64;
+  if (material==6) local.xy-=tex*(1.-markerScale);
   vec3 p = local - eye;
   float z = dot(p,forward);
   // Reversed depth, near plane 12 cm and no far clip.
@@ -32,6 +32,13 @@ uniform sampler2D shadows;
 uniform vec3 footprint;
 uniform highp int material;
 uniform vec4 grade;
+#ifdef VERGE
+uniform sampler2D roots;
+uniform vec3 rootBounds;
+uniform int study;
+uniform int planting;
+uniform float wipe;
+#endif
 out vec4 pixel;
 
 float random2(vec2 p) {
@@ -64,6 +71,10 @@ void main(){
     vec3 violet=vec3(.235,-.093,.23)*veil*y;
     rgb=mix(rgb,(mix(neutral,rgb,grade.y)+violet)*grade.x,w);
     light=.79+.34*sun;
+#ifdef VERGE
+    if (study==1) { pixel=vec4(rgb,1.); return; }
+    if (study==2) { pixel=vec4(vec3(.75*light),1.); return; }
+#endif
   } else if(material==1){ // Tarmac and the survey ground use preview finishes.
     float grit=.5*noise(p*41.)+.35*noise(p*4.)+.15*noise(p*.5);
     rgb=vec3(.249,.241,.257)+.105*(grit-.5);
@@ -72,10 +83,20 @@ void main(){
     float bank=1.-smoothstep(.54,.86,abs(normal.z)+.18*(rough-.5));
     rgb=mix(vec3(.34,.35,.197),vec3(.31,.26,.235),bank);
     rgb+=.23*(rough-.52)+.065*(noise(p*34.)-.5);
+#ifdef VERGE
+    // Contact darkening on the surveyed bank only, independent of tree shade.
+    vec2 tc=(point.xy-rootBounds.xy)/rootBounds.z;
+    vec2 occlusion=texture(roots,tc).rg;
+    if (planting>0 && gl_FragCoord.x>=wipe && all(greaterThan(tc,vec2(0.))) && all(lessThan(tc,vec2(1.))))
+      light*=1.-.51*(planting==1 ? occlusion.r : occlusion.g);
+#endif
   } else if(material==3) {
     if (amber && uv.x>.5) rgb=vec3(.94,.63,.19);
     rgb*=.92+.12*noise(p*32.);
-  } else if(material==4) {
+  } else if(material==4 || material==7) {
+#ifdef VERGE
+    if(material==7 && planting==2 && gl_FragCoord.x>=wipe) discard;
+#endif
     float density=noise(p*5.)*.48+noise(p*14.)*.52;
     float facing=abs(dot(normal,normalize(eye-point)));
     if (density < .45-.34*facing) discard;
@@ -96,7 +117,7 @@ void main(){
   pixel=vec4(rgb,1.);
 }`;
 
-function pipeline(gl) {
+export function compileScene(gl, vertex, fragment) {
   const program=gl.createProgram();
   for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
     const s=gl.createShader(type);
@@ -108,7 +129,7 @@ function pipeline(gl) {
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  return key=>gl.getUniformLocation(program,key);
+  return program;
 }
 
 // A deterministic canopy proxy only. No host tree geometry or assets.
@@ -139,7 +160,7 @@ function trees(rows) {
     }
   }
   return [[wood,woodFaces,"#534840"],[leaf,leafFaces,"#364c32"]].map(([p,f,color])=>({
-    spec:{kind:"tree",color}, points:new Float32Array(p),faces:new Uint32Array(f)
+    spec:{kind:"tree",color,name:p===leaf?"canopy":"trunks"}, points:new Float32Array(p),faces:new Uint32Array(f)
   }));
 }
 
@@ -170,17 +191,27 @@ function canopyShade(gl,rows,uniforms){
 export async function stageRenderer(canvas, index, dir, update) {
   const gl=canvas.getContext("webgl2",{alpha:true,antialias:true,premultipliedAlpha:true});
   if(!gl) throw Error("WebGL 2 unavailable. Open this page in a browser with hardware acceleration.");
-  const loc=pipeline(gl), batches=[], images=new Map();
-  const anisotropic=gl.getExtension("EXT_texture_filter_anisotropic");
-  const uniforms=Object.fromEntries(["eye","forward","up","right","focal","grade","tint","mapped","material","slim","amber","shaded","shadows","footprint"].map(k=>[k,loc(k)]));
-  function asset(name) {
-    if (!/^[a-z\d_-]+\.(bin|png)$/i.test(name)) throw Error("Unexpected preview filename");
-    return dir+name;
+  const program=compileScene(gl,vertex,index.verge ?
+    fragment.replace("#version 300 es","#version 300 es\n#define VERGE") : fragment);
+  const loc=key=>gl.getUniformLocation(program,key), batches=[], images=new Map();
+  const study=index.verge && {mode:loc("study"),plants:loc("planting"),split:loc("wipe")};
+  if (study) {
+    gl.uniform1i(loc("roots"),2);
+    gl.uniform3fv(loc("rootBounds"),index.verge.extent);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D,index.verge.contact);
+    gl.activeTexture(gl.TEXTURE0);
   }
-  async function texture(file) {
+  const anisotropic=gl.getExtension("EXT_texture_filter_anisotropic");
+  const uniforms=Object.fromEntries(["eye","forward","up","right","focal","grade","tint","mapped","material","markerScale","amber","shaded","shadows","footprint"].map(k=>[k,loc(k)]));
+  function asset(name,folder=dir) {
+    if (!/^[a-z\d_-]+\.(bin|png)$/i.test(name)) throw Error("Unexpected preview filename");
+    return folder+name;
+  }
+  async function texture(file, folder=dir) {
     if (images.has(file)) return images.get(file);
     const img=new Image();
-    img.src=asset(file); await img.decode();
+    img.src=asset(file,folder); await img.decode();
     const t=gl.createTexture(); images.set(file,t);
     gl.bindTexture(gl.TEXTURE_2D,t);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
@@ -219,27 +250,36 @@ export async function stageRenderer(canvas, index, dir, update) {
   canopyShade(gl,index.trees||[],uniforms);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.GEQUAL); gl.clearDepth(0);
   const types={vista:0,road:1,ground:2,paint:3,tree:4};
-  return function draw(settings) {
+  function draw(settings) {
     const rect=canvas.getBoundingClientRect();
     if(!rect.width || !rect.height) return;
     const ratio=Math.min(devicePixelRatio, 1800/rect.width, 1060/rect.height);
-    const w=Math.round(rect.width*ratio),h=Math.round(rect.height*ratio);
+    const [w,h]=settings.outputSize ?? [Math.round(rect.width*ratio),Math.round(rect.height*ratio)];
     if(w!==canvas.width||h!==canvas.height) {canvas.width=w;canvas.height=h;}
     gl.viewport(0,0,w,h); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    if (study) {
+      gl.useProgram(program);
+      gl.uniform1i(study.mode,settings.study??0);
+      gl.uniform1i(study.plants,settings.planting??0);
+      gl.uniform1f(study.split,(settings.split??0)*w);
+    }
     const pose=camera(index.path,settings.distance,settings);
     for(const [key,axis] of Object.entries(pose)) gl.uniform3fv(uniforms[key],axis);
     const f=1/Math.tan(settings.fov*Math.PI/360);
     gl.uniform2f(uniforms.focal,f,f*w/h);
     gl.uniform4fv(uniforms.grade,settings.grade);
-    gl.uniform1i(uniforms.slim,+settings.slim);
+    gl.uniform1f(uniforms.markerScale,settings.markerScale ?? (settings.slim ? .36 : 1));
     gl.uniform1i(uniforms.amber,+settings.amber);
     gl.uniform1i(uniforms.shaded,+settings.trees);
     for (const b of batches) {
       if (!settings.trees && b.kind==="tree" || !settings.rail && (b.kind==="rail" || b.name==="touge_side_post")) continue;
+      if (study && settings.planting===2 && !settings.split && b.name==="canopy") continue;
       gl.uniform3fv(uniforms.tint,b.rgb);
       gl.uniform1i(uniforms.mapped,+!!b.texture);
-      gl.uniform1i(uniforms.material,b.name==="markers"?6:types[b.kind]??5);
-      gl.bindTexture(gl.TEXTURE_2D,b.texture||placeholder);
+      gl.uniform1i(uniforms.material,b.name==="markers"?6:b.name==="canopy"?7:types[b.kind]??5);
+      const file=settings.overrides?.[b.name];
+      if (file && !images.has(file)) throw Error("Missing comparison texture");
+      gl.bindTexture(gl.TEXTURE_2D,file ? images.get(file) : b.texture||placeholder);
       if (b.kind==="paint") {
         gl.enable(gl.POLYGON_OFFSET_FILL);
         gl.polygonOffset(1,2);
@@ -247,5 +287,23 @@ export async function stageRenderer(canvas, index, dir, update) {
       gl.bindVertexArray(b.vao);
       gl.drawElements(gl.TRIANGLES,b.count,gl.UNSIGNED_INT,0);
     }
+  }
+  // Optional A/B review. The normal stage never requests alternate assets.
+  draw.preload = async (files,folder=dir) => {
+    for (const file of new Set(files)) await texture(file,folder);
   };
+  if(study) draw.replaceRegion=(file,[x,y,w,h],rgba)=>{
+    if(!images.has(file)||rgba.length!==4*w*h) throw Error("Invalid comparison texture region");
+    gl.bindTexture(gl.TEXTURE_2D,images.get(file));
+    gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  };
+  draw.fullScene = {
+    calls: batches.length,
+    canopyTriangles: (batches.find(b=>b.name==="canopy")?.count??0)/3,
+    triangles: batches.reduce((n,b)=>n+b.count/3,0),
+    antialias: gl.getContextAttributes().antialias,
+    anisotropy: anisotropic ? Math.min(4,gl.getParameter(anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1,
+  };
+  return draw;
 }

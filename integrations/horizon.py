@@ -12,7 +12,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
 
-from touge import acr, horizon, terrain_ir
+from touge import acr, horizon, terrain_ir, visual, visual_relief
 from touge.acr import _require
 
 TEXTURE = "render/touge_lake.dds"
@@ -101,13 +101,17 @@ def boundary(stage, doc, data):
     return ground[n : n + specs["outer_count"], [0, 2, 1]] * [1, -1, 1]
 
 
-def add_horizon(target: Path, folder: Path):
+def add_horizon(target: Path, folder: Path, *, profile="source", relief="off"):
     """The presence of a route lake file opts this stage into regional scenery."""
     root = Path(__file__).resolve().parents[1]
     from touge.project import region_path
 
     source = region_path(root / "routes" / folder.name, ".lake.geojson")
     if not source.is_file():
+        _require(
+            profile == "source" and relief == "off",
+            "Ridge trial needs regional scenery",
+        )
         return {"enabled": False}
     from acr_map_generator.export import dds, gltf
 
@@ -141,21 +145,58 @@ def add_horizon(target: Path, folder: Path):
         level,
         extent=settings.get("stage", {}).get("vista_extent_m", 12288),
     )
+    (target / "render").mkdir(exist_ok=True)
+    sampler = satellite.load(folder.name, root)
+    if profile != "source":
+        _require(sampler is not None, "Ridge trial needs a reviewed satellite source")
+        stats["ridge_profile"] = profile
+    uv, rgb = horizon.colour_layer(
+        positions,
+        faces,
+        rim,
+        lake,
+        sampler=sampler
+        if profile == "source"
+        else lambda xy: visual.ridge(sampler(xy)),
+        origin=origin,
+    )
+    if relief != "off":
+        manifest = config.with_suffix(".relief.json")
+        _require(
+            sampler is not None and manifest.is_file(),
+            "Relief needs a reviewed route manifest",
+        )
+        positions, faces, uv, rgb, extra = visual_relief.prepare(
+            positions,
+            faces,
+            origin,
+            rgb,
+            sampler,
+            relief,
+            json.loads(manifest.read_bytes()),
+            root / ".work/relief",
+            root / "data/raw/sentinel",
+            graded=profile != "source",
+            core_tiles=stats["source_tiles"],
+        )
+        horizon.validate_rim(positions, faces, rim)
+        stats["relief"] = extra
+        stats["triangles"] = len(faces)
+        stats["source_tiles"].update(extra["tiles"])
     # ENU -> IR east, up, south is a proper rotation.
     ir = (positions[:, [0, 2, 1]] * [1, 1, -1]).astype("<f4")
     center = np.array(stage["road_line"])[:, [0, 2]]
     nearest = cKDTree(center).query(ir[:, [0, 2]])[0].min()
     _require(nearest >= 50, "Horizon too close to the centreline")
-    (target / "render").mkdir(exist_ok=True)
-    sampler = satellite.load(folder.name, root)
-    uv, rgb = horizon.colour_layer(
-        positions, faces, rim, lake, sampler=sampler, origin=origin
-    )
+    rgb = visual.atlas(rgb, profile)
     gltf.write_glb(target / VISTA, ir, None, uv, {"vista": faces}, mesh_name="vista")
     dds.write_bc1_dds(target / ALBEDO, rgb)
     with Image.open(target / ALBEDO) as texture:
-        overview = horizon.atlas_overview(
-            np.asarray(texture.convert("RGB")), stats["span_m"] / 2
+        decoded = np.asarray(texture.convert("RGB"))
+        overview = (
+            visual_relief.overview(decoded, stats["relief"])
+            if relief != "off"
+            else horizon.atlas_overview(decoded, stats["span_m"] / 2)
         )
         overview.save((target / ALBEDO).with_suffix(".png"))
     water = add_water(stage, target, lake, level)
@@ -305,19 +346,26 @@ def validate_cover(results, counts):
     _require(results["uncovered_m2"] < 1e-6, "Culling extends beyond surveyed ground")
 
 
-def uv_error(xy, uv, faces, center, extent):
+def uv_error(xy, uv, faces, center, extent, relief=None):
     """Simulate half-float UV storage followed by linear interpolation per face."""
     p = xy[faces]
     ab, ac = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]
     up = ab[:, 0] * ac[:, 1] > ab[:, 1] * ac[:, 0]
     rel = p[up].mean(axis=1) - center
     q = uv.astype("f2").astype(float)[faces[up]].mean(axis=1)
-    plotted = horizon.atlas_offset(q, extent) * [1, -1]
+    plotted = (
+        visual_relief.offsets(q, relief) if relief else horizon.atlas_offset(q, extent)
+    ) * [1, -1]
     error = np.linalg.norm(plotted - rel, axis=1)
     distance = np.max(np.abs(rel), axis=1)
+    bins = [(0, 512), (512, 1024), (1024, 4096), (4096, int(extent))]
+    if relief:
+        bins.append(
+            (int(extent), int(extent + max(relief["west_m"], relief["north_m"])))
+        )
     return {
         f"{lo}-{hi}": round(float(np.percentile(error[mask], 95)), 3)
-        for lo, hi in [(0, 512), (512, 1024), (1024, 4096), (4096, int(extent))]
+        for lo, hi in bins
         if np.any(mask := (distance > lo) & (distance <= hi))
     }
 
@@ -341,8 +389,17 @@ def check_cover(target, report):
     horizon.validate_rim(vista.vertices[:, [0, 2, 1]] * [1, -1, 1], vista.faces, rim)
     # trimesh uses a bottom-up V axis when importing a glTF material.
     xy = vista.vertices[:, [0, 2]] * [1, -1]
-    center = (xy.min(axis=0) + xy.max(axis=0)) / 2
-    expected = horizon.colour_uv(xy, center, metadata["span_m"] / 2)
+    relief = metadata.get("relief")
+    center = (
+        np.array(relief["center_en_m"])
+        if relief
+        else (xy.min(axis=0) + xy.max(axis=0)) / 2
+    )
+    expected = (
+        visual_relief.uv(xy, relief)
+        if relief
+        else horizon.colour_uv(xy, center, metadata["span_m"] / 2)
+    )
     _require(
         np.allclose(vista.visual.uv * [1, -1] + [0, 1], expected, atol=1e-7, rtol=0),
         "Misregistered terrain colour",
@@ -355,7 +412,7 @@ def check_cover(target, report):
     results = cover_estimate((100 * world).astype("f4"), vista.faces, len(rim))
     validate_cover(results, report["cell"]["visuals"]["vista"])
     results["half_uv_error_m_p95"] = uv_error(
-        xy, expected, vista.faces, center, metadata["span_m"] / 2
+        xy, expected, vista.faces, center, metadata["span_m"] / 2, relief
     )
     return results
 

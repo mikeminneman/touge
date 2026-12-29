@@ -1,0 +1,20 @@
+#yaw{width:100px;accent-color:var(--mint);margin:0}
+#angle{min-width:29px}
+#controls .buttons{gap:10px}
+#controls button{font-size:12px}
+#seam{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fffc;pointer-events:none;box-shadow:0 0 5px #08121577}
+#seam span,#seam b{position:absolute;top:14px;right:12px;font-size:12px;font-weight:650;white-space:nowrap;padding:4px 9px;background:#071315d9;border-radius:5px}
+#seam #after{left:12px;right:auto;color:var(--mint)}
+#seam b{top:50%;right:1px;transform:translate(50%,-50%);font-size:19px;border:1px solid #fff9;border-radius:20px}
+#wipe{position:absolute;inset:0;appearance:none;cursor:ew-resize;opacity:0;width:100%;height:100%;margin:0;touch-action:none}
+#wipe:focus-visible{outline:2px solid var(--ember);outline-offset:-3px;opacity:.12}
+#wipe::-webkit-slider-thumb{appearance:none;width:1px;height:100%}
+#screen canvas{height:clamp(290px,54vh,775px);min-height:min(33vw,460px)}
+#screen.profiling canvas{height:auto;min-height:0}
+#screen:fullscreen canvas{height:100dvh}
+#controls select{padding:5px 8px}
+#stops button{padding:5px 7px}
+#stops{margin-top:2px}
+#cost p{max-width:110ch}
+@media(max-width:680px){#screen canvas{height:auto;aspect-ratio:16/10}#hold,#compare{font-size:12px}#controls label{display:flex}#stops{justify-content:flex-start}#travel{gap:6px}}
+@media(max-height:570px) and (min-width:681px){#screen canvas{height:50vh;min-height:210px}#travel{padding:6px 0;gap:6px}}

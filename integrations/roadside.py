@@ -484,7 +484,9 @@ def _placement(feature, observed, base, floor, road, forbidden, anchors):
     return record, parts
 
 
-def add_roadside(stage_dir: Path, folder: Path, *, allow_rail_offset=False):
+def add_roadside(
+    stage_dir: Path, folder: Path, *, allow_rail_offset=False, walls="source"
+):
     """Consume the resolved inventory after tree placement, preserving every collider."""
     from acr_map_generator.export import dds
     from trees import _heights
@@ -581,10 +583,22 @@ def add_roadside(stage_dir: Path, folder: Path, *, allow_rail_offset=False):
             for credit in feature["properties"]["attribution"].split(" | "):
                 if credit not in stage["sources"]["attribution"]:
                     stage["sources"]["attribution"].append(credit)
+        variants = {}
+        if walls != "source" and "blocks" in totals:
+            from PIL import Image
+            from visual_masonry import finish
+
+            _require(walls in ("lean", "balanced"), "Unknown wall finish")
+            roles = ("blocks", "cap")
+            images = finish(
+                *(Image.fromarray(texture(k)) for k in roles), lean=walls == "lean"
+            )
+            variants = dict(zip(roles, images, strict=True))
         for role in totals:
             dest = stage_dir / "render" / f"{PREFIX}{role}.dds"
             _require(not dest.exists(), "Existing roadside material")
-            dds.write_bc1_dds(dest, texture(role))
+            pixels = np.asarray(variants[role]) if role in variants else texture(role)
+            dds.write_bc1_dds(dest, pixels)
     chosen = [r for r in review if r["status"] == "placed"]
     result = {
         "scenery_sha256": digest,
@@ -598,6 +612,9 @@ def add_roadside(stage_dir: Path, folder: Path, *, allow_rail_offset=False):
         "strips": sum(r["strips"] for r in chosen),
         "triangles": dict(totals),
     }
+    if walls != "source":
+        _require("blocks" in totals and "cap" in totals, "No block walls for trial")
+        result["wall_profile"] = walls
     meta["roadside"] = result
     write_json(stage_dir / "roadside-review.json", review)
     write_json(stage_dir / "stage.json", stage)

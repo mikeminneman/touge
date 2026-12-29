@@ -1,0 +1,158 @@
+"""Read-only cost audit of one private Touge additive build from paths.json.
+
+This checks the pinned builder's inline, uncompressed container layout. It
+measures file and block sizes. Runtime residency and visibility need a drive.
+"""
+
+import argparse
+import hashlib
+import json
+import mmap
+import struct
+from pathlib import Path
+
+
+def _texture(path, packed):
+    """Match the entire DropIn.cs TextureExport chain, including mip indices."""
+    raw = path.read_bytes()
+    if len(raw) < 128 or raw[:4] != b"DDS " or raw[84:88] != b"DXT1":
+        raise ValueError(f"Expected legacy BC1 DDS for {path.name}")
+    height, width = struct.unpack_from("<II", raw, 12)
+    levels = struct.unpack_from("<I", raw, 28)[0]
+    if (
+        height != width
+        or not 1 <= width <= 2048
+        or width & (width - 1)
+        or levels != width.bit_length()
+    ):
+        raise ValueError(f"Expected square full mip chain up to 2048 for {path.name}")
+
+    # UE platform header, inline BC1 blocks and each mip's width, height, depth.
+    chain = bytearray(
+        struct.pack("<4I8s2I", width, height, 1, 8, b"PF_DXT1", 0, levels)
+    )
+    pos = 128
+    for level in range(levels):
+        side = width >> level
+        size = max(1, side // 4) ** 2 * 8
+        chain.extend(struct.pack("<I", level))
+        chain.extend(raw[pos : pos + size])
+        chain.extend(struct.pack("<III", side, side, 1))
+        pos += size
+    if len(raw) != pos:
+        raise ValueError(f"Wrong DDS payload length for {path.name}")
+    if packed.find(chain) < 0:
+        raise ValueError(f"No exact packed mip chain for {path.name}")
+    return {
+        "width": width,
+        "height": height,
+        "format": "BC1 / PF_DXT1",
+        "mips": levels,
+        "payload_bytes": pos - 128,
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "packed_match": True,
+    }
+
+
+def _counts(report):
+    visuals = report["cell"]["visuals"]
+    objects = visuals["objects"]
+    refs = objects["by_reference"]
+    return {
+        "merged_triangles": visuals["triangles_total"],
+        "vista_triangles": visuals["vista"]["triangles"],
+        "sections": len(visuals["sections"]),
+        "material_slots": len(visuals["materials"]),
+        "unique_materials": len(set(visuals["materials"])),
+        "reference_meshes": len(refs["meshes"]),
+        "reference_instances": refs["instances"],
+        "reference_components": refs["components"],
+        "reference_bytes": refs["bytes"],
+        "decor_instances": objects["decor_instances"],
+        "decor_triangles": objects["decor_triangles"],
+        "visual_export_bytes": int(visuals["export_bytes"].split("->")[-1]),
+        "baked_export_bytes": int(report["baked"]["uexp_bytes"].split("->")[-1]),
+    }
+
+
+def audit(manifest: Path) -> dict:
+    """Paths may be absolute or relative to the manifest. Emit no local paths."""
+    paths = json.loads(manifest.read_bytes())
+    prepared = manifest.parent / paths["prepared"]
+    dist = manifest.parent / paths["source"]
+    stage = json.loads((prepared / "stage.json").read_bytes())
+    report = json.loads((manifest.parent / paths["report"]).read_bytes())
+    if report["stage"] != stage["id"]:
+        raise ValueError("Prepared stage and builder report disagree")
+
+    name = report["options"]["package_root"].split("/")[-1].lower()
+    base = f"zz_touge_s_{name}_P"
+    expected = {
+        stem + ext
+        for stem in [base, "zz_touge_registry_P"]
+        for ext in [".ucas", ".utoc", ".pak"]
+    }
+    packages = {p.name: p.stat().st_size for p in sorted(dist.iterdir()) if p.is_file()}
+    if packages.keys() != expected or not all(packages.values()):
+        raise ValueError("Expected six nonempty Touge package files")
+    files = {
+        p.relative_to(prepared).as_posix(): p.stat().st_size
+        for p in sorted(prepared.rglob("*"))
+        if p.is_file()
+    }
+    visuals = report["cell"]["visuals"]
+    vista = "render/touge_vista.dds"
+    targets = {vista} | {
+        k.removeprefix("strip:") for k in visuals["objects"] if k.startswith("strip:")
+    }
+    # The optional paving reassigns existing terrain faces, outside strip objects.
+    apron = "render/touge_apron.dds"
+    triangles = visuals.get("touge_apron_triangles", 0)
+    materials = visuals.get("materials")
+    if (
+        type(triangles) is not int
+        or triangles < 0
+        or not isinstance(materials, list)
+        or (triangles > 0) != ("MI_touge_apron" in materials)
+        or (not triangles and "touge_apron_sha256" in visuals)
+        or apron in targets
+    ):
+        raise ValueError("Invalid apron triangle count or material declaration")
+    if triangles:
+        targets.add(apron)
+    if targets != {k for k in files if k.endswith(".dds")}:
+        raise ValueError("Prepared DDS inventory and builder report disagree")
+    with (
+        (dist / (base + ".ucas")).open("rb") as f,
+        mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as packed,
+    ):
+        digest = hashlib.sha256(packed).hexdigest()
+        textures = {k: _texture(prepared / k, packed) for k in sorted(targets)}
+    if not (
+        stage["validation"]["horizon"]["albedo_sha256"]
+        == textures[vista]["sha256"]
+        == visuals["vista"]["albedo_sha256"]
+        and visuals["vista"]["uv"] == "TEXCOORD_0"
+        and "MI_touge_vista" in visuals["materials"]
+    ):
+        raise ValueError("Vista material, UV or digest mismatch")
+    with (prepared / "collision.glb").open("rb") as f:
+        collision = hashlib.file_digest(f, "sha256").hexdigest()
+    return {
+        "stage": stage["id"],
+        "package_bytes": sum(packages.values()),
+        "package_mib": sum(packages.values()) / (1 << 20),
+        "package_files": packages,
+        "stage_ucas_sha256": digest,
+        "prepared_bytes": sum(files.values()),
+        "prepared_files": files,
+        "collision_sha256": collision,
+        "textures": textures,
+        "builder": _counts(report),
+    }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("paths", type=Path)
+    print(json.dumps(audit(parser.parse_args().paths), indent=2, allow_nan=False))

@@ -1,8 +1,8 @@
 """Prepare a private builder input with draft pace notes and terrain strips."""
 
+import argparse
 import json
 import shutil
-import sys
 import tomllib
 from pathlib import Path
 
@@ -21,9 +21,13 @@ from touge.preview import prepare as prepare_preview
 from touge.references import import_photos
 from touge.terrain import from_survey
 from touge.terrain_ir import add_terrain
+from touge.visual import PROFILES
+from touge.visual_relief import PROFILES as RELIEF_PROFILES
 
 
-def prepare(source: Path, target: Path):
+def prepare(
+    source: Path, target: Path, *, ridge="source", walls="source", relief="off"
+):
     print(validate(source))
     stage = json.loads((source / "stage.json").read_text(encoding="utf-8"))
     line = np.array(stage["road_line"])
@@ -67,13 +71,22 @@ def prepare(source: Path, target: Path):
     allow = settings.get("stage", {}).get("allow_rail_offset", False)
     if type(allow) is not bool:
         raise ValueError("stage.allow_rail_offset must be a boolean")
-    print("Roadside", add_roadside(target, cloud.parent, allow_rail_offset=allow))
+    print(
+        "Roadside",
+        add_roadside(target, cloud.parent, allow_rail_offset=allow, walls=walls),
+    )
     print("Plazas", add_plazas(target, cloud.parent))
-    print("Horizon", add_horizon(target, cloud.parent))
+    print("Horizon", add_horizon(target, cloud.parent, profile=ridge, relief=relief))
     photo = import_photos(cloud.parents[3], cloud.parent.name, menu_only=True)
     print("Menu preview", prepare_preview(target, cloud, photo))
     print(f"Prepared {len(notes['tokens'])} draft pace note tokens in {target}")
 
 
 if __name__ == "__main__":
-    prepare(Path(sys.argv[1]), Path(sys.argv[2]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("target", type=Path)
+    for name in ("ridge", "walls"):
+        parser.add_argument("--" + name, choices=PROFILES, default="source")
+    parser.add_argument("--relief", choices=RELIEF_PROFILES, default="off")
+    prepare(**vars(parser.parse_args()))
