@@ -56,7 +56,8 @@ def _control(manifest, preview, survey):
     paths = verge_corridor._read(manifest)
     prepared = manifest.parent / paths["prepared"]
     index = preview / "index.json"
-    hashes = verge_corridor._read(index)["hashes"]
+    snapshot = verge_corridor._read(index)
+    hashes = snapshot["hashes"]
     files = {"report": manifest.parent / paths["report"]}
     if paths.get("markers"):
         files["markers"] = manifest.parent / paths["markers"]
@@ -74,6 +75,20 @@ def _control(manifest, preview, survey):
     for key in (*visual_native.INPUTS, visual_native.APRON):
         if key not in pins:
             pins[key] = sha(prepared / key)
+    from integrations import island_finish, skyline_preview
+
+    active = verge_banks._island_finish(prepared, snapshot)
+    report = verge_corridor._read(files["report"])
+    visuals = report.get("cell", {}).get("visuals", {})
+    info = skyline_preview.review_island_finish(prepared, paths, visuals)
+    if active:
+        _require(
+            info is not None
+            and report.get("stage") == snapshot["project"] == info["stage"]
+            and hashes.get(island_finish.GRASS) == info["grass_sha256"]
+            and hashes.get(island_finish.KERB) == info["kerb_sha256"],
+            "Island finish control mismatch",
+        )
     return prepared, pins
 
 

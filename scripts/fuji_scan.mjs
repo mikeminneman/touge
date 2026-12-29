@@ -33,7 +33,28 @@ function binary(folder,spec) {
 
 // Kengamine from GSI's summit list, projected to EPSG:6676 east, north, height.
 // Distinct from both the rounded relief focus and the highest sampled vertex.
-export function register(archive,scene,before,after,target) {
+function extended(archive,scene,after,proof) {
+  if(proof?.scheme!=="skyline-fringe15-v1"||proof.archive!==archive||
+     proof.stage!==scene.hashes["stage.json"]||proof.report!==scene.hashes.report||
+     proof.path!==after.pathSha256||proof.low!==after.native.sha256||
+     proof.low!==after.earlier.sha256||!Array.isArray(proof.trees)||proof.trees.length!==20||
+     !Array.isArray(proof.extra)||proof.extra.length!==4||
+     !Array.isArray(proof.plans)||proof.plans.length!==3||new Set(proof.plans).size!==3||
+     !Array.isArray(proof.files)||proof.files.length!==3||
+     !Array.isArray(proof.registers)||proof.registers.length!==2||
+     proof.registers[0]===proof.registers[1]||
+     proof.plans[0]!==after.earlier.digest||proof.plans[2]!==after.native.digest||
+     !Array.isArray(proof.sources)||!proof.sources.length||
+     !proof.sheets||!Object.keys(proof.sheets).length||
+     ![proof.index,proof.manifest,proof.preview,proof.stage,proof.report,proof.path,proof.low,
+       proof.before,proof.after,proof.scanner,...proof.files,...proof.plans,...proof.registers,
+       ...Object.values(proof.sheets)].every(isHash))
+    throw Error("Unregistered 15-tree fringe proof");
+  assert.deepEqual(proof.sources,after.native.credit,"Different planting sources");
+  assert.deepEqual(after.native.trees,[...proof.trees,...proof.extra],"Changed 24-tree envelope");
+}
+
+export function register(archive,scene,before,after,target,proof) {
   if(!valid(target,3) || Math.hypot(target[0]-20674.427935,target[1]+70886.671853)>.01 ||
      target[2]!==3776)throw Error("Expected GSI Kengamine E,N,H in metres");
   if(!Number.isSafeInteger(scene.archive)||scene.archive<1||archive!=="b"+scene.archive||
@@ -59,8 +80,10 @@ export function register(archive,scene,before,after,target) {
   for(const key of ["native","earlier","pathSha256","pathRows","total","clockStart"])
     assert.deepEqual(before[key],after[key],"Different trackside "+key);
   const prior=after.earlier?.trees, trees=after.native?.trees;
-  if(!Array.isArray(prior)||!Array.isArray(trees)||prior.length!==9||trees.length!==20)
-    throw Error("Expected nine trees and eleven additions");
+  if(!Array.isArray(prior)||!Array.isArray(trees)||prior.length!==9||
+     trees.length!==(proof===undefined?20:24))
+    throw Error("Unexpected tree count for the selected fringe");
+  if(proof!==undefined)extended(archive,scene,after,proof);
   assert.deepEqual(prior,trees.slice(0,9),"Changed prior tree positions");
   for(const row of [...scene.trees,...trees])
     if(!valid(row,5)||row[3]<=0||row[4]<=0)throw Error("Invalid tree dimensions");
@@ -171,7 +194,7 @@ export function sampler({surfaces,peak,capHit},origin,centre,plants) {
     if(near)return near;
     if(treeHit(groups[0],ray))return "survey_tree";
     if(treeHit(groups[1],ray))return "prior_nine";
-    if(treeHit(groups[2],ray))return "fringe_eleven";
+    if(treeHit(groups[2],ray))return plants[2].length===15?"fringe_fifteen":"fringe_eleven";
     if(treeHit(groups[4],ray))return "low_native";
     return "clear";
   }
@@ -220,12 +243,17 @@ export function sampler({surfaces,peak,capHit},origin,centre,plants) {
   };
 }
 
-export function scan(folder,v3,v4,out,target) {
+export function scan(folder,v3,v4,out,target,proofPath) {
   if(existsSync(out))throw Error("Choose an unused output directory");
   const archive=basename(resolve(folder));
   const indices=[folder,v3,v4].map(dir=>load(dir,"index.json"));
   const [scene,before,after]=indices.map(data=>JSON.parse(data));
-  register(archive,scene,before,after,target);
+  const proof=proofPath===undefined?undefined:JSON.parse(readFileSync(proofPath));
+  register(archive,scene,before,after,target,proof);
+  if(proof!==undefined&&(
+      proof.index!==sha(indices[0])||proof.before!==sha(indices[1])||proof.after!==sha(indices[2])||
+      proof.scanner!==sha(readFileSync(fileURLToPath(import.meta.url)))))
+    throw Error("Different archive, scanner or paired planting inputs");
   const {origin}=scene;
   const centre=target.map((x,i)=>x-origin[i]);
   const guide=readPath(binary(v4,{file:"path.bin",sha256:after.pathSha256}),after);
@@ -251,6 +279,7 @@ export function scan(folder,v3,v4,out,target) {
     native:after.native.sha256,earlier:after.earlier.sha256,base_trees:scene.trees.length,
     native_trees:after.native.trees,coverCount:plants[4].length,priorCount:plants[3].length,
     v4:sha(indices[2]),v3:sha(indices[1]),source:scene.sources};
+  if(proof!==undefined)pins.fringe15=proof;
   mkdirSync(out);
   for(const [name,data] of Object.entries(tables))
     writeFileSync(join(out,archive+"-"+name+".csv"),data,{flag:"wx"});
@@ -258,12 +287,12 @@ export function scan(folder,v3,v4,out,target) {
 }
 
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
-  const options={target:{type:"string"},help:{type:"boolean",short:"h"}};
+  const options={target:{type:"string"},"fringe15-proof":{type:"string"},help:{type:"boolean",short:"h"}};
   const {values,positionals}=parseArgs({allowPositionals:true,options});
   if(values.help)console.log(usage+"\nSupply an unplanted bN archive, trackside v3 and v4 folders, "+
     "a fresh output folder, and GSI Kengamine east,north,height in EPSG:6676 metres.");
   else {
     if(positionals.length!==4 || !values.target)throw Error(usage);
-    scan(...positionals,values.target.split(",").map(Number));
+    scan(...positionals,values.target.split(",").map(Number),values["fringe15-proof"]);
   }
 }

@@ -37,6 +37,35 @@ function fixture(){
     [20674.427934839438,-70886.67185253251,3776]];
 }
 
+function supplement(){
+  const [tag,s,a,b,target]=fixture();
+  const hash="9".repeat(64),plans=["1","2","3"].map(k=>k.repeat(64));
+  const trees=structuredClone(a.native.trees),extra=Array.from({length:4},(_,i)=>[20+i,1,1,9,2]);
+  const sources=["observed high points"],sheets={survey:hash};
+  Object.assign(s.hashes,{"stage.json":hash,report:hash});
+  for(const j of [a,b]){
+    Object.assign(j.native,{digest:plans[2],sha256:hash,credit:sources,trees:structuredClone([...trees,...extra])});
+    Object.assign(j.earlier,{digest:plans[0],sha256:hash});
+  }
+  return [tag,s,a,b,target,{scheme:"skyline-fringe15-v1",index:hash,stage:hash,manifest:hash,
+    preview:hash,report:hash,archive:tag,scanner:hash,low:hash,path:a.pathSha256,trees,extra,
+    before:hash,after:hash,plans,files:plans.slice(),sources,sheets,registers:plans.slice(0,2)}];
+}
+
+test("24 trees require an explicit, matching registered extension",()=>{
+  register(...supplement());
+  assert.throws(()=>register(...supplement().slice(0,5)));
+  assert.throws(()=>register(...fixture(),supplement()[5]));
+  for(const alter of [
+    p=>p.extra.pop(),p=>p.extra[0][1]+=.1,p=>p.trees[19][2]++,p=>p.low="0".repeat(64),
+    p=>p.archive="b99",p=>p.report="bad",p=>p.path="d".repeat(64),
+    p=>p.registers[1]=p.registers[0],p=>p.plans[2]=p.plans[0],
+    p=>p.sources=[],p=>p.sheets={},p=>p.files.pop(),
+  ]){
+    const args=supplement();alter(args[5]);assert.throws(()=>register(...args));
+  }
+});
+
 test("other builds must match the unplanted guide and use the projected GSI reference",()=>{
   register(...fixture());
   for(const mutate of [
@@ -77,6 +106,9 @@ test("a fringe interception can coincide with an existing obstruction",()=>{
   assert.equal(both[8],"survey_tree");
   assert.deepEqual(both.slice(12,16),[0,0,0,0]);
   assert.equal(both[18],231);
+  const extended=run([[],[],Array(15).fill(tree),[],[]]);
+  assert.equal(extended[8],"fringe_fifteen");
+  assert.equal(extended[18],231);
 });
 
 test("GSI point alone can falsely indicate an opening when lower terrain blocks the mesh peak",()=>{

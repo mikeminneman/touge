@@ -124,11 +124,83 @@ def _painted(prepared, index):
     return active
 
 
+def _island_finish(prepared, index):
+    """Only a fully registered setback can remove faces from planting ground."""
+    from integrations import island_finish
+
+    manifest = "render/" + island_finish.MANIFEST
+    binary = "render/" + island_finish.TIN
+    pins = index.get("hashes", {})
+    active = (prepared / manifest).is_file()
+    _require(
+        active
+        == (prepared / binary).is_file()
+        == (manifest in pins)
+        == (binary in pins)
+        == ("island_finish" in index)
+        and sum(m["name"] == "touge_island_setback" for m in index.get("meshes", ()))
+        == int(active),
+        "Missing or unexpected island setback partition",
+    )
+    if active:
+        info = index["island_finish"]
+        _require(
+            pins[manifest] == info.get("sha256") == sha(prepared / manifest)
+            and pins[binary] == info.get("binary_sha256") == sha(prepared / binary),
+            "Stale island finish preview",
+        )
+    return active
+
+
+def _island_slots(prepared, preview, index, xyz, faces, keep, z0):
+    """Replay on the final display TIN and verify both packed island streams."""
+    from integrations import island_finish
+
+    info, mesh, setback = island_finish.replay(prepared)
+    fields = (
+        "sha256",
+        "binary_sha256",
+        "input_grass",
+        "grass",
+        "setback",
+        "exposed_setback_m2",
+        "max_drop_m",
+    )
+    slots = np.asarray(info["faces"])
+    _require(
+        index["island_finish"] == {k: info[k] for k in fields}
+        and info["collision_changed"] is False
+        and slots.ndim == 1
+        and slots.dtype.kind in "iu"
+        and len(slots) == info["setback"] > 0
+        and np.all((slots >= 0) & (slots < len(faces)))
+        and len(np.unique(slots)) == len(slots)
+        and keep[slots].all()
+        and keep.sum() == info["input_ground"] == info["ground"] + len(slots)
+        and np.array_equal(
+            xyz[faces[slots]].reshape(-1, 3),
+            vc.stage_preview.local(setback.reshape(-1, 3), z0),
+        ),
+        "Invalid or overlapping island setback faces",
+    )
+    _same_mesh(
+        vc.verge_sites._mesh(preview, index, "touge_island_setback"), xyz, faces[slots]
+    )
+    turf, triangles, _ = island_finish.preview_mesh(mesh, z0)
+    _require(len(triangles) == info["grass"], "Wrong island grass count")
+    _same_mesh(
+        vc.verge_sites._mesh(preview, index, "touge_island_grass"), turf, triangles
+    )
+    return slots
+
+
 def _apron_hits(prepared, preview, index, xy, radius):
     """Protect the entire apron under both finishes, including painted interiors."""
     layers = ["touge_apron"]
     if _painted(prepared, index):
         layers.append("touge_approach_paint")
+    if _island_finish(prepared, index):
+        layers.append("touge_island_setback")
     polygons = []
     for layer in layers:
         v, f = vc.verge_sites._mesh(preview, index, layer)
@@ -192,6 +264,12 @@ def _partition(prepared, preview, index, terrain, origin):
         _same_mesh(
             vc.verge_sites._mesh(preview, index, "touge_gutter"), xyz, faces[gutter]
         )
+    if _island_finish(prepared, index):
+        _require(enabled, "Island setback requires the registered gutter surface")
+        slots = _island_slots(prepared, preview, index, xyz, faces, keep, origin[2])
+        keep[slots] = False
+        # Protect the full footprint with the apron buffer, including tucked faces.
+        ids = np.r_[ids, slots]
     _same_mesh(terrain, xyz, faces[keep])
     return xyz, faces, ids
 

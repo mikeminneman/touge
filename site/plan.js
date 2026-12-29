@@ -218,6 +218,10 @@ export const milestones = [
             ["4.123", "Check the inferred cable near 6,186 m where it appears to run underground"],
             ["4.124", "Test less uniform white road paint without losing contrast in motion"],
             ["4.125", "Verify a planted comparison with the extra four canopy peaks below Nagao"],
+            ["4.126", "Restore the southbound red bands where both laser and aerial data show them"],
+            ["4.127", "Read the warning before Hakone Pass and check each character against survey returns"],
+            ["4.128", "Find missing drainage channels south of Kojiri and recheck each airborne pass"],
+            ["4.129", "Test a darker, textured road bank without covering real openings"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

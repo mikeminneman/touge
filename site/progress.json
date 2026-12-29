@@ -200,12 +200,34 @@
     "4.119": "done",
     "4.120": "active",
     "4.121": "active",
-    "4.122": "active",
-    "4.123": "active",
+    "4.122": "done",
+    "4.123": "blocked",
     "4.124": "active",
-    "4.125": "active"
+    "4.125": "done",
+    "4.126": "active",
+    "4.127": "active",
+    "4.128": "active",
+    "4.129": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Four more tree crowns below Nagao",
+      "text": "Build 31 adds 24 trees and 1,417 low plants to Build 30. Four trees are new to this layout. Screening the candidate canopy with the centre and two lower cameras kept exactly the same geometric view of Fuji across 23,802 samples. Use the reverse view near 404 m to judge the silhouette. This is an offline preview."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "A bright strip near 6.19 km could be a drain",
+      "text": "Airborne returns put the bright line below road level. It lies between the pavement and the inferred cable. Foliage limits coverage, so the short underground segment remains flagged and the barrier stays in place."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Red bands and the south toll approach",
+      "text": "Two stretches have repeated red bands in the left lane. At the southern booth the white clusters ahead of the queue match a Japanese toll warning seen in an older drive. We’re checking these separately. Cones, traffic and historic prices stay out of the reconstruction."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -713,6 +735,14 @@
       "type": "iframe",
       "requires": "generated/kojiri/v1/index.json",
       "caption": "Slide the divider near the sign at 4,974 m. Play past the crest to see how much water stays visible. This is a separate proposal over the Build 23 archive. The plant shape is approximate."
+    },
+    {
+      "milestone": 4,
+      "title": "Build 31 · the lower Nagao tree line",
+      "src": "pass.html?project=skyline&map=0&layer=reference&vs=31&m=404&yaw=180&pitch=-3",
+      "requires": "generated/projects/skyline/history/b31/index.json",
+      "caption": "Look back toward Nagao. Compare the protected view with the dedicated four-tree study below. Tree models here are browser approximations.",
+      "type": "iframe"
     },
     {
       "milestone": 4,
