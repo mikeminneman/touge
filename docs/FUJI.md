@@ -10,7 +10,9 @@
 
 4.VQ.010–011 use 13,996.76 m of road midpoint including the approaches. Subtract 249.94 m for the forward clock. The timed route covers 13,596.88 m. Review at a 1.32 m eye height, 80° horizontal lens and −3° pitch. Reverse uses the same path. The start comparison uses a separate approximate bonnet view. All generated camera positions and sight tests use metres.
 
-The original terrain ended before Fuji. The extension samples the same USGS elevation source as the existing hills. It preserves the triangulated survey edge, regional core and road. The summit check uses GSI's Kengamine point at E 20,674.43 m, N −70,886.67 m in JGD2011 Japan Plane Rectangular CS VIII (EPSG:6676), elevation 3,776 m above sea level. The grid returns 3,753.63 m at that position. Treat the difference as resolution and datum uncertainty. No peak was artificially lifted and no road height was changed.
+The original terrain ended before Fuji. The extension samples the same USGS elevation source as the existing hills. It preserves the triangulated survey edge, regional core and road. The summit check uses GSI's Kengamine point at E 20,674.43 m, N −70,886.67 m in JGD2011 Japan Plane Rectangular CS VIII (EPSG:6676), elevation 3,776 m above sea level.
+
+The highest mesh vertex is **3,753.63 m** at E 20,654.82 m, N −70,907.17 m, 28.37 m southwest of the GSI point. The original Build 9 study (version 6) records this same vertex in Lean, Dense and Refined. The [relief builder](../src/touge/visual_relief.py) records the highest sampled vertex in `peak_enh_m`. Sampling the [Mapzen source](../src/touge/horizon.py) bilinearly at the exact GSI coordinates gives **3,740.73 m**. The [later comparison](WORLDDEM.md) verifies the source tiles and keeps those two measurements separate. Resolution and vertical references limit the comparison. No peak was artificially lifted and no road height was changed.
 
 | Initial 5 m survey, 2,800 eyes per direction | Summit in frame | Also clears terrain | Also clears proxy crowns | Also no ambiguous class 1 returns near the ray |
 | --- | ---: | ---: | ---: | ---: |

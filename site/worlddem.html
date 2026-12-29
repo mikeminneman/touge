@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Touge · Skyline elevations</title>
+  <link rel="stylesheet" href="worlddem.css">
+  <script type="module" src="worlddem.mjs"></script>
+</head>
+<body>
+  <header><a href="index.html#m/4" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; SKYLINE ↗</a><span>BUILD 43 &nbsp; / &nbsp; LOCAL STUDY</span></header>
+  <main>
+    <div class="line">
+      <h1>Would the ridgeline change?</h1>
+      <label>Road viewpoint <select id="view" disabled></select></label>
+    </div>
+    <p id="status" role="status">Checking the registered terrain comparison…</p>
+    <article id="analysis" hidden>
+      <div class="line legend">
+        <div>
+          <label class="old"><input id="mapzen" type="checkbox" checked> Build 43 · Mapzen</label>
+          <label class="new"><input id="glo30" type="checkbox" checked> Copernicus GLO-30</label>
+        </div>
+        <span id="lens"></span>
+      </div>
+      <div class="plot" id="plots">
+        <svg id="sky" viewBox="0 0 1920 600" role="img" aria-label="Ridgelines from the same viewpoint at the same scale">
+          <path id="land"></path><path id="control"></path><path id="trial"></path>
+          <line class="cross" y2="600"></line>
+        </svg>
+        <div class="line caption">
+          <b>Vertical change · pixels at 1080p</b>
+          <span>Higher ↑ &nbsp; / &nbsp; Lower ↓</span>
+        </div>
+        <svg id="delta" viewBox="0 0 1920 240" role="img" aria-label="GLO-30 minus Build 43, magnified vertical change">
+          <path id="grid" d="M0 20H1920M0 70H1920M0 170H1920M0 220H1920"></path>
+          <path id="zero" d="M0 120H1920"></path>
+          <path id="change"></path><line class="cross" y2="240"></line>
+        </svg>
+        <div class="axis" aria-hidden="true"><span>+4</span><span>0</span><span>−4</span></div>
+      </div>
+      <input id="column" aria-label="Inspect an image column" type="range" min="0" max="1919" step="1" value="959">
+      <div class="line readout"><output id="cursor" for="column"></output><button id="worst">Largest change ↗</button></div>
+      <div class="metrics">
+        <div><strong id="count"></strong><span>columns moving ≥1 pixel</span></div>
+        <div><strong id="p95"></strong><span>95th percentile movement</span></div>
+        <div><strong id="max"></strong><span>largest movement</span></div>
+      </div>
+      <details>
+        <summary>How to read this comparison</summary>
+        <p>Move over the plot or use the slider. The upper panel crops a 1,920 × 1,080 projection with no vertical exaggeration. Both outlines often overlap. The lower panel enlarges only their difference. Positive values mean the Copernicus outline is higher.</p>
+        <p id="geometry"></p>
+        <p id="summit"></p>
+        <p>These are projected heights on the existing terrain mesh. The camera looks directly at a study target with a level lens. The road, nearer terrain, grove mesh and lake are fixed. Individual trees, structures and atmospheric effects are omitted. This page does not change the game.</p>
+        <p>GLO-30 describes surfaces including vegetation and structures in EGM2008 metres. SRTM uses EGM96. No height adjustment to the local survey has been verified. The difference cannot establish which source is more accurate.</p>
+      </details>
+      <footer>
+        <p id="notice"></p>
+        <p><a href="https://registry.opendata.aws/copernicus-dem/">GLO-30 Public · AWS 2021</a> · <a id="terms">Terms and specifications</a>. SRTM data courtesy of the U.S. Geological Survey via <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen</a>. 出典：国土地理院. Shizuoka Prefecture, VIRTUAL SHIZUOKA FY2019 LP Ground, processed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL.</p>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

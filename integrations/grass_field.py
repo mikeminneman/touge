@@ -247,7 +247,7 @@ def density(xy, gradient, size, chosen):
     return covered
 
 
-def build(manifest, pilot=None):
+def build(manifest, pilot=None, *, approach_guard=None):
     start = perf_counter()
     if pilot is None:
         pilot = Pilot("Minami", START, END, CLOUD, CLOUD_SHA, (brush.BAMBOO,), SEED)
@@ -340,7 +340,12 @@ def build(manifest, pilot=None):
     ]
     radius, bottom, top = envelope(piv, grad, size)
     guide = np.interp(np.interp(t, axis[0], axis[1]), road["arc"], road["s"])
-    keep = brush.guard(guide, t, radius, left, windows)
+    if approach_guard is None:
+        keep = brush.guard(guide, t, radius, left, windows)
+    else:
+        # An isolated review may refine coarse station-wide holds. All geometry,
+        # clearance and protected-view checks below still apply.
+        keep = approach_guard(guide, t, radius, left, windows, xy, d, mapped, origin)
     keep &= cKDTree(np.array(index["trees"])[:, :2]).query(xy)[0] > radius + 0.33
     kind = np.zeros(len(xy), int)
     clear, pavement, cable = vc._clearance(

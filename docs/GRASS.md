@@ -2,7 +2,7 @@
 
 [Nagao first bend](http://127.0.0.1:8711/grass.html?pilot=nagao#bend) · [Nagao studio](http://127.0.0.1:8711/grass.html?pilot=nagao#studio) · [Minami](http://127.0.0.1:8711/grass.html)
 
-The paired drive adds 5,983 patches in the opening 200 metres and 3,905 at timed 11.200–11.400 km. Both fields use the original Minami plant on Build 43. ACR launched with the six verified mod files installed and a separate rollback copy. The driver still needs to check rendering, clearance from the cockpit and frame times. The toll station trial remains separate.
+The paired drive adds 5,983 patches in the opening 200 metres and 3,905 at timed 11.200–11.400 km. Both fields use the original Minami plant on Build 43. ACR launched with the six verified mod files installed and a separate rollback copy. The [nine drive frames and follow-up](NAGAO_DRIVE.md) confirm the first field renders. Minami, transitions and frame times need a drive check. The combined toll trial remains separate.
 
 ## Find the grass at Nagao
 

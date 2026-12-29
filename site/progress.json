@@ -39,7 +39,7 @@
     "4.VG.028": "done",
     "4.VG.029": "done",
     "4.VG.030": "done",
-    "4.VG.031": "todo",
+    "4.VG.031": "active",
     "1.1": "done",
     "1.2": "done",
     "1.3": "done",
@@ -277,9 +277,24 @@
     "4.174": "done",
     "4.175": "done",
     "4.176": "active",
-    "4.177": "active"
+    "4.177": "active",
+    "4.178": "done",
+    "4.179": "done",
+    "4.180": "todo",
+    "4.181": "done",
+    "4.182": "done",
+    "4.183": "done",
+    "4.184": "done",
+    "4.185": "done",
+    "4.186": "todo"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Nagao after the drive · 4.181–186",
+      "text": "All nine photos are available. The first field ends at 200 m. New checks put another 5,804 patches along the approach in the browser. Both new booths and the two original grass pilots passed together in an offline package. The installed trial still has the earlier booths. Treat unexplained bare ground as unresolved. Check silhouette, density and frame time separately."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -1005,6 +1020,45 @@
     {
       "milestone": 4,
       "type": "iframe",
+      "key": "nagao-review",
+      "short": "Grass drive",
+      "order": 0.51,
+      "title": "Nagao · From the gate to the first booth",
+      "label": "Review all nine originals",
+      "src": "drive-frames.html?run=nagao-grass#6",
+      "requires": "generated/projects/skyline/runs/nagao-grass/index.json",
+      "tasks": ["4.181", "4.182", "4.VG.031"],
+      "caption": "The game drew the new plants. Frame 4 shows individual stems and the bare verge, 6 shows the end of the pilot and 9 shows the earlier booth and missing pavement. Still images cannot establish pop-in or frame timing."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "key": "nagao-slopes",
+      "short": "Toll hillside",
+      "order": 0.52,
+      "title": "A longer field and hillside shade",
+      "label": "Compare 650 m of road",
+      "src": "grass.html?pilot=slopes",
+      "requires": "generated/projects/skyline/brush/slopes/field.json",
+      "tasks": ["4.183", "4.184", "4.186"],
+      "caption": "Compare the driven grass with 5,804 new patches. Switch the shade layer off to isolate the benefit of 3D cover. The same archived road and old station appear on both sides. This proposal is separate from the offline toll package."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "key": "worlddem",
+      "short": "WorldDEM",
+      "order": 0.53,
+      "title": "Would a different elevation source change the skyline?",
+      "label": "Compare the ridgelines",
+      "src": "worlddem.html#hakone",
+      "requires": "generated/projects/skyline/worlddem/index.json",
+      "tasks": ["4.185"],
+      "caption": "Five identical cameras compare the current SRTM background and Copernicus GLO-30 at the same vertices. Road, near terrain and water stay fixed. Height differences include reference datum and surface differences."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
       "key": "nagao-grass",
       "short": "Nagao grass",
       "order": 0.8,
@@ -1013,7 +1067,7 @@
       "src": "grass.html?pilot=nagao#bend",
       "requires": "generated/projects/skyline/brush/nagao/field.json",
       "tasks": ["4.VG.027", "4.VG.028", "4.VG.029", "4.VG.030", "4.VG.031"],
-      "caption": "Build 43 with Nagao and Minami grass was installed and launched after a verified backup. In the forward direction look left at 55–120 m, beyond the protected hollow. Switch between Before and After at 98 m here or compare the Unreal stills below. In-game visibility, pop-in and frame timing await the drive."
+      "caption": "The Nagao drive confirmed the grass at the first bend. Look left at 55–120 m, beyond the protected hollow. Switch between Before and After at 98 m here or compare the Unreal stills below. Pop-in, frame timing and the Minami field still need checking."
     },
     {
       "milestone": 4,

@@ -9,6 +9,9 @@ header,nav,.ride,.adjust,.analysis,label,.segment,footer{display:flex;gap:12px;a
 .pilots a{color:var(--soft);font-size:13px;font-weight:600;padding:6px 2px;text-decoration:none;border-bottom:2px solid transparent}
 .pilots a:hover,.pilots a[aria-current]{color:var(--ink);border-color:var(--fern)}
 #startNote{margin:-4px 0 10px;line-height:1.45}
+#slopeOptions:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;font-size:14px;margin:0 0 12px}
+#slopeOptions input{accent-color:var(--fern)}
+.pilots{flex-wrap:wrap}
 header{justify-content:space-between;align-items:flex-end;padding:8px 0 15px;flex-wrap:wrap}
 .over,.tag,output,small{font:600 13px/1.4 ui-monospace,Consolas,monospace}
 .over{font-size:11px;letter-spacing:.14em;color:#526756;text-decoration:none}

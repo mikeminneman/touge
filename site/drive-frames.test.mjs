@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 import {existsSync,readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
-import {checkedBuild,validRun,selectedFrames,vicinity} from "./drive-frames.mjs";
+import {checkedBuild,driveStudy,validRun,selectedFrames,vicinity} from "./drive-frames.mjs";
 import {timingFor} from "./gate-timing.mjs";
 
 const identity={manifest:"a".repeat(64),stage:"b".repeat(64),collision:"c".repeat(64)};
@@ -41,9 +41,36 @@ test("map only forward positions to the untouched archived stage and account for
   assert.match(vicinity({km:9.7,context:"lane"},timing,43),/m=9950&/);
 });
 
+test("only the Nagao grass drive offers its fixed comparison cameras",()=>{
+  const grass={...run,id:"nagao-grass",frames:Array(9).fill(f)};
+  assert.equal(driveStudy(grass,1).href,"grass.html?pilot=nagao#driver");
+  assert.equal(driveStudy(grass,3).href,"grass.html?pilot=nagao#bend");
+  assert.equal(driveStudy(grass,6).href,"grass.html?pilot=nagao#close");
+  assert.equal(driveStudy(grass,7),null);
+  assert.equal(driveStudy(grass,9).href,"index.html#m/4/toll-approaches");
+  for(const changes of [{id:"morning43"},{build:44},{frames:[f]}])
+    assert.equal(driveStudy({...grass,...changes},1),null);
+});
+
 const folder=new URL("./generated/projects/skyline/",import.meta.url);
 const read=name=>readFileSync(new URL(name,folder));
 const data=name=>JSON.parse(read(name));
+const grassPath="runs/nagao-grass/";
+test("local Nagao screenshots preserve capture order and off-road viewpoints",{
+  skip:!existsSync(new URL(grassPath+"index.json",folder))
+},()=>{
+  const set=data(grassPath+"index.json");
+  const record=checkedBuild("nagao-grass",set,data("builds.json"));
+  assert.equal(record.number,43);
+  assert.equal(set.frames.length,9);
+  assert.equal(set.frames[0].clock,"00:00.000");
+  assert.equal(set.frames.at(-1).clock,"00:44.085");
+  assert.deepEqual(selectedFrames(set.frames,"").filter(f=>f.context==="off").map(f=>f.number),[4,6,9]);
+  for(const frame of set.frames){
+    assert.equal(createHash("sha256").update(read(grassPath+frame.file)).digest("hex"),frame.sha256);
+  }
+});
+
 const path="runs/morning43/";
 test("local morning comparison retains all capture bytes and the finish",{
   skip:!existsSync(new URL(path+"index.json",folder))

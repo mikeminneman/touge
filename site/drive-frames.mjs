@@ -44,6 +44,18 @@ export function selectedFrames(frames,tag){
   return frames.map((f,i)=>({number:i+1,...f})).filter(f=>!tag||f.tag===tag);
 }
 
+// Curated comparison cameras for this drive only. A rounded HUD reading cannot
+// recover a camera pose, especially when the car is looking into the bank.
+const nagaoViews=["driver","meadow","bend","bank","bend","close",null,"toll","toll"];
+const isNagao=run=>run.id==="nagao-grass"&&run.build===43&&run.frames.length===nagaoViews.length;
+export function driveStudy(run,number){
+  if(!isNagao(run))return null;
+  const view=nagaoViews[number-1];
+  if(!view)return null;
+  if(view==="toll")return {label:"Toll study",href:"index.html#m/4/toll-approaches"};
+  return {label:"Grass study",href:"grass.html?pilot=nagao#"+view};
+}
+
 async function getJson(url){
   const response=await fetch(url,{cache:"no-store"});
   if(!response.ok)throw Error("Unavailable local archive");
@@ -60,6 +72,13 @@ async function boot(){
   if(!build)throw Error("Mismatched archive");
   const timing=timingFor(clock,build,run);
   const frames=run.frames;
+  const nagao=isNagao(run);
+  const title=nagao?"Nagao grass drive":"Build "+run.build;
+  if(nagao){
+    put("heading",title);
+    put("scene","Build 43 road ↗");
+    $("comparisons").hidden=false;
+  }
   const topics=$("topic"),strip=$("strip");
   for(const t of new Set(frames.map(f=>f.tag)))topics.add(new Option(t,t));
   const thumbs=frames.map((f,i)=>{
@@ -127,7 +146,14 @@ async function boot(){
     $("scene").hidden=!url;
     if(url)$("scene").href=url;
     else $("scene").removeAttribute("href");
-    put("estimate",!timing?"No matching gate data.":!url?"No reliable forward position for this view.":f.context==="finish"?"Opens the timing gate. The car may have passed it.":"Approximate forward view from the rounded HUD distance.");
+    const study=driveStudy(run,n);
+    $("study").hidden=!study;
+    if(study){
+      $("study").href=study.href;
+      put("study",study.label+" ↗");
+    }else $("study").removeAttribute("href");
+    const estimate=!timing?"No matching gate data.":!url?"No reliable forward position for this view.":f.context==="finish"?"Opens the timing gate. The car may have passed it.":"Approximate forward view from the rounded HUD distance.";
+    put("estimate",estimate+(study?" The study uses a separate camera.":""));
     $("previous").disabled=selected===0;
     $("next").disabled=selected===visible.length-1;
     $("last").disabled=n===frames.length;
@@ -139,7 +165,7 @@ async function boot(){
   }
   function historyReplace(n){
     window.history.replaceState(null,"","#"+n);
-    document.title="Touge · Build "+run.build+" · Frame "+n;
+    document.title="Touge · "+title+" · Frame "+n;
   }
   function step(delta){
     const f=visible[selected+delta];
@@ -156,7 +182,7 @@ async function boot(){
     }
   });
   window.addEventListener("hashchange",()=>show(Number(location.hash.slice(1))));
-  put("status","Build "+run.build+" · "+frames.length+" local screenshots");
+  put("status","Build "+run.build+(nagao?" base":"")+" · "+frames.length+" local screenshots");
   $("run").hidden=false;
   filter();
   show(Number(location.hash.slice(1)));

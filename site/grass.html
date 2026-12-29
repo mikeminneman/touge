@@ -14,6 +14,7 @@
   <a class="over" href="index.html#m/4" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; SKYLINE &nbsp; / &nbsp; 04</a>
   <nav class="pilots" aria-label="Grass pilots">
     <a id="nagao" href="grass.html?pilot=nagao">Nagao · Start</a>
+    <a id="slopes" href="grass.html?pilot=slopes">Toll approach</a>
     <a id="minami" href="grass.html" aria-current="page">Minami · 11.2 km</a>
   </nav>
 </div>
@@ -26,6 +27,11 @@
   </nav>
 </header>
 <p id="startNote" hidden></p>
+<div id="slopeOptions" hidden>
+  <label><input id="shade" type="checkbox" checked> Hillside shade</label>
+  <label><input id="extend" type="checkbox" checked> Additional grass</label>
+  <a href="drive-frames.html?run=nagao-grass#6">Drive photo 6 ↗</a>
+</div>
 <section id="view" aria-label="Grass comparison">
   <canvas id="scene" aria-label="Build 43 terrain with new grass on the right"></canvas>
   <span class="tag" id="before">Build 43</span><span class="tag" id="after">Silvergrass</span>
@@ -59,7 +65,7 @@
 <div id="result" role="status" aria-live="polite"></div>
 <details id="studio">
   <summary>Unreal Engine 5.6.1 · Inspect the saved grass field</summary>
-  <p>These studio renders use the same grass and cameras on plain road and ground surfaces. The studio uses a separate two-sided leaf material and omits trees and distant scenery. The game shader still needs a drive check.</p>
+  <p>These studio renders use the same grass and cameras on plain road and ground surfaces. The studio uses a separate two-sided leaf material and omits trees and distant scenery. The Nagao drive confirmed the cutouts. Performance in motion and the Minami field still need checking.</p>
   <div class="studioChoices"><label>Studio view
     <select id="still">
       <option value="bank">Upper bank</option><option value="control">Upper bank · bare</option>

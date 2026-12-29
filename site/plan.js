@@ -270,6 +270,17 @@ export const milestones = [
             ["4.175", "Index a complete drive with original screenshots, timed distances and the finish display"],
             ["4.176", "Check how the through route reads at Kojiri and why a paved branch prompts recovery"],
             ["4.177", "Inspect the grey hillside near the lake and pale terrain triangles beyond the finish"],
+            ["4.178", "Combine both toll stations, continuous paving and the shaped Hakone exit kerb in one private build"],
+            ["4.179", "Compare the packaged toll stations with Build 43 for clearance, seams, collision and duplicate signs"],
+            ["4.180", "Drive both toll approaches and check the Hakone supports and exit kerb from the cockpit"],
+          ]],
+          ["Make the Nagao approach read as a continuous landscape", [
+            ["4.181", "Review the nine grass drive photos and identify the abrupt edge and original station"],
+            ["4.182", "Verify the new toll models and paving together with both driven grass fields offline"],
+            ["4.183", "Replace broad parking and plaza holds with local checks in a 650 m hillside study"],
+            ["4.184", "Compare the OverTake gallery with the drive and separate lighting from geometry"],
+            ["4.185", "Compare WorldDEM and the current distant ridges from the same five cameras"],
+            ["4.186", "Check foliage, wall shadows and visible gaps in matched daylight and low sun drives"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],

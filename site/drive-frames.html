@@ -14,7 +14,7 @@
     <span>HAKONE &nbsp; + &nbsp; ASHINOKO</span>
   </header>
   <main>
-    <div class="title"><h1>Drive review</h1><strong id="status" role="status">Checking the archive…</strong></div>
+    <div class="title"><h1 id="heading">Drive review</h1><strong id="status" role="status">Checking the archive…</strong></div>
     <article hidden id="run">
       <nav class="between" aria-label="Browse screenshots">
         <label>Show <select id="topic"><option value="">All frames</option></select></label>
@@ -41,12 +41,20 @@
             <div><dt>Penalty</dt><dd id="penalty"></dd></div>
           </dl>
           <p id="observation"></p>
-          <div class="buttons"><a id="scene" target="_blank" rel="noopener">3D vicinity ↗</a></div>
+          <div class="buttons">
+            <a id="study" class="primary" hidden target="_blank" rel="noopener"></a>
+            <a id="scene" target="_blank" rel="noopener">3D vicinity ↗</a>
+          </div>
           <p id="estimate"></p>
         </aside>
       </div>
       <div class="between caption"><strong id="count"></strong><p>Use ← → to step through. Select the photo for full size.</p></div>
       <div id="strip" role="group" aria-label="Frames in capture order"></div>
+      <div class="links" hidden id="comparisons">
+        <a href="drive-frames.html?run=morning43#1" target="_blank" rel="noopener">Original start ↗</a>
+        <a href="grass.html?pilot=nagao#studio" target="_blank" rel="noopener">Unreal grass comparison ↗</a>
+        <a href="index.html#m/4/toll-approaches" target="_blank" rel="noopener">Revised toll stations ↗</a>
+      </div>
       <footer><p>Private game screenshots in capture order. The HUD rounds to 0.1 km and follows the car. Objects in view can be much farther along the route. Recovery and reverse views can move backward on the distance scale. Times and penalties are separate readings.</p></footer>
     </article>
   </main>

@@ -38,13 +38,59 @@ const nagao={
   passes:[[4,0,0],[90,0,-20],[106,12,-135]]
 };
 
+const slopes={
+  name:"Nagao",folder:"brush/slopes/",field:"dbcba6024aaeba2dbb259caa270a80c75bb094e657d00b85df49911224a9a8ff",
+  range:[0,650],initial:"meadow",
+  stops:{driver:[0,0,0],bend:[180,0,-35],meadow:[230,0,0],bank:[333,0,25],close:[440,0,8]},
+  labels:{driver:"Start",bend:"Field edge",meadow:"Open rise",bank:"Hillside",close:"Toll"},
+  passes:[[175,0,-35],[230,0,0],[330,0,25]]
+};
 export function pilotFor(search){
-  return new URLSearchParams(search).get("pilot")==="nagao"?nagao:minami;
+  const id=new URLSearchParams(search).get("pilot");
+  return id==="slopes"?slopes:id==="nagao"?nagao:minami;
+}
+export function shadeValues(shade,bytes){
+  const size=shade.extent[2];
+  if(shade.extent.length!==3||size!==768||bytes.length!==size*size||!shade.extent.every(Number.isFinite))
+    throw Error("Unregistered shade bounds.");
+  // Use 60% of the contact shader range. Fade toward the sample boundary,
+  // leave uncovered pixels and all source evidence untouched.
+  return bytes.map((v,i)=>{
+    const x=i%size,y=Math.floor(i/size);
+    return Math.round(.6*v*Math.min(1,x/12,y/12,(size-x-1)/12,(size-y-1)/12));
+  });
+}
+function terrainShade(gl,shade,bytes){
+  const size=shade.extent[2];
+  const contact=gl.createTexture(),t=gl.TEXTURE_2D;
+  gl.bindTexture(t,contact);
+  gl.texImage2D(t,0,gl.R8,size,size,0,gl.RED,gl.UNSIGNED_BYTE,shadeValues(shade,bytes));
+  gl.generateMipmap(t);
+  gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  for(const mode of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(t,mode,gl.CLAMP_TO_EDGE);
+  gl.bindTexture(t,null);
+  return {contact,extent:shade.extent};
 }
 
 const km=m=>(m/1000).toFixed(3)+" km";
 
 function configure(pilot){
+  if(pilot===slopes){
+    document.title="Nagao · Toll approach cover";
+    $("pilotName").textContent="Approach";
+    $("slopes").setAttribute("aria-current","page");
+    $("minami").removeAttribute("aria-current");
+    $("vegetation").href="brush.html#nagao";
+    $("morning").href="drive-frames.html?run=nagao-grass#7";
+    $("morning").textContent="Driven approach ↗";
+    $("slopeOptions").hidden=$("startNote").hidden=false;
+    $("startNote").textContent="Compare the driven planting with an extension to 650 m and shade from laser returns. Both views use the original Build 43 booths. Browser study only. The booth area and access paths remain clear.";
+    $("reference").options[0].text="Driven planting";
+    $("after").textContent="Slope study";
+    $("studio").hidden=true;
+    for(const [id,label] of Object.entries(pilot.labels))$(id).textContent=label;
+  }
   if(pilot===nagao){
     document.title="Nagao · Silvergrass at the start";
     $("pilotName").textContent=pilot.name;
@@ -120,15 +166,27 @@ async function run(pilot){
     JSON.parse(new TextDecoder().decode(await read(file,pin)))));
   validate(model,scene,views,field,pilot);
   const canvas=$("scene");
+  if(pilot===slopes){
+    const ctx=canvas.getContext("webgl2",{alpha:true,antialias:true,premultipliedAlpha:true});
+    if(!ctx)throw Error("The slope study needs WebGL 2.");
+    scene.verge=terrainShade(ctx,field.shade,await read(folder+"shade.bin",field.shade.hash));
+  }
   const render=await stageRenderer(canvas,{...scene,path:model.path},root+"history/b43/",v=>$("loading").textContent=v);
   const gl=canvas.getContext("webgl2"),ext=gl.getExtension("WEBGL_compressed_texture_s3tc");
   const file=ext?"bc.bin":"rgba.bin";
-  const draw=grassRenderer(gl,field,await read(folder+file,field.maps[file]),ext);
+  const assets=pilot===slopes?nagao.folder:folder;
+  const draw=grassRenderer(gl,field,await read(assets+file,field.maps[file]),ext);
+  const full=field.patches;
+  const original=pilot===slopes?full.slice(0,field.parentCount):null;
   $("total").textContent=fmt(field.count)+" grass patches · "+fmt(endMetres-startMetres)+" m";
   $("reach").textContent=fmt(field.stats.beyond_20_m)+" more than 20 m beyond the road edge";
   let riding=0,testing=false;
   function frame(timed,offset,yaw,split,fixed,timing=false,timer=null){
     const settings={...pose(views,timed,offset,yaw),fov:81,grade:[1,1,1,0],rail:true,amber:true,trees:true};
+    if(pilot===slopes){
+      settings.planting=$("shade").checked?1:0;
+      settings.split=fixed?0:split;
+    }
     if(timing)settings.outputSize=[1280,720];
     render(settings);
     const view=camera(model.path,settings.distance,settings);
@@ -137,6 +195,15 @@ async function run(pilot){
       return timer?timer.draw(version,show):show();
     };
     let info;
+    if(pilot===slopes){
+      field.patches=$("extend").checked?full:original;
+      if(!fixed&&split>0){
+        const active=field.patches;
+        field.patches=original;
+        info=layer(1,0,split);
+        field.patches=active;
+      }
+    }
     if(fixed&&split>0)info=layer(0,0,split);
     if(split<1)info=layer(1,split,1);
     return info;
@@ -146,7 +213,12 @@ async function run(pilot){
     const split=+$("wipe").value/100,offset=+$("eye").value,yaw=+$("look").value,at=+$("station").value;
     const fixed=$("reference").value==="fixed";
     const info=frame(at,offset,yaw,split,fixed);
-    $("before").textContent=fixed?"Fixed LOD 0":"Build 43";
+    $("before").textContent=fixed?"Fixed LOD 0":pilot===slopes?"Driven planting":"Build 43";
+    if(pilot===slopes){
+      $("after").textContent=fixed?"Three LODs":$("shade").checked?($("extend").checked?"Grass + shade":"Shade only"):($("extend").checked?"Grass only":"Driven planting");
+      $("total").textContent=fmt(field.parentCount)+" driven · "+fmt(full.length-field.parentCount)+" proposed";
+      $("reach").textContent=fmt(field.shade.cells)+" m² with a shade estimate · 1 m grid";
+    }
     $("baseline").textContent=fixed?"Fixed":"Before";
     $("proposal").textContent=fixed?"LODs":"After";
     canvas.setAttribute("aria-label",split===0?"Silvergrass":split===1?$("before").textContent:
@@ -186,7 +258,7 @@ async function run(pilot){
     $("wipe").value=i*50;update();
   };
   $("station").oninput=()=>{pause();update();};
-  for(const key of ["look","eye","reference","wipe"])$(key).oninput=update;
+  for(const key of ["look","eye","reference","wipe","extend","shade"])$(key).oninput=update;
   $("ride").onclick=()=>{
     if(riding){pause();return;}
     if(+$("station").value>=endMetres)$("station").value=startMetres;
@@ -202,7 +274,7 @@ async function run(pilot){
   };
   $("timer").onclick=async()=>{
     pause();testing=true;
-    const controls=[$("controls"),$("wipe"),...document.querySelectorAll("nav button")];
+    const controls=[$("controls"),$("wipe"),$("shade"),$("extend"),...document.querySelectorAll("nav button")];
     controls.forEach(c=>c.disabled=true);
     $("before").hidden=$("after").hidden=$("divider").hidden=true;
     const frames=[[],[]],costs=[[],[]],timer=gpuTimer(gl),result=$("result");
@@ -309,6 +381,6 @@ async function studio(pilot){
 if(typeof document!=="undefined"){
   const pilot=pilotFor(location.search);
   configure(pilot);
-  studio(pilot);
+  if(pilot!==slopes)studio(pilot);
   run(pilot).catch(e=>{$("loading").textContent=e.message;console.error(e);});
 }

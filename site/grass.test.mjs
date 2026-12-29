@@ -1,7 +1,22 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {bins,textureLevels} from "./grass-render.mjs";
-import {validate,pose,passes,stops,summary,registeredStudio,pilotFor,matchingStill} from "./grass.mjs";
+import {validate,pose,passes,stops,summary,registeredStudio,pilotFor,matchingStill,shadeValues} from "./grass.mjs";
+
+test("the approach study leaves the driven crop alone and fades only its local shade",()=>{
+  const p=pilotFor("?pilot=slopes");
+  assert.deepEqual(p.range,[0,650]);
+  assert.notEqual(p.field,pilotFor("?pilot=nagao").field);
+  const shade={extent:[-392,-865,768]},src=new Uint8Array(768**2).fill(255);
+  src[60*768+40]=0;
+  const values=shadeValues(shade,src);
+  assert.equal(values[0],0);
+  assert.equal(values[60*768+40],0);
+  assert.equal(values[60*768+35],153);
+  assert.equal(src[0],255);
+  assert.throws(()=>shadeValues(shade,src.slice(0,-1)),/shade bounds/);
+  assert.throws(()=>shadeValues({extent:[NaN,0,768]},src),/shade bounds/);
+});
 
 test("Nagao starts at the timed gate and only uses local study files",()=>{
   const minami=pilotFor(""),nagao=pilotFor("?pilot=nagao");
