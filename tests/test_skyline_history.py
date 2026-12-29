@@ -68,6 +68,27 @@ def test_receipt_must_match_registry_and_stage(tmp_path, log):
             log.rows(tmp_path, [file], {**live, key: "f" * 64})
 
 
+def test_warm_bands_label_is_bound_to_the_archived_trial(tmp_path, log):
+    file, _ = fixture_files(tmp_path, log)
+    archive = tmp_path / "history/b9/index.json"
+    data = json.loads(archive.read_bytes())
+    paths = json.loads(file.read_bytes())
+    paths.update(
+        flank_trial="extended", flank_sha256="a" * 64, flank_reference="private-control"
+    )
+    write_json(file, paths)
+    with pytest.raises(ValueError, match="flank trial"):
+        log.rows(tmp_path, [file])
+    data["flank_paint"] = {"trial": "extended", "sha256": "a" * 64}
+    write_json(archive, data)
+    rows = log.rows(tmp_path, [file])
+    assert "Warm bands (extended)" in rows[0]["features"]
+    assert "private-control" not in json.dumps(rows)
+    write_json(file, {**paths, "flank_trial": "core"})
+    with pytest.raises(ValueError, match="flank trial"):
+        log.rows(tmp_path, [file])
+
+
 def test_archive_with_wrong_report_or_inconsistent_mesh_rejected(tmp_path, log):
     file, _ = fixture_files(tmp_path, log)
     cost = file.with_suffix(".cost.json")

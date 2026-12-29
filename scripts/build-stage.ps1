@@ -23,6 +23,8 @@ param(
     [switch]$BranchApron,
     [switch]$ForkPaint,
     [switch]$CenterDashes,
+    [string]$FlankReference,
+    [ValidateSet("core", "extended")][string]$FlankTrial = "extended",
     [switch]$Island,
     [switch]$Grove,
     [switch]$CanopyShade,
@@ -57,6 +59,16 @@ if ($ForkPaint -and -not ($Aprons -and $CompactSurface)) {
 }
 if ($CenterDashes -and -not ($Aprons -and $CompactSurface)) {
     throw "-CenterDashes requires -Aprons and -CompactSurface"
+}
+if ($PSBoundParameters.ContainsKey("FlankTrial") -and -not $FlankReference) {
+    throw "-FlankTrial needs a matching -FlankReference"
+}
+if ($FlankReference) {
+    if (-not ($Package -and $Aprons -and $CompactSurface)) {
+        throw "-FlankReference requires -Package, -Aprons and -CompactSurface"
+    }
+    $FlankReference = (Resolve-Path -LiteralPath $FlankReference).Path
+    $flankHash = (Get-FileHash -LiteralPath $FlankReference -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 if ($Gutters -and -not ($SlimMarkers -and $CompactSurface -and $Aprons)) {
     throw "-Gutters requires -SlimMarkers, -CompactSurface and -Aprons"
@@ -204,6 +216,9 @@ try {
         if ($BranchApron) { $renderOptions += '--branch-apron' }
         if ($ForkPaint) { $renderOptions += '--fork-paint' }
         if ($CenterDashes) { $renderOptions += '--center-dashes' }
+        if ($FlankReference) {
+            $renderOptions += @('--flank-reference', $FlankReference, '--flank-trial', $FlankTrial.ToLowerInvariant())
+        }
         if ($Gutters) { $renderOptions += '--gutters' }
         if ($Grove) { $renderOptions += '--grove' }
         if ($WorldMarginM -ne 400) { $renderOptions += @('--margin', "$WorldMarginM") }
@@ -264,6 +279,16 @@ try {
             compact=[bool]$CompactSurface; slim_markers=[bool]$SlimMarkers; aprons=[bool]$Aprons
         }
         if ($SlimMarkers) { $run['markers']=Join-Path $env:ACRXS_WORK 'touge-markers.json' }
+        if ($FlankReference) {
+            if ((Get-FileHash -LiteralPath $FlankReference -Algorithm SHA256).Hash.ToLowerInvariant() -ne $flankHash) {
+                throw "Flank reference changed during packaging"
+            }
+            $flankFile = Join-Path $prepared "render/touge_flank.json"
+            $run['flank_trial'] = $FlankTrial.ToLowerInvariant()
+            $run['flank_reference'] = $FlankReference
+            $run['flank_reference_sha256'] = $flankHash
+            $run['flank_sha256'] = (Get-FileHash -LiteralPath $flankFile -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
         if ($PlantPlan) {
             if ((Get-FileHash -LiteralPath $PlantPlan -Algorithm SHA256).Hash.ToLowerInvariant() -ne $plantHash) {
                 throw "Planting plan changed during packaging"

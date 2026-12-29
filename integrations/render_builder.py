@@ -135,6 +135,8 @@ def main():
     parser.add_argument("--branch-apron", action="store_true")
     parser.add_argument("--fork-paint", action="store_true")
     parser.add_argument("--center-dashes", action="store_true")
+    parser.add_argument("--flank-reference", type=Path)
+    parser.add_argument("--flank-trial", choices=("core", "extended"))
     parser.add_argument("--gutters", action="store_true")
     parser.add_argument("--grove", action="store_true")
     parser.add_argument("--slim", action="store_true")
@@ -152,6 +154,14 @@ def main():
         parser.error("--fork-paint requires --aprons and --compact")
     if args.center_dashes and not (args.aprons and args.compact):
         parser.error("--center-dashes requires --aprons and --compact")
+    if args.flank_trial and not args.flank_reference:
+        parser.error("--flank-trial requires --flank-reference")
+    if args.flank_reference:
+        if not (args.aprons and args.compact):
+            parser.error("--flank-reference requires --aprons and --compact")
+        from integrations import flank_builder
+
+        trial = args.flank_trial or "extended"
     if args.gutters and not (args.slim and args.compact and args.aprons):
         parser.error("--gutters needs --aprons --slim --compact")
     if args.grove and not args.aprons:
@@ -173,6 +183,10 @@ def main():
 
     if args.report:
         report = json.loads(args.report.read_bytes())
+        _require(
+            ("touge_flank" in report["cell"]["visuals"]) == bool(args.flank_reference),
+            "Flank selection and private report disagree",
+        )
         if args.gutters:
             print("Flush lining", gutter_builder.verify(args.stage, report))
         if args.grove:
@@ -196,6 +210,13 @@ def main():
             )
         elif args.fork_paint:
             print("Fork edge lines", fork_paint.verify(args.stage, report))
+        if args.flank_reference:
+            print(
+                "Warm flanks",
+                flank_builder.verify(
+                    args.stage, report, reference=args.flank_reference, trial=trial
+                ),
+            )
         print(
             verify(
                 args.stage,
@@ -262,6 +283,11 @@ def main():
         center_dashes.patch(private.with_name("Visuals.cs"), info)
     elif args.fork_paint:
         fork_paint.patch(private.with_name("Visuals.cs"), info)
+    if args.flank_reference:
+        info = flank_builder.prepare(
+            args.stage, args.survey, args.flank_reference, trial=trial
+        )
+        flank_builder.patch(private.with_name("Visuals.cs"), info)
     horizon_builder.publish_project(args.builder, args.work, private)
 
 

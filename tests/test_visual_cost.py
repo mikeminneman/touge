@@ -211,6 +211,43 @@ def test_grove_gutter_and_both_island_strips(extended):
     assert result["textures"]["render/touge_gutter.dds"]["payload_bytes"] == 24
 
 
+@pytest.mark.parametrize("bad", ["digest", "slot", "zero", "mip", "alias"])
+def test_flank_texture_has_a_unique_verified_slot_and_embedded_mips(extended, bad):
+    root = extended.parent
+    path = root / "report.json"
+    data = json.loads(path.read_bytes())
+    visuals = data["cell"]["visuals"]
+    dds, packed = _texture_bytes(60)
+    texture = "render/touge_flank.dds"
+    (root / "ir" / texture).write_bytes(dds)
+    ucas = root / "dist/zz_touge_s_road_P.ucas"
+    with ucas.open("ab") as stream:
+        stream.write(packed)
+    doc = json.dumps({"texture_sha256": hashlib.sha256(dds).hexdigest()}).encode()
+    (root / "ir/render/touge_flank.json").write_bytes(doc)
+    visuals["materials"].append("MI_touge_flank")
+    visuals["sections"].append("terrain:lining_touge_flank")
+    visuals["touge_flank"] = {
+        "triangles": 100,
+        "sha256": hashlib.sha256(doc).hexdigest(),
+    }
+    path.write_text(json.dumps(data))
+    assert cost.audit(extended)["textures"][texture]["payload_bytes"] == 24
+    if bad == "digest":
+        visuals["touge_flank"]["sha256"] = "0" * 64
+    elif bad == "slot":
+        visuals["sections"][-1] = "wrong"
+    elif bad == "zero":
+        visuals["touge_flank"]["triangles"] = 0
+    elif bad == "alias":
+        visuals["objects"]["strip:" + texture] = "100 triangles"
+    else:
+        ucas.write_bytes(ucas.read_bytes().replace(bytes([61]) * 8, b"bad mip!"))
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="(?i)flank"):
+        cost.audit(extended)
+
+
 @pytest.mark.parametrize("role", ["grove", "gutter"])
 @pytest.mark.parametrize("bad", ["alias", "digest", "slot", "zero", "duplicate", "mip"])
 def test_optional_texture_must_match_its_section_and_mips(extended, role, bad):

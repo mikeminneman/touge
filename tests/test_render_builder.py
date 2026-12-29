@@ -238,3 +238,54 @@ def test_guard_must_match_selection_and_preserve_checked_error(tmp_path):
         path.write_text(json.dumps(stats))
         with pytest.raises(ValueError, match="Unverified shoulder"):
             render.verify(tmp_path, report, compact=True, slim=True, guard=True)
+
+
+@pytest.mark.parametrize("trial", ["core", "extended"])
+def test_select_flank_reference_after_combined_paint(tmp_path, monkeypatch, trial):
+    from integrations import apron, center_dashes, flank_builder
+
+    report = tmp_path / "build.json"
+    data = example(tmp_path)
+    data["cell"]["visuals"]["touge_flank"] = {}
+    report.write_text(json.dumps(data))
+    control = tmp_path / "paths.json"
+    calls = []
+
+    def paint(*args, include_fork):
+        calls.append(("paint", include_fork))
+
+    def flanks(stage, data, *, reference, trial):
+        calls.append(("flank", stage, reference, trial))
+
+    monkeypatch.setattr(apron, "verify", lambda *args, **kwargs: None)
+    monkeypatch.setattr(center_dashes, "verify", paint)
+    monkeypatch.setattr(flank_builder, "verify", flanks)
+    argv = [
+        "render_builder.py",
+        str(tmp_path),
+        "--report",
+        str(report),
+        "--compact",
+        "--aprons",
+        "--center-dashes",
+        "--fork-paint",
+    ]
+    monkeypatch.setattr(sys, "argv", argv)
+    with pytest.raises(ValueError, match="Flank selection"):
+        render.main()
+    argv.extend(["--flank-reference", str(control)])
+    if trial == "core":
+        argv.extend(["--flank-trial", "core"])
+    render.main()
+    assert calls == [("paint", True), ("flank", tmp_path, control, trial)]
+
+
+@pytest.mark.parametrize(
+    "args", [["--flank-trial", "extended"], ["--flank-reference", "ref"]]
+)
+def test_flank_selection_requires_matching_baseline_and_surface(
+    tmp_path, monkeypatch, args
+):
+    monkeypatch.setattr(sys, "argv", ["render_builder.py", str(tmp_path), *args])
+    with pytest.raises(SystemExit):
+        render.main()

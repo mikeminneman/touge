@@ -1,0 +1,23 @@
+# Visual experiment. These are projected guide metres, forward only.
+# The timed start lies at guide 249.86 m. Positive offsets face driver left.
+stage = "skyline"
+frame = "a4d5ebe7fbf8424ccc68"
+offsets_m = [-0.275, 0.275]
+width_m = 0.13
+credit = "Shizuoka Prefecture, Virtual Shizuoka FY2019 LP Ground and Ortho 08MF7047 via AIGID, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ (processed by Touge). Guide © OpenStreetMap contributors https://www.openstreetmap.org/copyright"
+
+# The mask digest covers ordered IR east/south plan corners in micrometres.
+# The positions digest covers original touched TSD+ triangle corners in float32.
+[trial.core]
+guide_m = [220.0, 340.0]
+confidence = "Three reflectance peaks on each of LP strips 140 and 141. The middle is near-neutral and both flanks look warm in locally aligned ortho. This crop ends at the limits of the trial, not surveyed line ends."
+source_triangles = 818
+mask_sha256 = "162bded064dcd42ec9ebbffc0865f61da08d2c3ca129d14edb9a2f098ee400f3"
+positions_sha256 = "29a9b48fad9291794f85853e4e9e50b0dcafd5897af8a3fd23275db1f29ce9b4"
+
+[trial.extended]
+guide_m = [102.0, 430.0]
+confidence = "Approximate endpoints. Warm colour changes near 102–103 m and 429–431 m. Flank spacing before 220 m varies. Beyond 340 m the photo supports warm edges but LP cannot resolve consistent widths. Both offsets and the continuous fill there are hypotheses."
+source_triangles = 2704
+mask_sha256 = "b19f1a9812e09c5ae57387bf525ba9e7150b7befa652ed90bb2d1fca59ed91a5"
+positions_sha256 = "07330d2be5937e60d7516c17907fa31d1baabc55f36c6db2678c973fbe76c50f"

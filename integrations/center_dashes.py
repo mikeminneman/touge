@@ -276,7 +276,6 @@ def verify(stage_dir, report, *, include_fork=False):
     baked = report["baked"]["dr2_triangles_per_material"]
     visual = report["cell"]["visuals"]
     result = visual.get(LAYER, {})
-    road_count = re.search(r"([0-9]+) triangles", visual["road"])
     slots = visual["sections"]
     _require(
         report["stage"] == info["stage"]
@@ -293,8 +292,7 @@ def verify(stage_dir, report, *, include_fork=False):
         > 0
         and result["output_road"] - result["input_road"] == result["triangles"]
         and 0 <= result["planar_fallbacks"] <= result["triangles"]
-        and road_count
-        and int(road_count[1]) == result["output_road"]
+        and fork_paint.final_road(visual, result["output_road"])
         and slots.count("terrain:lining_paint") == 1
         and len(slots) == len(visual["materials"])
         and visual["materials"][slots.index("terrain:lining_paint")]

@@ -328,13 +328,34 @@ def patch(path, info):
     path.write_text(text, encoding="utf8")
 
 
+def final_road(visual, transferred):
+    """Only a registered later flank split may change the post-transfer count."""
+    count = re.search(r"([0-9]+) triangles", visual["road"])
+    if count is None:
+        return False
+    if "touge_flank" not in visual:
+        return int(count[1]) == transferred
+    step = visual["touge_flank"]
+    return (
+        step.get("input_road") == transferred
+        and step.get("output_road") == int(count[1])
+        and step.get("checked_after_wrap") is True
+        and step.get("collision_changed") is False
+        and step.get("triangles", 0) > 0
+        and step.get("matched_parents", 0) > 0
+        and step["output_road"] + step["triangles"] - transferred
+        == step.get("placed_triangles", 0) - step["matched_parents"]
+        > 0
+        and visual["sections"].count("terrain:lining_touge_flank") == 1
+    )
+
+
 def verify(stage_dir, report):
     """Check visual accounting separately from the original baked physics counts."""
     info = check(stage_dir)
     visual = report["cell"]["visuals"]
     result = visual.get(LAYER, {})
     slots = visual["sections"]
-    road = re.search(r"([0-9]+) triangles", visual["road"])
     baked = report["baked"]["dr2_triangles_per_material"]
     stage = json.loads((stage_dir / "stage.json").read_bytes())
     _require(
@@ -348,8 +369,7 @@ def verify(stage_dir, report):
         and result["checked_corners"] == 3 * info["input_paint"]
         and result["input_paint"] - result["output_paint"] == result["triangles"]
         and result["output_road"] - result["input_road"] == result["triangles"]
-        and road
-        and int(road[1]) == result["output_road"]
+        and final_road(visual, result["output_road"])
         and 0 <= result["planar_fallbacks"] <= info["triangles"]
         and slots.count("terrain:lining_paint") == 1
         and len(slots) == len(visual["materials"])

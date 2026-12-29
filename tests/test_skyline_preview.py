@@ -62,6 +62,40 @@ def test_native_cover_review_is_tied_to_the_archived_plan(tmp_path):
         view.review_plants(tmp_path, paths, validation)
 
 
+def test_flank_visual_and_local_register_must_agree(tmp_path):
+    view.review_flanks(tmp_path, {}, {})
+    temp = tmp_path / "render/touge_flank.json"
+    temp.parent.mkdir()
+    temp.write_text(json.dumps({"trial": "extended"}))
+    digest = view.preview.sha(temp)
+    paths = {"flank_trial": "extended", "flank_sha256": digest}
+    visual = {"touge_flank": {"sha256": digest}}
+    view.review_flanks(tmp_path, paths, visual)
+    for wrong in [
+        {},
+        paths | {"flank_trial": "core"},
+        paths | {"flank_sha256": "a" * 64},
+    ]:
+        with pytest.raises(ValueError, match="flank"):
+            view.review_flanks(tmp_path, wrong, visual)
+    with pytest.raises(ValueError, match="flank"):
+        view.review_flanks(tmp_path, paths, {})
+    meshes = []
+    points = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0]])
+    view.save(
+        tmp_path,
+        tmp_path,
+        meshes,
+        "touge_flank",
+        "paint",
+        points,
+        np.array([[0, 1, 2]]),
+        color="#af8342",
+    )
+    assert meshes[0]["kind"] == "paint" and meshes[0]["indices"] == 3
+    assert meshes[0]["color"] == "#af8342"
+
+
 def test_visual_paving_replaces_faces_without_reordering_corners():
     faces = np.arange(12).reshape(4, 3)
     rest, side = view.partition_grass(faces, [3, 0])

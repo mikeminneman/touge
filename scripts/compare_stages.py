@@ -241,6 +241,14 @@ def _recipe(run, report, meta, active):
     if "grove_detail" in run:
         _require(type(run["grove_detail"]) is bool, "Invalid texture detail")
         values["grove_detail"] = run["grove_detail"]
+    strength = run.get("leaf_strength")
+    _require(
+        strength is None
+        or (strength in ("0.73", "0.93") and run.get("grove_detail") is True),
+        "Unknown foliage strength",
+    )
+    values["leaf_strength"] = strength
+    values["flank_trial"] = run.get("flank_trial")
     for key, choices, actual in (
         (
             "walls",
@@ -316,6 +324,7 @@ def _textures(cost):
         "touge_vista",
         "touge_apron",
         "touge_gutter",
+        "touge_flank",
         "touge_grove",
     }
     result = {}
@@ -375,6 +384,12 @@ def inspect(manifest):
     hashes["collision.glb"] = cost["collision_sha256"]
     cell = report["cell"]
     v = cell["visuals"]
+    skyline_preview.review_flanks(folder, run, v)
+    if "touge_flank" in v:
+        from integrations import flank_builder
+
+        flank = flank_builder.verify(folder, report)
+        hashes["render/touge_flank.bin"] = sha(folder / "render/touge_flank.bin")
     _require(
         ("markers" in files) == ("touge_post_width_m" in v),
         "Missing marker registration",
@@ -390,6 +405,9 @@ def inspect(manifest):
     number, sources = _archive(stage["id"], hashes, cost)
     physics = _physics(folder, stage, report)
     geometry, masks, active = _render(folder, stage, v, hashes)
+    if "touge_flank" in v:
+        geometry["flank_geometry"] = hashes["render/touge_flank.bin"]
+        masks["flank_faces"] = flank["triangles"]
     recipe = _recipe(run, report, meta, active)
     instances = stage["objects"]["instances"]
     notes = report["tables"]["pacenotes"]

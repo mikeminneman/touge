@@ -57,6 +57,7 @@ def save(out, prepared, meshes, name, kind, points, faces, uv=None, color=None):
             "markers",
             "road",
             "paint",
+            "touge_flank",
             "ground",
             "touge_apron",
             "touge_grove",
@@ -391,10 +392,13 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
     dashes = "render/touge_center_dashes.json"
     has_fork = (prepared / fork).is_file()
     has_dashes = (prepared / dashes).is_file()
+    flank = "render/touge_flank.json"
+    has_flank = (prepared / flank).is_file()
     if visuals is not None:
         _require(
             ("touge_center_dashes" in visuals) == has_dashes
-            and ("touge_fork_paint" in visuals) == (has_fork and not has_dashes),
+            and ("touge_fork_paint" in visuals) == (has_fork and not has_dashes)
+            and ("touge_flank" in visuals) == has_flank,
             "Paint registers disagree with the private renderer",
         )
     if has_fork:
@@ -414,6 +418,15 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
         if report:
             fork_paint.verify(prepared, build)
         asphalt, paint = fork_paint.read_surface(prepared, road, asphalt, paint)
+    if has_flank:
+        from integrations import flank_builder
+
+        _require(reduced, "Missing compact surface for flanks")
+        for file in (flank, "render/touge_flank.bin", "render/touge_flank.dds"):
+            hashes[file] = preview.sha(prepared / file)
+        road, asphalt, bands = flank_builder.read_surface(
+            prepared, road, asphalt, paint, report=build if report else None
+        )
     meshes = []
     output.mkdir(exist_ok=True, parents=True)
 
@@ -423,6 +436,8 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
     xyz = preview.local(road, z0)
     add("road", "road", xyz, asphalt, color="#555357")
     add("paint", "paint", xyz, paint, color="#f6f4de")
+    if has_flank:
+        add("touge_flank", "paint", xyz, bands, color="#af8342")
     paving = "render/touge_apron.json"
     lining = "render/touge_gutter.json"
     if (prepared / lining).exists():
@@ -590,6 +605,33 @@ def export(prepared, survey, output, markers=None, report=None, cost=None):
             "triangles": dash_review["dash_triangles"],
             "sha256": hashes[dashes],
         }
+    if has_flank:
+        raw = (prepared / flank).read_bytes()
+        _require(
+            hashlib.sha256(raw).hexdigest() == hashes[flank],
+            "Flank register changed during preview",
+        )
+        record = json.loads(raw)
+        index["flank_paint"] = {
+            k: record[k]
+            for k in (
+                "trial",
+                "guide_m",
+                "confidence",
+                "warning",
+                "samples",
+                "flagged_samples",
+                "added_triangles",
+                "flank_triangles",
+                "area_m2",
+            )
+        }
+        index["flank_paint"]["sha256"] = hashes[flank]
+        index["notes"].append(
+            "The warm centre bands use an estimated colour. " + record["confidence"]
+        )
+        if record["credit"] not in index["sources"]:
+            index["sources"].append(record["credit"])
     if report and "native_cover" in meta:
         index["build"]["ground_cover"] = meta["native_cover"]["instances"]
         index["build"]["infill"] = meta.get("native_canopy", {}).get("instances", 0)
@@ -671,6 +713,28 @@ def review_plants(base, paths, validation):
     )
 
 
+def review_flanks(prepared, paths, visuals):
+    """Bind an archived trial to its own register, independent of the dry job."""
+    file = prepared / "render/touge_flank.json"
+    _require(
+        ("flank_trial" in paths)
+        == ("flank_sha256" in paths)
+        == ("touge_flank" in visuals)
+        == file.is_file(),
+        "Expected matching flank selection",
+    )
+    if file.is_file():
+        info = json.loads(file.read_bytes())
+        _require(
+            paths["flank_trial"] == info["trial"]
+            and paths["flank_trial"] in ("core", "extended")
+            and paths["flank_sha256"]
+            == preview.sha(file)
+            == visuals["touge_flank"]["sha256"],
+            "Changed flank trial or register",
+        )
+
+
 def review(manifest, *, reference=False):
     """Rebuild the matched web view from a private, verified package manifest."""
     from integrations import drive_clearance, visual_cost
@@ -681,6 +745,7 @@ def review(manifest, *, reference=False):
     markers = manifest.parent / paths["markers"] if paths.get("markers") else None
     data = json.loads(report.read_bytes())
     review_checks(data, reference=reference)
+    review_flanks(prepared, paths, data["cell"]["visuals"])
     review_plants(
         manifest.parent,
         paths,

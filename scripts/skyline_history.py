@@ -104,6 +104,19 @@ def rows(root, manifests, live=None):
         ]
         if run.get("walls") in ("weathered", "compact"):
             flags.append(run["walls"].capitalize() + " roadsides")
+        if "flank_trial" in run or "flank_paint" in data:
+            trial = run.get("flank_trial")
+            review = data.get("flank_paint", {})
+            _require(
+                trial in ("core", "extended")
+                and review.get("trial") == trial
+                and review.get("sha256") == run.get("flank_sha256")
+                and re.fullmatch("[0-9a-f]{64}", review.get("sha256", "")),
+                "Archived flank trial differs from its package",
+            )
+            flags.append(
+                "Warm bands (core)" if trial == "core" else "Warm bands (extended)"
+            )
         if index.get("ground_cover"):
             flags.append("Understory")
         out.append(
