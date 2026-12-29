@@ -35,9 +35,35 @@ $route = @{
     LocationRow = 'TougeSkyline'
     MaxLengthM = 15000
 }
-./scripts/build-stage.ps1 @route
-./scripts/build-stage.ps1 @route -Package
+./scripts/build-stage.ps1 @route -WorldMarginM 600
+./scripts/build-stage.ps1 @route -Package -Review -WorldMarginM 600 -SlimMarkers -CompactSurface -Aprons -Ridge balanced -Walls lean -Relief lean
 ```
+
+For this route, also use `-WorldMarginM 600` on the fit-only invocation. The stock 400 m boundary lost 2,199 terrain triangles behind the [service park](PARK_PLACEMENT.md). The selected 600 m boundary preserved the surveyed road and the expanded ground. Inspect each future road's own footprint and fit. Raising the length cap or margin does not guarantee a playable route.
+
+### Inspect the private build
+
+Run `touge generate --project skyline --site` before `-Review`. Each successful package command prints a private `paths.json` next to its stage checks. It records the prepared inputs, game report, package directory and builder options. The review reads all six packages, checks the prepared texture blocks, samples the driving line and camera sightlines and exports a local WebGL scene. Its default target is the current build. Save an older verified run as a reference once and compare builds at the same station, yaw and pitch. Use separate paths for the two runs.
+
+```powershell
+uv run --frozen python integrations/skyline_preview.py --manifest $firstManifest --reference
+uv run --frozen python integrations/skyline_preview.py --manifest $currentManifest
+uv run --frozen python -m touge.drainage_review --project skyline --out site/generated/projects/skyline/drainage
+$paths = Get-Content -Raw -LiteralPath $currentManifest | ConvertFrom-Json
+uv run --frozen python -m touge.rail_evidence --project skyline --placements $paths.prepared --out site/generated/projects/skyline/rails
+uv run --frozen python integrations/horizon.py $paths.prepared $paths.report --cover-check
+```
+
+The private `paths.cost.json` and `paths.clearance.json` sit beside each manifest. A reference may exceed the 3 million merged triangle target. Publication of a current candidate stops above that limit. Both require zero cropped collision triangles and a completed builder verification. The local viewer never reads the game installation. Compare the [toll approach](http://127.0.0.1:8711/pass.html?project=skyline&layer=stage&m=700), [Kojiri](http://127.0.0.1:8711/pass.html?project=skyline&layer=stage&m=4930) and [Fuji sightline](http://127.0.0.1:8711/pass.html?project=skyline&layer=stage&m=3675&clear=1&map=0&pitch=3&yaw=30). Clear horizon changes browser haze only.
+
+### Keep surface evidence separate
+
+* `-CompactSurface` retains all collision geometry and reduces only the displayed grid. Compare the six paint boundaries and each source row with an 8 mm horizontal and 2 mm vertical limit at the same station. Consecutive retained rows are at most 1.2 m apart. The rebuilt terrain shares the road rim and preserves the outer vista boundary. Error limits on discarded terrain samples increase with distance from the road. These are representation checks against the input grid, not independent width or elevation accuracy claims.
+* `-Aprons` reads [editable outer bounds and island exclusions](../routes/skyline.aprons.toml). Each is tied to the route and through-lane revisions. Classify adjoining ground using registered laser returns and FY2019 Ortho. The three visually paved areas are non-racing terrain. Opposing lanes still have the ground physics material. The adapter refines shared visual edges and assigns selected triangles to a single generated paving material, without stacking a second surface over grass. Check `render/touge_apron.geojson` and `render/touge_apron.json` for shadow, roof and rejected areas.
+* The north approach has a separate island around 716–731 m. The [plaza profile](../routes/skyline.plazas.toml) records guide offsets, measured LAS top elevations and six upright returns. The endpoints, shaft dimensions, colours and purpose are uncertain. A taller isolated return near 733 m is excluded. Geometry is decorative.
+* Open the [drainage review](http://127.0.0.1:8711/generated/projects/skyline/drainage/index.html) and [rail review](http://127.0.0.1:8711/generated/projects/skyline/rails/index.html) before changing any edge. Both use separate subsets of the same flight. The experimental `integrations/drainage_lining.py` creates an isolated material study. It is outside the package workflow. Neither airborne data nor a dark photo stripe establishes an open channel. An apparent raised band against a cut can be a bank, a wall or a barrier. No automatic gap filling is applied to those cases.
+
+The [marker adapter](../integrations/marker_builder.py) fits 15 cm posts beside the selected gates. With `-Aprons`, it reserves both sides of each divided approach. It checks the mesh, gate corridor, walls, rails, plaza strips and mapped gutters before sampling terrain under each base. Gutter traces without measured widths get a provisional 15 cm buffer on each side. Inspect `touge-markers.json` in the private build folder. An unsupported post stops the build.
 
 Check the package log for terrain clipping, visual triangle budget, marker clearance and vista warnings. Verify start, timing, corners, toll passages, recovery and finish in offline Free Practice. Package checks alone cannot confirm a drive.
 

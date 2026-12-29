@@ -27,6 +27,15 @@ body[data-view=stage] canvas { height:clamp(240px,49vh,680px); background:linear
 #distance::-webkit-slider-thumb { height:56px; border-radius:4px; background:#fee2c6; border:3px solid #142429; width:14px }
 #distance::-moz-range-thumb { height:52px; border-radius:4px; background:#fee2c6; border:3px solid #142429; width:10px }
 #travel {padding:12px 0 8px}
+#switch-view {font-size:13px; padding:5px 9px; border:1px solid var(--mint); border-radius:6px; white-space:nowrap}
+#switch-view:hover {color:var(--ember); border-color:currentColor}
+#credit {overflow-wrap:anywhere}
+#cost {padding:10px 0; border-top:1px solid var(--line);font-size:14px}
+#cost summary {color:var(--mint);cursor:pointer}
+#cost table {width:100%; margin:10px 0; border-collapse:collapse; font-variant-numeric:tabular-nums}
+#cost th, #cost td {padding:7px 0; border-bottom:1px solid var(--line); text-align:right}
+#cost th:first-child {text-align:left; font-weight:500}
+#cost p {margin:0; color:var(--muted);font-size:13px}
 strong,#warnings { color:var(--ember);font-weight:500 }
 #warnings:empty::after { content:"No survey flag here. Edge estimates still need independent verification."; color:var(--muted) }
 dl { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin:12px 0 }

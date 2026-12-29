@@ -28,6 +28,9 @@ def texture(role):
         "steel": (176, 184, 171),
         "glazing": (45, 72, 75),
         "roof": (57, 78, 78),
+        "sand": (197, 178, 145),
+        "mist": (190, 203, 201),
+        "nose": (174, 99, 65),
         "hazard": (240, 168, 38),
         "reflector": (247, 222, 124),
     }
@@ -43,6 +46,10 @@ def texture(role):
     elif role == "roof":
         color[(y > 0.45) & (y < 0.63)] = (218, 210, 180)
         shade -= 16 * (x < 0.03)
+    elif role in ("sand", "mist"):
+        shade += 7 * (x < 0.025) - 14 * (x > 0.965)
+    elif role == "nose":
+        shade = 4 * grain - 20 * y
     elif role == "steel":
         shade += 6 * np.cos(x * 19) - 14 * (x < 0.03)
     return np.clip(color + shade[:, :, None], 0, 255).astype("u1")
@@ -66,7 +73,7 @@ def frame(rows, q):
     return axis, np.cross(across, UP), across
 
 
-def island(rows, start, end, side, full=False):
+def island(rows, start, end, side, full=False, nose=False):
     """Short overlapping concrete segments follow the local grade and curb."""
     _require(side in (-1, 1) and 3 <= end - start <= 160, "Invalid island span")
     cuts = np.linspace(start, end, int(np.ceil((end - start) / 2)) + 1)
@@ -86,9 +93,37 @@ def island(rows, start, end, side, full=False):
         )
     # Low amber markers on the leading tip. Keep poles out of the toll lane.
     _, along, across = frame(rows, start)
+    if nose:
+        yield from box(
+            "nose",
+            anchors[0] - 0.22 * along - 0.10 * UP,
+            0.56 * along,
+            (width - 0.02) * across,
+            0.56,
+            0.6,
+        )
     tip = anchors[0] + 0.4 * along
     yield from box("hazard", tip + 0.5 * UP, 0.17 * along, 0.19 * across, 0.73, 0.5)
     yield from box("reflector", tip + 0.91 * UP, 0.18 * along, 0.20 * across, 0.11, 0.2)
+
+
+def canopy(top, along, across, length, width, rise, material):
+    """A thin, closed shell, with a common ridge along the direction of travel."""
+    run = length * along
+    eave = top - run / 2
+    offsets = [-width / 2, width / 2]
+    if rise:
+        offsets.insert(1, 0)
+    bottom = np.asarray(
+        [eave + x * across + (rise if x == 0 else 0) * UP for x in offsets]
+    )
+    upper = bottom + 0.42 * UP
+    yield material, upper, run, 0.75
+    yield "steel", bottom, run, 1.2
+    for edge in [upper, upper + run]:
+        yield material, edge, -0.42 * UP, 1.5
+    for end in upper[[0, -1]]:
+        yield material, np.stack([end, end + run]), -0.42 * UP, 1.5
 
 
 def gate(rows, settings):
@@ -105,25 +140,40 @@ def gate(rows, settings):
     top = axis.copy()
     top[1] = ceiling
     half = np.linalg.norm(rows(q)[1, [0, 2]] - rows(q)[0, [0, 2]]) / 2
-    span = (2 * half + 4.4) * across
-    yield from box("roof", top + 0.28 * UP, length * along, span, 0.56, 1.5)
-    yield (
-        "steel",
-        np.stack(
-            [top - length * along / 2 - span / 2, top + length * along / 2 - span / 2]
-        ),
-        span,
-        1.2,
+    roof = settings.get("canopy", {})
+    width = roof.get("width", 2 * half + 4.4)
+    shift = roof.get("offset", 0)
+    rise = roof.get("rise", 0)
+    material = roof.get("material", "roof")
+    _require(
+        half + 1.4 <= width / 2 - abs(shift)
+        and width <= 24
+        and 0 <= rise <= min(4, width / 4)
+        and material in ("roof", "sand", "mist"),
+        "Invalid canopy dimensions or material",
     )
+    center = top + shift * across
+    yield from canopy(center, along, across, length, width, rise, material)
     for side in [-1, 1]:
-        yield from island(rows, lo, hi, side, True)
+        yield from island(rows, lo, hi, side, True, settings.get("painted_nose", False))
         for k in [-1, 1]:
             pos = q + k * (length / 2 - 1.1)
             base = rows(pos)[int(side > 0)] + side * 0.95 * frame(rows, pos)[2]
-            h = ceiling - base[1]
-            yield from box(
-                "steel", base + h / 2 * UP, 0.39 * along, 0.36 * across, h + 0.04, 1
-            )
+            bases = [base]
+            # Support a wide overhang outside the through lane. Sink this
+            # unmeasured foot below the neighbouring apron, clear of asphalt.
+            if width / 2 + side * shift > half + 4.5:
+                foot = center + (pos - q) * along + side * (width / 2 - 1) * across
+                foot[1] = base[1] - 0.65
+                bases.append(foot)
+            for foot in bases:
+                lateral = abs(np.dot(foot - center, across))
+                _require(lateral + 0.2 < width / 2, "Support beyond canopy")
+                h = ceiling + rise * (1 - 2 * lateral / width) - foot[1]
+                # Embed into the pitched shell enough to cover both corners.
+                yield from box(
+                    "steel", foot + h / 2 * UP, 0.39 * along, 0.36 * across, h + 0.2, 1
+                )
             yield from box(
                 "hazard", base + 0.65 * UP, 0.42 * along, 0.39 * across, 1, 0.85
             )
@@ -135,6 +185,62 @@ def gate(rows, settings):
         ("roof", 2.36, 0.23, 2.52, 1.18, 1.3),
     ]:
         yield from box(role, booth + h * UP, depth * along, w * across, thick, repeat)
+
+
+def divider(item, at, origin, limits):
+    """A measured island across another lane, independent of the drive edge."""
+    a = np.asarray(item["anchors"], float)
+    w, step = item["width_m"], item["step_m"]
+    _require(
+        item["source"].strip()
+        and a.ndim == 2
+        and a.shape[1] == 3
+        and len(a) >= 2
+        and np.isfinite(a).all()
+        and limits[0] <= a[0, 0] < a[-1, 0] <= limits[1]
+        and np.all(np.diff(a[:, 0]) > 0)
+        and 0.3 <= w <= 3
+        and 0.04 <= step <= 0.4
+        and np.all(abs(a[:, 1]) < 14),
+        "Invalid surveyed divider",
+    )
+    s, offset, top = a.T
+    xy = (at(s, offset) - origin) * [1, -1]
+    points = np.c_[xy[:, 0], top, xy[:, 1]]
+    for p, q in itertools.pairwise(points):
+        run = q - p
+        normal = np.cross(run, UP)
+        _require(
+            np.linalg.norm(normal) > 0 and abs(run[1]) <= 0.25 * np.linalg.norm(normal),
+            "Bad divider grade",
+        )
+        normal /= np.linalg.norm(normal)
+        # Carry the sides down through the compact ground triangles.
+        yield from box(
+            "kerb", (p + q) / 2 - 0.20 * UP, run * 1.016, normal * w, 0.40, 1.8
+        )
+    for pos, lateral, height in item.get("uprights", []):
+        _require(
+            s[0] <= pos <= s[-1]
+            and step + 0.3 <= height <= 4
+            and abs(lateral - np.interp(pos, s, offset)) <= w / 2,
+            "Upright outside divider",
+        )
+        # The returns are too sparse to define a cross-section. Keep the
+        # proposed 8 cm shafts fully supported within the measured width.
+        center = np.interp(pos, s, offset)
+        dx = np.clip(lateral, center - w / 2 + 0.05, center + w / 2 - 0.05)
+        x, z = (at(np.array([pos]), np.array([dx]))[0] - origin) * [1, -1]
+        base = np.interp(pos, s, top)
+        delta = height - step
+        yield from box(
+            "steel",
+            np.array([x, base + delta / 2 - 0.02, z]),
+            np.array([0.08, 0, 0]),
+            np.array([0, 0, 0.08]),
+            delta + 0.04,
+            0.4,
+        )
 
 
 def geometry(settings, station, grid):
@@ -232,6 +338,16 @@ def add_plazas(stage_dir: Path, folder: Path):
             np.array_equal(vertices[:count], expected.astype("<f4")), "Wrong plaza mesh"
         )
     parts = list(geometry(settings, station, grid))
+    if settings.get("divider"):
+        from touge import aprons
+        from touge.survey import route
+
+        ref = stage["coordinates"]["origin"]
+        _require(ref["crs"] == "EPSG:6676", "Unregistered divider")
+        origin = [ref["easting"], ref["northing"]]
+        at = aprons.frame(route(guide))
+        for item in settings["divider"]:
+            parts.extend(divider(item, at, origin, (station[0], station[-1])))
     _require(parts, "Empty plaza settings")
     summary = check_clearance(parts, grid)
     obj = ensure_objects(stage, stage_dir)
@@ -256,6 +372,7 @@ def add_plazas(stage_dir: Path, folder: Path):
         source_sha256=project.sha(source),
         gates=len(settings.get("gate", [])),
         medians=len(settings.get("median", [])),
+        surveyed_dividers=len(settings.get("divider", [])),
         strips=len(parts),
         triangles=dict(totals),
         collision=False,

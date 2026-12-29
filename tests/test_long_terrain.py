@@ -11,6 +11,24 @@ import shapely as sh
 from touge import acr, survey, terrain, terrain_ir
 
 
+def test_service_area_adds_only_the_surveyed_extension():
+    grid = np.array([[[-3, 0, 0], [3, 0, 0]], [[-3, 0, 100], [3, 0, 100]]])
+    park = [[-90, 60], [90, 60], [90, 400], [-90, 400]]
+    road, surface = terrain._region(grid, 80, (140, 0), park)
+    assert surface.covers(sh.Polygon(park).buffer(40))
+    assert not surface.covers(sh.Point(-400, -180))
+    assert surface.covers(road)
+    for bad in [
+        park[:3],
+        [[0, 0]] * 4,
+        np.array(park) * np.nan,
+        np.array(park) - [0, 60],
+        np.array(park) + [0, 500],
+    ]:
+        with pytest.raises(ValueError, match="service park"):
+            terrain._region(grid, 80, (140, 0), bad)
+
+
 def _archive(path, height):
     point = laspy.create(point_format=3, file_version="1.2")
     point.x = [10.01, 10.27, 10.25, 10.77]

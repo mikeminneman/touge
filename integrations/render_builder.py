@@ -1,0 +1,177 @@
+"""Bind the disposable stage builder to independently checked visual geometry.
+
+Only the mesh read in Visuals.Build is redirected. Road materials, timing,
+placement, the collision writer and independent probes retain collision.glb.
+"""
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+from touge.acr import _require
+from touge.project import sha
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from integrations import horizon_builder, marker_builder
+
+HOOK = 'var glb = new Glb(Path.Combine(ir.Dir, "collision.glb"));'
+BOUNDS_SHA256 = "3b545234d14a593dbb1abce529860cd087e52bfedd07925383604b6b5bf25b61"
+
+
+def bounds(source, margin):
+    """The upstream additive wrapper omits the ordinary stage-build margin flag."""
+    source = source.replace("\r\n", "\n")
+    default = "public const double DefaultMarginM = 400;"
+    _require(type(margin) is int and 400 <= margin <= 800, "Review physics margin")
+    _require(
+        hashlib.sha256(source.encode()).hexdigest() == BOUNDS_SHA256
+        and source.count(default) == 1,
+        "Unknown Bounds.cs source",
+    )
+    return source.replace(default, default.replace("400", str(margin)))
+
+
+def adapt(source, digest, collision):
+    for value in (digest, collision):
+        _require(re.fullmatch("[a-f0-9]{64}", value), "Invalid surface digest")
+    _require(source.count(HOOK) == 1, "Missing or ambiguous visual geometry read")
+    code = f"""var renderPath = Path.Combine(ir.Dir, "render", "touge_surface.glb");
+        string TougeDigest(string file) {{
+            using var input = File.OpenRead(file);
+            return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(input));
+        }}
+        if (!ir.FromProducer || TougeDigest(renderPath) != "{digest}"
+            || TougeDigest(Path.Combine(ir.Dir, "collision.glb")) != "{collision}")
+            throw new InvalidDataException("Stale Touge renderer inputs");
+        r["touge_surface_sha256"] = "{digest}";
+        var glb = new Glb(renderPath);"""
+    return source.replace(HOOK, code)
+
+
+def surface_info(stage):
+    render = stage / "render"
+    stats = json.loads((render / "touge_surface.json").read_bytes())
+    _require(
+        stats["open_interior_edges"] == 0
+        and stats["max_shared_gap_m"] == 0
+        and stats["attachment_edges"] > 0
+        and 0 < stats["triangles"] < stats["source_triangles"]
+        and 0 <= stats["road"]["max_height_m"] <= 0.002
+        and 0 <= stats["road"]["max_plan_m"] <= 0.008
+        and 0 < stats["road"]["max_span_m"] <= 1.201,
+        "Unverified visual surface or road deviation",
+    )
+    _require(
+        sha(stage / "collision.glb") == stats["collision_sha256"]
+        and sha(render / "touge_surface.glb") == stats["visual_sha256"],
+        "Changed geometry after surface audit",
+    )
+    return stats
+
+
+def verify(stage, report, *, compact, slim, margin=400, aprons=False):
+    visuals = report["cell"]["visuals"]
+    meta = json.loads((stage / "stage.json").read_bytes())
+    _require(meta["id"] == report["stage"], "Wrong stage report")
+    if margin != 400 or compact:
+        _require(
+            report["options"].get("bounds_margin_m") == margin
+            and report["baked"].get("dr2_cropped") == 0,
+            "Placement margin changed or collision triangles clipped",
+        )
+    if compact:
+        info = surface_info(stage)
+        _require(
+            visuals.get("touge_surface_sha256") == info["visual_sha256"]
+            and sum(report["baked"]["dr2_triangles_per_material"].values())
+            == info["source_triangles"],
+            "Unmatched render surface or changed collision triangle count",
+        )
+    if slim:
+        reserved = marker_builder.exclusions(meta) if aprons else {}
+        expected = sum(
+            1 for i, _, _ in marker_builder.gate_points(meta) if i not in reserved
+        )
+        _require(
+            expected > 0
+            and visuals["edge_posts"] == expected
+            and visuals.get("touge_post_width_m") == marker_builder.WIDTH,
+            "Missing or incorrect slim markers",
+        )
+    return {
+        "compact": compact,
+        "slim_markers": slim,
+        "visual_triangles": visuals["triangles_total"],
+        "budget_remaining": 3_000_000 - visuals["triangles_total"],
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("stage", type=Path)
+    parser.add_argument("--builder", type=Path)
+    parser.add_argument("--work", type=Path)
+    parser.add_argument("--survey", type=Path)
+    parser.add_argument("--report", type=Path)
+    parser.add_argument("--compact", action="store_true")
+    parser.add_argument("--aprons", action="store_true")
+    parser.add_argument("--slim", action="store_true")
+    parser.add_argument("--margin", type=int, default=400)
+    args = parser.parse_args()
+    if args.aprons:
+        from integrations import apron
+
+    if args.report:
+        report = json.loads(args.report.read_bytes())
+        if args.aprons:
+            print("Approach paving", apron.verify(args.stage, report))
+        print(
+            verify(
+                args.stage,
+                report,
+                compact=args.compact,
+                slim=args.slim,
+                margin=args.margin,
+                aprons=args.aprons,
+            )
+        )
+        return
+    if not (args.builder and args.work and args.survey):
+        parser.error("Supply the builder, working folder and survey")
+    if args.slim:
+        private = marker_builder.prepare(
+            args.builder, args.work, args.stage, args.survey, aprons=args.aprons
+        )
+    else:
+        private = horizon_builder.prepare(args.builder, args.work)
+    if args.margin != 400:
+        source = private.with_name("Bounds.cs")
+        source.write_text(
+            bounds(source.read_text(encoding="utf8"), args.margin), encoding="utf8"
+        )
+    if args.compact:
+        from touge.visual_grid import prepare
+
+        prepare(args.stage, args.survey)
+        stats = surface_info(args.stage)
+        source = private.with_name("Visuals.cs")
+        code = adapt(
+            source.read_text(encoding="utf8"),
+            stats["visual_sha256"],
+            stats["collision_sha256"],
+        )
+        source.write_text(code, encoding="utf8")
+        print("Independent render surface", stats, flush=True)
+    if args.aprons:
+        info = apron.prepare(args.stage, args.survey)
+        apron.patch(private.with_name("Visuals.cs"), info)
+    horizon_builder.publish_project(args.builder, args.work, private)
+
+
+if __name__ == "__main__":
+    main()

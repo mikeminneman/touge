@@ -144,6 +144,10 @@ export const milestones = [
             ["4.53", "Measure visual cost and compare a lighter stage against the same road"],
             ["4.54", "Review ground coverage and camera framing around the service area"],
             ["4.55", "Compare the artist’s ridge and wall materials on both Skylines"],
+            ["4.56", "Inspect the gutter traces against reserved laser returns and aerial photos"],
+            ["4.57", "Pave the adjoining toll lanes and the Kojiri fork without widening the racing line"],
+            ["4.58", "Check surfaces below the game’s driving line and replay cameras"],
+            ["4.59", "Investigate missing rails on the southern Skyline with independent roadside evidence"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
@@ -185,6 +189,33 @@ export const milestones = [
             ["4.29", "Calibrate mountain colour and distance haze against in-game lighting"],
             ["4.30", "Review verge planting, slim reflectors and the amber centre stripe in game"],
             ["4.9", "Support georeferenced 360° video observations"],
+          ]],
+        ],
+      },
+      {
+        name: "Visual quality and performance",
+        stories: [
+          ["Driver-view comparisons", [
+            ["4.VQ.001", "[Visual] Freeze Pilot 04, match the twin summit and reserve the runoff for review"],
+            ["4.VQ.005", "[Visual] Compare matched hood captures and frame times in ACR with 4.24 and 4.29"],
+            ["4.VQ.010", "[Visual] Establish full Skyline costs and check Fuji sightlines from both directions"],
+            ["4.VQ.011", "[Visual] Compare a registered Fuji skyline at exposed turns and hidden approaches"],
+          ]],
+          ["Material quality", [
+            ["4.VQ.002", "[Visual] Compare two texture budgets against the original ridge for 4.29"],
+            ["4.VQ.012", "[Visual] Compare muted regional relief, masonry and rail finishes over both Skylines"],
+            ["4.VQ.006", "[Visual] Keep wall joints readable and soften repeating grain at the grid and wall exit"],
+          ]],
+          ["Scene detail", [
+            ["4.VQ.003", "[Visual] Test slimmer markers at unchanged anchors and check cable visibility for 4.28–30"],
+            ["4.VQ.007", "[Visual] Check the bare verge and dark right slope at 411 m before testing low scrub"],
+            ["4.VQ.008", "[Visual] Compare grass and broken scrub at cable height with seven open stretches protected"],
+            ["4.VQ.013", "[Visual] Extend evidence-based vegetation across the corridor and protect turnout views"],
+          ]],
+          ["Performance", [
+            ["4.VQ.004", "[Visual] Measure packages and three moving passes per version, including the runoff"],
+            ["4.VQ.009", "[Visual] Check verge cost, clearance and stability over three passes and the reserved runoff"],
+            ["4.VQ.014", "[Visual] Verify full-route asset, clearance and motion costs before engineering handoff"],
           ]],
         ],
       },

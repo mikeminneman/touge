@@ -7,6 +7,60 @@ export function routeFiles(project) {
   return {ride: folder + "ride/", reviews: project === "hakone" ? "" : folder};
 }
 
+export function sameScene(ride, stage) {
+  return Boolean(ride.frame && stage?.frame===ride.frame && stage.origin?.length===3 &&
+    stage.origin.every((v,i) => Math.abs(v-ride.origin[i])<.0001) &&
+    stage.meshes?.length && Array.isArray(stage.trees));
+}
+
+export function reviewCamera(params, base) {
+  const angle=(key,fallback,low,high)=>{
+    const n=Number(params.get(key));
+    return params.get(key) && Number.isFinite(n) ? clamp(n,low,high) : fallback;
+  };
+  return {
+    yaw:angle("yaw",base.yaw,-360,360), pitch:angle("pitch",base.pitch,-85,70),
+    trees:params.get("trees")!=="0", rail:params.get("rails")!=="0",
+    grade:[1,1,params.get("clear")==="1" ? .38 : 1,0]
+  };
+}
+
+export function buildRows(first,current) {
+  const labels={
+    triangles:"Merged visual triangles", sections:"Render sections",
+    visual_bytes:"Visual export", physics:"Collision triangles",trees:"Trees", posts:"Edge markers",
+    package_bytes:"Six local package files",decor_triangles:"Instanced decorations at full detail"
+  };
+  const number=new Intl.NumberFormat("en-US");
+  return Object.entries(labels).map(([key,label]) => [label,...[first,current].map(m=>{
+    if (!Number.isFinite(m?.[key])) return "—";
+    return key.endsWith("_bytes") ? (m[key]/1048576).toFixed(1)+" MiB" : number.format(m[key]);
+  })]);
+}
+
+async function compareCost(model,scene,base,reference) {
+  try {
+    const other=await fetch(base+(reference?"stage/":"reference/")+"index.json",{cache:"no-store"});
+    if (!other.ok) return;
+    const previous=await other.json();
+    if (!sameScene(model,previous) || !scene.build || !previous.build) return;
+    $("reference-view").hidden=false;
+    const [a,b]=reference?[scene.build,previous.build]:[previous.build,scene.build];
+    const trend=(b.triangles/a.triangles-1)*100;
+    $("cost-summary").textContent="Compare builds · "+(trend>0?"+":"")+trend.toFixed(1)+"% merged triangles";
+    for (const values of buildRows(a,b)) {
+      const tr=document.createElement("tr");
+      values.forEach((v,i)=>{
+        const cell=document.createElement(i?"td":"th");
+        cell.textContent=v;
+        tr.append(cell);
+      });
+      $("costs").append(tr);
+    }
+    $("cost").hidden=false;
+  } catch { /* A missing comparison must not block the ride. */ }
+}
+
 // The first value is distance along the fitted stripe. The last is guide station.
 export function sample(rows, s) {
   let lo = 0, hi = rows.length - 1;
@@ -91,9 +145,31 @@ async function main() {
   const project = params.get("project"), {ride,reviews} = routeFiles(project);
   const reply = await fetch(ride + "index.json", {cache:"no-cache"});
   if (!reply.ok) throw Error("Missing survey ride for " + project + ". Generate the local project preview first.");
-  const model = await reply.json(), {path, warnings, trees} = model;
+  const model = await reply.json(), {path, warnings} = model;
   const gutters = model.gutters ?? [];
   const linked = project === "skyline";
+  const reference=params.get("layer")==="reference";
+  const stageDir = reviews+(reference ? "reference/" : "stage/");
+  let scene;
+  if (linked) {
+    try {
+      const candidate = await fetch(stageDir+"index.json",{cache:"no-store"});
+      if (candidate.ok) scene=await candidate.json();
+    } catch { /* Keep the measured ride available during a scenery export. */ }
+  }
+  const available=sameScene(model,scene);
+  const prepared=available && (reference || params.get("layer")==="stage");
+  const {trees}=prepared ? scene : model;
+  const switcher=$("switch-view");
+  switcher.hidden=!available;
+  switcher.textContent=prepared ? "Check survey →" : "View scenery →";
+  $("rail-control").hidden=!prepared;
+  $("haze-control").hidden=!prepared;
+  if (prepared) {
+    $("mode").textContent=reference ? "First build" : "Scenery preview";
+    compareCost(model,scene,reviews,reference);
+    if (reference) $("reference-view").textContent="Current build →";
+  }
   $("widthLink").hidden = $("notes").hidden = linked;
   $("through").hidden = !linked;
   if (model.project !== project || path.length < 2) throw Error("Unexpected survey project or path.");
@@ -108,13 +184,23 @@ async function main() {
   $("first").textContent = "Start · "+fmt(model.origin[2]+path[0][3])+" m";
   $("last").textContent = "End · "+fmt(model.origin[2]+path.at(-1)[3])+" m";
   $("title").textContent = model.name;
-  document.title = model.name+" · Survey ride";
-  $("credit").textContent = model.credit;
+  document.title = model.name+" · "+$("mode").textContent;
+  $("credit").textContent = prepared ? scene.sources.join(" · ") : model.credit;
   $("overview").hidden = model.guide !== "skylines";
+  if (project==="skyline") {
+    const url=reviews+"drainage/index.html";
+    fetch(url,{method:"HEAD"}).then(response=>{
+      if (response.ok) {
+        $("drainage-review").href=url;
+        $("drainage-review").hidden=false;
+      }
+    }).catch(()=>{});
+  }
   $("canopy").hidden = !trees.length;
-  $("mapBox").hidden = false;
+  $("inset").checked=params.get("map")!=="0";
+  $("mapBox").hidden = !$("inset").checked;
   $("drains").hidden = $("traceNote").hidden = !gutters.length;
-  $("gutters").checked = params.get("gutters") !== "0";
+  $("gutters").checked = params.has("gutters") ? params.get("gutters") !== "0" : !prepared;
   $("runs").add(new Option(gutters.length+" gutter candidates…",""));
   gutters.forEach(({side, samples, confidence, median_dip_m:dip},i) => {
     const score = Number.isFinite(confidence) ? " · score "+confidence.toFixed(2) : "";
@@ -127,6 +213,8 @@ async function main() {
     (ground ? "Ground follows nearby laser returns out to about 28 m from the pavement. " : "No roadside ground available. ") +
     (trees.length ? fmt(trees.length)+" estimated canopy peaks shown as stand-ins. " : "") +
     "The survey stops at the visible edges. Game lighting, barriers and distant scenery are omitted.";
+  if (prepared) $("limits").textContent="Prepared scenery in WebGL. The road, plaza models, retaining walls and regional relief follow the private build. Lighting, vegetation and surface materials are approximations. In-game performance and collision need a drive.";
+  if (!available && params.get("layer")==="stage") $("limits").textContent="No matching scenery export yet. "+$("limits").textContent;
   slider.max = span;
   let preset = "lane", drawing, animation, lastTime, drag;
   const cameras = {
@@ -134,7 +222,22 @@ async function main() {
     high: {height:17,lateral:0,yaw:0,pitch:-82,fov:86},
     back: {height:1.5,lateral:-1.45,yaw:180,pitch:-6,fov:82}
   };
-  const options = {...cameras.lane, grade:[1,1,1,0], trees:!!trees.length, distance:0};
+  const options = {...cameras.lane, grade:[1,1,1,0], trees:!!trees.length, rail:true, distance:0};
+  function currentQuery() {
+    const q=new URLSearchParams({project,s:options.distance.toFixed(4),view:preset});
+    if (options.yaw!==cameras[preset].yaw) q.set("yaw",options.yaw.toFixed(2));
+    if (options.pitch!==cameras[preset].pitch) q.set("pitch",options.pitch.toFixed(2));
+    for (const id of ["trees","rails","inset"]) if (!$(id).checked) q.set(id==="inset"?"map":id,0);
+    if ($("clear").checked) q.set("clear",1);
+    if (gutters.length) q.set("gutters",+$("gutters").checked);
+    return q;
+  }
+  function updateViews() {
+    if (!available) return;
+    const here="?"+currentQuery();
+    switcher.href=here+(prepared ? "" : "&layer=stage");
+    $("reference-view").href=here+"&layer="+(reference ? "stage" : "reference");
+  }
   function look(name) {
     preset = name;
     Object.assign(options,cameras[name]);
@@ -156,6 +259,7 @@ async function main() {
     $("grade").textContent = percent(grade);
     $("bank").textContent = percent(bank);
     $("overview").href = "skylines.html?section="+project+"&m="+guide.toFixed(2);
+    updateViews();
     $("widthLink").href = reviews+"width.html?s="+s.toFixed(2);
     $("notes").href = reviews+"sections.html?s="+s.toFixed(2);
     $("spot").setAttribute("cx", plan(row)[0]);
@@ -195,7 +299,8 @@ async function main() {
     look("high");
     jump(run.samples[0][0]);
   }
-  $("gutters").onchange = () => drawing?.(options);
+  const refresh=()=>{ updateViews(); drawing?.(options); };
+  $("gutters").onchange = refresh;
   $("runs").onchange = e => {
     if (e.target.value !== "") inspect(gutters[Number(e.target.value)]);
     e.target.value = "";
@@ -214,13 +319,14 @@ async function main() {
     jump(path[index][0]);
   };
   for (const b of document.querySelectorAll("[data-preset]")) b.onclick = () => look(b.dataset.preset);
-  $("trees").onchange = e => {options.trees=e.target.checked; drawing?.(options);};
+  $("trees").onchange = e => {options.trees=e.target.checked; refresh();};
+  $("rails").onchange = e => {options.rail=e.target.checked; refresh();};
+  $("clear").onchange = e => {options.grade[2]=e.target.checked ? .38 : 1; refresh();};
+  $("inset").onchange = e => {$("mapBox").hidden=!e.target.checked; refresh();};
   $("copy").onclick = async () => {
     const url = new URL(location.href);
-    url.searchParams.delete("m");
-    url.searchParams.set("s",options.distance.toFixed(4));
-    url.searchParams.set("view",preset);
-    if (gutters.length) url.searchParams.set("gutters",+($("gutters").checked));
+    url.search=currentQuery().toString();
+    if (prepared) url.searchParams.set("layer",reference?"reference":"stage");
     try {
       await navigator.clipboard.writeText(url.href);
       $("copy").textContent="Copied";
@@ -244,10 +350,14 @@ async function main() {
     if (!drag) return;
     options.yaw = drag[2]+(drag[0]-e.clientX)*.22;
     options.pitch = clamp(drag[3]+(e.clientY-drag[1])*.2,-85,70);
-    drawing?.(options);
+    refresh();
   };
   canvas.ondblclick = () => look(preset);
   if (Object.hasOwn(cameras, params.get("view"))) look(params.get("view"));
+  Object.assign(options,reviewCamera(params,cameras[preset]));
+  $("trees").checked=options.trees;
+  $("rails").checked=options.rail;
+  $("clear").checked=options.grade[2]<1;
   if (linked) {
     for (const [name,m] of [["Nagao",0],["Hakone toll",700],["Kojiri",4915],["Shakushi",9980],["South toll",12890],["Exit",13950]]) {
       const button=document.createElement("button");
@@ -258,7 +368,7 @@ async function main() {
     $("limits").textContent += " The continuous road follows one proposed southbound channel. Covered toll lanes use interpolated heights.";
   }
   seek(linked && params.has("m") ? stripeAt(path,Number(params.get("m"))||0) : Number(params.get("s")) || 0);
-  const render = await stageRenderer(canvas,model,ride,message);
+  const render = await stageRenderer(canvas,prepared ? {...scene,path} : model,prepared ? stageDir : ride,message);
   drawing = settings => {
     render(settings);
     if (!gutters.length) return;

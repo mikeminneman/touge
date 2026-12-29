@@ -1,0 +1,561 @@
+"""Prepare a local ENU stage view alongside a survey ride. No game data is read."""
+
+import argparse
+import json
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+from shutil import copyfile
+from tempfile import TemporaryDirectory
+
+import numpy as np
+import shapely as sh
+import trimesh
+from PIL import Image
+from scipy.spatial.transform import Rotation
+
+from touge import acr, horizon, paint_ir, pass_preview, terrain_ir, width
+from touge.acr import _require
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from integrations import stage_preview as preview
+
+MATERIALS = preview.STRIPS | {
+    "touge_plaza_" + role: "plaza"
+    for role in (
+        "kerb",
+        "steel",
+        "glazing",
+        "roof",
+        "hazard",
+        "reflector",
+        "sand",
+        "mist",
+        "nose",
+    )
+}
+
+
+def save(out, prepared, meshes, name, kind, points, faces, uv=None, color=None):
+    """Keep the interleaved vertex layout used by stage-render.js."""
+    _require(
+        name in MATERIALS
+        or name in ("touge_vista", "markers", "road", "paint", "ground", "touge_apron"),
+        "Unknown preview layer",
+    )
+    vertices, indices = preview.packed(points, faces, uv)
+    file = out / (name + ".bin")
+    with file.open("wb") as stream:
+        vertices.tofile(stream)
+        indices.tofile(stream)
+    entry = {
+        "name": name,
+        "kind": kind,
+        "file": file.name,
+        "vertices": len(vertices),
+        "indices": indices.size,
+        "sha256": preview.sha(file),
+    }
+    if color:
+        entry["color"] = color
+    else:
+        _require(name in MATERIALS or name == "touge_vista", "Unknown preview texture")
+        png = out / (name + ".png")
+        with Image.open(prepared / "render" / (name + ".dds")) as image:
+            image.convert("RGB").save(png, compress_level=2)
+        entry.update(texture=png.name, texture_sha256=preview.sha(png))
+    meshes.append(entry)
+
+
+def surface(doc, data, grid, outer_count):
+    """Prove the material partitions meet on the same sampled road and terrain."""
+    road, asphalt = terrain_ir._arrays(doc, data, 0, acr.CODE)
+    ground, grass = terrain_ir._arrays(doc, data, 1, terrain_ir.GRASS)
+    pv, paint = terrain_ir._arrays(doc, data, 2, paint_ir.PAINT)
+    _require(
+        np.array_equal(road, pv)
+        and np.array_equal(road[: grid.size // 3], grid.reshape(-1, 3)),
+        "Wrong road registration",
+    )
+    paint_ir.verify_edges(np.vstack((asphalt, paint)), grid.shape[:2])
+    _, start = terrain_ir._check_tin(grid, ground, grass, outer_count)
+    return road, asphalt, paint, ground, grass, ground[start : start + outer_count]
+
+
+def visual_surface(prepared, hashes, grid, outer):
+    """Read the optional reduced surface using the same GLB parser as collision."""
+    audit = "render/touge_surface.json"
+    file = "render/touge_surface.glb"
+    info = json.loads((prepared / audit).read_bytes())
+    hashes.update({key: preview.sha(prepared / key) for key in (file, audit)})
+    _require(
+        info["collision_sha256"] == hashes["collision.glb"]
+        and info["visual_sha256"] == hashes[file]
+        and info["open_interior_edges"] == info["max_shared_gap_m"] == 0
+        and info["road"]["source_rows"] == len(grid),
+        "Stale display surface",
+    )
+    rows = info["road"]["retained_rows"]
+    _require(2 <= rows <= len(grid), "Invalid display row count")
+    with TemporaryDirectory() as tmp:
+        temp = Path(tmp)
+        (temp / "stage.json").write_text("{}", encoding="utf8")
+        copyfile(prepared / file, temp / "collision.glb")
+        _, doc, data = terrain_ir._read(temp)
+    v, _ = terrain_ir._arrays(doc, data, 0, acr.CODE)
+    display = v[: rows * grid.shape[1]].reshape(rows, -1, 3)
+    # Compare the serialized rows in sequence. A nearby parallel lane cannot
+    # be substituted even if its chainage and vertex counts agree.
+    keep = []
+    j = 0
+    for i, row in enumerate(grid):
+        if j < rows and np.array_equal(display[j], row):
+            keep.append(i)
+            j += 1
+    _require(
+        j == rows and keep[0] == 0 and keep[-1] == len(grid) - 1,
+        "Display surface moved from survey",
+    )
+    result = surface(doc, data, display, len(outer))
+    _require(
+        np.array_equal(result[-1], outer)
+        and [len(result[k]) for k in (1, 2, 4)]
+        == [info["road_triangles"], info["paint_triangles"], info["terrain_triangles"]],
+        "Display rim or triangle mismatch",
+    )
+    return result
+
+
+def backdrop(prepared, h, hashes, outer, z0, visuals):
+    """Clip only the triangles within the survey rim, before game placement."""
+    file = "render/vista.glb"
+    _require(
+        hashes[file] == h["vista_sha256"]
+        and hashes["render/touge_vista.dds"] == h["albedo_sha256"]
+        and hashes["render/touge_lake.dds"] == h["water_sha256"]
+        and len(outer) == h["rim_vertices"],
+        "Stale vista",
+    )
+    vista = trimesh.load_scene(prepared / file, process=False).geometry["vista"]
+    if visuals is not None:
+        v = visuals["vista"]
+        _require(
+            v["albedo_sha256"] == h["albedo_sha256"]
+            and v["source_triangles"] == len(vista.faces)
+            and v["uv"] == "TEXCOORD_0",
+            "Vista report mismatch",
+        )
+    xyz = preview.local(vista.vertices, z0)
+    rim = preview.local(outer, z0)
+    horizon.validate_rim(xyz, vista.faces, rim)
+    footprint = sh.Polygon(rim[:, :2])
+    sh.prepare(footprint)
+    exterior = ~sh.contains_xy(footprint, *xyz[vista.faces, :2].mean(1).T)
+    uv = vista.visual.uv * [1, -1] + [0, 1]
+    center = (xyz[:, :2].min(0) + xyz[:, :2].max(0)) / 2
+    if h.get("relief"):
+        from touge import visual_relief
+
+        expected = visual_relief.uv(xyz[:, :2], h["relief"])
+    else:
+        expected = horizon.colour_uv(xyz[:, :2], center, h["span_m"] / 2)
+    _require(
+        len(vista.faces) == h["triangles"]
+        and np.allclose(
+            uv,
+            expected,
+            rtol=0,
+            atol=1e-7,
+        ),
+        "Vista texture registration mismatch",
+    )
+    return xyz, vista.faces[exterior], uv
+
+
+def strips(objects, instances, meta, z0, visuals):
+    expected = {"touge_lake": meta["horizon"]["water_strips"] * 4}
+    for key, prefix in (("roadside", "touge_side_"), ("plazas", "touge_plaza_")):
+        expected.update(
+            {prefix + k: v for k, v in meta.get(key, {}).get("triangles", {}).items()}
+        )
+    layers = defaultdict(list)
+    for inst in instances.values():
+        template = objects["templates"][inst["template"]]
+        if "acr_strip" not in template:
+            continue
+        spec = template["acr_strip"]
+        name = Path(spec["texture"]).stem
+        _require(
+            name in MATERIALS
+            and name in expected
+            and spec["texture"] == f"render/{name}.dds"
+            and template["source"]
+            in (
+                "Touge visual plaza proposal",
+                "Touge visual roadside",
+                "Touge lake surface",
+            ),
+            "Unknown or non-Touge strip",
+        )
+        layers[name].append(preview.strip_quads(spec, inst["transform"], z0))
+    _require(layers.keys() == expected.keys(), "Missing strip layers")
+    for name, parts in sorted(layers.items()):
+        vertices, faces, uv = preview.double_sided(parts)
+        asset = f"render/{name}.dds"
+        _require(len(faces) == expected[name], "Incorrect strip triangle count")
+        if visuals is not None:
+            _require(
+                visuals["objects"].get("strip:" + asset)
+                == f"{len(faces)} triangles, {asset} through a MIC",
+                "Strip report mismatch",
+            )
+        yield name, vertices, faces, uv
+
+
+def marker_geometry(stage, plan, digest, z0, angle, visuals):
+    """Authored white boxes centred on the approved edge marker positions."""
+    posts = plan["posts"]
+    w = plan["width_m"]
+    _require(
+        plan["stage_sha256"] == digest
+        and len(posts) == plan["count"] > 0
+        and 0 < w <= 0.3
+        and len({(p["gate"], p["side"]) for p in posts}) == len(posts),
+        "Stale marker plan",
+    )
+    if visuals is not None:
+        _require(
+            visuals["edge_posts"] == len(posts)
+            and visuals.get("touge_post_width_m") == w,
+            "Marker report mismatch",
+        )
+    for p in posts:
+        _require(
+            0 <= p["gate"] < len(stage["gates"])
+            and p["side"] in ("left", "right")
+            and p["edge"] == stage["gates"][p["gate"]][p["side"]]
+            and np.isfinite(p["position"]).all(),
+            "Wrong marker position",
+        )
+        edge = np.array(p["edge"], float)
+        direction = (edge - stage["centreline"][p["gate"]])[[0, 2]]
+        delta = np.array(p["position"]) - edge
+        _require(
+            np.linalg.norm(direction) > 0
+            and w / 2 < p["offset_m"] <= 0.75
+            and abs(delta[1]) <= 0.4
+            and np.allclose(
+                delta[[0, 2]],
+                p["offset_m"] * direction / np.linalg.norm(direction),
+                rtol=0,
+                atol=1e-4,
+            ),
+            "Marker not on the registered verge",
+        )
+    centers = preview.local([p["position"] for p in posts], z0)
+    box = trimesh.creation.box(extents=[w, w, 1.5])
+    offsets = Rotation.from_euler("z", -angle, degrees=True).apply(box.vertices) + [
+        0,
+        0,
+        0.45,
+    ]
+    return (centers[:, None] + offsets).reshape(-1, 3), np.vstack(
+        [box.faces + i * len(offsets) for i in range(len(posts))]
+    )
+
+
+def partition_grass(grass, ids):
+    """Select replacement faces without changing winding or drawing overlaps."""
+    ids = np.asarray(ids)
+    _require(
+        ids.ndim == 1
+        and ids.dtype.kind in "iu"
+        and 0 < len(ids) < len(grass)
+        and ids.min() >= 0
+        and ids.max() < len(grass)
+        and len(np.unique(ids)) == len(ids),
+        "Invalid side paving face IDs",
+    )
+    keep = np.ones(len(grass), dtype=bool)
+    keep[ids] = False
+    return grass[keep], grass[ids]
+
+
+def export(prepared, survey, output, markers=None, report=None, cost=None):
+    stage, doc, data = terrain_ir._read(prepared)
+    meta = stage["validation"]
+    _require(
+        stage["id"] == survey.name and stage["sources"]["producer"] == "Touge",
+        "Wrong stage",
+    )
+    hashes = {
+        k: preview.sha(prepared / k)
+        for k in (
+            "stage.json",
+            "collision.glb",
+            "tree-review.json",
+            "render/vista.glb",
+            "render/touge_vista.dds",
+            "render/touge_lake.dds",
+        )
+    }
+    hashes.update(
+        {
+            k: preview.sha(survey / k)
+            for k in ("mesh.npz", "road.npz", "scenery.geojson")
+        }
+    )
+    _require(
+        meta["trees"]["scenery_sha256"]
+        == hashes["scenery.geojson"]
+        == meta["roadside"]["scenery_sha256"],
+        "Stale scenery",
+    )
+    with np.load(survey / "mesh.npz") as mesh, np.load(survey / "road.npz") as road:
+        # Enforce the same sampled axis, elevation, bank and crown as pass.html.
+        pass_preview._sample(mesh, road)
+        frame = width.frame_id(road)
+        origin = mesh["origin"]
+        z0 = origin[2]
+        path, length = preview.station_path(stage, mesh)
+        grid = acr._ir(mesh["vertices"], z0).astype("<f4").reshape(len(path), -1, 3)
+    _require(acr._position_digest(grid) == meta["position_sha256"], "Stale survey")
+    dataset = surface(doc, data, grid, meta["terrain"]["outer_count"])
+    _require(
+        acr._position_digest(dataset[0]) == meta["paint"]["position_sha256"]
+        and acr._position_digest(dataset[3]) == meta["terrain"]["position_sha256"],
+        "Stale road or terrain",
+    )
+    visuals = None
+    angle = 0
+    if report:
+        hashes["report"] = preview.sha(report)
+        build = json.loads(report.read_bytes())
+        _require(
+            build["stage"] == stage["id"]
+            and build["baked"]["dr2_triangles_per_material"]
+            == {
+                acr.CODE: len(dataset[1]),
+                paint_ir.PAINT: len(dataset[2]),
+                terrain_ir.GRASS: len(dataset[4]),
+            },
+            "Wrong stage report",
+        )
+        visuals = build["cell"]["visuals"]
+        angle = build["placement"]["theta_deg"]
+    reduced = (prepared / "render/touge_surface.glb").exists()
+    if reduced:
+        dataset = visual_surface(prepared, hashes, grid, dataset[-1])
+    if visuals is not None:
+        _require(
+            visuals.get("touge_surface_sha256")
+            == hashes.get("render/touge_surface.glb"),
+            "Display mesh differs from the one in the game report",
+        )
+    del data, grid
+    road, asphalt, paint, ground, grass, outer = dataset
+    meshes = []
+    output.mkdir(exist_ok=True, parents=True)
+
+    def add(*args, **kwargs):
+        save(output, prepared, meshes, *args, **kwargs)
+
+    xyz = preview.local(road, z0)
+    add("road", "road", xyz, asphalt, color="#555357")
+    add("paint", "paint", xyz, paint, color="#f6f4de")
+    paving = "render/touge_apron.json"
+    if (prepared / paving).exists():
+        from integrations import apron
+
+        if report:
+            apron.verify(prepared, build)
+        hashes[paving] = preview.sha(prepared / paving)
+        ground, faces, ids = apron.read_surface(prepared)
+        grass, side = partition_grass(faces, ids)
+        add("touge_apron", "road", preview.local(ground, z0), side, color="#666467")
+    elif visuals:
+        _require("touge_apron_sha256" not in visuals, "Missing side paving")
+    add("ground", "ground", preview.local(ground, z0), grass, color="#818246")
+    add(
+        "touge_vista",
+        "vista",
+        *backdrop(prepared, meta["horizon"], hashes, outer, z0, visuals),
+    )
+    objects = stage["objects"]
+    instances = {i["id"]: i for i in objects["instances"]}
+    _require(len(instances) == len(objects["instances"]), "Duplicate stage object")
+    for name, vertices, faces, uv in strips(objects, instances, meta, z0, visuals):
+        file = f"render/{name}.dds"
+        hashes[file] = preview.sha(prepared / file)
+        add(name, MATERIALS[name], vertices, faces, uv)
+    scenery = json.loads((survey / "scenery.geojson").read_bytes())
+    _require(
+        all(f["properties"].get("frame", frame) == frame for f in scenery["features"]),
+        "Stale scenery frame",
+    )
+    trees = preview.tree_points(prepared, scenery, instances, z0)
+    _require(len(trees) == meta["trees"]["statuses"]["placed"], "Incorrect tree count")
+    boxes = None
+    if markers:
+        hashes["markers"] = preview.sha(markers)
+        boxes = marker_geometry(
+            stage,
+            json.loads(markers.read_bytes()),
+            hashes["stage.json"],
+            z0,
+            angle,
+            visuals,
+        )
+    elif visuals and "touge_post_width_m" not in visuals:
+        boxes = preview.markers(stage, visuals["edge_posts"], z0, angle)
+    if boxes:
+        add(
+            "markers",
+            "post",
+            *boxes,
+            uv=preview.marker_preview_uv(boxes[0]),
+            color="#eeeeea",
+        )
+    index = {
+        "project": stage["id"],
+        "frame": frame,
+        "axes": "ENU",
+        "origin": origin.tolist(),
+        "length": length,
+        "surface": "visual" if reduced else "collision",
+        "build": {
+            "triangles": visuals["triangles_total"],
+            "sections": len(visuals["sections"]),
+            "trees": len(trees),
+            "posts": visuals["edge_posts"],
+            "physics": sum(build["baked"]["dr2_triangles_per_material"].values()),
+            "visual_bytes": int(visuals["export_bytes"].split("->")[-1]),
+        }
+        if report
+        else None,
+        "meshes": meshes,
+        "trees": trees,
+        "hashes": hashes,
+        "sources": [
+            s
+            for s in stage["sources"]["attribution"]
+            if "commons.wikimedia.org" not in s
+        ],
+        "notes": [
+            "Use the companion ride for guide and stripe stations.",
+            "Browser materials approximate asphalt, paint and grass. Canopies use survey dimensions at prepared tree positions.",
+            "Marker boxes are visual proxies." if boxes else "No marker plan shown.",
+        ],
+    }
+    if cost is not None:
+        _require(
+            report
+            and cost["stage"] == stage["id"]
+            and cost["collision_sha256"] == hashes["collision.glb"]
+            and cost["builder"]["merged_triangles"] == index["build"]["triangles"],
+            "Unmatched package audit",
+        )
+        index["build"].update(
+            package_bytes=cost["package_bytes"],
+            decor_triangles=cost["builder"]["decor_triangles"],
+        )
+    (output / "index.json").write_text(
+        json.dumps(index, ensure_ascii=False, allow_nan=False, separators=(",", ":")),
+        encoding="utf8",
+    )
+    return index
+
+
+def publish(prepared, survey, output, markers=None, report=None, cost=None):
+    output.parent.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        out = Path(tmp)
+        index = export(prepared, survey, out, markers, report, cost)
+        output.mkdir(exist_ok=True)
+        for file in sorted(out.iterdir(), key=lambda f: f.name == "index.json"):
+            file.replace(output / file.name)
+    return index
+
+
+def review_checks(report, *, reference):
+    """A historical comparison can exceed budget. Neither side can drop physics."""
+    _require(
+        re.fullmatch(r"[a-zA-Z0-9_-]+", report["stage"])
+        and report["checks"].get("done") is True
+        and report["checks"].get("failures") == 0
+        and report["baked"].get("dr2_cropped") == 0,
+        "Unverified package or cropped ground",
+    )
+    visual = report["cell"]["visuals"]
+    if not reference:
+        _require(0 < visual["triangles_total"] <= 3_000_000, "Over visual budget")
+
+
+def review(manifest, *, reference=False):
+    """Rebuild the matched web view from a private, verified package manifest."""
+    from integrations import drive_clearance, visual_cost
+
+    paths = json.loads(manifest.read_bytes())
+    prepared = manifest.parent / paths["prepared"]
+    report = manifest.parent / paths["report"]
+    markers = manifest.parent / paths["markers"] if paths.get("markers") else None
+    data = json.loads(report.read_bytes())
+    review_checks(data, reference=reference)
+    _require(
+        ("touge_post_width_m" in data["cell"]["visuals"]) == bool(markers),
+        "Expected matching marker plan",
+    )
+    project = data["stage"]
+    root = Path(__file__).resolve().parents[1]
+    survey = root / "data/processed" / project
+    folder = root / "site/generated/projects" / project
+    ride = json.loads((folder / "ride/index.json").read_bytes())
+    cost = visual_cost.audit(manifest)
+    clearances = drive_clearance.check(prepared, ride, data)
+    for key, result in (("cost", cost), ("clearance", clearances)):
+        manifest.with_suffix(f".{key}.json").write_text(
+            json.dumps(result, indent=2, allow_nan=False), encoding="utf8"
+        )
+    return publish(
+        prepared,
+        survey,
+        folder / ("reference" if reference else "stage"),
+        markers,
+        report,
+        cost,
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("prepared", type=Path, nargs="?")
+    parser.add_argument("survey", type=Path, nargs="?")
+    parser.add_argument("output", type=Path, nargs="?")
+    parser.add_argument("--markers", type=Path)
+    parser.add_argument("--report", type=Path)
+    parser.add_argument("--manifest", type=Path)
+    parser.add_argument("--reference", action="store_true")
+    args = parser.parse_args()
+    if args.manifest:
+        if any([args.prepared, args.survey, args.output, args.markers, args.report]):
+            parser.error("Use --manifest alone or with --reference")
+        index = review(args.manifest, reference=args.reference)
+    else:
+        if not all([args.prepared, args.survey, args.output]) or args.reference:
+            parser.error(
+                "Supply a package manifest or prepared, survey and output folders"
+            )
+        index = publish(
+            args.prepared, args.survey, args.output, args.markers, args.report
+        )
+    print(
+        index["frame"],
+        index["surface"],
+        len(index["meshes"]),
+        "meshes,",
+        len(index["trees"]),
+        "trees",
+    )

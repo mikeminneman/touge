@@ -409,7 +409,16 @@ def check_cover(target, report):
     c, s = np.cos(angle), np.sin(angle)
     relative = vista.vertices[:, [0, 2]] - [p["cx"], p["cz"]]
     world = relative @ np.array([[c, -s], [s, c]]) + [p["tx"], p["tz"]]
-    results = cover_estimate((100 * world).astype("f4"), vista.faces, len(rim))
+    plan = (100 * world).astype("f4")
+    if report["cell"]["visuals"].get("touge_surface_sha256"):
+        if __package__:
+            from .visual_cover import compact_cover
+        else:
+            from visual_cover import compact_cover
+
+        results = compact_cover(target, report, plan, vista.faces, len(rim))
+    else:
+        results = cover_estimate(plan, vista.faces, len(rim))
     validate_cover(results, report["cell"]["visuals"]["vista"])
     results["half_uv_error_m_p95"] = uv_error(
         xy, expected, vista.faces, center, metadata["span_m"] / 2, relief

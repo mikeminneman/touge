@@ -1,0 +1,57 @@
+# Survey review only. These are visual limits, never extra driving lanes.
+# Each section gives [guide m from Nagao, low offset m, high offset m].
+# Positive left, on the same viewing normals as the FY2019 Ortho strip.
+# Inset from the outer verge. Leave parking, driveways and turnoffs out.
+guide = "skylines"
+guide_sha256 = "89a51c9fbfc187d2a8d44aaec8b030fa54a470bcf94d5a14570440dff567814d"
+lanes_sha256 = "daa2480f8e016537ef8fcfed18202e34b802a362f5e06e4637792eb1b8dfc905"
+
+[[area]]
+id = "hakone-toll"
+evidence = "FY2019 LP Ground and Ortho 2–4. Through paving inside both verges. Leave the north parking bays, office forecourt and south pull-off outside."
+bounds = [
+  [560,-4.5,3.4], [578,-6.1,4.3], [596,-6.9,4.9], [613,-7.5,5.1],
+  [637,-7.7,5.1], [665,-7.7,5.3], [685,-7.9,6.2], [713,-8.0,7.1],
+  [732,-7.4,7.3], [740,-7.3,7.5], [760,-7.3,7.4], [770,-8.5,7.6],
+  [785,-11.5,7.8], [800,-10.2,7.7], [815,-8.8,7.4], [835,-7.0,6.0],
+  [850,-5.8,4.7], [864,-4.8,3.8], [883,-3.7,3.5]
+]
+split = [
+  {reason="Approach median", bounds=[[591,-2.9,-2.3],[600,-4.6,-1.4],[623,-4.6,-1.3],[625,-3.8,-2.0]]},
+  {reason="Median after driveway", bounds=[[635,-4.0,-1.7],[638,-4.5,-1.3],[684,-4.5,-1.3],[689,-3.2,-1.9]]},
+  {reason="LP Ground rises 13–16 cm above the adjacent lanes. Six taller clusters at 3 m intervals between 716 and 731 m.", bounds=[[715.2,-2.2,-1.8],[715.6,-2.55,-1.5],[717.5,-2.55,-1.6],[722,-2.72,-1.78],[726,-2.84,-1.86],[731,-3.0,-1.97],[731.6,-2.7,-2.35]]},
+  {reason="Central booth row", bounds=[[737,-2.6,-1.2],[761,-2.7,-1.0]]},
+  {reason="Island beside the selected opening", bounds=[[737,1.2,3.5],[761,1.2,3.5]]},
+  {reason="Departure median", bounds=[[769,-2.1,-1.3],[795,-1.5,-0.5],[824,-0.9,0.3],[851,-0.5,0.5]]}
+]
+
+[[area]]
+id = "kojiri"
+evidence = "FY2019 LP Ground and Ortho 23–24. Include the facing carriageway at the southbound split, stopping at the near edges of the lake road and the pull-off."
+bounds = [
+  [4920,-4.0,2.6],[4935,-6.4,1.4],[4950,-7.3,1.9],[4960,-7.5,3.6],
+  [4970,-7.8,5.8],[4980,-8.0,5.5],[4990,-8.4,4.0],[5005,-8.0,2.9],
+  [5020,-7.0,3.4],[5028,-6.0,3.6],[5041,-5.1,3.4],[5055,-4.3,3.1],[5070,-3.3,3.0]
+]
+split = [
+  {reason="Centre divider", bounds=[[4942,-3.6,-2.8],[4951,-4.7,-2.3],[4965,-4.7,-2.0],[4969,-3.5,-2.9]]},
+  {reason="Island on approach to the lake road", bounds=[[4959,1.7,2.0],[4967,1.6,6.1],[4969,1.6,6.8]]},
+  {reason="Raised triangle across the turning lane", bounds=[[4976,5.7,6.0],[4978,1.5,6.0],[4989,1.5,4.7],[4992,1.9,3.1]]}
+]
+
+[[area]]
+id = "hakonepass-toll"
+evidence = "FY2019 LP Ground and Ortho 62–63. Tree shadows cover the southeast apron. Limit the west side near the office to the opposing through lane."
+# Blue exceeds green by up to 20 levels inside confirmed shadow. Continue
+# to require local ground agreement and retain all raised-object flags.
+shadow_blue_excess = 21
+bounds = [
+  [12848,-4.7,3.8],[12861,-5.3,7.1],[12875,-6.5,10.2],[12890,-6.9,12.0],
+  [12910,-7.3,12.8],[12927,-5.0,12.5],[12938,-4.6,11.8],[12950,-5.3,11.8],
+  [12964,-5.6,11.5],[12980,-6.0,10.2],[12993,-6.3,7.4],[13005,-5.6,4.4]
+]
+split = [
+  {reason="Island beside the southbound booth", bounds=[[12929,2.5,4.8],[12949,2.1,4.3]]},
+  {reason="Far booth island", bounds=[[12929,-3.1,-1.2],[12949,-3.7,-1.7]]},
+  {reason="Toll-side kerb beside the pull-off", bounds=[[12929,8.8,10.5],[12948,8.1,10.0]]}
+]

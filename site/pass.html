@@ -29,7 +29,7 @@
       <span>N ↑</span>
     </div>
     <span id="message" role="status">Loading survey…</span>
-    <figcaption>Survey ride &nbsp; / &nbsp; <b id="live"></b></figcaption>
+    <figcaption><span id="mode">Survey ride</span> &nbsp; / &nbsp; <b id="live"></b></figcaption>
     <button id="expand" aria-label="Expand road view" title="Full screen">⛶</button>
   </figure>
 </section>
@@ -37,6 +37,10 @@
   <div class="line" id="through" hidden>
     <strong>Continuous road</strong>
     <div class="buttons" id="landings"></div>
+    <div class="buttons">
+      <a id="switch-view" hidden href="#">View scenery →</a>
+      <a id="reference-view" hidden href="#">First build →</a>
+    </div>
   </div>
   <div class="line">
     <div class="buttons">
@@ -46,6 +50,9 @@
     </div>
     <div class="buttons">
       <label id="canopy" hidden><input type="checkbox" id="trees" checked>Canopy</label>
+      <label id="rail-control" hidden><input type="checkbox" id="rails" checked>Rails</label>
+      <label id="haze-control" hidden title="Reduce atmospheric haze on the distant relief in this preview only"><input type="checkbox" id="clear">Clear horizon</label>
+      <label><input type="checkbox" id="inset" checked>Map</label>
       <button id="previous" title="Move back 50 metres">−50 m</button><button id="next" title="Move ahead 50 metres">+50 m</button>
       <button id="copy">Copy link</button>
     </div>
@@ -61,6 +68,7 @@
     <div class="buttons">
       <label><input type="checkbox" id="gutters" checked>Gutter traces</label>
       <span id="sides"></span>
+      <a id="drainage-review" hidden target="_top">Inspect gutter evidence ↗</a>
     </div>
     <div class="buttons">
       <select id="runs" aria-label="Gutter evidence by station and side"></select>
@@ -75,6 +83,14 @@
   <div><dt>Grade</dt><dd id="grade"></dd></div>
   <div title="Positive when the left edge is uphill at the road midpoint"><dt>Bank · + left higher</dt><dd id="bank"></dd></div>
 </dl>
+<details id="cost" hidden>
+  <summary id="cost-summary">Compare game builds</summary>
+  <table>
+    <thead><tr><th>Build report</th><th>First build</th><th>Current build</th></tr></thead>
+    <tbody id="costs"></tbody>
+  </table>
+  <p>ACR reports merged triangles separately from the meshes it instances for trees and other props. The 3 million target applies to the merged geometry. Frame time still needs to be measured in game.</p>
+</details>
 <div class="line review">
   <span id="warnings"></span>
   <div class="buttons"><a id="overview" hidden target="_top">Route map ↗</a><a id="widthLink" target="_top">Check edges ↗</a><a id="notes" target="_top">Section notes ↗</a></div>

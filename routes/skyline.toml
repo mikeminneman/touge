@@ -8,6 +8,9 @@ route_credit = "© OpenStreetMap contributors (ODbL, https://www.openstreetmap.o
 terrain_profile = "long"
 terrain_reach_m = 80
 terrain_start_radius_m = 140
+# Bounds of the offline service park forecast in local east, north metres.
+# Round the coordinates outwards. The terrain generator adds 50 m for blending.
+park_footprint_en_m = [[-77,39],[-145,466],[60,499],[127,71]]
 vista_extent_m = 10752
 allow_rail_offset = true
 

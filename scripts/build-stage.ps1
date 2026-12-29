@@ -12,9 +12,18 @@ param(
     [string]$Game = $env:ACR_GAME_DIR,
     [string]$Usmap = $env:ACR_USMAP,
     [ValidateRange(1, 15000)][int]$MaxLengthM = 9000,
-    [string]$Retoc = $env:RETOC
+    [string]$Retoc = $env:RETOC,
+    [switch]$SlimMarkers,
+    [switch]$CompactSurface,
+    [switch]$Aprons,
+    [switch]$Review,
+    [ValidateRange(400, 800)][int]$WorldMarginM = 400,
+    [ValidateSet("off", "lean", "balanced")][string]$Relief = "off",
+    [ValidateSet("source", "lean", "balanced")][string]$Ridge = "source",
+    [ValidateSet("source", "lean", "balanced")][string]$Walls = "source"
 )
 $ErrorActionPreference = "Stop"
+if ($Review -and -not $Package) { throw "Use -Review with -Package for a verified stage" }
 $root = Split-Path -Parent $PSScriptRoot
 $scratch = Join-Path $root ".work/acr"
 $source = (Resolve-Path -LiteralPath $Ir).Path
@@ -48,7 +57,8 @@ try {
     }
     $env:ACR_USMAP = $null
     $env:PYTHONPATH = "$(Join-Path $root src);$(Join-Path $tree src)"
-    & $python (Join-Path $root "integrations/prepare_stage.py") $source $prepared
+    & $python (Join-Path $root "integrations/prepare_stage.py") $source $prepared `
+        --ridge $Ridge.ToLowerInvariant() --walls $Walls.ToLowerInvariant() --relief $Relief.ToLowerInvariant()
     if ($LASTEXITCODE) { throw "IR preparation failed" }
     & (Join-Path $builder "scripts/gen-ir-spec.ps1") -Ir $prepared -Id $Id -ContentRoot Touge `
         -LocationRow $LocationRow -ServicePark MonteCarloServicePark -OutDir $specDir -SkyTimeZone 9 -NoPlates -ReplayCameras `
@@ -63,7 +73,7 @@ try {
     $ref = Join-Path $project "bin/Release/net10.0/win-x64/acr-ref.dll"
     dotnet $ref uv-fit (Join-Path $prepared "collision.glb")
     if ($LASTEXITCODE) { throw "Collision GLB could not be read" }
-    dotnet $ref stage-fit --ir-root $stages --out $fit --max-length $MaxLengthM
+    dotnet $ref stage-fit --ir-root $stages --out $fit --max-length $MaxLengthM --margin $WorldMarginM
     if ($LASTEXITCODE) { throw "stage-fit failed" }
     # Upstream exits 0 even if an individual stage failed. Inspect its report.
     $report = Get-Content -Raw -LiteralPath $fit | ConvertFrom-Json
@@ -101,8 +111,24 @@ try {
         & (Join-Path $builder "mods/stage/build.ps1") -Game $Game -Retoc $Retoc -ExtractOnly
         if ($LASTEXITCODE) { throw "Extraction failed" }
         $customVista = Test-Path -LiteralPath (Join-Path $prepared "render/touge_vista.dds")
+        $renderOptions = @()
+        if ($SlimMarkers) { $renderOptions += '--slim' }
+        if ($CompactSurface) { $renderOptions += '--compact' }
+        if ($Aprons) { $renderOptions += '--aprons' }
+        if ($WorldMarginM -ne 400) { $renderOptions += @('--margin', "$WorldMarginM") }
+        if ($renderOptions.Count -and -not $customVista) {
+            throw "Stage rendering options require the custom vista builder"
+        }
         if ($customVista) {
-            & $python (Join-Path $root "integrations/horizon_builder.py") $builder $env:ACRXS_WORK
+            if ($renderOptions.Count) {
+                $projectId = (Get-Content (Join-Path $prepared "stage.json") -Raw | ConvertFrom-Json).id
+                if ($projectId -notmatch '^[a-zA-Z0-9_-]+$') { throw "Invalid project ID" }
+                & $python (Join-Path $root "integrations/render_builder.py") $prepared --builder $builder `
+                    --work $env:ACRXS_WORK --survey (Join-Path $root "data/processed/$projectId") @renderOptions
+            }
+            else {
+                & $python (Join-Path $root "integrations/horizon_builder.py") $builder $env:ACRXS_WORK
+            }
             if ($LASTEXITCODE) { throw "Private vista builder failed" }
         }
         & (Join-Path $builder "mods/additive/build.ps1") -Stages $spec -Game $Game -Retoc $Retoc `
@@ -120,6 +146,28 @@ try {
         foreach ($adapter in @("roadside", "horizon", "plaza")) {
             & $python (Join-Path $root "integrations/$adapter.py") $prepared $reportFile
             if ($LASTEXITCODE) { throw "$adapter verification failed" }
+        }
+        if ($renderOptions.Count) {
+            & $python (Join-Path $root "integrations/render_builder.py") $prepared --report $reportFile @renderOptions
+            if ($LASTEXITCODE) { throw "Visual geometry or marker verification failed" }
+        }
+        $manifest = Join-Path $job 'paths.json'
+        $run = [ordered]@{
+            prepared=$prepared; report=$reportFile; source=(Join-Path $env:ACRXS_WORK 'acr/additive/dist')
+            upstream=$revision; id=$Id; location=$LocationRow; maximum_m=$MaxLengthM
+            margin_m=$WorldMarginM; ridge=$Ridge; walls=$Walls; relief=$Relief
+            compact=[bool]$CompactSurface; slim_markers=[bool]$SlimMarkers; aprons=[bool]$Aprons
+        }
+        if ($SlimMarkers) { $run['markers']=Join-Path $env:ACRXS_WORK 'touge-markers.json' }
+        $run | ConvertTo-Json | Set-Content -LiteralPath $manifest -Encoding utf8
+        Write-Host "Private build manifest in $manifest"
+        if ($Review) {
+            Push-Location -LiteralPath $root
+            try {
+                & $python (Join-Path $root "integrations/skyline_preview.py") --manifest $manifest
+                if ($LASTEXITCODE) { throw "Private build review failed" }
+            }
+            finally { Pop-Location }
         }
         Write-Host "Local packages in $env:ACRXS_WORK\acr\additive\dist"
     }

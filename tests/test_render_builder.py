@@ -1,0 +1,130 @@
+"""Private rendering hooks cannot redirect the collision writer or its probes."""
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from touge.project import sha
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+try:
+    from integrations import render_builder as render
+finally:
+    sys.path.pop(0)
+
+
+def test_render_read_only():
+    scan = 'new SurfaceGrid(Path.Combine(ir.Dir, "collision.glb"), pl)'
+    src = scan + "\n" + render.HOOK
+    code = render.adapt(src, "a" * 64, "b" * 64)
+    assert code.startswith(scan)
+    assert "new Glb(renderPath)" in code
+    assert "touge_surface_sha256" in code and "TougeDigest(" in code
+    for bad in ("", src * 2):
+        with pytest.raises(ValueError, match="ambiguous"):
+            render.adapt(bad, "a" * 64, "b" * 64)
+    with pytest.raises(ValueError, match="digest"):
+        render.adapt(src, "X" * 64, "b" * 64)
+
+
+def example(folder):
+    (folder / "stage.json").write_text(
+        json.dumps({"id": "s", "gates": [{"distance": 0, "left": [], "right": []}]})
+    )
+    (folder / "collision.glb").write_bytes(b"original")
+    dest = folder / "render"
+    dest.mkdir()
+    visual = dest / "touge_surface.glb"
+    visual.write_bytes(b"drawing")
+    stats = {
+        "road": {"max_plan_m": 0.007, "max_height_m": 0.0019, "max_span_m": 1.2},
+        "open_interior_edges": 0,
+        "max_shared_gap_m": 0,
+        "attachment_edges": 20,
+        "triangles": 70,
+        "source_triangles": 142,
+        "collision_sha256": sha(folder / "collision.glb"),
+        "visual_sha256": sha(visual),
+    }
+    (dest / "touge_surface.json").write_text(json.dumps(stats))
+    return {
+        "stage": "s",
+        "options": {"bounds_margin_m": 400},
+        "cell": {
+            "visuals": {
+                "touge_surface_sha256": sha(visual),
+                "edge_posts": 2,
+                "touge_post_width_m": 0.15,
+                "triangles_total": 200,
+            }
+        },
+        "baked": {
+            "dr2_cropped": 0,
+            "dr2_triangles_per_material": {"TSD+": 100, "GRS+": 40, "RoadLine": 2},
+        },
+    }
+
+
+@pytest.mark.parametrize("file", ["collision.glb", "render/touge_surface.glb"])
+def test_bind_visual_and_physics(tmp_path, file):
+    result = example(tmp_path)
+    assert (
+        render.verify(tmp_path, result, compact=True, slim=True)["visual_triangles"]
+        == 200
+    )
+    (tmp_path / file).write_bytes(b"different")
+    with pytest.raises(ValueError, match="Changed geometry"):
+        render.verify(tmp_path, result, compact=True, slim=True)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("open_interior_edges", 1),
+        ("max_shared_gap_m", 0.03),
+        ("max_height_m", 0.003),
+        ("max_plan_m", 0.009),
+        ("max_span_m", 1.3),
+    ],
+)
+def test_reject_invalid_geometry(tmp_path, field, value):
+    example(tmp_path)
+    audit = tmp_path / "render/touge_surface.json"
+    obj = json.loads(audit.read_bytes())
+    (obj if field in obj else obj["road"])[field] = value
+    audit.write_text(json.dumps(obj))
+    with pytest.raises(ValueError, match="Unverified visual"):
+        render.surface_info(tmp_path)
+
+
+def test_no_silent_visual_fallback(tmp_path):
+    report = example(tmp_path)
+    report["cell"]["visuals"].pop("touge_surface_sha256")
+    with pytest.raises(ValueError, match="Unmatched"):
+        render.verify(tmp_path, report, compact=True, slim=True)
+    report["cell"]["visuals"]["edge_posts"] = 4
+    with pytest.raises(ValueError, match="slim markers"):
+        render.verify(tmp_path, report, compact=False, slim=True)
+
+
+def test_reject_cropped_service_area_and_stale_world(tmp_path):
+    report = example(tmp_path)
+    for margin, cropped in [(600, 0), (400, 2199)]:
+        report["baked"]["dr2_cropped"] = cropped
+        with pytest.raises(ValueError, match="Placement margin"):
+            render.verify(tmp_path, report, compact=True, slim=True, margin=margin)
+
+
+def test_margin_hook_refuses_unrecognized_source():
+    with pytest.raises(ValueError, match="Unknown Bounds"):
+        render.bounds("public const double DefaultMarginM = 400;", 600)
+    with pytest.raises(ValueError, match="physics margin"):
+        render.bounds("", 10000)
+    local = Path(".work/acr/ACRMapGenerator/builder/tools/acr-ref/Bounds.cs")
+    if local.exists():
+        raw = local.read_text(encoding="utf8")
+        assert render.bounds(raw, 600) == raw.replace(
+            "DefaultMarginM = 400;", "DefaultMarginM = 600;"
+        )

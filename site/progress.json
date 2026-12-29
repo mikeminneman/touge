@@ -104,17 +104,53 @@
     "4.47": "done",
     "4.48": "active",
     "4.49": "done",
+    "4.VQ.001": "done",
+    "4.VQ.002": "done",
+    "4.VQ.003": "done",
+    "4.VQ.004": "done",
+    "4.VQ.005": "blocked",
+    "4.VQ.006": "done",
+    "4.VQ.007": "done",
+    "4.VQ.008": "done",
+    "4.VQ.009": "done",
+    "4.VQ.010": "done",
+    "4.VQ.011": "done",
+    "4.VQ.012": "todo",
+    "4.VQ.013": "active",
+    "4.VQ.014": "todo",
     "4.2": "active",
     "4.3": "done",
     "4.4": "active",
     "4.50": "done",
     "4.51": "done",
-    "4.52": "active",
-    "4.53": "active",
-    "4.54": "todo",
-    "4.55": "todo"
+    "4.52": "done",
+    "4.53": "done",
+    "4.54": "active",
+    "4.55": "active",
+    "4.56": "done",
+    "4.57": "active",
+    "4.58": "done",
+    "4.59": "done"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "A closer look at the apparent gaps",
+      "text": "Laser profiles show an island and six uprights before Hakone toll. Farther south, the scan found no new isolated rail bands. Thirteen placed rail proposals sit in front of raised ground and need a closer look. The game’s 38 grass readings all came from probes two metres off centre. The driving spline had pavement at all 69,951 samples. The far end can round onto grass at the last gate, about 150 m beyond timing."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Fuji comes into view at 3.68 km",
+      "text": "The sixth private build keeps all 4,746,359 collision triangles. Its 2.71 million merged visual triangles fit the 3 million target. The 526 slimmer markers cleared the pavement. The service area now has full ground coverage, though the game still levels a very large pad. Use First build in the viewer to compare at the same camera angle. ACR frame time and playability still need testing."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Where the road meets the drain",
+      "text": "Of 441 stretches with enough reserved points to test, 327 showed a dip of at least 4 cm. Ten examples pair aerial photos with cross sections. The evidence cannot tell us which drains have covers. No collision channels have been cut."
+    },
     {
       "milestone": 4,
       "date": "2026-12-28",
@@ -124,8 +160,32 @@
     {
       "milestone": 4,
       "date": "2026-12-28",
+      "title": "[Visual] Fuji now clears the northern views · 4.VQ.011",
+      "text": "Compare the 14 km road with the previous extent. At 3,675 m southbound the summit enters at the far right. It disappears behind a bank 50 m later. Look back at 5,945 m or 12,600 m. The lean mesh and atlas match the private Build 6 input. Three warm browser passes gave 16.8 ms p95 for Lean. The camera, haze and foliage are approximations. Next, check sparse toll approaches and ground contact under the cable."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Both Skylines and the Fuji sightlines · 4.VQ.010–014",
+      "text": "The 1,110.88 MiB stage ends before Fuji. Of 2,800 road samples, 28 southbound and 722 looking back put the summit inside an 80° view clear of modelled terrain. Trees can still screen it. Compare a registered extension and the existing surface at the same bends. The two short reviews remain frozen. Offline only."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Keep mixed planting and the gentler valley lift · 4.VQ.009",
+      "text": "Drag the divider at 391 m or ride 500–650 m. All seven right openings and the buried terminal remain exposed. The 0.74 MiB addition reproduced exactly. Three WebGL passes per treatment gave 16.9 ms p95 before and 17.0 ms with mixed growth and lifted shadows. No hitches over 50 ms. 311 Python tests passed. ACR costs and the thin 607 m verge remain open with 4.VQ.005 and 4.28–30."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
       "title": "Five gaps explained on the map",
       "text": "Select a toll plaza, Kojiri or either end of the route. The coloured strip counts laser returns from the ground. All three probes are empty for 9 m at one roof and 4 m at the other. The rest needs lane and island tracing. Compare the separate meshes at 7.9 and 10.3 km before joining them."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Broken growth above the wall and behind cables · 4.VQ.008",
+      "text": "9,681 proposed clumps pass the placement filters, including a five-metre exclusion around the buried cable samples. New crowns reuse the same 235 tree anchors. The first valley trial left a green shelf at 411 m. Reduced the chroma recovery for the reserved check. Keep 4.28, 4.29 and 4.30 open."
     },
     {
       "milestone": 4,
@@ -142,8 +202,38 @@
     {
       "milestone": 4,
       "date": "2026-12-28",
+      "title": "[Visual] The dark valley starts in the texture · 4.VQ.007",
+      "text": "At 411 m looking 30° right, the prepared landscape covers the sampled valley. Median Lean texture luma drops from 111 to 62 along the 60 m blend. Directional lighting changes little. A small lake mesh glimpse is possible. Engine shadows remain with 4.29. Test a separate material switch and broken verge on 4.VQ.008."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Right valley and cable verge · 4.VQ.007–009",
+      "text": "Check the 411 m slope with no planting first. Compare original Lean, broken grass and mixed scrub on the same pilot. Reject a covered gap, hidden post fault, moving shimmer or a repeat p95 increase above 2 ms. Target under 1 MiB extra preview data and 8 MiB extra GPU buffers. ACR remains with 4.29 and 4.30."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Keep Lean for a controlled drive · 4.VQ.004–005",
+      "text": "Lean saves 2.13 MiB. Repeat WebGL p95 was 17.0 ms versus 17.1 ms for Pilot 04. One 283 ms hitch at 460 m did not recur. All three preparations and 26 comparison files reproduced. The shared checkout passed 274 Python and 29 dashboard and viewer tests. ACR needs a coordinated drive. Check the right hollow before planting on 4.VQ.007."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Cooler ridges and quieter masonry · 4.VQ.002, 003, 006",
+      "text": "The 427.80 MiB Lean build keeps the double summit separate from the olive verge through the runoff. Check the dark right slope at 411 m. Compare 15 cm markers at 350 m in the browser only. Pilot 04 remains installed and the ACR check is pending."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
       "title": "Both Skylines to Hakone Pass",
       "text": "The extended southbound guide reaches 14.007 km. The original 10.016 km route and the installed pilot stay separate. We are checking ground and paint on either side of Kojiri before attempting the divided junction."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Pilot 04 comparison underway · 4.VQ.001",
+      "text": "Use 118–153 m to judge the ridge and keep 500–607 m for independent review. Test texture cost and reflector scale separately. Existing calibration and barrier work stay with 4.29 and 4.28. ACR comparisons await a coordinated drive."
     },
     {
       "milestone": 4,
@@ -311,6 +401,30 @@
   "demos": [
     {
       "milestone": 4,
+      "title": "First build vs current · Mount Fuji",
+      "src": "pass.html?project=skyline&layer=stage&m=3675&clear=1&map=0&pitch=3&yaw=30",
+      "type": "iframe",
+      "requires": "generated/projects/skyline/stage/index.json",
+      "caption": "Look right down the descent at 3.68 km. Choose First build to keep your camera and change the terrain. Clear horizon reduces haze in this preview. Weather, tree models, road materials and frame time differ in ACR."
+    },
+    {
+      "milestone": 4,
+      "title": "Road edges · 280 possible drains",
+      "src": "generated/projects/skyline/drainage/index.html",
+      "type": "iframe",
+      "requires": "generated/projects/skyline/drainage/index.html",
+      "caption": "Compare overhead photos with laser profiles. Follow a sample into the road viewer to inspect the painted line, shoulder and suspected channel together."
+    },
+    {
+      "milestone": 4,
+      "title": "Guardrail, wall or bank?",
+      "src": "generated/projects/skyline/rails/index.html",
+      "type": "iframe",
+      "requires": "generated/projects/skyline/rails/index.html",
+      "caption": "Follow the laser profiles from Nagao to Hakone Pass. Raised ground behind a candidate can produce a false rail. The scan keeps conflicting evidence visible and leaves the proposed placements unchanged."
+    },
+    {
+      "milestone": 4,
       "title": "Continuous Skylines · toll approach",
       "src": "pass.html?project=skyline&m=710",
       "type": "iframe",
@@ -473,6 +587,14 @@
     },
     {
       "milestone": 4,
+      "title": "[Visual] Ridge and masonry",
+      "src": "visual.html?set=v1&v=lean&m=153",
+      "type": "iframe",
+      "caption": "Switch Pilot 04, Lean and Balanced at the same camera. Try the grid wall and the runoff. Both packages passed offline checks. ACR appearance is pending. Contains modified Copernicus Sentinel data 2023.",
+      "requires": "generated/visual/v1/comparison.json"
+    },
+    {
+      "milestone": 4,
       "title": "Stage preview",
       "src": "stage.html?grade=violet&m=153",
       "type": "iframe",
@@ -509,6 +631,22 @@
       "src": "run.html",
       "caption": "The reverse pilot also passed placement checks. A second mountain road is still pending.",
       "type": "iframe"
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Roadside vegetation and valley",
+      "src": "verge.html?set=v2&v=mixed&m=391&valley=soft&wipe=0.20",
+      "type": "iframe",
+      "caption": "Drag the divider or ride from the cable toward the runoff. Compare grass and mixed scrub, then look right at 411 m and switch the valley map separately. WebGL proposals only. Contains modified Copernicus Sentinel data 2023.",
+      "requires": "generated/verge/v2/sites.json"
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Fuji sightlines and the full road",
+      "src": "fuji.html?view=0&split=.28",
+      "type": "iframe",
+      "caption": "Compare the old horizon and a registered extension with the same camera. Try Southbound glimpse, Screened bend and Far approach. The vegetation trial and haze are browser estimates. Contains modified Copernicus Sentinel data 2023.",
+      "requires": "generated/skyline-art/b5/index.json"
     },
     {
       "milestone": 5,

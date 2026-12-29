@@ -1,7 +1,30 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
-import {gutterAt, gutterEvidence, laneOffset, plot, routeFiles, sample, stripeAt, traces} from "./pass.js";
+import {buildRows, gutterAt, gutterEvidence, laneOffset, plot, reviewCamera, routeFiles, sample, sameScene, stripeAt, traces} from "./pass.js";
+
+test("shared review cameras restore angle, visibility and layer controls", () => {
+  const opts=reviewCamera(new URLSearchParams("yaw=32.15&pitch=3&trees=0&clear=1"),{});
+  assert.deepEqual(opts,{yaw:32.15,pitch:3,grade:[1,1,.38,0],trees:false,rail:true});
+  const safe=reviewCamera(new URLSearchParams("yaw=NaN&pitch=999"),{yaw:180,pitch:-6});
+  assert.deepEqual([safe.yaw,safe.pitch,safe.grade[2]],[180,70,1]);
+});
+
+test("merge counts and collision counts stay separate in build comparisons", () => {
+  const rows=buildRows({triangles:6471765,physics:4737504},{triangles:2500000,visual_bytes:1572864});
+  assert.deepEqual(rows[0],["Merged visual triangles","6,471,765","2,500,000"]);
+  assert.deepEqual(rows[2],["Visual export","—","1.5 MiB"]);
+  assert.deepEqual(rows[3],["Collision triangles","4,737,504","—"]);
+});
+
+test("prepared scenery must share the survey frame and local origin", () => {
+  const ride={frame:"registered",origin:[43000,-82000,900]};
+  const stage={...ride,trees:[],meshes:[{kind:"road"}]};
+  assert.ok(sameScene(ride,stage));
+  for (const changed of [undefined,{frame:"stale"},{origin:[43000,-82000,900.03]},{meshes:[]},{trees:null}]) {
+    assert.equal(sameScene(ride,changed && {...stage,...changed}),false);
+  }
+});
 
 const rows = [[0,0,0,0,7,1,2,2000], [10,0,-10,1,8,2,2,2009], [14,4,-10,1,8,3,2,2014]];
 

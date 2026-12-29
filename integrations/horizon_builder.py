@@ -86,6 +86,10 @@ def prepare(builder, work):
 def publish(builder, work):
     """Publish to this build's tool directory for -SkipToolBuild."""
     private = prepare(builder, work)
+    publish_project(builder, work, private)
+
+
+def publish_project(builder, work, private):
     for name, project in [
         ("acr-ref", private),
         ("acr-additive", builder / "tools/acr-additive/AcrAdditive.csproj"),

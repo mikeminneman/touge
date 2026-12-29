@@ -117,7 +117,7 @@ def _samples(road, shell, clearance, *, profile="source"):
     return np.vstack(samples)
 
 
-def _region(grid, reach, radii):
+def _region(grid, reach, radii, park=None):
     """Request the road buffer plus any larger circles around the two gates."""
     if not np.isfinite([reach, *radii]).all() or reach <= 0 or min(radii) < 0:
         raise ValueError("Expected positive terrain reach and nonnegative radii")
@@ -129,6 +129,22 @@ def _region(grid, reach, radii):
         if radius > reach:
             center = row[[0, -1]].astype(float).mean(axis=0)[[0, 2]] * [1, -1]
             request = request.union(sh.Point(center).buffer(radius, quad_segs=64))
+    if park is not None:
+        vertices = np.asarray(park, dtype=float)
+        if vertices.shape != (4, 2) or not np.isfinite(vertices).all():
+            raise ValueError("Expected four finite service park corners")
+        pad = sh.Polygon(vertices)
+        if (
+            not pad.is_valid
+            or pad.area <= 0
+            or pad.area > 250_000
+            or pad.distance(road) < 40
+            or not request.intersects(pad)
+        ):
+            raise ValueError(
+                "Review service park position against the road and terrain"
+            )
+        request = request.union(pad.buffer(50, quad_segs=32))
     return road, sh.Polygon(request.exterior)
 
 
@@ -162,7 +178,15 @@ def _minimum_reach(road, shell):
 
 
 def terrain_mesh(
-    grid, origin, ground, footprint, reach=180, radii=(0, 0), *, profile="source"
+    grid,
+    origin,
+    ground,
+    footprint,
+    reach=180,
+    radii=(0, 0),
+    *,
+    profile="source",
+    park=None,
 ):
     """Adaptive Delaunay terrain with the exact road perimeter as its hole.
 
@@ -176,7 +200,7 @@ def terrain_mesh(
     grid = np.asarray(grid, dtype="<f4")
     edge = perimeter(grid)
     inner = edge[:, [0, 2]].astype(float) * [1, -1]
-    road, request = _region(grid, reach, radii)
+    road, request = _region(grid, reach, radii, park)
     shell = _clip(road, request, origin, footprint)
     outer = np.asarray(shell.exterior.coords)[:-1]
     clearance = max(
@@ -312,6 +336,7 @@ class _Plan:
     footprint: sh.Geometry
     profile: str
     shell: sh.Geometry
+    park: list | None = None
 
 
 def _plan(stage_dir, cloud_file, sheets=None, *, reach=None, start=None, end=None):
@@ -345,7 +370,8 @@ def _plan(stage_dir, cloud_file, sheets=None, *, reach=None, start=None, end=Non
     if end is None:
         end = stage.get("terrain_end_radius_m", 0)
     radii = (end, start) if data["id"].endswith("Reverse") else (start, end)
-    road, request = _region(grid, reach, radii)
+    park = stage.get("park_footprint_en_m")
+    road, request = _region(grid, reach, radii, park)
     boxes = survey.tiles(translate(request, xoff=origin[0], yoff=origin[1]))
     if sheets is None:
         sheets = _listed_ground(boxes)
@@ -357,7 +383,13 @@ def _plan(stage_dir, cloud_file, sheets=None, *, reach=None, start=None, end=Non
     footprint = sh.union_all([boxes[s] for s in sheets])
     # Reject missing coverage before any downloads.
     shell = _clip(road, request, origin, footprint)
-    return _Plan(grid, origin, reach, radii, sheets, boxes, footprint, profile, shell)
+    if park and not shell.covers(sh.Polygon(park).buffer(40)):
+        raise ValueError(
+            "Missing survey coverage under the service park or its transition"
+        )
+    return _Plan(
+        grid, origin, reach, radii, sheets, boxes, footprint, profile, shell, park
+    )
 
 
 def _listed_ground(boxes):
@@ -392,6 +424,7 @@ def from_survey(stage_dir: Path, cloud_file: Path, sheets=None):
         plan.reach,
         plan.radii,
         profile=plan.profile,
+        park=plan.park,
     )
     stats["tiles"] = plan.sheets
     if plan.profile == "long":
@@ -412,7 +445,7 @@ def from_survey(stage_dir: Path, cloud_file: Path, sheets=None):
 def footprint_report(stage_dir, cloud_file, **options):
     """Plan from the Stage IR and local listing cache. Never fetch an index or survey."""
     plan = _plan(stage_dir, cloud_file, **options)
-    road, request = _region(plan.grid, plan.reach, plan.radii)
+    road, request = _region(plan.grid, plan.reach, plan.radii, plan.park)
     shell = plan.shell
     absolute = translate(request, xoff=plan.origin[0], yoff=plan.origin[1])
     rows = []

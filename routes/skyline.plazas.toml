@@ -1,19 +1,30 @@
 # Review positions along the projected guide. These visual proposals use
 # the registered lane edges, not a claim of measured kerb or booth sizes.
+# Canopy width, length and rise are approximate metres. Offset is from
+# the fitted through lane, positive to the left. The height of the eaves
+# includes a game clearance allowance. Material colours are proposals.
 guide = "skylines"
 guide_sha256 = "89a51c9fbfc187d2a8d44aaec8b030fa54a470bcf94d5a14570440dff567814d"
 lanes_sha256 = "daa2480f8e016537ef8fcfed18202e34b802a362f5e06e4637792eb1b8dfc905"
 
 [[gate]]
 station = 749
-length = 11.6
+length = 15
 island = [738, 760]
-source = "Virtual Shizuoka FY2019 LP and Ortho. Raised strips near +2.0 to +3.2 and +7.0 to +7.8 m at 742 and 758 m. Approximate the left opening only."
+# LP roof returns span roughly 742–757 m. The transverse section at
+# 749 m rises from ~964.7 m at ±6 m to ~967.1 m near the guide centre.
+# Ortho shows a tan roof ~17 m across and red-brown island ends.
+canopy = { width = 17, offset = -4.85, rise = 2.4, material = "sand" }
+painted_nose = true
+source = "Virtual Shizuoka FY2019 LP and Ortho. Raised strips near +2.0 to +3.2 and +7.0 to +7.8 m at 742 and 758 m. Span the apron but model only the left opening for driving."
 
 [[gate]]
 station = 12939.5
-length = 6.4
+length = 7
 island = [12931, 12948]
+# Ortho shows a pale grey roof about 7 × 17 m, skewed slightly across
+# the guide. LP returns around 913.2–913.5 m suggest a low, flat profile.
+canopy = { width = 17, offset = -2.6, rise = 0, material = "mist" }
 source = "Virtual Shizuoka FY2019 LP and Ortho. Raised features either side of the +6.4 m lane at 12944 m. Roof returns about 5.4 m above road level. Raise the visual proxy for game clearance."
 
 [[median]]
@@ -33,6 +44,25 @@ start = 772
 end = 852
 side = "right"
 source = "FY2019 LP. A central raised strip follows the taper on the departure apron."
+
+# Separate island across the opposing toll lane. The guide offset is positive
+# left. Top anchors are absolute LAS elevations. The repeated tall returns
+# support six uprights. Their function, finish and cross-section are unknown.
+[[divider]]
+source = "Virtual Shizuoka FY2019 LP Ground. 0.13–0.16 m step and six clusters ~2.1 m above the flanking lanes. Do not extend to the isolated return at 733 m."
+width_m = 0.86
+# Station, signed offset, measured island top
+anchors = [
+  [715.50, -2.04, 957.84], [717.50, -2.08, 957.88], [720.50, -2.24, 957.97],
+  [722.50, -2.31, 958.03], [725.50, -2.37, 958.11], [728.50, -2.46, 958.21],
+  [731.50, -2.49, 958.29]
+]
+# Station, signed offset, return height over adjacent pavement
+uprights = [
+  [716.17, -1.86, 2.22], [719.21, -1.85, 2.10], [722.06, -1.89, 2.17],
+  [724.90, -2.16, 2.04], [728.06, -2.06, 2.13], [731.25, -2.19, 2.07]
+]
+step_m = 0.14
 
 [[median]]
 start = 4946
