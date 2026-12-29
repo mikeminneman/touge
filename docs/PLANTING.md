@@ -1,5 +1,34 @@
 # Roadside planting on the connected Skyline
 
+## Two banks on the full route
+
+[Ashinoko bank](http://127.0.0.1:8711/trackside.html?v=v1&take=ash&split=.24) · [Reverse view](http://127.0.0.1:8711/trackside.html?v=v1&take=reverse) · [Nagao start](http://127.0.0.1:8711/trackside.html?v=v1&take=start&split=.24) · [Fuji](http://127.0.0.1:8711/trackside.html?v=v1&take=north) · [Shakushi holdout](http://127.0.0.1:8711/trackside.html?v=v1&take=check&split=0)
+
+Choose **After** and ride uphill. At 5,537 m the low clumps interrupt a smooth bank on the left. Their forms still look isolated, especially above the lower cut at 5,597 m. On the other side of the route the start gains a higher canopy. Both comparisons keep Build 14's registered surface, camera and light. The right side uses the Build 15 plan. The browser approximates foliage with original artwork. The 13.997 km review distance starts on the approach. Planting windows use timed metres from the start gate.
+
+The corridor pass covers both Skyline roads wherever suitable evidence and clearance coincide. Two additional left banks use repeated lower laser returns under the crowns. At Nagao 71 sites passed in the first 120 timed metres. On Ashinoko 61 passed at 5,280–5,400 m. Each stood clear of the gutter, apron, posts, cables, buildings, island, fixture footprints and added forest. The candidate rejected 39 other plants on the four-corner test. Root checks do not model the full moving grass mesh. Inspect the upper and lower edges on steep terrain.
+
+| Build 14 trial | Low references | Added trees | Added nominal LOD0 triangles | Local plan bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Existing placements | 0 | 0 | 0 | 0 |
+| Lean | 1,416 | 9 | 78,573 | 103,766 |
+| Mixed | 4,799 | 9 | 288,833 | 344,560 |
+
+**Keep Lean for review.** Both keep all 132 bank sites. Mixed spends 210,260 more nominal triangles elsewhere. The comparable Build 11 to 12 package change for 1,390 low plants and nine extra trees was 730,448,038 to 730,641,574 bytes, an increase of 189 KiB. Merged triangles remained at 2,894,450. Plans, packages, network transfers and runtime allocations have different costs.
+
+Use a frozen unplanted Refined preview, its matched survey and routes, the same coverage cloud, and the two local ground and upper-return clouds. Substitute local paths for the variables. The cloud inputs use the project's survey frame and retain the source heights. Never replace a published review directory.
+
+```powershell
+uv run --frozen python integrations/visual_planting.py $manifest $preview $survey $plans --routes $routes --target "20674.4279348394" "-70886.67185253251" 3776 --cloud $wide --upper-cloud $nagao --bank 0 120 left $nagao --bank 5280 5400 left $ashinoko --stable-sites --check-feet --side left --stand -10 40 --cap 12 --tall --dual
+uv run --frozen python integrations/trackside_study.py $manifest $preview $survey $plans $destination --previous $earlierPreview
+```
+
+Omit `--previous` if there is no older forest in the identical terrain frame. The [crest](http://127.0.0.1:8711/trackside.html?v=v1&take=crest) and [return](http://127.0.0.1:8711/trackside.html?v=v1&take=edge&split=0) swap only the grove. Both keep the proposed planting. The lower edge is still visible around 405 m reverse. See [the forest study](DISTANT_FOREST.md).
+
+The selected plan file digest is `495ab1e0e4c4a736a0e28b5dd968eb44ee3184a22da62a06fa17adcc15299b00`. The site identity option uses local east, north and template to keep rotation stable when distant runs change. Comparing the Build 13 and 14 trials, all 1,413 unchanged sites kept their yaw even as the cable list changed. Three new sites passed near timed 6,610 m. The new key changes legacy rotations once. Keep both options off to reproduce the old recipe. Generate a fresh plan for every new registration.
+
+## Earlier single-bank comparison
+
 [Start bank](http://127.0.0.1:8711/fuji.html?view=12&plants=3&compare=cover&split=.22) · [Under the trees](http://127.0.0.1:8711/fuji.html?view=13&plants=3&compare=cover&split=0) · [Exit](http://127.0.0.1:8711/fuji.html?view=14&plants=3&compare=cover&split=.4) · [South toll](http://127.0.0.1:8711/fuji.html?view=9&plants=3&compare=cover&split=.5)
 
 **Keep the Lean native plan for a controlled drive.** Switch between Existing trees and Build 10 sites. Both halves keep the Build 9 road and illumination. The comparison approximates the stationary bonnet camera at the start with a 75° horizontal lens and 0.965 m eye height. Ride moves along the road. The browser draws original proxies at the intended positions. Scattered and Full pockets show a much larger pool of proposals before fitting game references. Their silhouettes and costs cannot represent the packaged options.

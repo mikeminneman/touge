@@ -81,6 +81,8 @@ void main(){
     rgb=mix(vec3(.295,.335,.183),vec3(.459,.402,.248),fallow);
     rgb=mix(rgb,vec3(.337,.291,.243),earth);
     rgb+=.25*rough+.10*near*(noise(p*26.)-.5);
+  } else if(kind==7) {
+    rgb=vec3(.397,.389,.352)+.07*(noise(p*4.)-.5)+.09*(noise(p*27.)-.5)*near;
   } else if(kind==3) {
     rgb=vec3(.86,.85,.79)*(.95+.1*noise(p*18.));
   } else if(kind==4) {
@@ -232,6 +234,14 @@ export async function scene(canvas,dir,index,update) {
     return data;
   }
   const paths=readPath(await load("path.bin",index.pathSha256),index);
+  const trackside=index.type==="trackside";
+  for(const version of Object.values(index.coatings?.versions??{})){
+    for(const {file,sha256} of Object.values(version.maps)){
+      if(textures.has(file))throw Error("Duplicate material file");
+      const bmp=await createImageBitmap(new Blob([await load(file,sha256)]));
+      textures.set(file,texture(bmp));bmp.close();
+    }
+  }
   const meshes=[];
   for(const spec of index.meshes){
     update("Reading "+spec.kind+" · "+(meshes.length+1)+" / "+index.meshes.length);
@@ -313,7 +323,7 @@ export async function scene(canvas,dir,index,update) {
     function mesh(m,tex=m.tex){
       gl.bindVertexArray(m.vao);
       gl.bindTexture(gl.TEXTURE_2D,tex||leaf);
-      gl.uniform1i(ground.kind,m.name==="markers"?4:m.name==="touge_apron"?6:({vista:0,road:1,ground:2,paint:3})[m.kind]??5);
+      gl.uniform1i(ground.kind,m.name==="markers"?4:m.name==="touge_apron"?6:({vista:0,road:1,ground:2,paint:3,lining:7})[m.kind]??5);
       if(m.kind==="paint"){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,2);}
       for(const [a,count,x,y,z,r] of m.ranges){
         if(!sees(x,y,z,r))continue;
@@ -322,28 +332,43 @@ export async function scene(canvas,dir,index,update) {
       }
       gl.disable(gl.POLYGON_OFFSET_FILL);gl.disable(gl.SCISSOR_TEST);
     }
-    // Identical camera, foreground, and lighting. Draw the snow comparison on
-    // the exact same terrain so only the recovered red-band information varies.
-    for(const m of meshes)if(!m.profile)mesh(m);
+    // Restrict only the layer under review to the relevant half of the canvas.
+    function half(m,left,texture=m.tex) {
+      const x=left?0:split, width=left?split:w-split;
+      if(!width)return;
+      gl.enable(gl.SCISSOR_TEST);gl.scissor(x,0,width,h);mesh(m,texture);
+    }
+    const finish=settings.compare==="finish";
+    const grove=settings.compare==="grove";
+    const maps=finish?index.coatings.versions[settings.finish].maps:{};
+    for(const m of meshes){
+      if(m.profile)continue;
+      if(m.name==="previous_grove"){if(grove)half(m,true);continue;}
+      if(grove&&m.name==="touge_grove"){half(m,false);continue;}
+      if(maps[m.name]){
+        half(m,true);half(m,false,textures.get(maps[m.name].file));
+      }else mesh(m);
+    }
     const find=id=>meshes.find(m=>m.profile===id);
     const snow=settings.compare==="snow";
-    if(split>0){
+    if(!trackside&&split>0){
       gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,split,h);
       if(snow)mesh(find("refined"),find("lean").tex);
       else mesh(find(settings.compare==="cover"?settings.profile:settings.compare));
     }
-    if(split<w){
+    if(!trackside&&split<w){
       gl.enable(gl.SCISSOR_TEST);gl.scissor(split,0,w-split,h);
       mesh(find(settings.profile));
     }
     gl.disable(gl.SCISSOR_TEST);
     apply(plants);gl.uniform1i(plants.aa,+aa);gl.bindTexture(gl.TEXTURE_2D,leaf);
+    const pairedPlants=!snow&&!finish&&!grove;
     for(const group of groups) {
       const {kind,cards,level,ranges}=group;
-      if(!groupVisible(level,settings.plants,settings.trees)||level&&!snow&&split===w)continue;
+      if(!groupVisible(level,settings.plants,settings.trees)||level&&pairedPlants&&split===w)continue;
       if(kind===5&&shade.enabled)continue;
       gl.uniform1i(plants.nativePlant,+(level===3));
-      if(level&&!snow){gl.enable(gl.SCISSOR_TEST);gl.scissor(split,0,w-split,h);}
+      if(level&&pairedPlants){gl.enable(gl.SCISSOR_TEST);gl.scissor(split,0,w-split,h);}
       if(kind===5){
         gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
       }else if(aa)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);

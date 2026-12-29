@@ -178,6 +178,9 @@ export const milestones = [
             ["4.83", "Find where the surveyed centre line breaks into dashes"],
             ["4.84", "Compare roadside posts and reflectors with mobile survey evidence"],
             ["4.85", "Register local game captures so each view is tied to its own verified build"],
+            ["4.86", "Find Lake Ashi sightlines from the driving lane and check the 3D views"],
+            ["4.87", "Measure display errors between terrain vertices near the road edge"],
+            ["4.88", "Check the channel and steep face below the bank at 5,597 m"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
@@ -234,6 +237,7 @@ export const milestones = [
           ["Material quality", [
             ["4.VQ.002", "[Visual] Compare two texture budgets against the original ridge for 4.29"],
             ["4.VQ.012", "[Visual] Compare muted regional relief, masonry and rail finishes over both Skylines"],
+            ["4.VQ.015", "[Visual] Trace the dark hillside boundary at Shakushi and test a local transition against Fuji"],
             ["4.VQ.006", "[Visual] Keep wall joints readable and soften repeating grain at the grid and wall exit"],
           ]],
           ["Scene detail", [

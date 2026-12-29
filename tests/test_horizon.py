@@ -140,6 +140,19 @@ def test_verify_horizon_rejects_wrong_counts_and_absent_water():
         adapter.verify(stage, report)
 
 
+def test_sightline_uses_the_same_registered_region_as_the_builder(monkeypatch):
+    stage = {
+        "id": "skylineReverse",
+        "validation": {"horizon": {"lake_sha256": "stale"}},
+    }
+    monkeypatch.setattr(adapter.terrain_ir, "_read", lambda _: (stage, None, None))
+    with pytest.raises(ValueError, match="Stale lake"):
+        adapter.sightlines(ROOT)
+    stage["id"] = "../skyline"
+    with pytest.raises(ValueError, match="Invalid stage"):
+        adapter.sightlines(ROOT)
+
+
 def test_sightline_can_be_blocked_on_either_side():
     def low(x, y):
         return np.ma.array(np.zeros_like(x))

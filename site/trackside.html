@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Along the Skyline · Touge</title>
+<link rel="stylesheet" href="fuji.css">
+<style>
+#brief{min-height:3.2em;color:var(--muted);max-width:84ch;margin:12px 0 0}
+#facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+#facts strong{display:block;font-size:20px;font-weight:550;color:var(--ink)}
+#facts span{color:var(--muted);font-size:12px}
+aside [hidden]{display:none}
+#scenes{margin-top:2px}
+#sources a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/#board"><svg width="34" viewBox="0 0 40 23" aria-hidden="true"><path d="M1 21 13 7l4 5L25 2l14 19M9 21l8-9m5-6 4 3 3-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg> TOUGE</a>
+  <span>FIELD STUDY &nbsp; / &nbsp; 04</span>
+  <nav><a href="pass.html?project=skyline&amp;layer=stage">Stage</a><a href="fuji.html?view=0&amp;plants=3">Fuji</a><a href="#sources">Sources</a></nav>
+</header>
+<main>
+  <div class="title"><div><span class="id">HAKONE &nbsp; / &nbsp; ASHINOKO</span><h1>Along the Skyline</h1></div><span class="length" id="length"></span></div>
+  <section class="work">
+    <section class="left">
+      <div id="viewer">
+        <canvas id="scene" aria-label="Paired driving view"></canvas>
+        <span class="tag before" id="before"></span><span class="tag after" id="after"></span>
+        <div id="divider"><b>‹›</b></div>
+        <input type="range" min="0" max="1000" value="320" id="split" aria-label="Before and after divider">
+        <div class="caption"><span id="name"></span><span id="bearing"></span></div>
+        <div id="status" role="status">Reading the checked stage…</div>
+      </div>
+      <div class="transport">
+        <button id="play">▶ Ride</button><input type="range" id="station" value="0" min="0" step=".1" aria-label="Road midpoint distance">
+        <input type="number" id="m" min="0" step=".1" aria-label="Station in metres"><small>m</small>
+      </div>
+      <div id="scenes" aria-label="Camera positions"></div>
+      <p id="brief"></p>
+    </section>
+    <aside>
+      <div class="sub">01 &nbsp; Compare</div>
+      <div class="options"><button id="old">Before</button><button id="both">Split</button><button id="new">After</button></div>
+      <label id="material" hidden>Finish<select id="finish"></select></label>
+      <div class="sub">02 &nbsp; Drive</div>
+      <div class="options"><button id="forward">Southbound</button><button id="reverse">Reverse</button><button id="reset">Reset</button></div>
+      <div id="sliders"></div>
+      <div class="row"><label><input id="trees" type="checkbox" checked> Trees</label><label><input id="shade" type="checkbox" checked> Shadows</label></div>
+      <div class="sub">03 &nbsp; Cost of this change</div>
+      <div id="facts"></div>
+      <div id="stats"></div>
+    </aside>
+  </section>
+  <section id="details">
+    <article><span class="id">THE MATCH</span><h2 id="heading">Same camera and light</h2><p id="method"></p></article>
+    <article><span class="id">THE LIMITS</span><h2>What to watch for</h2><p>Drag the divider or ride at 20 m/s. Check the roots, cable clearance and whether the bend stays readable. Positions come from the offline plan. Plants, lighting and road shading are browser approximations. The figures for triangles and draws below the controls describe the current browser view.</p></article>
+    <article id="sources"><span class="id">THE REFERENCE</span><h2>Looking across Hakone</h2><p><a href="https://commons.wikimedia.org/wiki/File:Ashinoko_Skyline_01.jpg">The cable and hillside</a> · Σ64, 12 September 2012, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. <a href="https://commons.wikimedia.org/wiki/File:Mount_Fuji_20101204.jpg">Fuji in December</a> · Batholith, public domain. Reference links only. Contains modified Copernicus Sentinel data 2023.</p></article>
+  </section>
+  <details><summary>Stage identity and credits</summary><div id="credits"></div></details>
+</main>
+<script type="module" src="trackside.js"></script>
+</body>
+</html>

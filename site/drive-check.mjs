@@ -65,6 +65,7 @@ export function gameViews(log,id){
 }
 const evidence={
   250:["forest/crest.png","How close is the distant tree line?"],
+  3675:["lake-b14.json","Where can you see Lake Ashi?"],
   4915:["drive/kojiri-inlet.png","See both openings in the mobile survey"],
   5760:["rails/index.html","Review the cable survey profiles"]
 };
@@ -111,7 +112,7 @@ function init(){
       const [path,title]=evidence[m];
       const url="generated/projects/skyline/"+path;
       proof.textContent=title+" ↗";
-      proof.href=url;
+      proof.href=path.startsWith("lake-")?"lake.html?b=14":url;
       fetch(url,{method:"HEAD"}).then(r=>{
         if(r.ok&&rows[current].guide_m===m)proof.hidden=false;
       }).catch(()=>{});

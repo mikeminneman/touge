@@ -1,0 +1,30 @@
+body{max-width:1280px}
+[hidden]{display:none!important}
+header{padding-bottom:17px;border-bottom:1px solid var(--line)}
+header small{color:var(--ember);font:600 13px ui-monospace,monospace}
+.heading{margin:17px 0}
+#angle,#summary,details,.axis{color:var(--muted);font-size:13px}
+#station{font-size:24px;margin-bottom:4px}
+nav a{padding-left:8px;font-size:14px}
+.plot{position:relative;height:clamp(155px,29vh,300px);border:1px solid #345054;background:#102225;border-radius:5px;overflow:hidden}
+.plot svg,.plot input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.plot input{cursor:ew-resize;opacity:0}
+.plot:focus-within{outline:2px solid var(--mint);outline-offset:3px}
+#ticks{stroke:#304449;stroke-width:1}
+#terrain,dl div:nth-child(1){--tone:#7987ae}
+#built,dl div:nth-child(2){--tone:#57b2cb}
+#trees,dl div:nth-child(3){--tone:#69dfb4}
+#ahead,dl div:nth-child(4){--tone:#ffad65}
+path{fill:var(--tone)}
+.axis{display:flex;justify-content:space-between;padding:6px 0}
+dl{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:18px 0 24px}
+dl div{padding-left:12px;border-left:3px solid var(--tone)}
+dt{font-size:13px;color:var(--tone)}
+dd{font-size:21px;margin:4px 0 0}
+#jumps{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+#jumps button{text-align:left;padding:9px 13px;flex:1 0 128px}
+#jumps small{display:block;color:inherit;font-weight:400;opacity:.9;margin-top:3px}
+details{padding-top:12px;margin:18px 0;border-top:1px solid var(--line)}
+summary{cursor:pointer;color:var(--mint)}
+details p{max-width:98ch;line-height:1.6;margin-top:10px;overflow-wrap:anywhere}
+@media(max-width:670px){dl{grid-template-columns:1fr 1fr}.axis{font-size:10px}#jumps button{flex-basis:40%}}

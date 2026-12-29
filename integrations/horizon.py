@@ -488,10 +488,18 @@ def sightlines(target):
     import trimesh
     from matplotlib import tri
 
+    from touge.project import region_path
+
     stage, doc, data = terrain_ir._read(target)
     metadata = stage["validation"]["horizon"]
     name = stage["id"].removesuffix("Reverse")
-    source = Path(__file__).resolve().parents[1] / "routes" / (name + ".lake.geojson")
+    _require(
+        name and Path(name).name == name and name not in (".", ".."),
+        "Invalid stage name",
+    )
+    source = region_path(
+        Path(__file__).resolve().parents[1] / "routes" / name, ".lake.geojson"
+    )
     _require(
         hashlib.sha256(source.read_bytes()).hexdigest() == metadata["lake_sha256"]
         and hashlib.sha256((target / VISTA).read_bytes()).hexdigest()

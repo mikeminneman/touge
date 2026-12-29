@@ -134,7 +134,7 @@ export function compileScene(gl, vertex, fragment) {
 }
 
 // A deterministic canopy proxy only. No host tree geometry or assets.
-function trees(rows) {
+export function trees(rows) {
   const wood=[], leaf=[], woodFaces=[], leafFaces=[];
   let seed=819;
   const rnd=()=> (seed = Math.imul(seed,1664525)+1013904223 >>> 0)/4294967296;

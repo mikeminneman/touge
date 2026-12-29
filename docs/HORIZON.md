@@ -194,3 +194,16 @@ check opens the GLB, checks every UV and verifies the two files' digests.
 It fails when the model cannot reproduce both counts or
 a removed face extends beyond the survey. A discrepancy requires review of the
 actual ground footprint and upstream configuration before interpreting the result.
+
+## Water sightlines along the full stage
+
+The [Lake Ashi chart](http://127.0.0.1:8711/lake.html?b=14) reads a numbered private visual archive and the matching ride. The camera follows the fitted road at roughly 10 m intervals. Open a selected guide station in the archived scene to compare what the driver sees with the view turned towards the average visible direction.
+
+```powershell
+node scripts/lake_views.mjs skyline b14 site/generated/projects/skyline/lake-b14.json
+node --test site/lake.test.mjs
+```
+
+Choose a fresh filename for a new archive. The script checks the origin, frame and individual mesh hashes. Finite, two-sided rays run from each eye to a 100 m grid on the triangulated lake. The first test includes road and terrain. Then add markers, cables, buildings and fixtures, followed by distant crowns, trees and low plants. The last count applies an 81° horizontal lens in a 16∶9 frame with a 6° downward tilt relative to road grade. The eye is 1.4 m above the road midpoint height and 1.45 m left of centre. These are viewer coordinates and proxies. The earlier Python `--sightlines` check uses bare terrain and a separate 180 m grid.
+
+In Build 14, 288 of 1,346 cameras had an opening to at least one water sample through terrain alone, 286 after structures and 274 after vegetation. Only 90 had water inside the forward lens. At guide 11,690.553 m, 130 samples fell inside that lens. At 13,792.567 m, 529 were visible but all required looking away from the forward direction. Counts are samples, not the fraction of the screen filled by water. Visible area in the game depends on the actual camera, native foliage, weather, rasterization and draw distance.

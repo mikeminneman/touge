@@ -115,9 +115,10 @@
     "4.VQ.009": "done",
     "4.VQ.010": "done",
     "4.VQ.011": "done",
-    "4.VQ.012": "todo",
-    "4.VQ.013": "active",
+    "4.VQ.012": "active",
+    "4.VQ.013": "done",
     "4.VQ.014": "todo",
+    "4.VQ.015": "todo",
     "4.2": "active",
     "4.3": "done",
     "4.4": "active",
@@ -156,9 +157,24 @@
     "4.82": "active",
     "4.83": "active",
     "4.84": "active",
-    "4.85": "done"
+    "4.85": "done",
+    "4.86": "done",
+    "4.87": "active",
+    "4.88": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "Lake Ashi from the left lane",
+      "text": "Build 14 has 90 forward camera positions with some open water in a 1,346-position check. Open the lake chart at 11,691 m to see the descent. The drive preview uses approximate trees. At 5,597 m, a separate survey check found a deep channel missing from both ground surfaces. We are also comparing the displayed and physical shoulders between their vertices."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-28",
+      "title": "[Visual] Two planted banks and a softer crest · 4.VQ.013",
+      "text": "Along the Skyline compares the Build 15 proposal with unplanted Build 14. Look left at 5,537 m on Ashinoko or at the start. The Lean plan keeps 1,416 low plants and nine extra trees. Its checks screen 16,797 eye positions for Fuji. Nagao crest switches only the distant forest. At 9,473 m reverse, a dark boundary cuts across the hillside. Check the regional texture and grass transition there after the wall and cable study. In-game appearance is still pending."
+    },
     {
       "milestone": 4,
       "date": "2026-12-28",
@@ -495,10 +511,18 @@
     },
     {
       "milestone": 4,
+      "title": "Lake Ashi · openings along the route",
+      "src": "lake.html?b=14",
+      "type": "iframe",
+      "requires": "generated/projects/skyline/lake-b14.json",
+      "caption": "Drag along the route to see where the water comes into view. Open the same spot in the archived 3D scene, looking ahead or towards the lake. Terrain, roadside objects and vegetation have separate counts."
+    },
+    {
+      "milestone": 4,
       "title": "Nagao · ridge and forest",
       "src": "generated/projects/skyline/forest/crest.png",
       "type": "image",
-      "caption": "The upper returns and forest mesh share a survey. Read the gap in image pixels at the fitted starting camera. The comparison excludes foreground trees, weather and lighting. The first forest edge still looks too steep."
+      "caption": "The upper returns and forest mesh share a survey. Read the gap in image pixels at the fitted starting camera. The current forest gives up a little height at the outer edges to reduce vertical stretching. Foreground trees, weather and lighting are excluded."
     },
     {
       "milestone": 4,
@@ -748,6 +772,14 @@
       "type": "iframe",
       "caption": "Drag the divider or ride from the cable toward the runoff. Compare grass and mixed scrub, then look right at 411 m and switch the valley map separately. WebGL proposals only. Contains modified Copernicus Sentinel data 2023.",
       "requires": "generated/verge/v2/sites.json"
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Along the Skyline · Two banks and a forest edge",
+      "src": "trackside.html?v=v1&take=ash&split=.24",
+      "type": "iframe",
+      "caption": "Drag across the grass patches on the left. Choose Start bank for the nine extra crowns, Nagao crest for the distant forest, or Northbound for Fuji. Ride moves the same camera through both versions. The plants are browser stand-ins. Contains modified Copernicus Sentinel data 2023.",
+      "requires": "generated/trackside/v1/index.json"
     },
     {
       "milestone": 4,

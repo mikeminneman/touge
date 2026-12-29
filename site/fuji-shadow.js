@@ -94,7 +94,7 @@ export function shadowMap(gl,plantVs,project,leaf,meshes,groups) {
     gl.uniform3fv(placed,center);
     const near=(x,y,z,r)=>Math.hypot(center[0]-x,center[1]-y,center[2]-z)<100+r;
     for(const m of meshes){
-      if(m.profile||m.kind==="paint"||m.name==="touge_apron")continue;
+      if(m.profile||m.kind==="vista"||m.kind==="paint"||m.name==="touge_apron")continue;
       gl.bindVertexArray(m.vao);
       for(const [i,n,x,y,z,r] of m.ranges)if(near(x,y,z,r)){
         gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,i*4);
@@ -118,7 +118,8 @@ export function shadowMap(gl,plantVs,project,leaf,meshes,groups) {
   function update(pose,settings){
     calls=0;triangles=0;
     const enabled=available&&settings.shadows;
-    const snow=settings.compare==="snow",before=settings.split>0&&!snow;
+    const fixed=["snow","finish","grove"].includes(settings.compare);
+    const before=settings.split>0&&!fixed;
     if(enabled){
       // Project the anchor itself onto whole shadow texels to avoid crawl.
       const w=[.29,-.51,.805],u=[.51,.29,0];
@@ -134,7 +135,7 @@ export function shadowMap(gl,plantVs,project,leaf,meshes,groups) {
       gl.disable(gl.SCISSOR_TEST);gl.depthMask(true);
       gl.activeTexture(gl.TEXTURE0);
       if(before)cast(a,settings,0);
-      if(settings.split<1||snow)cast(b,settings,settings.plants);
+      if(settings.split<1||fixed)cast(b,settings,settings.plants);
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     }
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,before?a.texture:b.texture);

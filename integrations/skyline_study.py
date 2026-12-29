@@ -64,10 +64,10 @@ def write_mesh(out, spec, v, i):
     }
 
 
-def copy_scene(index, folder, out):
+def copy_scene(index, folder, out, *, keep_vistas=False):
     scene = []
     for layer in index["meshes"]:
-        if layer["kind"] == "vista":
+        if not keep_vistas and layer["kind"] == "vista":
             continue  # both comparison surfaces are checked against the prepared GLB
         name = layer["file"]
         path = folder / name

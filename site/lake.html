@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touge · Lake Ashi sightlines</title>
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="lake.css">
+<script type="module" src="lake.mjs"></script>
+</head>
+<body>
+<header>
+ <div><a id="back" href="index.html#m/4" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; MILESTONE 04 ↗</a>
+ <h1>Where can you see Lake Ashi?</h1></div>
+ <div class="line"><small id="archive"></small><a href="drive-check.html">Drive log ↗</a></div>
+</header>
+<p id="loading" role="status">Checking the private archive…</p>
+<main hidden>
+ <div class="line heading">
+  <div><h2 id="station"></h2><p id="angle"></p></div>
+  <nav aria-label="Camera">
+   <button id="front" aria-pressed="true">Look ahead</button>
+   <button id="lake" aria-pressed="false">Turn to lake</button>
+   <a id="scene" target="_blank" rel="noopener">Open 3D ↗</a>
+  </nav>
+ </div>
+ <div class="plot">
+  <svg viewBox="0 0 1400 250" preserveAspectRatio="none" role="img" aria-label="Open sightlines from Nagao to the finish">
+   <g id="ticks"></g>
+   <path id="terrain"/><path id="built"/><path id="trees"/><path id="ahead"/>
+   <line id="cursor" y1="0" y2="250" stroke="white" stroke-width="1.5"/>
+  </svg>
+  <input id="scrub" type="range" min="0" step="1" aria-label="Drive along the route">
+ </div>
+ <div class="axis"><span>Nagao</span><span>2 km</span><span>4 km</span><span>6 km</span><span>8 km</span><span>10 km</span><span>12 km</span><span>14 km</span></div>
+ <dl>
+  <div><dt>Terrain alone</dt><dd id="groundCount"></dd></div>
+  <div><dt>With roadside objects</dt><dd id="builtCount"></dd></div>
+  <div><dt>With vegetation</dt><dd id="visibleCount"></dd></div>
+  <div><dt>In forward view</dt><dd id="frontCount"></dd></div>
+ </dl>
+ <div class="line"><h2>Openings along the route</h2><p id="summary"></p></div>
+ <div id="jumps" role="group" aria-label="Go to a lake opening"></div>
+ <details>
+  <summary>How to read these measurements</summary>
+  <p id="method"></p>
+  <p>Each layer includes the obstacles in the previous layer. Vegetation uses opaque stand-ins. An open ray can reach a distant speck of water. Counts measure sampled points on the lake, so they cannot predict the size of the lake on screen. The preview window can be wider or narrower than the test camera. Game models, draw distance and weather may change the view.</p>
+  <p id="credit"></p>
+ </details>
+</main>
+</body>
+</html>
