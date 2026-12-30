@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Touge · GeoTIFF road preview</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="geotiff.css">
+  <script type="module" src="geotiff.mjs"></script>
+</head>
+<body>
+  <header>
+    <a id="back" href="index.html#m/5" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; ROUTE GENERATOR ↗</a>
+    <span>GeoTIFF road preview &nbsp; <a hidden id="ride">3D road view ↗</a></span>
+  </header>
+  <main>
+    <p id="messageText" role="status">Loading the local road…</p>
+    <noscript>Enable JavaScript to inspect the route.</noscript>
+    <section id="missing" hidden>
+      <h1>Open a local project</h1>
+      <p>From the repository root, generate the sample road or refresh your own project. Then open its preview here.</p>
+      <pre>uv run --frozen touge geotiff --example --site</pre>
+      <pre id="command">uv run --frozen touge generate --project ID --site</pre>
+      <form>
+        <label>Project ID <input name="project" id="project" pattern="[A-Za-z0-9_\-]+" required value="ridge-demo"></label>
+        <button>Open preview</button>
+      </form>
+    </section>
+    <article hidden>
+      <div class="line heading">
+        <h1 id="name"></h1>
+        <p><strong id="timed"></strong> timed &nbsp; / &nbsp; <span id="total"></span> total</p>
+      </div>
+      <div class="workspace">
+        <figure>
+          <div class="line"><h2>Route plan</h2><span id="crs"></span></div>
+          <svg id="plan" role="img" aria-label="Route from above with grid north up. The timed section is solid and the approach and runoff are dashed."></svg>
+          <p id="coordinates"></p>
+          <div class="line key"><span>Timed section</span><span>Approach and runoff</span></div>
+        </figure>
+        <section class="inspect">
+          <dl class="line" aria-label="Selected position">
+            <div><dt>Distance</dt><dd id="metres"></dd></div>
+            <div><dt>Elevation</dt><dd id="elevation"></dd></div>
+            <div><dt>Grade</dt><dd id="grade"></dd></div>
+          </dl>
+          <div class="line"><h2>Elevation profile</h2><a id="permalink">Link to this point</a></div>
+          <svg id="profile" role="img" aria-label="Height in metres against distance from the beginning of the route in metres"></svg>
+          <p id="comparison" hidden>Ground <strong id="ground"></strong> · Road minus ground <strong id="delta"></strong></p>
+          <label for="station-slider">Distance from the beginning of the route</label>
+          <input id="station-slider" type="range" min="0" step="any">
+          <div id="gates" role="group" aria-label="Jump to a timing gate"></div>
+          <p id="hint">Click or tap either plot to keep a point. Use the slider to step along the road. Grade compares heights up to 5 m each side of the point.</p>
+        </section>
+      </div>
+      <div class="notes">
+        <section>
+          <h2>Check before building</h2>
+          <p>The model <span id="fit">uses the ground height at the centreline</span> and assumes a level cross-section <strong id="width"></strong> wide. Check the alignment, bridges and steep changes in QGIS. This preview cannot confirm a drive in game.</p>
+          <ul id="warnings"></ul>
+        </section>
+        <section>
+          <h2>Sources and units</h2>
+          <dl>
+            <div><dt>Guide</dt><dd id="guide"></dd></div>
+            <div><dt>Terrain</dt><dd id="terrain"></dd></div>
+            <div><dt>Pixel size</dt><dd id="resolution"></dd></div>
+            <div><dt>Height datum</dt><dd id="vertical"></dd></div>
+          </dl>
+        </section>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field comparison · Touge</title>
+<link rel="stylesheet" href="fieldmatch.css">
+<script type="module" src="fieldmatch.mjs"></script>
+</head>
+<body>
+<main>
+<header><a target="_top" href="index.html#m/4">峠 &nbsp; TOUGE &nbsp; / &nbsp; ASHINOKO SKYLINE</a><span>VEGETATION STUDY &nbsp; · &nbsp; 04</span></header>
+<div class="mast"><h1>Field <i>comparison</i></h1>
+<nav aria-label="Studies">
+<a id="stills" href="?study=stills">Minami stills</a><a id="drive" href="?study=drive">Road reference</a><a id="video" href="?study=video">Video test</a><a id="result" href="?study=result">Density trial</a><a id="models" href="?study=models">Model checks</a><a id="photos" href="?study=photos">Photos</a>
+</nav></div>
+<div class="toolbar">
+<div class="block"><button id="back" aria-label="Previous view">←</button><select id="view" aria-label="View"></select><button id="next" aria-label="Next view">→</button></div>
+<span id="station"></span>
+<select id="variant" aria-label="Treatment"></select>
+</div>
+<div id="error" role="alert" hidden></div>
+<section class="pair" id="pair">
+<figure id="panelA"><canvas id="a" width="960" height="540"></canvas><div id="player" hidden></div><figcaption id="first"></figcaption></figure>
+<figure><canvas id="b" width="960" height="540"></canvas><figcaption id="second"></figcaption></figure>
+</section>
+<section class="analysis">
+<div id="map">
+<div class="row"><h2 id="mapTitle">Coverage differences</h2><button id="zoom">Inspect at 2×</button></div>
+<canvas id="heat" width="960" height="540" aria-label="Field comparison map"></canvas>
+<div id="legend"></div><div id="sample">Move over the map for details.</div>
+<div id="structure">
+<h3>Vertical extent of visible plants</h3>
+<canvas id="profile" width="960" height="170" aria-label="Vertical extent of plants in each image strip"></canvas>
+<div id="keys"><span id="refKey">Reference</span><span id="ueKey">Selected treatment</span></div>
+<p id="extent"></p>
+</div>
+</div>
+<article>
+<div id="eyebrow"></div><h2 id="headline"></h2>
+<p id="explain"></p><div id="numbers"></div>
+<div id="score"></div><div id="patches" hidden></div><p id="caveat"></p>
+<div id="links"></div>
+</article>
+</section>
+<footer>Local evaluation · Unreal Engine 5.6.1 · SegFormer B0 / B1 on ADE20K · Original plant art by Touge<br>
+Processed by Touge from 静岡県 VIRTUAL SHIZUOKA FY2019 via AIGID, CC BY 4.0 · 現存植生図2024 (環境省生物多様性センター) · © OpenStreetMap contributors</footer>
+</main>
+</body></html>

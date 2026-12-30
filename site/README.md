@@ -4,6 +4,8 @@ From the repository root, start the loopback-only server with `uv run python scr
 
 ## Following a build
 
+[GeoTIFF road preview](http://127.0.0.1:8711/geotiff.html?project=ridge-demo) links the north-up plan to an elevation profile. Select a gate, click a point or use the slider and arrow keys. The synthetic example comes from `uv run --frozen touge geotiff --example --site`. For your own files, see the [QGIS guide](../docs/GEOTIFF.md). Only the sample positions, credits and report go to the local site. Run `node --test site/geotiff.test.mjs` to check the viewer.
+
 [Stage preview](http://127.0.0.1:8711/stage.html?grade=violet) loads the private geometry and generated textures into WebGL 2. [Compare both drives](http://127.0.0.1:8711/stage.html?view=drives&shot=5) or [match the camera](http://127.0.0.1:8711/stage.html?view=match&shot=5). See [export, calibration and controls](../docs/STAGE_PREVIEW.md).
 
 [Drive review](http://127.0.0.1:8711/drive.html) pairs private screenshots with two guardrail tracks. The lower track represents prepared geometry. See [baseline capture and refresh](../docs/DRIVE_REVIEW.md). [Satellite](http://127.0.0.1:8711/roadside.html#satellite) shows the decoded distant material and overlap statistics. Contains modified Copernicus Sentinel data 2023. See [input and quality checks](../docs/SATELLITE.md).

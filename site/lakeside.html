@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lake Ashi · Hillside study | Touge</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#152f2e;--pine:#145947;--line:#c3cfc5;--muted:#506560}
+body{margin:0 auto;max-width:clamp(930px,calc((100vh - 215px)*1.7778),1360px);background:#f3f4ef;color:var(--ink);font:15px/1.45 "Segoe UI",sans-serif;padding:17px 2.2% 32px}
+a{color:var(--pine);text-underline-offset:3px}
+header,nav,.strip,.controls,.choices,footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header,.strip,footer{justify-content:space-between}
+header{margin-bottom:13px}
+header span{color:var(--pine);font-weight:650;letter-spacing:.16em;font-size:11px;text-transform:uppercase}
+header nav{gap:17px;font-size:14px}
+h1{font:normal clamp(28px,3.1vw,42px)/1.12 Georgia,serif;margin:2px 0}
+fieldset{margin:0;padding:0;min-width:0;border:0}
+button{color:var(--ink);background:transparent;line-height:1.25;font-family:inherit;font-size:14px;font-weight:600;padding:8px 13px;border:1px solid var(--line);border-radius:6px;cursor:pointer;transition:background .1s}
+button:hover{border-color:var(--pine);background:#e2e9df}
+button[aria-pressed=true],#ride{background:var(--pine);color:white;border-color:var(--pine)}
+button:disabled{opacity:.62;cursor:wait}
+.choices{gap:0;border-radius:6px;flex-wrap:nowrap}
+.choices button{border-radius:0}
+.choices button+button{border-left:none}
+.choices button:first-child{border-radius:6px 0 0 6px}
+.choices button:last-child{border-radius:0 6px 6px 0}
+figure{margin:10px 0 11px;position:relative;background:linear-gradient(#627e9c,#bec9d6 47%,#b0b3bd 63%,#8e95a6);border-radius:9px;overflow:hidden;isolation:isolate;aspect-ratio:16/9;--cut:50%}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#divider{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;appearance:none;touch-action:pan-y}
+#divider::-webkit-slider-thumb{appearance:none;width:1px;height:100%}
+figure:focus-within{outline:3px solid #1e7869;outline-offset:3px}
+#old,#after,figcaption,#status{position:absolute;color:white;background:#102623dc;padding:6px 10px;border-radius:5px;font-size:13px;letter-spacing:.01em}
+#old{left:14px;top:14px}#after{right:14px;top:14px}
+figcaption{bottom:14px;left:14px;font-variant-numeric:tabular-nums}
+#bearing{opacity:.8;margin-left:9px;border-left:1px solid #ffffff57;padding-left:9px}
+#line{position:absolute;background:#fff;top:0;bottom:0;left:var(--cut);width:2px;transform:translateX(-1px);box-shadow:0 0 4px #14241f55}
+#line::after{content:"‹  ›";display:block;white-space:pre;text-align:center;position:absolute;top:76%;transform:translate(-50%,-50%);left:50%;border-radius:50%;background:white;font:600 20px/36px "Segoe UI",sans-serif;width:36px;height:36px;box-shadow:0 3px 10px #0c2a3655}
+#status{top:45%;left:50%;transform:translate(-50%,-50%);max-width:85%;text-align:center}
+.controls input{min-width:40px;flex:1;accent-color:var(--pine);cursor:pointer}
+.controls{flex-wrap:nowrap}
+#ride{min-width:73px}
+small,footer,details{font-size:14px;color:var(--muted)}
+details{border-top:1px solid var(--line);margin:15px 0 8px;padding-top:10px}
+summary{cursor:pointer;color:var(--pine);font-weight:600}
+p{max-width:94ch;margin:9px 0}
+#cost{font-variant-numeric:tabular-nums}
+.budget{font-size:14px;margin:15px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+footer{margin:14px 0}
+@media(max-width:830px){body{padding:12px 12px 30px}button{font-size:13px;padding:7px 9px}header nav{font-size:13px;gap:12px}.strip nav{gap:4px}#bearing{display:none}#old,#after,figcaption{font-size:11px;padding:4px 7px}#after{right:8px;top:8px}#old{left:8px;top:8px}figcaption{bottom:8px;left:8px}#line::after{width:28px;height:28px;font:600 16px/28px sans-serif}.budget{gap:7px;margin:10px 0}.controls{gap:5px}#ride{min-width:56px}}
+</style>
+<header>
+  <div><span>Touge &nbsp; / &nbsp; Ashinoko Skyline &nbsp; · &nbsp; 4.VQ.031</span><h1>The slope above Lake Ashi</h1></div>
+  <nav><a href="ashi.html?view=south&amp;tone=deep">Deep Blue water</a><a href="pass.html?project=skyline&amp;map=0&amp;layer=reference&amp;vs=43&amp;m=12202&amp;pitch=0&amp;yaw=-66">Stage viewer ↗</a></nav>
+</header>
+<fieldset disabled id="tools">
+  <div class="strip">
+    <nav aria-label="Viewpoint">
+      <button data-view="detail" aria-pressed="true">Hillside</button><button data-view="wide">Driver view</button><button data-view="approach">Approach</button><button data-view="exit">Exit</button><button data-view="shore">Lake check</button>
+    </nav>
+    <div class="choices" role="group" aria-label="Comparison">
+      <button data-split="100">Before</button><button data-split="50" aria-pressed="true">Split</button><button data-split="0">After</button>
+    </div>
+  </div>
+  <figure id="picture">
+    <canvas id="hill" width="1280" height="720" aria-label="Skyline terrain with survey-based forest colour"></canvas>
+    <canvas id="before" width="1280" height="720" aria-hidden="true"></canvas>
+    <div id="old">Build 43</div><div id="after">Canopy detail</div>
+    <figcaption><b id="distance">12,202 m</b><span id="bearing"></span></figcaption>
+    <div id="line"></div>
+    <input type="range" id="divider" min="0" max="100" step=".1" value="50" aria-label="Drag to reveal the original hillside">
+    <div id="status" role="status">Checking the stage and survey…</div>
+  </figure>
+  <div class="controls">
+    <button id="ride">Ride</button><input type="range" min="-40" max="40" step=".1" value="0" id="travel" aria-label="Travel along the road in metres from viewpoint"><button id="reset">Recenter</button><button id="shade" aria-pressed="false">Crest shade</button>
+  </div>
+  <div class="budget">
+    <b>Detail</b>
+    <div class="choices" role="group" aria-label="Texture resolution">
+      <button data-size="256">256</button><button data-size="512" aria-pressed="true">512</button><button data-size="1024">1024</button>
+    </div>
+    <small>BC1 · <span id="cost">174,904 bytes</span> · No extra triangles</small>
+  </div>
+</fieldset>
+<small>Drag across the view or hold <strong>O</strong> for the original. Both sides use Deep Blue. Driver view opens the original wide angle with the dark slope on the right.</small>
+<details>
+  <summary>How the hillside was made</summary>
+  <p>From the left seat, a patch almost 200 m away looked like a flat dark wall. The original regional image gave a 240 × 46 pixel crop just nine texture samples. The new material uses heights from the 2019 airborne survey to locate the crowns. The light on the leaves and the fine branching are estimates.</p>
+  <p>Hillside, Approach and Exit follow one point on the slope as you ride. Driver view keeps the camera at −66° to the road. Lake check faces left at 11,691 m to check that the open water stays visible. The experiment leaves the lake outline, skyline, tree positions, road and collision surfaces in place. It would need one extra material section. This local WebGL study approximates in-game lighting.</p>
+  <p>The straight grass edge belongs to a nearer ridge about 50 m away. Crest shade adds dappled ground colour where the survey recorded overhead cover. It uses a separate 64 KiB browser mask. All nine shrub candidates here risked obscuring lake views and were excluded.</p>
+  <p>出典：静岡県 VIRTUAL SHIZUOKA（静岡県3次元点群データ）を加工して作成。 FY2019 LP Ground 08MF9184 and 08MF9194 via <a href="https://registry.opendata.aws/virtual_shizuoka/">AIGID</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Contains modified Copernicus Sentinel data 2023. USGS SRTM via <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen</a>. Lake and route © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL.</p>
+</details>
+<script type="module" src="lakeside.mjs"></script>
+</html>

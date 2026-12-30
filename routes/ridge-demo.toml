@@ -1,0 +1,12 @@
+[geotiff]
+credit = "Touge synthetic test surface. No real LiDAR."
+vertical = "Synthetic local datum in metres"
+
+[section]
+start = 0
+width = 5.5
+
+[stage]
+name = "Ridge Road · Synthetic example"
+country = "IM"
+route_credit = "Touge synthetic guide. No real road."

@@ -20,6 +20,30 @@
     }
   ],
   "status": {
+    "4.CE.001": "done",
+    "4.CE.002": "done",
+    "4.CE.003": "done",
+    "4.CE.004": "done",
+    "4.CE.005": "done",
+    "4.CE.006": "todo",
+    "4.CE.007": "done",
+    "4.CE.008": "done",
+    "4.CE.009": "done",
+    "4.CE.010": "done",
+    "4.CE.011": "done",
+    "4.CE.012": "done",
+    "4.CE.013": "done",
+    "4.VG.001": "done",
+    "4.VG.002": "done",
+    "4.VG.003": "done",
+    "4.VG.004": "done",
+    "4.VG.005": "done",
+    "4.VG.006": "todo",
+    "4.VG.007": "done",
+    "4.VG.008": "done",
+    "4.VG.009": "active",
+    "4.VG.010": "done",
+    "4.VG.011": "done",
     "4.VG.012": "done",
     "4.VG.013": "done",
     "4.VG.014": "done",
@@ -48,6 +72,19 @@
     "4.VG.037": "done",
     "4.VG.038": "todo",
     "4.VG.039": "active",
+    "4.VG.040": "done",
+    "4.VG.041": "active",
+    "4.VG.042": "done",
+    "4.VG.043": "done",
+    "4.VG.044": "done",
+    "4.VG.045": "done",
+    "4.VG.046": "done",
+    "4.VG.047": "done",
+    "4.VG.048": "active",
+    "4.VG.049": "todo",
+    "4.VG.050": "done",
+    "4.VG.051": "done",
+    "4.VG.052": "todo",
     "1.1": "done",
     "1.2": "done",
     "1.3": "done",
@@ -98,6 +135,9 @@
     "5.6": "done",
     "5.7": "done",
     "5.8": "done",
+    "5.9": "done",
+    "5.10": "active",
+    "5.11": "done",
     "4.16": "active",
     "4.17": "done",
     "4.18": "done",
@@ -243,6 +283,28 @@
     "4.133": "done",
     "4.134": "blocked",
     "4.VQ.022": "done",
+    "4.VQ.023": "done",
+    "4.VQ.024": "todo",
+    "4.VQ.025": "done",
+    "4.VQ.026": "done",
+    "4.VQ.027": "done",
+    "4.VQ.028": "active",
+    "4.VQ.029": "done",
+    "4.VQ.030": "done",
+    "4.VQ.031": "done",
+    "4.VQ.032": "done",
+    "4.VQ.033": "done",
+    "4.VQ.034": "done",
+    "4.VQ.035": "done",
+    "4.VQ.036": "done",
+    "4.VQ.037": "done",
+    "4.VQ.038": "done",
+    "4.VQ.039": "done",
+    "4.VQ.040": "done",
+    "4.VQ.041": "done",
+    "4.VQ.042": "done",
+    "4.VQ.043": "done",
+    "4.VQ.044": "done",
     "4.135": "done",
     "4.136": "done",
     "4.137": "blocked",
@@ -307,18 +369,6 @@
     "4.196": "done",
     "4.197": "todo",
     "4.198": "done",
-    "4.VQ.033": "done",
-    "4.VQ.034": "done",
-    "4.VQ.035": "done",
-    "4.VQ.036": "done",
-    "4.VQ.037": "done",
-    "4.VQ.038": "done",
-    "4.VQ.039": "done",
-    "4.VQ.040": "done",
-    "4.VQ.041": "done",
-    "4.VQ.042": "done",
-    "4.VQ.043": "done",
-    "4.VQ.044": "done",
     "4.199": "done",
     "4.200": "done",
     "4.201": "done",
@@ -334,20 +384,50 @@
     {
       "milestone": 4,
       "date": "2026-12-29",
-      "title": "[Visual] Ground on the whole route · 4.VQ.033–044",
-      "text": "Reviewed 1,124 matched camera pairs across 141 intervals. Balanced uses one 512 map for eight woodland slopes. Bank foot darkens the verge at 5,948 m and left five control views pixel-identical, including Fuji and the lake. The angular ground edge remains. Seven independent sections kept all 138,422 road contacts unchanged. Two elevation-only projects withheld cover. On the local GPU, 95% of Balanced draws finished within 12.1 ms, compared with 12.7 ms for the base. The ranges overlap. Browser only. The drive check remains open under 4.VQ.028 and 4.197. Native material support needs review under 4.VQ.045."
-    },
-    {
-      "milestone": 4,
-      "date": "2026-12-29",
       "title": "Checked all 27 rally footprints against vegetation · 4.198",
       "text": "The survey had used brush height as its radius. Correcting the order changed 16 readings. The closest brush is 0.775 m from a padded crew position at the start. All 27 footprints pass, and all 31 people and props keep the same positions. No reinstall needed. The drive check remains open under 4.197."
     },
     {
       "milestone": 4,
       "date": "2026-12-29",
+      "title": "[Visual] Ground on the whole route · 4.VQ.033–044",
+      "text": "Reviewed 1,124 matched camera pairs across 141 intervals. Balanced uses one 512 map for eight woodland slopes. Bank foot darkens the verge at 5,948 m and left five control views pixel-identical, including Fuji and the lake. The angular ground edge remains. Seven independent sections kept all 138,422 road contacts unchanged. Two elevation-only projects withheld cover. On the local GPU, 95% of Balanced draws finished within 12.1 ms, compared with 12.7 ms for the base. The ranges overlap. Browser only. The drive check remains open under 4.VQ.028 and 4.197. Native material support needs review under 4.VQ.045."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Minami · First real stills · 4.VG.041, .048, .050–052",
+      "text": "Five Creative Commons stills from Japan Riding, Food and Sightseeing now have separate masks and 20 marked samples. At 36:40 both models see vegetation on 98.4% of the left bank sample. At 36:45 they leave 92.1% of a straw-colored mat uncertain. Preserve the low cover. Four red bands across seven driver views rule out a direct overlay. Camera calibration remains open. All 3,457 main Python, 25 vision and 282 dashboard tests passed. No movie download, new planting or game changes."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
       "title": "Installed · Rally crews, buildings and Deep Blue · 4.191–197",
       "text": "Look for the crews and timing equipment at Nagao. Check the five revised buildings and the raised Hakone lettering. A security car and two crew stand on the left at Lake View near 10.71 km. More crew are at the flying finish and the stop beyond. The 31 event references, 21,782 grass patches and both detailed stations are in the same verified install. Rock faces are darker and the lake is Deep Blue. The two most conspicuous jagged banks still need work. The parked car is over a grass material. In-game visibility, shadows and performance await a drive."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Five buildings, Hakone lettering and the Lake View bay · 4.CE.012–013",
+      "text": "The native building pass adds 14,134 triangles across four of the existing 39 slots. The security car sits in a surveyed angled bay to the left at 10.711 km timed. The two crew footprints clear paint by 2.44 and 2.31 m. All 2,538 driver segments and 93 nominated replay lines clear the group. The 334-face parking finish remains separate. The stage retains grass beneath the car. Check the bay, tyres, crew and lettering on a drive under 4.197. All 46 focused Python tests and the Minami notebook check passed."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Minami · Camera and low cover experiments · 4.VG.042–049",
+      "text": "With known grass masks, we fitted three views and reduced differing pixels from 11,665 to 488 on five unseen Unreal views. On a separate four-frame synthetic video, the model suggested 97.5% of low patches for a 61% target. In the side view 13,023 of 21,293 scored pixels affected by density were wrong. The pipeline held the estimate. All 3,294 main Python, 22 vision and 277 dashboard tests passed. An authorized source export, real camera landmarks, reviewed edge labels and an ACR drive remain open. No native change."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Civil review · Minami reference under 4.VG.040–041",
+      "text": "The amber 40 estimate at guide 11,444 m, 40 transverse bands and descending left bend followed by a right turn favour Minami. The band window is 11.193–11.317 km timed. The left warning at 36:40 and the outside rail and chevrons near 36:46 are open review items. The team’s footage observations identify a likely sequence only. No camera pose, sign positions or changes to the installed build."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Minami reference footage · 4.VG.040–041",
+      "text": "Three Ashinoko drives display Creative Commons Attribution. In the autumn ride at 36:40–36:54, the orange 40, red bands and left then right sequence fit the Minami survey. The inside bank appears mown at 36:46, with cut straw and a narrow green edge. Credits and links are in DATA_SOURCES.md. A direct source file and a calibrated camera match remain open. No media imported or planting changed."
     },
     {
       "milestone": 4,
@@ -376,8 +456,152 @@
     {
       "milestone": 4,
       "date": "2026-12-29",
+      "title": "Nagao silvergrass · first 200 m",
+      "text": "The start hollow stays open. Look left after 55 m and compare the bank at 98 m. The new pilot adds 5,983 patches. The paired trial retains 3,905 at Minami, all previous Build 43 placements and unchanged collision. Ten Unreal camera views and a matching start without grass are available in the comparison."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] Shade across the near crest · 4.VQ.032",
+      "text": "The grass appears to meet the forest but the median depth gap was 127 m. All nine shrub candidates risked obstructing the lake. The new Crest shade switch uses survey cover to vary the ground colour without placing any plants. Compare it on the approach and exit. The underlying grass silhouette is still straight. The browser trial is separate from the game package."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] The slope above Lake Ashi · 4.VQ.031",
+      "text": "Compare the same hillside at 12,202 m with Deep Blue on both sides. The new finish follows canopy heights from two airborne survey sheets. The 512 option costs 174,904 bytes in BC1 and uses the same 1,135 triangles. The foreground trees, water and collision stay fixed. The stage and game files are unchanged."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Toll comparison passed offline · 4.179",
+      "text": "The road, paint, gutters, collision and 4,852 previous placements match Build 43. The new models replace both old stations. The package grew by 5.53 MiB. At both plazas the paving footprint agrees within 0.25 mm horizontally. The drive still needs to check the kerb near 754 m, both toll approaches and the view under the roofs. The later buildings and raised lettering are a separate option."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Office, service buildings and Hakone lettering · 4.CE.011",
+      "text": "The five buildings now follow 24,151 roof returns. The Nagao cross-gable has another 255. A roadside photograph supports the shutter bank at the office. The two straight runs of raised letters leave the ridge clear on both approaches. Toggle Buildings and lettering to compare with the earlier station design. Doors, equipment and colours are estimates. This revision is separate from the 4.178 package."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Both toll stations packaged together · 4.178",
+      "text": "The private build passed the game package reader. Both roofs, paving around five islands, the strip under the Hakone wall and the exit kerb fit in 39 material sections and 2,971,645 display triangles. The renderer keeps the original road contacts when pavement replaces grass, so the road paint checks pass. Package comparison is in progress. Build 43 is still installed."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] Native Hakone wing paving verified offline · 4.VQ.030",
+      "text": "The original island paving stays available on its own. With the new Hakone station the extension adds 300 display triangles before terrain processing. The independent replay matched 2,757,615 ordered corners and preserved all 248 perimeter edges. Both stations and the shaped kerb compiled together with the paving. The package and drive checks remain under 4.178–180."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Vegetation · Minami grass field · 4.VG.012–026",
+      "text": "Unreal 5.6.1 reopened all 3,905 original grass patches and cooked the Windows studio without warnings. Nine matched renders are on the demo, including the corrected red bands. At the upper bank, forced far detail retained 97.9% of the full detail grass pixels. Three levels reduced median grass triangles by 76% in the browser. The lead verified the separate ACR package against all 4,852 previous placements. No game changes. Check the sparse verge, cutouts and frame times in a paired drive before a wider rollout."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Next Skyline build · both toll stations",
+      "text": "Both stations, paving around five islands, the strip under the Hakone wall and the shaped exit kerb compiled together against a copy of Build 43. The local comparison shows the proposed changes. The installed kerb still lets pavement show through by up to 33 mm. Tasks 4.178–180 stay open until the game package, final materials and cockpit views are checked."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Vegetation · How ACR draws grass fields · 4.VG.009",
+      "text": "A native grass patch spans 5.83 × 5.98 m with 240, 108 and 64 triangles at successive detail levels. Of 104 ground-cover material instances inspected, 103 trace to the masked, two-sided grass material. The isolated opaque bamboo package passed the mesh and material checks. The proposed Minami field test would use continuous cover, stock shader variants and original plant assets. Stage integration, wind, cutouts, driving and performance remain untested. Work on the stage is paused."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] Pavement up to the Hakone supports · 4.VQ.029",
+      "text": "All five islands have a full metre of pavement around them. The new right wall left a strip of grass on the inside. A separate 13.28 m² extension covers that strip and ends under the wall. Civil and the project lead independently checked the selection. The map shows all three floors. Native integration, the drive and the separate 754 m kerb issue remain open."
+    },
+    {
+      "milestone": 5,
+      "date": "2026-12-29",
+      "title": "Blackboards · free Manx terrain and an 8.174 km timed road · 5.10–5.11",
+      "text": "Sonny’s 20 m terrain model and an OpenStreetMap guide produced 8.55 km of road. All 17,178 boundary edges join the visual ground. The local kit reproduced the stage and previews byte-for-byte. Contour opened a separate interpolated 10 m grid. All 2,978 Python and 228 dashboard tests passed. NASA tracks support the surrounding relief. Road alignment, datum, bridge decks and actual timing positions remain open. Placement needs an enlarged world. No in-game drive."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] Smoother cutbanks and a darker Lake Ashi · 4.VQ.026–027",
+      "text": "The two morning banks retain all 505 rock boundary segments. Sharp turns fall from 125 to 17 in the terrain model. Deep Blue is selected for Lake Ashi. All 30,116 lake sightlines stayed open in the vegetation check. The lead has three independent options. All 2,936 Python and 224 dashboard tests passed. Ground folds, stone brightness and water under different skies still need a drive check."
+    },
+    {
+      "milestone": 5,
+      "date": "2026-12-29",
+      "title": "From a QGIS ground raster to a timed road · 5.9",
+      "text": "The starter kit checks a GeoTIFF, writes a separate Float32 copy and uses a supplied centreline for a local preview. Contour read two synthetic copies. Ridge Road covers 792.9 m with 628.9 m timed and zero open interior edges. Placement passed. The extracted kit passed 60 Python and six viewer tests. Real Manx data, surveyed width, banking and a drive remain unverified."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] Pale triangles on the left bank · 4.VQ.025",
+      "text": "The 55° rock transition matches the tan shapes in frames 11, 12 and 34. Every sampled ground edge met adjacent terrain, road or paint. The comparison shows the target contrast using unchanged terrain. An offline settings trial reuses the existing stony soil texture. A paired drive remains necessary to check the steep slopes and rock verges across the route."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Toll stations in the next build · 4.CE.010",
+      "text": "Both stations, the paved wing and the exit kerb compiled together in the lead’s test build. The shaped cap cleared all 1.50 m² of exposed asphalt in the replay near 754 m and left at least 10 mm above the pavement. The off-line collision surface is unchanged. Use Exit kerb to compare the result with Build 43. Package and driving checks remain open under 4.157 and 4.178–180."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Toll station survey · 4.CE.008–009",
+      "text": "The lead checked both preview models. The 2019 laser survey constrains the roofs, with estimated cabins and equipment. Overhead gaps are 5.10 m at Hakone and 4.51 m at Ashinoko. All 5,640 sightlines cleared the additions. Passed 3,008 Python and 242 site tests. A separate Hakone paving option covered the exposed wing and preserved 248 boundary edges in replay. The comparison retains its original paving and kerbs. The 33 mm exposure remains open under 4.157. The native build and drive stay with the lead."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "More signs along both skylines · 4.CE.007",
+      "text": "Seven new views cover Nagao parking, the Hakone gate from both sides, the Kojiri island, a provisional Mikuni curve warning and the Hakone Pass gate and distance board. The sign model adds 508 triangles and one atlas. Both complete road surfaces leave 14.6 cm at Mikuni. Keep the farther diamonds, faint lettering and pricing under review. The full suites passed 2,944 Python and 226 dashboard tests. All 18 focused tests passed after extending the road check to paint. Native review remains with 4.CE.006."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Road study ready for the lead · 4.CE.001–005",
+      "text": "Compare the morning drive with the ten cameras under Road study. The revision calms the lines over 12.08 km, preserves 233 gaps, adds three supported gaps and restores eight yellow runs. Median wall-top waviness fell from 155 to 40 mm on 15 runs. Both revised footings clear the terrain. Check the Kojiri and Stop sign views and the 18 directional 40s. The 13 mm asphalt is based on a 790 m Hakone repair. Its extent, small sign lettering and paint dates remain estimates."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
       "title": "Build 43 reached the finish · 69 frames",
       "text": "The last frame shows FINISH and S3. Review the wall bases at 14 and 36, the turn onto a paved branch at 28–29, the right shoulder at 49 and the waving stripes at 50–52. Reverse and recovery views stay separate. The clock and penalty are shown independently. Frame times and the cause of each recovery remain open."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Minami grove · 4.VG.011",
+      "text": "The local grove grows from 64 to 264 groups, keeping exposed openings. At matching positions the browser GPU median for bamboo fell from 0.119 to 0.032 ms with eight-triangle cutouts at distance. The 95th percentile fell from 0.281 to 0.234 ms. The worst sample was slower. Both assets passed mesh readback. The game still needs a compatible masked material, cook and drive."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Bamboo density at Minami · 4.VG.010",
+      "text": "The 36-cane thicket fills 56% of the lower test window against 13% for the first 14-cane clump. All 64 placements and sightline envelopes are unchanged. Both options measured 16.8 ms browser p95 over 576 intervals. The builder passed the new 35-node tree check. Between-clump openings remain. The editor cook and native drive are still open."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Vegetation · 4.VG.001–009",
+      "text": "Reviewed 69 morning frames. Full adds 14,925 clumps across six sections, including 2,547 beyond 20 m. Light adds 8,427. Both kept 30,116 open lake rays and passed scratch attachment with Minami. All 24 original plant models passed readback. One bamboo mesh at 64 positions passed the builder’s cluster checks. Browser p95 was 16.8 ms. Passed 2,936 Python and 226 dashboard tests. A cooked custom mesh, a paired drive and game frame times remain open."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Build 43 road comparison checks · 4.CE.006 remains open",
+      "text": "Reviewed 69 private frames and checked the moving split, nearby photo links, all revised display buffers and the 947,300-triangle artist export. All 2,868 Python and 217 dashboard tests passed. The wall replay kept all 502 markers. Two walls and six possible pavement numerals remain unresolved. See docs/CIVIL_STUDY.md for sources and reproduction. The lead owns the paired package and drive. Collision, manual scenery and installation are unchanged."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] Continuous pavement around both toll islands · 4.VQ.023",
+      "text": "The local preview now uses the apron finish on 220.61 m² at Hakone and 165.41 m² at Minami. Switch Paved toll islands to compare at the same camera. An offline export test moved the same 14,121 faces with no new triangles. All 2,728 Python and 192 dashboard tests passed. The left exit kerb at 754 m still needs the separate height check in 4.157. Native integration and a driving check remain under 4.VQ.024."
     },
     {
       "milestone": 4,
@@ -1097,45 +1321,6 @@
   "demos": [
     {
       "milestone": 4,
-      "title": "[Visual] Skyline · Ground along the full route",
-      "type": "iframe",
-      "key": "art-pass",
-      "short": "Roadside ground",
-      "order": 0.82,
-      "label": "Compare the whole stage",
-      "src": "art-pass.html?m=11510&yaw=-39&pitch=-10&split=32&mode=balanced",
-      "requires": "generated/projects/skyline/art-pass/index.json",
-      "caption": "Compare the bend at Minami and the lake slopes with Balanced. Choose Bank foot at 5,948 m for a separate lighting and colour trial. The preview preserves the 4.196 surface. See measured WebGL cost below the scene. The cut straw remains a seasonal estimate.",
-      "tasks": ["4.VQ.033", "4.VQ.034", "4.VQ.035", "4.VQ.036", "4.VQ.037", "4.VQ.038", "4.VQ.039", "4.VQ.040", "4.VQ.043", "4.VQ.044"]
-    },
-    {
-      "milestone": 4,
-      "title": "[Visual] Road profiles · Compare generated routes",
-      "type": "iframe",
-      "key": "art-routes",
-      "short": "Road profiles",
-      "order": 0.83,
-      "label": "Inspect the survey",
-      "src": "art-routes.html?project=skyline&m=11975",
-      "requires": "generated/art-routes/index.json",
-      "caption": "Inspect heights, cover evidence and uncertainty on each bank. Switch from the linked stage to any independent input. Terrain-only projects keep unsupported banks empty.",
-      "tasks": ["4.VQ.036", "4.VQ.041"]
-    },
-    {
-      "milestone": 4,
-      "title": "[Visual] Surveyed banks · Independent road sections",
-      "type": "iframe",
-      "key": "art-strip",
-      "short": "Bank study",
-      "order": 0.84,
-      "label": "Compare both banks in 3D",
-      "src": "art-strip.html?project=hakone&m=4112",
-      "requires": "generated/art-routes/index.json",
-      "caption": "Orbit a surveyed road section. The same material rule runs on both temporary 12 m banks. Change the route, check a weight or compare the plain and textured ground.",
-      "tasks": ["4.VQ.041", "4.VQ.042"]
-    },
-    {
-      "milestone": 4,
       "type": "iframe",
       "key": "rally-controls",
       "short": "Rally crews",
@@ -1189,6 +1374,19 @@
     {
       "milestone": 4,
       "type": "iframe",
+      "key": "fieldmatch",
+      "short": "Field comparison",
+      "order": 0.71,
+      "title": "Minami · Field comparison",
+      "label": "Inspect the camera and coverage tests",
+      "src": "fieldmatch.html?study=stills",
+      "requires": "generated/projects/skyline/brush/fieldmatch/minami-stills/index.json",
+      "tasks": ["4.VG.041", "4.VG.042", "4.VG.043", "4.VG.044", "4.VG.045", "4.VG.046", "4.VG.047", "4.VG.048", "4.VG.049", "4.VG.050", "4.VG.051", "4.VG.052"],
+      "caption": "Inspect five Minami screenshots and select a marked sample. Switch between Unreal, model agreement and the individual predictions. The two cameras are unmatched. Density and video tests use separate synthetic controls."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
       "key": "minami-height",
       "short": "Grass height",
       "order": 0.75,
@@ -1237,6 +1435,110 @@
       "requires": "generated/projects/skyline/brush/grass/field.json",
       "tasks": ["4.VG.012", "4.VG.013", "4.VG.014", "4.VG.015", "4.VG.016", "4.VG.017", "4.VG.018", "4.VG.019", "4.VG.020", "4.VG.021", "4.VG.022", "4.VG.023", "4.VG.024", "4.VG.025", "4.VG.026"],
       "caption": "Compare 3,905 grass patches against Build 43. Try Upper bank and Meadow off the road. Open Unreal Engine below the controls for nine studio renders. Timings measure the browser preview. The ACR drive is pending."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "key": "brush",
+      "short": "Vegetation",
+      "order": 1,
+      "title": "Skyline · brush beyond the shoulder",
+      "label": "Compare low cover",
+      "src": "brush.html#ashinoko",
+      "requires": "generated/projects/skyline/brush/brush.json",
+      "tasks": ["4.VG.001", "4.VG.002", "4.VG.003", "4.VG.004", "4.VG.005", "4.VG.006", "4.VG.007", "4.VG.008", "4.VG.009", "4.VG.010", "4.VG.011"],
+      "caption": "Choose a section or a recovery view. Bamboo density compares individual clumps. Grove rendering compares 64 and 264 groups. Select Same grove in 3D to measure the effect of the distant cutouts."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Skyline · buildings beside the toll gates",
+      "key": "toll-buildings",
+      "short": "Gate buildings",
+      "order": 1,
+      "label": "Compare the five buildings",
+      "src": "pass.html?project=skyline&layer=reference&vs=43&study=booths&gate=both&view=nagaoYard&map=0&tolls=1&buildings=1",
+      "requires": "generated/projects/skyline/toll-neighbours/index.json",
+      "tasks": ["4.CE.011"],
+      "caption": "Check the two Nagao buildings, then choose Minami gable and Minami buildings to see the other three. Use Hakone approach and Hakone reverse for both signs. Switch Buildings and lettering off to compare at the same camera."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Skyline · Hakone exit kerb and wing pavement",
+      "key": "toll-detail",
+      "short": "Exit kerb",
+      "order": 1,
+      "label": "Compare the repaired kerb",
+      "src": "pass.html?project=skyline&layer=reference&vs=43&study=booths&gate=both&view=exitKerb&map=0&tolls=1&buildings=0",
+      "requires": "generated/projects/skyline/toll-detail/index.json",
+      "tasks": ["4.CE.010", "4.157", "4.VQ.030"],
+      "caption": "Slide to compare the left kerb near 754 m with Build 43. Select the Hakone wing view and toggle the paving to inspect the strip under the wall. This comparison shows visual geometry only."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Skyline · surveyed toll stations",
+      "key": "toll-models",
+      "short": "Toll booths",
+      "order": 1,
+      "label": "Inspect both models",
+      "src": "toll-booths.html",
+      "requires": "generated/projects/skyline/toll-models/index.json",
+      "tasks": ["4.CE.008", "4.CE.009"],
+      "caption": "Orbit each station, compare the plan and elevations, then remove the roof to see the cabin. Use View on the road to compare each approach with Build 43."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Skyline · toll approaches against Build 43",
+      "key": "toll-approaches",
+      "short": "Toll approaches",
+      "order": 2,
+      "label": "Compare the toll plazas",
+      "src": "pass.html?project=skyline&layer=reference&vs=43&study=booths&gate=both&view=southSign&map=0&tolls=1&buildings=0",
+      "requires": "generated/projects/skyline/toll-models/index.json",
+      "tasks": ["4.CE.009", "4.143", "4.157", "4.178", "4.179", "4.180"],
+      "caption": "Compare the private package design with Build 43. Switch between approach and cabin cameras for each gate. Keep Buildings and lettering off for this comparison. The game still needs a drive."
+    },
+    {
+      "milestone": 4,
+      "type": "image",
+      "title": "Skyline · laser survey and fitted roof sections",
+      "key": "toll-sections",
+      "short": "Roof survey",
+      "order": 3,
+      "label": "Review the roof fits",
+      "src": "generated/projects/skyline/toll-models/survey.png",
+      "requires": "generated/projects/skyline/toll-models/survey.png",
+      "tasks": ["4.CE.008"],
+      "caption": "The orange profiles follow the upper surfaces. The original laser did not reach most of the spaces below either roof. The dashed road is an interpolation between the approaches."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Skyline · signs on each approach",
+      "key": "route-signs",
+      "short": "Route signs",
+      "order": 1,
+      "label": "Inspect the signs",
+      "src": "pass.html?project=skyline&layer=reference&vs=43&study=signs&view=southSign&map=0&tolls=0",
+      "requires": "generated/projects/skyline/route-signs/index.json",
+      "tasks": ["4.CE.007"],
+      "caption": "Switch between the approaches and drag the divider to see Build 43. The added sign faces are visual estimates. Mikuni is provisional. The original road comparison and game build stay unchanged."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "title": "Skyline · wall caps, paint and pavement",
+      "key": "civil",
+      "short": "Road study",
+      "order": 1,
+      "label": "Compare the road",
+      "src": "pass.html?project=skyline&layer=reference&vs=43&study=civil&split=0&m=12030&pitch=-5&map=0&tolls=0",
+      "requires": "generated/projects/skyline/civil/index.json",
+      "tasks": ["4.CE.001", "4.CE.002", "4.CE.003", "4.CE.004", "4.CE.005", "4.CE.006"],
+      "caption": "Choose Build 43 or Road study to compare the same camera. Drag Split during a ride. The original game captures are in Morning drive. The right side is a reconstruction for review. Installation and collision are unchanged."
     },
     {
       "milestone": 4,
@@ -1306,6 +1608,109 @@
       "label": "Check the kerb",
       "tasks": [
         "4.134"
+      ]
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Left cutbank · morning drive and matched terrain",
+      "src": "cutbank.html#34",
+      "requires": "generated/projects/skyline/cutbank-smooth.json",
+      "caption": "Choose a morning frame and drag across the model. Toggle the smoother edge and darker stone independently. The original drive capture stays fixed.",
+      "type": "iframe",
+      "key": "cutbank",
+      "label": "Cutbank",
+      "tasks": [
+        "4.VQ.025",
+        "4.VQ.026"
+      ]
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Lake Ashi · three water finishes",
+      "src": "ashi.html?view=south&tone=deep",
+      "requires": "generated/projects/skyline/lake-finish/deep.png",
+      "caption": "Compare the selected Deep Blue with Build 43 in the bend and on the open descent. Hold O for the original at the same camera or choose Ride to watch the lake through the trees.",
+      "type": "iframe",
+      "key": "ashi",
+      "label": "Lake colour",
+      "tasks": [
+        "4.VQ.027"
+      ]
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Where the pavement ends · Hakone and Minami",
+      "src": "generated/projects/skyline/wing-fit.html",
+      "requires": "generated/projects/skyline/wing-fit.html",
+      "caption": "Compare the original floor, the five paved island surrounds and the extension to the new Hakone wall. Highlight the strip to see its position.",
+      "type": "iframe",
+      "key": "wing-fit",
+      "label": "Toll floors",
+      "tasks": ["4.VQ.029", "4.VQ.030"]
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Skyline · Ground along the full route",
+      "type": "iframe",
+      "key": "art-pass",
+      "short": "Roadside ground",
+      "order": 0.82,
+      "label": "Compare the whole stage",
+      "src": "art-pass.html?m=11510&yaw=-39&pitch=-10&split=32&mode=balanced",
+      "requires": "generated/projects/skyline/art-pass/index.json",
+      "caption": "Compare the bend at Minami and the lake slopes with Balanced. Choose Bank foot at 5,948 m for a separate lighting and colour trial. The preview preserves the 4.196 surface. See measured WebGL cost below the scene. The cut straw remains a seasonal estimate.",
+      "tasks": ["4.VQ.033", "4.VQ.034", "4.VQ.035", "4.VQ.036", "4.VQ.037", "4.VQ.038", "4.VQ.039", "4.VQ.040", "4.VQ.043", "4.VQ.044"]
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Road profiles · Compare generated routes",
+      "type": "iframe",
+      "key": "art-routes",
+      "short": "Road profiles",
+      "order": 0.83,
+      "label": "Inspect the survey",
+      "src": "art-routes.html?project=skyline&m=11975",
+      "requires": "generated/art-routes/index.json",
+      "caption": "Inspect heights, cover evidence and uncertainty on each bank. Switch from the linked stage to any independent input. Terrain-only projects keep unsupported banks empty.",
+      "tasks": ["4.VQ.036", "4.VQ.041"]
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Surveyed banks · Independent road sections",
+      "type": "iframe",
+      "key": "art-strip",
+      "short": "Bank study",
+      "order": 0.84,
+      "label": "Compare both banks in 3D",
+      "src": "art-strip.html?project=hakone&m=4112",
+      "requires": "generated/art-routes/index.json",
+      "caption": "Orbit a surveyed road section. The same material rule runs on both temporary 12 m banks. Change the route, check a weight or compare the plain and textured ground.",
+      "tasks": ["4.VQ.041", "4.VQ.042"]
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] The slope above Lake Ashi",
+      "src": "lakeside.html?shade=1",
+      "requires": "generated/projects/skyline/lakeside/crest.bin",
+      "caption": "Drag across the hillside or ride through the bend. Toggle Crest shade to isolate the foreground. Driver view returns to the original wide angle. Both sides use Deep Blue.",
+      "type": "iframe",
+      "key": "lakeside",
+      "label": "Ashi slope",
+      "tasks": ["4.VQ.031", "4.VQ.032"]
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Pavement through both toll plazas",
+      "src": "pass.html?project=skyline&layer=reference&vs=43&m=12920&pitch=-6&map=0&tolls=1",
+      "requires": "generated/projects/skyline/toll-paving.json",
+      "caption": "Switch Paved toll islands to compare the same camera. Jump to Hakone or Minami and use Ride to pass through each gate. This visual material study leaves the archived stage intact.",
+      "type": "iframe",
+      "key": "toll-paving",
+      "label": "Toll pavement",
+      "tasks": [
+        "4.VQ.023",
+        "4.VQ.024",
+        "4.143"
       ]
     },
     {
@@ -1855,6 +2260,34 @@
       "type": "iframe",
       "caption": "Inspect each step of the last local generation. Review decisions can come from a person or a skill and remain separate from measurements.",
       "requires": "plan.js"
+    },
+    {
+      "milestone": 5,
+      "title": "GeoTIFF road",
+      "src": "geotiff.html?project=ridge-demo",
+      "type": "iframe",
+      "requires": "geotiff.mjs",
+      "caption": "Try the four gates on this invented road. To create the local example, run uv run --frozen touge geotiff --example --site. The terrain supplies centre heights. Width and level cross-sections are assumptions."
+    },
+    {
+      "milestone": 5,
+      "title": "Blackboards · route and heights",
+      "key": "blackboards-profile",
+      "tasks": ["5.10", "5.11"],
+      "src": "geotiff.html?project=blackboards",
+      "type": "iframe",
+      "requires": "generated/projects/blackboards/geotiff.json",
+      "caption": "Inspect the proposed 8.174 km timed run against ground samples from Sonny’s UK 20 m model. Click a point to keep its location, then open the same spot in 3D. © OpenStreetMap contributors."
+    },
+    {
+      "milestone": 5,
+      "title": "Blackboards · Manx Rally",
+      "key": "blackboards",
+      "tasks": ["5.11"],
+      "src": "pass.html?project=blackboards&s=5709.52&view=hills",
+      "type": "iframe",
+      "requires": "generated/projects/blackboards/ride/index.json",
+      "caption": "Follow the proposed road towards Port Soderick. Jump to each mapped bridge and compare the road and hillside views. The 5 m width, level cross-section and bridge profiles are assumptions. This is a WebGL preview."
     },
     {
       "milestone": 4,

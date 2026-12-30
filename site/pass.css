@@ -1,4 +1,9 @@
 body { max-width:1400px }
+#civil-study:not([hidden]) {margin:0 0 9px}
+#civil-study strong, #civil-controls strong {color:var(--mint);font-weight:600}
+#civil-controls:not(:empty) {padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:11px}
+#civil-controls #paint-split {width:clamp(110px,19vw,320px)}
+#sign-note {margin:4px 0 10px; color:var(--muted); font-size:14px}
 body[data-view=stage] canvas { height:clamp(240px,49vh,680px); background:linear-gradient(#607a98,#bbc5d2 47%,#aaacb8 64%,#727e89) }
 #mapBox { position:absolute; top:12px; right:12px; width:clamp(100px,14%,162px); background:#0b1b20da; border:1px solid #def8ef38; border-radius:8px }
 #mapBox span { position:absolute; top:7px; left:9px; font-size:11px; color:var(--muted); pointer-events:none }
@@ -41,6 +46,7 @@ body[data-view=stage] canvas { height:clamp(240px,49vh,680px); background:linear
 #cost p {margin:0; color:var(--muted);font-size:13px}
 strong,#warnings { color:var(--ember);font-weight:500 }
 #warnings:empty::after { content:"No survey flag here. Edge estimates still need independent verification."; color:var(--muted) }
+#warnings.terrain:empty::after {content:"20 m terrain · The road shape and timing gates are estimates."}
 dl { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin:12px 0 }
 dt {color:var(--muted); font-size:12px}
 dd {font-size:clamp(16px,1.6vw,21px); margin:0; font-weight:600}

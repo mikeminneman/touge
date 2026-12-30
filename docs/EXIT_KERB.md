@@ -1,5 +1,7 @@
 # Northern toll exit island
 
+The [combined toll build](TOLL_INTEGRATION.md) uses the [shaped cap](TOLL_KERB.md) from this study. The comparison here preserves the original controls. The physical surface remains unchanged.
+
 The local [review tool](../scripts/review_exit_kerb.py) tests a visual correction at the end of the left island on Hakone Skyline. It reconstructs two alternative views in memory and writes a private comparison. The live importer, prepared stage, collision, release recipes and source surveys stay unchanged. No game or package builder is needed.
 
 ## Run the comparison

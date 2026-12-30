@@ -129,6 +129,13 @@ def create(path, args):
         "stage": {"name": name, "location": name, "route_credit": args.credit.strip()},
     }
     result = plan(path, config)
+    write_config(path, config)
+    return result
+
+
+def write_config(path, config):
+    """Save a new project's tables without replacing existing decisions."""
+    path.parent.mkdir(parents=True, exist_ok=True)
     with path.with_suffix(".toml").open("x", encoding="utf8", newline="\n") as stream:
         for title, fields in config.items():
             stream.write(f"[{title}]\n")
@@ -137,7 +144,6 @@ def create(path, args):
                     f"{key} = {json.dumps(value, ensure_ascii=False, allow_nan=False)}\n"
                 )
             stream.write("\n")
-    return result
 
 
 def identity(name, stage):

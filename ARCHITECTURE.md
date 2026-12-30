@@ -18,6 +18,12 @@ The mesh uses a local east, north, up frame with its first centre vertex as orig
 8. [Builder preparation](integrations/prepare_stage.py) works in a private copy. It adds draft pace notes, four-sheet terrain for the pilot, in-plane stripe subdivisions, visual tree references and survey cartography. The [wrapper](scripts/build-stage.ps1) validates placement and can verify a private package.
 9. [Project setup](src/touge/project.py) plans source sheets offline and records a generation receipt. [Section notes](src/touge/notes.py) preserve review evidence by station frame. Optional human or [skill review](.agents/skills/touge-road-review/SKILL.md) produces drafts. Accepted geometric changes are replayed through the existing width and scenery correction files.
 
+## Local raster projects
+
+A [GeoTIFF project](docs/GEOTIFF.md) stores its `[geotiff]`, `[section]` and `[stage]` settings in `routes/ID.toml`. The CLI selects this path before any Japanese sheet lookup. The [reader](src/touge/dtm.py) interprets the embedded metre grid and samples bounded windows at pixel centres. Missing contributors with positive weight stop the fit. The [road adapter](src/touge/geotiff.py) checks the trace, samples centre heights, proposes a constant-width level cross-section and checks coverage at all grid vertices. The ordinary mesh lattice and Stage IR exporter handle timing, orientation and shared-edge validation.
+
+The receipt binds the local raster, guide, configuration and both exported files. The preview uses projected metres and cumulative distance along the exported forward midpoint. The visual survey, scenery, notes and private builder assume additional Shizuoka evidence and are unavailable for these projects. A [standalone Float32 copy](src/touge/dtm_copy.py) is independent of the road pipeline.
+
 ## Why Stage IR
 
 [ACR Map Generator](https://github.com/icq4ever/ACRMapGenerator) provides an existing asset builder. Its registry accepts a [local point provider](integrations/shizuoka.py), verified against the real processor. Intensity alone does not supply the terrain raster its stock fitter consumes. Touge keeps its own road fit to expose the crown, uncertainty and held-out comparison. The narrow adapter boundary also lets the same geometry be examined on a machine without the game. See the [implementation audit](docs/ACR.md).

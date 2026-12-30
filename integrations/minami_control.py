@@ -147,7 +147,8 @@ def archive(data, cost, run=None):
         and type(build.get("minami_trees")) is int
         and build["minami_trees"] == info["count"] == n
         and build.get("infill") == 24
-        and build.get("ground_cover") == 1417
+        and build.get("ground_cover")
+        == minami_plan.parent_size(info.get("parent_sha256"))
         and info["lod0_triangles"] == minami_native.TRIS
         and isinstance(data.get("trees"), list)
         and build.get("trees") == len(data["trees"]) == info["trees"]

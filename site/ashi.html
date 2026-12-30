@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lake Ashi · Water finish review</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f5f1e9;color:#15343c;font:16px/1.45 "Segoe UI",sans-serif;max-width:clamp(940px,calc(177.78vh - 331px),1240px);margin:0 auto;padding:15px 2.5%}
+header,section,nav,.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+header{justify-content:space-between;color:#45616b;font-size:13px;letter-spacing:.09em;text-transform:uppercase;font-weight:650}
+h1{font:500 clamp(26px,4vw,42px)/1 Georgia,serif;margin:10px 0}
+nav{margin:12px 0}
+section{gap:12px;justify-content:space-between;margin:10px 0}
+button{cursor:pointer;border:1px solid #93a2a6;color:#123845;background:transparent;font:inherit;border-radius:6px;padding:7px 11px}
+button[aria-pressed=true]{background:#183d4d;color:white}
+button:disabled{opacity:.55}
+figure{margin:0;position:relative;background:#112a35;overflow:hidden;border-radius:8px}
+canvas{width:100%;height:auto;aspect-ratio:16/9;display:block;touch-action:pan-y;background:linear-gradient(#607a98,#bbc5d2 47%,#aaacb8 64%,#727e89)}
+figcaption,#message{position:absolute;left:14px;top:14px;background:#142c36e6;border-radius:5px;color:#fff;padding:6px 10px;font-size:14px}
+#message{max-width:90%}
+#travel{flex:1;min-width:85px;accent-color:#215969}
+a{color:#16516c;text-underline-offset:3px}
+aside,details{margin:12px 0}
+details{border-top:1px solid #c0ccc9;padding-top:10px;max-width:100ch}
+footer{font-size:14px;color:#44626b;margin-top:18px}
+kbd{font-family:inherit;font-weight:650}
+@media(max-width:710px){body{padding:12px}body,button{font-size:14px}button{padding:6px 8px}figcaption{top:7px;left:7px;font-size:12px}}
+</style>
+<header>Touge · Skyline / 4.VQ.027 <a href="drive-frames.html?run=morning43#59">Original drive · Frame 59</a></header>
+<h1>Lake Ashi in clear weather</h1>
+<section>
+  <div class="row" id="angles" aria-label="View">
+    <button data-view="lane">Through the bend</button><button data-view="bank">Left overlook</button><button data-view="south">South panorama</button>
+  </div>
+  <div class="row" id="finishes" aria-label="Water finish">
+    <button data-tone="original">Build 43</button><button data-tone="slate">Slate</button><button data-tone="deep">Deep Blue · selected</button>
+  </div>
+</section>
+<figure>
+  <canvas id="water" width="1280" height="720" aria-label="Lake Ashi in the full Skyline stage"></canvas>
+  <figcaption hidden id="readout"></figcaption><div id="message" role="status">Loading the registered stage…</div>
+</figure>
+<nav aria-label="Travel along the road">
+  <button disabled id="ride">Ride</button><input type="range" id="travel" min="-40" max="40" value="0" step=".1" aria-label="Metres from the selected viewpoint">
+  <button id="reset">Recenter</button><button id="hold">Hold for original</button>
+</nav>
+<aside>Only the water texture changes. Hold the image or press <kbd>O</kbd> for the original at the same camera. The stage preview approximates in-game lighting.</aside>
+<details>
+<summary>Deep Blue and the reference views</summary>
+<p>In bright sun, the distant water looks blue and darker than the sky. Under reflected clouds, it can look nearly silver. Deep Blue is the choice for the next build. It keeps the original wind streaks. Try Slate as a lighter alternative and check the contrast where the water meets the shaded shore.</p>
+<p>The preview decodes the original and two trial BC1 textures. Each uses 43,832 bytes including nine mip levels. The proposed export replaces one texture and keeps all 306 strips, the 723 m water level, 96 m repeat, camera, trees and haze.</p>
+<p>Reference views from the Skyline include <a href="https://commons.wikimedia.org/wiki/File:Hakone_volcano_20101204_a.jpg">the western panorama</a> and <a href="https://commons.wikimedia.org/wiki/File:Lake_Ashi_and_Hakone_volcano_20101204.jpg">the northern shore</a> by Batholith, December 2010, public domain. The contrasting <a href="https://commons.wikimedia.org/wiki/File:Ashinoko_Skyline_02.jpg">Skyline</a> and <a href="https://commons.wikimedia.org/wiki/File:Lake_Ashi_from_Kojiri_Pass_01.jpg">Kojiri Pass</a> views by Σ64, September 2012, are available under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. No photograph supplies texture pixels.</p>
+</details>
+<footer>Private stage review · Lake outline derived from <a href="https://www.openstreetmap.org/relation/10349338">OpenStreetMap contributors</a>, ODbL. Terrain from Virtual Shizuoka via AIGID, CC BY 4.0, and USGS SRTM via Mapzen. <a href="lake.html">Lake viewing guide</a></footer>
+<script type="module" src="ashi.mjs"></script>
+</html>

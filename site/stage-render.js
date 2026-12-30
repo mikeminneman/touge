@@ -28,6 +28,8 @@ in vec2 uv;
 in vec3 n, point;
 uniform vec3 eye, tint;
 uniform sampler2D image;
+uniform sampler2D asphalt;
+uniform float asphaltFrom;
 uniform bool mapped, amber, shaded;
 uniform sampler2D shadows;
 uniform vec3 footprint;
@@ -80,6 +82,11 @@ void main(){
   } else if(material==1){ // Tarmac and the survey ground use preview finishes.
     float grit=.5*noise(p*41.)+.35*noise(p*4.)+.15*noise(p*.5);
     rgb=vec3(.249,.241,.257)+.105*(grit-.5);
+    vec2 xy=point.xy*.5, dx=dFdx(xy), dy=dFdy(xy);
+    if (gl_FragCoord.x >= asphaltFrom) {
+      rgb=textureGrad(asphalt,xy,dx,dy).rgb
+        +.035*(noise(point.xy*.33)-.5)+.018*(noise(point.xy*2.1)-.5);
+    }
   } else if(material==2) {
     float rough=noise(p*.14)*.47+noise(p*1.75)*.28+noise(p*18.)*.25;
     float bank=1.-smoothstep(.54,.86,abs(normal.z)+.18*(rough-.5));
@@ -232,13 +239,29 @@ export function liningLayer(index,spec,points) {
   return {...spec,texture:review.texture,pigment:true};
 }
 
-export async function stageRenderer(canvas, index, dir, update, {treeTrials=[],surfaceStudy=null,forest=null}={}) {
+// The baseline apron stays on both sides. Only the new Hakone floor
+// needs its original grass limited to the archive side of the comparison.
+export function drawPavedGround(gl,material,road,{count,paved,wing=0},division,w,h) {
+  const end=count-paved;
+  gl.drawElements(gl.TRIANGLES,division<w ? end-wing : end,gl.UNSIGNED_INT,0);
+  if (wing && division>0 && division<w) {
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0,0,division,h);
+    gl.drawElements(gl.TRIANGLES,wing,gl.UNSIGNED_INT,4*(end-wing));
+    gl.disable(gl.SCISSOR_TEST);
+  }
+  gl.uniform1i(material,road);
+  gl.drawElements(gl.TRIANGLES,paved,gl.UNSIGNED_INT,4*end);
+}
+
+export async function stageRenderer(canvas, index, dir, update, {treeTrials=[],surfaceStudy=null,forest=null,tolls=null,civil=null}={}) {
   const gl=canvas.getContext("webgl2",{alpha:true,antialias:true,premultipliedAlpha:true});
   if(!gl) throw Error("WebGL 2 unavailable. Open this page in a browser with hardware acceleration.");
   const program=compileScene(gl,vertex,index.verge ?
     fragment.replace("#version 300 es","#version 300 es\n#define VERGE") : fragment);
   const loc=key=>gl.getUniformLocation(program,key), batches=[], images=new Map();
   const paintBoundary=loc("earlierPaint");
+  const asphaltBoundary=loc("asphaltFrom");
   const study=index.verge && {mode:loc("study"),plants:loc("planting"),split:loc("wipe")};
   if (study) {
     gl.uniform1i(loc("roots"),2);
@@ -298,17 +321,25 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[],s
     const r=await fetch(asset(spec.file));
     if (!r.ok) throw Error("Missing local mesh · "+spec.kind);
     const bytes=await r.arrayBuffer();
+    if (civil) await civil.verify(spec,bytes);
     if (forest && spec.name==="touge_grove") {
       await forest.verify(bytes);
       oldGrove=uploadImage(forest.images[0]);
       images.set(spec.texture,uploadImage(forest.images[1]));
     }
     const mesh=unpack(bytes,spec);
+    const plaza=tolls && spec.name==="ground";
+    if (plaza) mesh.faces=await tolls.apply(bytes,mesh.faces,civil?.wing);
     // The white lining review writes UVs into the local vertex buffer.
     // Match the archive before that in-memory adjustment.
     const faces=surfaceStudy && await surfaceStudy.substitute(spec,bytes,mesh.faces);
     const layer=liningLayer(index,spec,mesh.points);
     await upload({spec:layer,...mesh});
+    if (civil?.replace.has(spec.name)) batches.at(-1).civil=false;
+    if (plaza) {
+      batches.at(-1).paved=3*tolls.count;
+      batches.at(-1).wing=3*(civil?.wing?.length??0);
+    }
     if (faces) {
       batches.at(-1).proposal=false;
       await upload({spec:layer,points:mesh.points,faces});
@@ -325,6 +356,27 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[],s
     await upload(surfaceStudy.added);
     batches.at(-1).proposal=true;
     batches.at(-1).flush=true;
+  }
+  if (civil) {
+    update("Loading road study");
+    const {asphalt,meshes}=civil.study;
+    const surf=await civil.image(asphalt.texture,asphalt.sha256);
+    gl.activeTexture(gl.TEXTURE3);
+    uploadImage(surf);
+    gl.uniform1i(loc("asphalt"),3);
+    gl.activeTexture(gl.TEXTURE0);
+    surf.close();
+    for (const spec of meshes) {
+      const mesh=unpack(await civil.bytes(spec.file,spec.sha256),spec);
+      if (spec.texture && !images.has(spec.texture)) {
+        const img=await civil.image(spec.texture,spec.texture_sha256);
+        images.set(spec.texture,uploadImage(img));
+        img.close();
+      }
+      await upload({spec:liningLayer(index,spec,mesh.points),...mesh});
+      batches.at(-1).civil=true;
+      if (civil.wing && spec.name.startsWith("hakone_wing_")) batches.at(-1).wingPatch=true;
+    }
   }
   const stand=minamiCount(index);
   if (index.trees?.length) for (const group of trees(index.trees)) {
@@ -361,6 +413,8 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[],s
     gl.uniform4fv(uniforms.grade,settings.grade);
     gl.uniform1f(uniforms.markerScale,settings.markerScale ?? (settings.slim ? .36 : 1));
     gl.uniform1f(paintBoundary,w*(settings.paintSplit??0));
+    const division=civil ? Math.round(w*(settings.civilSplit??0)) : w;
+    gl.uniform1f(asphaltBoundary,division);
     gl.uniform1i(uniforms.amber,+settings.amber);
     gl.uniform1i(uniforms.shaded,+settings.trees);
     if (stand && hidden!==!!settings.hideMinami) {
@@ -369,6 +423,8 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[],s
       canopyShade(gl,rows,uniforms,shadowTexture);
     }
     for (const b of batches) {
+      if (b.civil===true && division===w || b.civil===false && division===0) continue;
+      if (b.wingPatch && !(tolls && settings.pavedTolls)) continue;
       if (b.paving && (b.paving==="base" ? !["material","strict","clip"].includes(settings.paving) : b.paving!==settings.paving)) continue;
       if (b.proposal!==undefined && b.proposal!==!!settings.proposal) continue;
       if (b.trial!==null && (settings.trial!==b.trial || settings.split>=1)) continue;
@@ -391,6 +447,10 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[],s
         gl.scissor(x,0,w-x,h);
       }
       const count=hidden ? b.beforeStand??b.count : b.count;
+      if (b.civil!==undefined) {
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(b.civil ? division : 0,0,b.civil ? w-division : division,h);
+      }
       const swipe=oldGrove && b.name==="touge_grove";
       if (swipe) {
         const x=Math.round(settings.forestSplit*w);
@@ -401,8 +461,9 @@ export async function stageRenderer(canvas, index, dir, update, {treeTrials=[],s
         gl.scissor(x,0,w-x,h);
         gl.bindTexture(gl.TEXTURE_2D,b.texture);
       }
-      gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0);
-      if (swipe || b.trial!==null) gl.disable(gl.SCISSOR_TEST);
+      if (settings.pavedTolls && b.paved) drawPavedGround(gl,uniforms.material,types.road,b,division,w,h);
+      else gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0);
+      if (swipe || b.trial!==null || b.civil!==undefined) gl.disable(gl.SCISSOR_TEST);
     }
   }
   // Optional A/B review. The normal stage never requests alternate assets.

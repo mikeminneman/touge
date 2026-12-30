@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Touge · Toll booths</title>
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="toll-booths.css">
+  <script type="module" src="toll-booths.mjs"></script>
+</head>
+<body>
+<header>
+  <div>
+    <a id="back" href="index.html#m/4" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; MILESTONE 04 ↗</a>
+    <h1>Toll booths</h1>
+  </div>
+  <nav aria-label="Toll station">
+    <button data-station="hakone" aria-pressed="true">Hakone Skyline</button>
+    <button data-station="minami" aria-pressed="false">Ashinoko Skyline</button>
+  </nav>
+  <a id="ride" target="_top">View on the road ↗</a>
+</header>
+<main>
+  <section aria-label="Model viewer" id="workbench">
+    <div id="studio">
+      <figure>
+        <canvas id="canvas" tabindex="0" aria-describedby="help" aria-label="Toll station in 3D"></canvas>
+        <div id="message" role="status">Reading local models…</div>
+        <svg id="compass" viewBox="-30 -30 60 60" aria-label="North bearing" role="img" hidden>
+          <circle r="27"/>
+          <g><path d="M0 -13 5 0H-5Z"/><path d="M0 13 5 0H-5Z"/><text y="-16">N</text></g>
+        </svg>
+        <figcaption><span id="view-label"></span><span id="scale" hidden></span></figcaption>
+        <div class="buttons" id="zoom">
+          <button id="out" aria-label="Zoom out" title="Zoom out (−)">−</button>
+          <button id="in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+          <button id="expand" aria-label="Toggle full screen" title="Full screen">⛶</button>
+        </div>
+      </figure>
+      <div class="line toolbar">
+        <div class="buttons" role="group" aria-label="Camera presets">
+          <button data-view="whole" aria-pressed="true" title="Reset camera">Overview</button>
+          <button data-view="approach" aria-pressed="false">Approach</button>
+          <button data-view="reverse" aria-pressed="false">Reverse</button>
+          <button data-view="side" aria-pressed="false">Side</button>
+          <button data-view="plan" aria-pressed="false">Plan</button>
+          <button data-view="counter" aria-pressed="false">Counter</button>
+          <button data-view="cabin" aria-pressed="false">Cabin</button>
+        </div>
+        <label><input type="checkbox" id="roof" checked><span id="roof-label">Show roof</span></label>
+      </div>
+    </div>
+    <aside aria-label="Station measurements" aria-live="polite">
+      <section>
+        <p class="tag" id="location-tag"></p>
+        <h2 id="name"></h2>
+        <p id="character"></p>
+      </section>
+      <section>
+        <h3>Laser survey</h3>
+        <dl>
+          <div><dt>Roof span</dt><dd id="width">—</dd></div>
+          <div><dt>Along the road</dt><dd id="length">—</dd></div>
+          <div><dt>Height above centre</dt><dd id="rise">—</dd></div>
+        </dl>
+      </section>
+      <section>
+        <h3>Model estimates</h3>
+        <dl>
+          <div><dt id="cabin-label">Cabin footprint</dt><dd id="footprint">—</dd></div>
+          <div><dt>Cabin height</dt><dd id="height">—</dd></div>
+          <div><dt>Lane clearance</dt><dd id="clearance">—</dd></div>
+          <div><dt>Edge setback</dt><dd id="setback">—</dd></div>
+        </dl>
+        <p>Clearance is the lowest gap over the lane. Setback is the shortest horizontal gap from the lane to any model face that dips below 3.5 m above the centre grade.</p>
+      </section>
+    </aside>
+  </section>
+  <p id="help">Drag or use the arrow keys to orbit. Scroll, pinch or use + and − to zoom. Home resets the camera. Choose Cabin to look under the roof.</p>
+</main>
+<footer>
+  <p>Roof dimensions are approximate fits to <a href="https://registry.opendata.aws/virtual_shizuoka/" target="_blank" rel="noopener">Shizuoka Prefecture’s FY2019 VIRTUAL SHIZUOKA laser data</a> via AIGID
+    (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).
+    The ground is a sloping plane for inspection. Cabin details and finishes are estimates from visual references.</p>
+  <p>Photographs for visual comparison only &nbsp;·&nbsp;
+    <a href="https://siz-road.or.jp/" target="_blank" rel="noopener">Shizuoka Prefectural Road Corporation ↗</a> &nbsp;·&nbsp;
+    <a href="https://www.ashinoko-skyline.co.jp/2026/05/30/2026053001/" target="_blank" rel="noopener">Ashinoko Skyline, 30 May 2026 ↗</a>
+  </p>
+</footer>
+</body>
+</html>

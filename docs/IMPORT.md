@@ -2,7 +2,9 @@
 
 [Open the local generation steps](http://127.0.0.1:8711/process.html) · [Inspect a section](http://127.0.0.1:8711/sections.html?id=weak-shoulders)
 
-The available survey provider reads FY2019 Virtual Shizuoka LP Ground and Ortho in Japan Zone VIII. Start with one continuous, undivided road inside its coverage. Check the [source register](../DATA_SOURCES.md) and the licence for your guide. The solver expects a visible centre stripe and two outer stripes. Investigate forks, tunnels and bridges separately. A sheet intersection alone cannot establish coverage.
+For a local ground raster anywhere in a supported projected metre grid, follow the [GeoTIFF and QGIS how-to](GEOTIFF.md). The `geotiff` provider reads a user-supplied DTM and line, with explicit width, height reference and source credits. It stops at a road-only prototype.
+
+The following survey workflow reads FY2019 Virtual Shizuoka LP Ground and Ortho in Japan Zone VIII. Start with one continuous, undivided road inside its coverage. Check the [source register](../DATA_SOURCES.md) and the licence for your guide. The solver expects a visible centre stripe and two outer stripes. Investigate forks, tunnels and bridges separately. A sheet intersection alone cannot establish coverage.
 
 ## Create a project once
 

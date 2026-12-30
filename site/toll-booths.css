@@ -1,0 +1,72 @@
+#ride {font-weight:650}
+#workbench {display:grid; grid-template-columns:minmax(0,1fr) clamp(242px,20vw,288px); gap:clamp(16px,2vw,34px)}
+#studio {display:flex; flex-direction:column; min-width:0; background:var(--base)}
+figure {overflow:hidden; border-radius:10px; min-height:clamp(460px,65vh,850px); background:#213236}
+figure:has(#message:not([hidden])) canvas {visibility:hidden}
+canvas {position:absolute; inset:0; height:100%; aspect-ratio:auto; background:#c7d3d7}
+canvas:focus-visible {outline-offset:-4px}
+#message {text-align:center; max-width:90%; width:max-content; z-index:1}
+#message:not([hidden]) ~ * {display:none}
+#zoom {position:absolute; right:12px; bottom:12px; gap:4px}
+#zoom button {background:#122123d9; padding:0; font-size:19px; width:34px; height:34px; border-color:#ffffff39}
+#expand {position:static}
+#zoom button:hover {background:#081416}
+#compass {position:absolute; top:12px; right:12px; width:62px; pointer-events:none}
+#compass circle {fill:#102022bb; stroke:#ffffff4d}
+#compass path {fill:var(--ember)}
+#compass path + path {fill:#e9f3ed}
+#compass text {font:700 10px system-ui,sans-serif; text-anchor:middle; fill:#fff}
+figcaption {display:flex; gap:12px; align-items:center}
+#scale {display:inline-block; text-align:center; border:1px solid #fff; border-top:none; font-size:10px}
+.toolbar {padding-top:12px}
+.toolbar .buttons {gap:5px}
+.toolbar label {cursor:pointer; font-size:14px; color:var(--paper)}
+#roof {width:16px; height:16px; margin:0 2px 0 0}
+#studio:fullscreen figure {border-radius:0; min-height:0}
+#studio:fullscreen .toolbar {padding:10px}
+aside {align-self:start; display:grid; gap:20px; line-height:1.5}
+aside section+section {border-top:1px solid var(--line); padding-top:15px}
+aside p, #help {font-size:13px; color:var(--muted)}
+.tag,h3 {margin:0; font:650 12px/1.4 "Segoe UI",system-ui,sans-serif; text-transform:uppercase; letter-spacing:.11em; color:var(--mint)}
+.tag {color:var(--ember)}
+h2 {font-size:24px; margin:1px 0 6px}
+dl {margin:10px 0 0}
+dl div {display:flex; justify-content:space-between; gap:8px}
+dl div + div {margin-top:6px}
+dt {color:#d6e1df}
+dd {margin:0; font-weight:650; white-space:nowrap}
+aside section:last-child h3 {color:var(--ember)}
+aside dl + p {margin-top:12px}
+#help {padding:12px 0 15px; border-bottom:1px solid var(--line)}
+@media(max-width:990px) {
+  #workbench {grid-template-columns:1fr; gap:16px}
+  aside {grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px}
+  aside section, aside section+section {border-top:1px solid var(--line); padding-top:14px}
+  figure {min-height:clamp(330px,54vh,570px)}
+}
+@media(max-width:740px) {
+  aside {grid-template-columns:1fr 1fr}
+  aside section:first-child {grid-column:1/-1}
+  aside section:first-child p:last-child,h2 {display:inline; margin-right:6px}
+  header {gap:12px}
+  nav {order:3; width:100%}
+  nav button {flex:auto}
+  .toolbar {row-gap:8px}
+  .toolbar button {padding:6px 8px}
+  .toolbar label {padding:5px 0}
+  #zoom {right:6px; bottom:6px}
+  #compass {right:6px; top:6px; width:48px}
+  figcaption {padding:5px 7px; gap:6px}
+}
+@media(max-width:540px) {
+  figure {min-height:clamp(270px,44vh,460px)}
+  aside {grid-template-columns:1fr}
+  .toolbar .buttons {display:grid; grid-template-columns:repeat(4,1fr); flex:1 1 100%}
+  .toolbar button {padding-inline:3px; font-size:12px}
+  #ride {font-size:13px}
+  #scale {display:none}
+}
+@media(max-height:560px) and (min-width:541px) {
+  figure {min-height:68dvh}
+  #studio {align-self:start; width:100%}
+}

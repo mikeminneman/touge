@@ -202,6 +202,14 @@ function demoSection(m) {
 
 function missingPreview(slot) {
   const src = demos(current.id)[demoIndex]?.src;
+  if (src?.includes("project=blackboards")) {
+    $("#open-demo").hidden = true;
+    slot.innerHTML = `<div class="instructions"><h3>Prepare Blackboards</h3>
+      <p>See docs/BLACKBOARDS.md to prepare the open Manx terrain crop and route. With both files present, run these commands from the project root and reload.</p>
+      <pre>uv run --frozen touge generate --project blackboards --site
+uv run --frozen python scripts/manx_ride.py</pre></div>`;
+    return;
+  }
   if (src?.startsWith("stage.html")) {
     $("#open-demo").hidden = true;
     slot.innerHTML = `<div class="instructions"><h3>Private stage review</h3>

@@ -12,6 +12,10 @@ __pycache__/
 *.zip
 *.las
 *.laz
+*.tif
+*.tiff
+*.tif.*
+*.tiff.*
 *.7z
 *.pak
 *.ucas

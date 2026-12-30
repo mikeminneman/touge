@@ -181,18 +181,23 @@ async function main() {
   const reply = await fetch(ride + "index.json", {cache:"no-cache"});
   if (!reply.ok) throw Error("Missing survey ride for " + project + ". Generate the local project preview first.");
   const model = await reply.json(), {path, warnings} = model;
+  const raster = model.provider === "geotiff";
   const gutters = model.gutters ?? [];
   const linked = project === "skyline";
   const reference=params.get("layer")==="reference";
   const against=comparison(params);
   const stageDir = reviews+(reference ? against.dir : "stage/");
   const trial=params.get("study")==="divider";
-  let scene,rawIndex,surfaceStudy,forest;
+  const booths=params.get("study")==="booths";
+  const gate=booths ? params.get("gate")??"both" : null;
+  const signs=booths || params.get("study")==="signs";
+  const engineering=signs || params.get("study")==="civil";
+  let scene,rawIndex,surfaceStudy,forest,civil,gateSelection;
   if (linked) {
     try {
       const candidate = await fetch(stageDir+"index.json",{cache:"no-store"});
       if (candidate.ok) {
-        if (trial || params.get("study")==="forest") {
+        if (trial || params.get("study")==="forest" || engineering) {
           rawIndex=await candidate.arrayBuffer();
           scene=JSON.parse(new TextDecoder().decode(rawIndex));
         } else scene=await candidate.json();
@@ -202,6 +207,12 @@ async function main() {
   const available=sameScene(model,scene) && (scene.archive??null)===(reference?against.number:null);
   if (reference && !available) throw Error("The selected comparison is missing or belongs to a different survey.");
   const prepared=available && (reference || params.get("layer")==="stage");
+  if (engineering) {
+    if (!prepared || !reference || against.number!==43) throw Error("Choose Skyline Build 43 for the road study.");
+    const study=await import("./civil-study.mjs");
+    gateSelection=study.gateSelection;
+    civil=await study.loadCivil(reviews,scene,rawIndex,signs,gate,params.get("buildings")!=="0");
+  }
   if (trial) {
     if (!prepared || !reference || !against.number) throw Error("Choose an archived Skyline build for this study.");
     const {digest,loadDivider}=await import("./divider-model.mjs");
@@ -211,6 +222,11 @@ async function main() {
     if (!prepared || !reference || !against.number) throw Error("Choose an archived forest trial.");
     const {loadForest}=await import("./grove-study.mjs");
     forest=await loadForest(reviews,scene,rawIndex);
+  }
+  let tolls=null;
+  if (prepared && linked && !surfaceStudy && !forest) {
+    const {tollPaving}=await import("./toll-paving.mjs");
+    tolls=await tollPaving(reviews,scene,params.get("tolls")==="1");
   }
   const clock=prepared && linked ? timingFor(await readTiming(),{
     stage:scene.hashes?.["stage.json"],collision:scene.hashes?.["collision.glb"]
@@ -222,11 +238,29 @@ async function main() {
   $("rail-control").hidden=!prepared;
   $("haze-control").hidden=!prepared;
   if (prepared) {
-    $("mode").textContent=reference ? against.label : "Scenery preview";
-    compareCost(model,scene,reviews,reference,against);
+    $("mode").textContent=booths ? "Build 43 · Toll booths" : signs ? "Build 43 · Route signs" : civil ? "Build 43 · Road study" : reference ? against.label : "Scenery preview";
+    if (!civil) compareCost(model,scene,reviews,reference,against);
   }
-  $("widthLink").hidden = $("notes").hidden = linked;
-  $("through").hidden = !linked;
+  $("widthLink").hidden = linked;
+  $("notes").hidden = linked || raster;
+  $("through").hidden = !linked && !raster;
+  if (raster) {
+    $("mode").textContent = "Terrain prototype";
+    $("back").href = "index.html#m/5";
+    $("back").textContent = "峠   TOUGE   /   ROUTE GENERATOR ↗";
+    $("survey-credit").hidden = true;
+    $("widthLink").textContent = "Ground and timing ↗";
+    $("through").querySelector("strong").textContent = "Proposed timing";
+    $("flag-key").textContent = "Orange marks mapped bridges";
+    $("width").previousElementSibling.textContent = "Proposed width";
+    $("guide").previousElementSibling.textContent = "OSM guide distance";
+    $("bank").previousElementSibling.textContent = "Assumed bank";
+    $("distance").setAttribute("aria-label","Metres along the proposed road");
+    $("profile").querySelector("svg").setAttribute("aria-label","Proposed road elevation");
+    document.querySelector('[data-preset="lane"]').textContent = "Road view";
+    document.querySelector('[data-preset="hills"]').hidden = false;
+    $("warnings").classList.add("terrain");
+  }
   if (model.project !== project || path.length < 2) throw Error("Unexpected survey project or path.");
   const {plan,profile,span} = plot(path);
   const map = path.map(plan);
@@ -270,19 +304,30 @@ async function main() {
     (ground ? "Ground follows nearby laser returns out to about 28 m from the pavement. " : "No roadside ground available. ") +
     (trees.length ? fmt(trees.length)+" estimated canopy peaks shown as stand-ins. " : "") +
     "The survey stops at the visible edges. Game lighting, barriers and distant scenery are omitted.";
+  if (raster) $("limits").textContent = model.limits;
   if (prepared) $("limits").textContent="Prepared scenery in WebGL. The road, plaza models, retaining walls and regional relief follow the private build. Lighting, vegetation and surface materials are approximations. In-game performance and collision need a drive.";
+  if (civil) $("limits").textContent="Left shows the Build 43 preview. Right shows revised wall caps, linework, asphalt, signs and road numerals. These are visual estimates. The driving surface, timing and installed build are unchanged.";
+  if (booths) $("limits").textContent+=" The selected gates also show revised roofs and estimated cabins. "+
+    (civil.wing ? "The revised Hakone exit cap follows the measured rise. The island noses and collision stay unchanged." :
+      "Both views retain the original kerbs and island noses.");
   if (prepared && scene.cover?.length) $("limits").textContent+=" The canopy toggle includes "+fmt(scene.cover.length)+" low plant stand-ins.";
   if (stand) $("limits").textContent+=" Minami hillside hides or shows "+stand+" estimated trees and their local preview shadows. Costs always describe the complete package.";
   if (!available && params.get("layer")==="stage") $("limits").textContent="No matching scenery export yet. "+$("limits").textContent;
   slider.max = span;
   let preset = "lane", drawing, animation, lastTime, drag;
   const fixed=inspectionCameras(model,prepared);
+  if (civil && !booths) fixed.stop={name:"Stop sign",guide:4972,height:1.65,lateral:-12,yaw:47.9,pitch:8,fov:32};
+  if (signs) Object.assign(fixed,civil.signs);
   const cameras = {
     lane: {height:1.4,lateral:-1.45,yaw:0,pitch:-6,fov:81},
     high: {height:17,lateral:0,yaw:0,pitch:-82,fov:86},
     back: {height:1.5,lateral:-1.45,yaw:180,pitch:-6,fov:82},
     ...fixed
   };
+  if (raster) {
+    cameras.lane.lateral = cameras.back.lateral = 0;
+    cameras.hills = {height:55,lateral:0,yaw:0,pitch:-32,fov:78};
+  }
   const options = {...cameras.lane, grade:[1,1,1,0], trees:!!trees.length, rail:true, distance:0};
   if (surfaceStudy) {
     const {measures:m,flagged}=surfaceStudy.report;
@@ -324,6 +369,21 @@ async function main() {
     if (gutters.length) q.set("gutters",+$("gutters").checked);
     return q;
   }
+  function studyURL(selected=gate) {
+    const url=new URL(location.href);
+    url.search=currentQuery().toString();
+    if (prepared) url.searchParams.set("layer",reference?"reference":"stage");
+    if (tolls) url.searchParams.set("tolls",+options.pavedTolls);
+    if (civil) {
+      url.searchParams.set("study",booths?"booths":signs?"signs":"civil");
+      if (booths) {
+        url.searchParams.set("gate",selected);
+        if (params.get("buildings")==="0") url.searchParams.set("buildings","0");
+      }
+      url.searchParams.set("split",Math.round(100*options.civilSplit));
+    }
+    return url;
+  }
   function updateViews() {
     if (!available) return;
     const here="?"+currentQuery();
@@ -351,13 +411,31 @@ async function main() {
     $("location").textContent = linked ? "Guide "+fmt(guide)+" m" : fmt(s)+" / "+fmt(span)+" m";
     $("live").textContent = (clock?.label(guide) || fmt(s)+" m")+" · "+percent(grade);
     $("guide").textContent = fmt(guide)+" m";
+    if (civil) {
+      if (signs) {
+        const inactive=booths && !civil.wing && (preset==="hakoneWing" || preset==="exitKerb");
+        const note=inactive ? (gate==="none" || gate==="minami" ?
+          "Select the revised Hakone gate to compare the wing and exit kerb." :
+          "This local preview has the earlier Hakone floor and kerb.") : civil.signs[preset]?.note || (booths ?
+          "Select an approach or cabin to inspect the gates. Switch the two models independently." :
+          "Choose a sign to inspect its approach. These positions are visual estimates.");
+        if ($("sign-note").textContent!==note) $("sign-note").textContent=note;
+      }
+      const frame=civil.nearbyFrame(guide);
+      const photo=$("civil-photo");
+      if (photo.dataset.frame!==String(frame)) {
+        photo.dataset.frame=frame;
+        photo.textContent=frame ? "Nearby photo "+frame+" ↗" : "Morning drive ↗";
+        photo.href="drive-frames.html?run=morning43"+(frame?"#"+frame:"");
+      }
+    }
     $("height").textContent = (z+model.origin[2]).toFixed(1)+" m";
     $("width").textContent = width.toFixed(2)+" m";
     $("grade").textContent = percent(grade);
     $("bank").textContent = percent(bank);
     $("overview").href = "skylines.html?section="+project+"&m="+guide.toFixed(2);
     updateViews();
-    $("widthLink").href = reviews+"width.html?s="+s.toFixed(2);
+    $("widthLink").href = raster ? "geotiff.html?project="+project+"&m="+s.toFixed(2) : reviews+"width.html?s="+s.toFixed(2);
     $("notes").href = reviews+"sections.html?s="+s.toFixed(2);
     $("spot").setAttribute("cx", plan(row)[0]);
     $("spot").setAttribute("cy", plan(row)[1]);
@@ -396,6 +474,23 @@ async function main() {
     animation = requestAnimationFrame(tick);
   };
   const jump = s => { pause(); seek(s); };
+  if (raster) {
+    model.timing.forEach((s,i) => {
+      const button = document.createElement("button");
+      button.textContent = ["Start", "Split 1", "Split 2", "Finish"][i]+" · "+fmt(s)+" m";
+      button.onclick = () => jump(s);
+      $("landings").append(button);
+    });
+    if (warnings.length) {
+      const next = document.createElement("button");
+      next.textContent = "Next bridge →";
+      next.onclick = () => {
+        const [a,b] = warnings.find(([a]) => a > options.distance) ?? warnings[0];
+        jump((a+b)/2);
+      };
+      $("landings").nextElementSibling.append(next);
+    }
+  }
   if (clock) {
     const input=$("km"), form=$("timed-jump");
     input.max=clock.finishKm.toFixed(3);
@@ -417,6 +512,24 @@ async function main() {
     jump(run.samples[0][0]);
   }
   const refresh=()=>{ updateViews(); drawing?.(options); };
+  if (tolls) {
+    $("toll-study").hidden=false;
+    const toggle=$("paved-tolls");
+    toggle.checked=params.has("tolls") ? params.get("tolls")==="1" : !reference;
+    const show=()=>{
+      options.pavedTolls=toggle.checked;
+      $("toll-note").textContent=toggle.checked ?
+        (civil?.wing ? "Both views pave the islands. The revised view also paves the Hakone wing." :
+          "Preview only · Pavement around both booths. Original lane and kerbs.") :
+        (civil?.wing ? "Grass under the right wing. The revised exit kerb stays in place." :
+          "Original surface · Grass shows between the kerbs and pavement.");
+    };
+    toggle.onchange=()=>{show();refresh();};
+    show();
+    for (const [id,m] of [["hakone-toll",730],["minami-toll",12920]]) {
+      $(id).onclick=()=>{setPreset("lane");jump(stripeAt(path,m));};
+    }
+  }
   function showCanopy(){
     $("stand").disabled=!options.trees;
     if(forest){
@@ -424,8 +537,73 @@ async function main() {
       $("pigment-line").hidden=!options.trees || options.forestSplit===0 || options.forestSplit===1;
     }
   }
-  if (forest || (prepared && scene.lining_review)) {
+  if (civil || forest || (prepared && scene.lining_review)) {
     const control=$("paint-split");
+    if (civil) {
+      $("civil-study").hidden=false;
+      $("civil-controls").append($("paint-study"));
+      $("pigment-name").textContent="Compare";
+      control.setAttribute("aria-label","Build 43 on the left, road study on the right");
+      $("paint-prior").textContent="Build 43";
+      $("paint-new").textContent="Road study";
+      if (signs) {
+        $("civil-title").textContent=booths ? "Toll booths" : "Route signs";
+        $("sign-note").hidden=false;
+        $("paint-new").textContent=booths && gate!=="none" ? "Road + booths" : "Road + signs";
+        control.setAttribute("aria-label",booths ? "Build 43 on the left, selected toll models on the right" :
+          "Build 43 on the left, road and signs on the right");
+      }
+      if (booths) {
+        const row=document.createElement("div"), title=document.createElement("strong");
+        row.className="line";
+        title.textContent="Revised gates";
+        const switches=document.createElement("div");
+        switches.className="buttons";
+        switches.append(title);
+        for (const [key,name] of [["hakone","Hakone"],["minami","Minami"]]) {
+          const label=document.createElement("label"), box=document.createElement("input");
+          box.type="checkbox";
+          box.id="gate-"+key;
+          box.checked=gate==="both" || gate===key;
+          box.onchange=()=>{
+            pause();
+            const selected=gateSelection($("gate-hakone").checked,$("gate-minami").checked);
+            location.assign(studyURL(selected));
+          };
+          label.append(box,name);
+          switches.append(label);
+        }
+        if (gate!=="none" && (civil.neighbours || params.get("buildings")==="0")) {
+          const label=document.createElement("label"), box=document.createElement("input");
+          box.type="checkbox";
+          box.id="gate-buildings";
+          box.checked=civil.neighbours;
+          box.onchange=()=>{
+            pause();
+            const url=studyURL();
+            url.searchParams.set("buildings",box.checked?"1":"0");
+            location.assign(url);
+          };
+          label.append(box,"Buildings and lettering");
+          switches.append(label);
+        }
+        const hint=document.createElement("small");
+        hint.textContent="Each switch reloads this view. Clear both gates to keep just the road and sign changes.";
+        row.append(switches,hint);
+        $("civil-controls").prepend(row);
+      }
+      for (const [label,m,yaw,pitch] of signs ? [] : civil.study.views) {
+        const button=document.createElement("button");
+        button.textContent=label;
+        button.title="Guide "+m+" m";
+        button.onclick=()=>{
+          setPreset("lane");
+          Object.assign(options,{yaw,pitch});
+          jump(stripeAt(path,m));
+        };
+        $("civil-views").append(button);
+      }
+    }
     if(forest){
       $("pigment-name").textContent="Distant forest";
       control.setAttribute("aria-label","Earlier forest on the left");
@@ -434,17 +612,20 @@ async function main() {
     }
     const show=()=>{
       const pct=control.valueAsNumber;
-      if (forest) options.forestSplit=pct/100;
+      if (civil) options.civilSplit=pct/100;
+      else if (forest) options.forestSplit=pct/100;
       else options.paintSplit=pct/100;
       $("pigment-line").hidden=pct===0 || pct===100;
       $("pigment-line").style.left=pct+"%";
-      $("paint-result").textContent=forest ?
+      $("paint-result").textContent=civil ?
+        (pct===100?"Original":pct===0?"Revised":"Original "+pct+"% · Revised "+(100-pct)+"%") : forest ?
         (pct===100?"Original forest":pct===0?"Muted forest":"Original "+pct+"% · Muted "+(100-pct)+"%") :
         pct===100 ? "Earlier flat colour" : pct===0 ?
         "Textured · 2 m repeat" : "Earlier "+pct+"% · New "+(100-pct)+"%";
     };
     $("paint-study").hidden=false;
-    control.value=String(clamp(Number(forest ? params.get("forest")??65 : params.get("prior"))||0,0,100));
+    const split=civil ? params.get("split")??0 : forest ? params.get("forest")??65 : params.get("prior");
+    control.value=String(clamp(Number(split)||0,0,100));
     control.oninput=()=>{show();refresh();};
     $("paint-prior").onclick=()=>{control.value=100;control.oninput();};
     $("paint-new").onclick=()=>{control.value=0;control.oninput();};
@@ -481,9 +662,7 @@ async function main() {
   $("clear").onchange = e => {options.grade[2]=e.target.checked ? .38 : 1; refresh();};
   $("inset").onchange = e => {$("mapBox").hidden=!e.target.checked; refresh();};
   $("copy").onclick = async () => {
-    const url = new URL(location.href);
-    url.search=currentQuery().toString();
-    if (prepared) url.searchParams.set("layer",reference?"reference":"stage");
+    const url=studyURL();
     if (forest) {
       url.searchParams.set("study","forest");
       url.searchParams.set("forest",Math.round(100*options.forestSplit));
@@ -501,7 +680,7 @@ async function main() {
   };
   $("expand").onclick = () => document.fullscreenElement ? document.exitFullscreen() : $("screen").requestFullscreen();
   document.onkeydown = e => {
-    if (e.target.closest("select,button,a,input[type=number]") || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest("select,button,a,input[type=number],input[type=checkbox]") || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.code === "Space") $("play").click();
     else if (["ArrowLeft","ArrowRight"].includes(e.key)) jump(options.distance+(e.key==="ArrowRight"?1:-1)*(e.shiftKey?10:1));
     else return;
@@ -520,6 +699,7 @@ async function main() {
   };
   canvas.ondblclick = () => look(preset);
   if (Object.hasOwn(cameras, params.get("view"))) setPreset(params.get("view"));
+  else if (booths && !params.has("m") && !params.has("s")) setPreset(gate==="minami"?"southForward":"hakoneSign");
   Object.assign(options,reviewCamera(params,cameras[preset]));
   $("trees").checked=options.trees;
   showCanopy();
@@ -535,14 +715,18 @@ async function main() {
     for (const [id,view] of Object.entries(fixed)) {
       const button=document.createElement("button");
       button.textContent=view.name;
+      if (booths && civil.signs[id]) {
+        button.dataset.preset=id;
+        button.setAttribute("aria-pressed",String(preset===id));
+      }
       button.onclick=()=>{ pause(); look(id); };
-      $("landings").append(button);
+      $(id==="stop" || civil?.signs?.[id] ? "civil-views" : "landings").append(button);
     }
     $("limits").textContent += " The continuous road follows one proposed southbound channel. Covered toll lanes use interpolated heights.";
   }
   const start=linked && params.has("m") ? stripeAt(path,Number(params.get("m"))||0) : Number(params.get("s")) || 0;
   seek(fixed[preset] ? stripeAt(path,fixed[preset].guide) : start);
-  const render = await stageRenderer(canvas,prepared ? {...scene,path} : model,prepared ? stageDir : ride,message,{surfaceStudy,forest});
+  const render = await stageRenderer(canvas,prepared ? {...scene,path} : model,prepared ? stageDir : ride,message,{surfaceStudy,forest,tolls,civil});
   drawing = settings => {
     render(settings);
     if (!gutters.length) return;

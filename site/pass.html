@@ -13,6 +13,7 @@
   <div><a id="back" href="index.html#m/4" target="_top">峠 &nbsp; TOUGE &nbsp; / &nbsp; MILESTONE 04 ↗</a><h1 id="title">Survey ride</h1></div>
   <nav aria-label="Camera">
     <button data-preset="lane" aria-pressed="true">Left lane</button>
+    <button data-preset="hills" hidden>Hillside</button>
     <button data-preset="high">Overhead</button>
     <button data-preset="back">Look back</button>
   </nav>
@@ -39,6 +40,13 @@
   </figure>
 </section>
 <section id="travel">
+  <div class="line" id="civil-study" hidden>
+    <strong id="civil-title">Road study</strong>
+    <div class="buttons" id="civil-views"></div>
+    <a id="civil-photo" href="drive-frames.html?run=morning43#51" target="_blank" rel="noopener">Morning drive ↗</a>
+  </div>
+  <p class="fine" id="sign-note" hidden></p>
+  <div id="civil-controls"></div>
   <div class="line" id="through" hidden>
     <strong>Continuous road</strong>
     <div class="buttons" id="landings"></div>
@@ -62,6 +70,14 @@
       <button id="previous" title="Move back 50 metres">−50 m</button><button id="next" title="Move ahead 50 metres">+50 m</button>
       <button id="copy">Copy link</button>
     </div>
+  </div>
+  <div class="line" id="toll-study" hidden>
+    <div class="buttons">
+      <label><input type="checkbox" id="paved-tolls">Paved toll islands</label>
+      <button id="hakone-toll">Hakone · 730 m</button>
+      <button id="minami-toll">Minami · 12,920 m</button>
+    </div>
+    <small id="toll-note"></small>
   </div>
   <div class="line" id="divider-study" hidden>
     <div class="buttons">
@@ -94,7 +110,7 @@
     </svg>
     <input id="distance" type="range" step="any" min="0" max="1" value="0" aria-label="Metres along the fitted stripe">
   </div>
-  <div class="line small"><span id="first"></span><span>Elevation &nbsp; · &nbsp; <strong>Orange marks survey flags</strong></span><span id="last"></span></div>
+  <div class="line small"><span id="first"></span><span>Elevation &nbsp; · &nbsp; <strong id="flag-key">Orange marks survey flags</strong></span><span id="last"></span></div>
   <form id="timed-jump" class="line" hidden>
     <div class="buttons">
       <label>Timed km <input id="km" type="number" min="0" step=".001" inputmode="decimal" required></label>
@@ -136,10 +152,10 @@
   <div class="buttons"><a id="overview" hidden target="_top">Route map ↗</a><a id="widthLink" target="_top">Check edges ↗</a><a id="notes" target="_top">Section notes ↗</a></div>
 </div>
 <footer>
-  <p>Drag to look around. Double-click to reset. Use ← or → for one metre, Shift for ten, and Space to play. Normal speed follows the stripe at 14 m/s.</p>
+  <p>Drag to look around. Double-click to reset. Use ← or → for one metre, Shift for ten, and Space to play. Normal speed follows the route at 14 m/s.</p>
   <p id="limits"></p>
   <p id="traceNote" hidden>Blue lines trace possible gutters through the terrain. Sides follow the forward direction. Dip is the median depth below the lower rim. Checks count overlapping windows where unused laser returns also show a dip of at least 4 cm. All measurements come from the same flight survey. Covers are unknown. No channel is cut into the collision surface.</p>
-  <small><span id="credit"></span> · Shizuoka Prefecture, Virtual Shizuoka FY2019 LP Ground and Ortho via AIGID, processed by Touge · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></small>
+  <small><span id="credit"></span><span id="survey-credit"> · Shizuoka Prefecture, Virtual Shizuoka FY2019 LP Ground and Ortho via AIGID, processed by Touge · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span></small>
 </footer>
 </main>
 </body>

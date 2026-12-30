@@ -178,7 +178,10 @@ def _bind(stage, p):
         == p["origin"]
         and cover["plan_sha256"] == p["parent_sha256"]
         and p["surfaces"] == _surfaces(cover)
-        and len(plants) == cover["instances"] == obj["scenery"]["ground_cover"] == 1417
+        and len(plants)
+        == cover["instances"]
+        == obj["scenery"]["ground_cover"]
+        == minami_plan.parent_size(p["parent_sha256"])
         and native.digest(plants) == cover["instances_sha256"]
         and visual_native_check.verify_stand(stage)
         == obj["scenery"]["procedural_trees"]
@@ -378,7 +381,7 @@ def _check_ordinary(stage, body, module):
             )
         )
     _require(
-        len(items) == 24 + 1417
+        len(items) == 24 + minami_plan.parent_size(native.digest(body))
         and scratch["validation"]["native_canopy"]
         == stage["validation"]["native_canopy"]
         and native.digest(items) == native.digest(obj["instances"][-len(items) :]),

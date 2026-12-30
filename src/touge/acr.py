@@ -115,7 +115,7 @@ def _check_grid(grid, faces):
     }
 
 
-def _gate_rows(s, line, widths):
+def _gate_rows(s, line, widths, timing_window=None):
     """Snap every gate to a mesh row. Prefer a wide, straight, level launch."""
     total = s[-1]
     if total < 100:
@@ -151,6 +151,14 @@ def _gate_rows(s, line, widths):
     last = int(np.searchsorted(s, s[finish] - 500, side="right")) - 1
     limit = min(near(250), max(near(radius), last)) if total >= 600 else near(approach)
     start = min(range(near(radius), limit + 1), key=penalty)
+    if timing_window is not None:
+        first, last = timing_window
+        if not 0 < first < last < total:
+            raise ValueError("Timing window must lie inside the road")
+        start, finish = near(first), near(last)
+        approach, runoff = s[start], total - s[finish]
+        if min(approach, runoff) < 15 or s[finish] - s[start] < 50:
+            raise ValueError("Leave at least 15 m at each end and 50 timed metres")
     timing = [near(x) for x in np.linspace(s[start], s[finish], 4)]
     stop = near(total - min(25.0, 0.35 * runoff))
     anchors = [0, *timing, stop, len(s) - 1]
@@ -175,6 +183,9 @@ def export_stage(
     location="Hakone",
     country="JP",
     attribution=None,
+    vertical=None,
+    collision_source="Touge fitted pavement",
+    timing_window=None,
 ) -> Path:
     """Export local ENU pavement, one right-to-left row per centerline point.
 
@@ -204,7 +215,7 @@ def export_stage(
     s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(line[:, :2], axis=0), axis=1))]
     if np.any(np.diff(s) < 1e-4) or np.max(np.diff(s)) > 5:
         raise ValueError("Expected distinct centerline stations no more than 5 m apart")
-    rows, clocks, stop, start_check = _gate_rows(s, line, w)
+    rows, clocks, stop, start_check = _gate_rows(s, line, w, timing_window)
     z0 = float(origin[2]) if origin is not None else 0.0
     if not np.isfinite(z0):
         raise ValueError("Expected a finite elevation origin")
@@ -257,6 +268,8 @@ def export_stage(
         east, north, _ = map(float, origin)
         coords["origin"] = {"crs": crs, "easting": east, "northing": north}
         coords["frame"] = "Projected offsets, absolute survey elevation"
+        if vertical is not None:
+            coords["vertical_reference"] = vertical
         lon, lat = Transformer.from_crs(crs, 4326, always_xy=True).transform(
             east + line[start, 0], north + line[start, 1], errcheck=True
         )
@@ -299,7 +312,7 @@ def export_stage(
         },
         "collision": {
             "file": "collision.glb",
-            "source": "Touge fitted pavement",
+            "source": collision_source,
             "triangles": len(f),
             "bounds": {"min": mesh.bounds[0].tolist(), "max": mesh.bounds[1].tolist()},
             "meshes": [

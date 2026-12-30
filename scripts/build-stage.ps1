@@ -59,7 +59,8 @@ param(
     [ValidateSet("off", "lean", "balanced", "refined")][string]$Relief = "off",
     [ValidateSet("source", "lean", "balanced")][string]$Ridge = "source",
     [ValidateSet("source", "lean", "balanced", "weathered", "compact")][string]$Walls = "source",
-    [string]$GroveFinishReference
+    [string]$GroveFinishReference,
+    [switch]$GradedCoping
 )
 $ErrorActionPreference = "Stop"
 if ($Review -and -not $Package) { throw "Use -Review with -Package for a verified stage" }
@@ -121,6 +122,7 @@ if ($TaperedMedian -and -not ($TurnPaint -and $IslandFinish)) {
 if ($CenterDashes -and -not ($Aprons -and $CompactSurface)) {
     throw "-CenterDashes requires -Aprons and -CompactSurface"
 }
+if ($GradedCoping -and -not $CopingControl) { throw "-GradedCoping requires -CopingControl" }
 if ($CopingControl) {
     if (-not ($Package -and $Gutters -and $Aprons -and $SlimMarkers -and $CompactSurface)) {
         throw "-CopingControl needs a registered, compact build with gutters, paving and slim markers"
@@ -282,6 +284,7 @@ try {
     if ($MinamiStand) { $prepareOptions += @('--minami-stand', $MinamiStand) }
     if ($ChordControl) { $prepareOptions += @('--chord-control', $ChordControl) }
     if ($CopingControl) { $prepareOptions += @('--coping-control', $CopingControl) }
+    if ($GradedCoping) { $prepareOptions += '--graded-coping' }
     & $python (Join-Path $root "integrations/prepare_stage.py") $source $prepared `
         --ridge $Ridge.ToLowerInvariant() --walls $Walls.ToLowerInvariant() --relief $Relief.ToLowerInvariant() @prepareOptions
     if ($LASTEXITCODE) { throw "IR preparation failed" }
@@ -529,6 +532,7 @@ try {
             $run['coping']=$true
             $run['coping_control']=$CopingControl
             $run['coping_control_sha256']=$copingHash
+            if ($GradedCoping) { $run['graded_coping']=$true }
         }
         if ($FlankReference) {
             if ((Get-FileHash -LiteralPath $FlankReference -Algorithm SHA256).Hash.ToLowerInvariant() -ne $flankHash) {

@@ -47,8 +47,11 @@ def prepare(
     plant_plan: Path | None = None,
     minami_stand: Path | None = None,
     coping_control: Path | None = None,
+    graded_coping=False,
     chord_control: Path | None = None,
 ):
+    if graded_coping and coping_control is None:
+        raise ValueError("Graded coping requires a registered dry coping control")
     if minami_stand is not None and plant_plan is None:
         raise ValueError("Minami stand requires the matching parent planting plan")
     if sign_finish and not fixtures:
@@ -144,7 +147,10 @@ def prepare(
     if coping_control is not None:
         from coping_control import apply as fit_walls
 
-        print("Wall coping", fit_walls(target, cloud.parent, coping_control))
+        print(
+            "Wall coping",
+            fit_walls(target, cloud.parent, coping_control, graded=graded_coping),
+        )
     if chord_control is not None:
         from chord_control import apply as fit_cables
 
@@ -218,5 +224,6 @@ if __name__ == "__main__":
     parser.add_argument("--plant-plan", type=Path)
     parser.add_argument("--minami-stand", type=Path)
     parser.add_argument("--coping-control", type=Path)
+    parser.add_argument("--graded-coping", action="store_true")
     parser.add_argument("--chord-control", type=Path)
     prepare(**vars(parser.parse_args()))

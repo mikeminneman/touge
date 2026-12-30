@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyline · Exposed rock on the left bank</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1450px;padding:2.5% 4%;color:#203b37;background:#f5f1e9;font:16px/1.45 "Segoe UI",sans-serif}
+header,figcaption{font-weight:650;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+h1{font:500 clamp(28px,4.3vw,48px)/1.1 Georgia,serif;margin:14px 0}
+p{margin:.8em 0;max-width:86ch}
+nav,.controls{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:12px 0}
+button{font:inherit;border:1px solid #9aa9a4;border-radius:7px;background:transparent;color:inherit;padding:8px 12px;cursor:pointer}
+button[aria-pressed=true]{background:#19483d;color:white}
+.seats{display:grid;grid-template-columns:1fr 1fr;gap:2%}
+figure{margin:0;min-width:0}
+figcaption{padding:6px 0}
+.frame{position:relative;overflow:hidden;border-radius:8px;background:#182e30;aspect-ratio:16/9}
+.frame img{display:block;width:100%;height:100%;position:absolute;inset:0}
+#compare{touch-action:pan-y;cursor:ew-resize}
+#prior{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+#seam{position:absolute;left:var(--x);height:100%;width:2px;background:white;box-shadow:0 0 7px #152b30}
+input{min-width:75px;flex:1;accent-color:#17473c}
+small,footer{color:#506761;font-size:14px}
+footer{border-top:1px solid #c6cfca;margin-top:18px;padding:12px 0}
+a{color:#145845;text-underline-offset:3px}
+#read{font-variant-numeric:tabular-nums}
+@media(max-width:850px){.seats{grid-template-columns:1fr;gap:12px}nav,button{font-size:14px}button{padding:7px 10px}}
+</style>
+<header>Touge &nbsp; / &nbsp; Skyline &nbsp; · &nbsp; Build 43 &nbsp; / &nbsp; 4.VQ.025–026</header>
+<h1>Softening the rock edge</h1>
+<p id="status">Checking the local morning drive and the projected terrain…</p>
+<main hidden>
+  <nav id="views" aria-label="Choose a camera"></nav>
+  <div class="seats">
+    <figure>
+      <figcaption>Morning drive · Original frame</figcaption>
+      <div class="frame"><img id="photo" alt="Build 43 bonnet view looking at pale rock on the left bank"></div>
+      <p><a id="original">Open the full frame and drive notes</a></p>
+    </figure>
+    <figure>
+      <figcaption>Terrain model · Drag to compare</figcaption>
+      <div class="frame" id="compare" style="--x:24%"><img id="target" alt="Lower contrast colour target"><img id="prior" alt="Model with a pale rock boundary"><span id="seam"></span></div>
+      <div class="controls"><button id="before">Original</button><input type="range" min="0" max="100" value="24" id="slider" aria-label="Original share of diagram"><button id="after">Proposed</button></div>
+      <div class="controls"><label><input id="edge" type="checkbox" style="min-width:0" checked> Smooth the edge</label><label><input id="shade" type="checkbox" style="min-width:0" checked> Darken the rock</label></div>
+    </figure>
+  </div>
+  <strong id="read" aria-live="polite"></strong>
+  <p id="counts"></p>
+  <p>Across both banks, the model retains all 505 measured boundary segments. Each colour boundary can move up to 25 cm along an existing edge. The hillside and road stay fixed. The darker colour illustrates the target for a trial using the stage’s existing stony soil texture. Its appearance in the game still needs a drive check.</p>
+  <details><summary>How the match was made</summary>
+    <p>Camera poses come from the white lines. The rock outline is predicted separately from the ground normals. Overlap measures the intersection divided by the union of the projected rock and the pale area within the sampled left bank.</p>
+    <p id="scores"></p>
+    <p>The diagrams omit the car, trees, distant scenery and in-game lighting. The remaining folds come from the existing terrain. No wall, road or collision changes are included.</p>
+  </details>
+</main>
+<footer>Private review. Original driving frames remain local. Terrain derived from <a href="https://registry.opendata.aws/virtual_shizuoka/">Virtual Shizuoka via AIGID</a> FY2019 LP Ground, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Guide © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL.</footer>
+<script type="module">
+const root="generated/projects/skyline/", run=root+"runs/morning43/";
+const el=id=>document.getElementById(id);
+async function checked(url,expected){
+  const file=await fetch(url);
+  if(!file.ok)throw Error("Missing local input");
+  const bytes=await file.arrayBuffer();
+  const hash=await crypto.subtle.digest("SHA-256",bytes);
+  if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("")!==expected)throw Error("Changed control");
+  return bytes;
+}
+const plot=el("compare"),slider=el("slider");
+function slide(n){
+  slider.value=Math.max(0,Math.min(100,Math.round(n)));
+  plot.style.setProperty("--x",slider.value+"%");
+}
+slider.oninput=()=>slide(slider.value);
+el("before").onclick=()=>slide(100);
+el("after").onclick=()=>slide(0);
+function drag(e){const box=plot.getBoundingClientRect();slide((e.clientX-box.left)*100/box.width)}
+plot.onpointerdown=e=>{plot.setPointerCapture(e.pointerId);drag(e)};
+plot.onpointermove=e=>{if(plot.hasPointerCapture(e.pointerId))drag(e)};
+plot.ondragstart=()=>false;
+async function start(){
+  const bytes=await checked(root+"cutbank.json","a5d04385571e6ca6db2941a166546386bfcbe312b038bfb00d3a95d8036b28d5");
+  const rows=JSON.parse(new TextDecoder().decode(bytes));
+  const second=await checked(root+"cutbank-smooth.json","33e809b24e406acd9ee0191b0a9c26b298ad6e6452a2b78eca258d0ba6fa8e12");
+  const smooth=JSON.parse(new TextDecoder().decode(second));
+  if(smooth.length!==rows.length||smooth.some((r,i)=>r.sha!==rows[i].sha||r.id!==rows[i].id||r.guide!==rows[i].guide)) throw Error("Wrong smooth edge study");
+  const photos=await Promise.all(rows.map(async row=>URL.createObjectURL(new Blob([await checked(run+row.photo,row.sha)],{type:"image/jpeg"}))));
+  const controls=rows.map((r,i)=>{
+    const b=document.createElement("button");
+    b.textContent="Frame "+r.id+" · "+r.time;
+    b.onclick=()=>choose(i);
+    el("views").append(b);
+    return b;
+  });
+  let current=0;
+  function show(){
+    const dark=el("shade").checked;
+    const relax=el("edge").checked;
+    const original=rows[current], revised=smooth[current];
+    el("target").src=relax ? (dark?revised.dark:revised.light) : (dark?original.after:original.before);
+    const later=original.id===34;
+    const [lo,hi,start,end]=later ? ["6,653","6,683",53,8] : ["1,194","1,250",72,9];
+    el("counts").textContent="At "+lo+"–"+hi+" m, the number of bends sharper than 60° in the rock outline "+(relax?"falls from "+start+" to "+end:"stays at "+start)+".";
+  }
+  el("edge").onchange=el("shade").onchange=show;
+  function choose(i){
+    current=i;
+    const r=rows[i];
+    el("photo").src=photos[i];
+    el("original").href="drive-frames.html?run=morning43#"+r.id;
+    show();
+    el("prior").src=r.before;
+    el("read").textContent="Guide ≈ "+Math.round(r.guide).toLocaleString("en-US")+" m · "+Math.round(r.score[1]*100)+"% overlap at the 55° rock boundary";
+    el("scores").textContent=[50,55,60].map((a,j)=>a+"° gives "+(100*r.score[j]).toFixed(1)+"%").join(" · ");
+    controls.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
+  }
+  choose(Math.max(0,rows.findIndex(r=>r.id===Number(location.hash.slice(1)||34))));
+  el("status").textContent="The pale teeth follow the switch from soil to rock. Move the divider over the left bank and try the two changes separately or together.";
+  document.querySelector("main").hidden=false;
+}
+start().catch(()=>{el("status").textContent="This study needs the registered Build 43 morning frames and matching local terrain diagrams."});
+</script>
+</html>

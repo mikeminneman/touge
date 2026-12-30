@@ -242,8 +242,24 @@ def read_plan(document):
     return body
 
 
+# The original 1,417-site rule still applies to all earlier plans. These two
+# plans add only ground cover. Each requires a freshly replayed companion.
+BRUSH_PARENTS = {
+    "015391e5317bda78df97bbe86e3a69858ea7be0e33a540dc3e189a075fe01a50": 16342,
+    "ff39cc80227ec90b0d68dd4f54c6337ae8cfb549acabb887f165b206b5f11da7": 9844,
+}
+
+
+def parent_size(stamp):
+    return BRUSH_PARENTS.get(stamp, 1417)
+
+
 def _parent(doc, prepared, index, pins, reg):
     p = native._read_plan(doc, prepared)
+    stamp = doc["plan_sha256"]
+    checks = p["checks"]
+    if stamp in BRUSH_PARENTS:
+        checks = checks["original"]
     _require(
         not index["cover"]
         and "ground_cover" not in index["build"]
@@ -260,8 +276,8 @@ def _parent(doc, prepared, index, pins, reg):
         and p["stand"]["fringe"]["added"] == 15
         and p["stand"]["fringe"]["protected_deg"] == 5
         and p["stand"]["fringe"]["report_sha256"] == pins["report"]
-        and len(p["sites"]) == 1417
-        and p["checks"]["green_banks"],
+        and len(p["sites"]) == parent_size(stamp)
+        and checks["green_banks"],
         "Wrong Minami unplanted control or earlier plan",
     )
     _require(

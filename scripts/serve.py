@@ -15,6 +15,7 @@ class Local(SimpleHTTPRequestHandler):
         ".webp": "image/webp",
         ".geojson": "application/geo+json",
         ".js": "text/javascript",
+        ".mjs": "text/javascript",
     }
 
     def end_headers(self):

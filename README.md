@@ -2,6 +2,18 @@
 
 **From an airborne laser survey to a continuous mountain road for Assetto Corsa Rally.**
 
+**Have your own LiDAR GeoTIFF?** [Start with the QGIS how-to](docs/GEOTIFF.md). Check the file or make a separate Float32 copy for a terrain importer. Add one traced centreline to preview a timed road in any supported projected metre grid. No Blender, game installation or Japanese survey download is needed for this path. The road export is a prototype with assumed width and level cross-sections.
+
+**Try a real route.** [Rebuild Blackboards on the Isle of Man](docs/BLACKBOARDS.md) from a free 20 m terrain model and an OpenStreetMap guide. The [3D view](http://127.0.0.1:8711/pass.html?project=blackboards&s=5709.52&view=hills) and [elevation comparison](http://127.0.0.1:8711/geotiff.html?project=blackboards) share the same distance along the proposed road.
+
+```powershell
+uv sync --frozen --python 3.12
+uv run --frozen touge geotiff --example --site
+uv run --frozen python scripts/serve.py
+```
+
+Open the [synthetic Ridge Road preview](http://127.0.0.1:8711/geotiff.html?project=ridge-demo). To make a source-only starter ZIP with the guide, Windows helper and example generator, run `uv run --frozen python scripts/geotiff_kit.py`. The [file list](scripts/geotiff_kit.py) excludes survey files, working projects, private tools and game content.
+
 Touge traces [both Skyline roads](docs/SKYLINE_ROUTE.md) from Nagao Pass through Kojiri and Shakushi to Hakone Pass. The [junction generator](docs/JUNCTIONS.md) connects six surveys into a continuous 13.997 km southbound road, with 13.597 km timed. The first pilot reconstructs 860 m of Hakone Skyline with a 65.4 m drop. It combines aerial photography, a mapped route and measured laser returns, then exports a collision surface and timing layout for the 2025 rally title.
 
 [Explore both roads locally](http://127.0.0.1:8711/skylines.html?section=koji) · [Ride through both toll lanes](http://127.0.0.1:8711/pass.html?project=skyline&m=710) · [Inspect a possible gutter](http://127.0.0.1:8711/pass.html?project=nagao&s=31&view=high)
@@ -63,6 +75,7 @@ The separate [MMS workflow](docs/MMS.md) downloads a 4.23 GB vehicle survey only
 ```powershell
 uv run --frozen pytest -q
 node --test site/dashboard.test.mjs site/width.test.mjs site/sections.test.mjs
+node --test site/geotiff.test.mjs
 uv run --frozen touge validate --project hakone
 uv run --frozen touge export --project hakone --target acr
 uv run --frozen touge export --project hakone --reverse

@@ -1,0 +1,19 @@
+# Manx National Rally 2026, SS3/9. Proposed course on the documented road closure.
+# See docs/BLACKBOARDS.md for evidence, credits and reproduction.
+[geotiff]
+credit = "Cropped DTM United Kingdom 20 m v2 by Sonny https://sonny.4lima.de/ (CC BY 4.0 https://creativecommons.org/licenses/by/4.0/). Isle of Man Department of Infrastructure DTM 20 m."
+vertical = "Original Manx source heights in metres. Exact datum unconfirmed."
+
+[section]
+start = 0
+width = 5.0
+plan_sigma_m = 6.0
+profile_sigma_m = 20.0
+# Trial launch beyond first mapped bridge. Approximate published length of 5.08 miles.
+timing_m = [260, 8435]
+
+[stage]
+name = "Blackboards · Manx National Rally 2026"
+country = "IM"
+route_credit = "© OpenStreetMap contributors (ODbL, https://www.openstreetmap.org/copyright), Geofabrik 2026-12-28. A25, B23 and A37 in SS3/9 closure order."
+review = "Road order follows the closure notice. Four mapped bridge decks, widths, banking and the official timing locations remain unverified."

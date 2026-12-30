@@ -127,6 +127,11 @@ def reverse_mesh(mesh):
 
 
 def job(args):
+    if args.command == "geotiff":
+        from . import geotiff
+
+        print(json.dumps(geotiff.tool(args), ensure_ascii=False, indent=2))
+        return
     path = args.route or Path("routes") / (args.project + ".geojson")
     if args.route is None and not re.fullmatch(r"[a-zA-Z0-9_-]+", args.project):
         raise ValueError("Use a simple project name")
@@ -135,10 +140,32 @@ def job(args):
     name = path.stem
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", name):
         raise ValueError("Use a simple project name")
+    requested = getattr(args, "provider", None)
     if args.command == "import":
-        print(json.dumps(project.create(path, args), indent=2))
+        if requested == "geotiff":
+            from . import geotiff
+
+            result = geotiff.create(path, args)
+        else:
+            result = project.create(path, args)
+        print(json.dumps(result, indent=2))
         return
     folder = Path("data/processed") / name
+    config_file = path.with_suffix(".toml")
+    config = (
+        tomllib.loads(config_file.read_text(encoding="utf8"))
+        if config_file.is_file() or args.command not in ("notes", "review")
+        else {}
+    )
+    provider = "geotiff" if "geotiff" in config else "virtual-shizuoka"
+    if requested and requested != provider:
+        raise ValueError(f"Project {name} uses {provider}. Check the project ID.")
+    if provider == "geotiff":
+        from . import geotiff
+
+        result = geotiff.run(path, config, args.command, args.site, args.reverse)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return
     if args.command == "notes":
         if args.check:
             doc, _ = notes.load(path, folder, args.check)
@@ -155,7 +182,6 @@ def job(args):
             )
         )
         return
-    config = tomllib.loads(path.with_suffix(".toml").read_text(encoding="utf8"))
     linked = "connection" in config
     if linked:
         from . import junctions
@@ -297,6 +323,7 @@ def main():
     p.add_argument(
         "command",
         choices=[
+            "geotiff",
             "import",
             "plan",
             "notes",
@@ -312,12 +339,17 @@ def main():
             "scenery",
         ],
     )
-    p.add_argument("--project", default="hakone")
-    p.add_argument(
+    target = p.add_mutually_exclusive_group()
+    target.add_argument(
+        "--project", help="Project ID (defaults to hakone for survey commands)"
+    )
+    target.add_argument(
         "--route", type=Path, help="GeoJSON with sibling TOML section configuration"
     )
     p.add_argument(
-        "--provider", choices=["virtual-shizuoka"], default="virtual-shizuoka"
+        "--provider",
+        choices=["virtual-shizuoka", "geotiff"],
+        help="Select on import. Later commands read the saved project.",
     )
     p.add_argument("--target", choices=["acr"], default="acr")
     p.add_argument(
@@ -330,22 +362,62 @@ def main():
         action="store_true",
         help="Refresh local dashboard demo files after generate",
     )
-    p.add_argument(
-        "--start", type=float, default=0, help="Import start on the guide in metres"
-    )
+    p.add_argument("--start", type=float, help="Import start on the guide in metres")
     p.add_argument("--length", type=float, help="Section length to import in metres")
     p.add_argument("--name", help="New stage display name")
     p.add_argument("--credit", help="Guide attribution for a new project")
+    group = p.add_argument_group("Local GeoTIFF · see docs/GEOTIFF.md")
+    group.add_argument(
+        "--dem", type=Path, help="geotiff: check a local ground elevation .tif"
+    )
+    group.add_argument(
+        "--float32", type=Path, help="geotiff: also write a new Float32 copy"
+    )
+    group.add_argument(
+        "--example",
+        action="store_true",
+        help="geotiff: generate the synthetic ridge-demo",
+    )
+    group.add_argument("--dem-credit", help="import: terrain source and licence")
+    group.add_argument(
+        "--vertical", help="import: reference for the original metre heights"
+    )
+    group.add_argument("--country", help="import: two-letter country code")
+    group.add_argument(
+        "--width", type=float, help="import: proposed full tarmac width in metres"
+    )
     p.add_argument("--check", type=Path, help="Validate a notes draft without writing")
     p.add_argument("--section-id", help="Saved section for a review handoff")
     args = p.parse_args()
+    if args.command != "import" and any(
+        value is not None for value in (args.start, args.length, args.name, args.credit)
+    ):
+        p.error("Set the section and credits on import or edit the project TOML")
+    if args.start is None:
+        args.start = 0
+    dtm_import = args.command == "import" and args.provider == "geotiff"
+    if dtm_import and (not args.project or args.route):
+        p.error("Use --project ID with data/raw/ID/ground.tif and route.geojson")
+    if dtm_import and (args.site or args.reverse):
+        p.error("After import use generate --site or export --reverse")
+    if not dtm_import and any(
+        x is not None
+        for x in (args.dem_credit, args.vertical, args.country, args.width)
+    ):
+        p.error(
+            "Use --dem-credit, --vertical, --country and --width with import --provider geotiff"
+        )
+    if args.command != "geotiff" and (args.dem or args.float32 or args.example):
+        p.error("Use --dem, --float32 and --example with the geotiff command")
+    if args.command != "geotiff":
+        args.project = args.project or "hakone"
     if args.check and (args.command != "notes" or args.site):
         p.error("Use --check with notes alone")
     if args.command == "review" and not args.section_id:
         p.error("Choose a saved --section-id")
     try:
         job(args)
-    except (ValueError, FileNotFoundError, FileExistsError) as error:
+    except (ValueError, OSError) as error:
         p.error(str(error))
 
 
