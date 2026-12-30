@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bank study | Touge</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="art-routes.css">
+<link rel="stylesheet" href="art-strip.css">
+</head>
+<body>
+<header>
+ <div><a href="index.html#m/4" target="_top" class="brand">TOUGE</a><span>Environment &nbsp; / &nbsp; Transfer</span></div>
+ <nav><a id="profile" href="art-routes.html">Road profile</a><a href="art-pass.html">Stage comparison</a><button type="button" id="copy">Copy view</button></nav>
+</header>
+<main>
+ <div class="heading">
+  <div><h1>Surveyed banks</h1><p>Same road, independent 12 m ground strips on both sides</p></div>
+  <label>Section <select id="route" aria-label="Choose a section"></select></label>
+ </div>
+ <div id="status" role="status">Locating sections…</div>
+ <div id="strip" hidden>
+  <section id="viewer">
+   <canvas id="canvas" width="1260" height="620" tabindex="0" aria-label="Drag to orbit the sample. Use the wheel to zoom and arrow keys to move along the road."></canvas>
+   <span id="before">Base</span><span id="after">Survey blend</span>
+   <div id="divider"><button type="button" id="handle" aria-label="Compare finishes" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">↔</button></div>
+   <div id="location"></div>
+   <span id="help">Drag to rotate · scroll to zoom</span>
+  </section>
+  <div class="action">
+   <div class="group"><button id="play" type="button">▶ Follow</button><button type="button" id="previous">−25</button>
+    <label><input type="number" id="metres" step="any" aria-label="Guide metres"> m</label>
+    <button type="button" id="next">+25</button></div>
+   <div class="group"><button data-compare="100">Before</button><button data-compare="50">Split</button><button data-compare="0">After</button></div>
+   <div class="group"><label><input type="checkbox" id="mask"> Show weights</label>
+    <select id="angle" aria-label="Camera angle"><option value="forward">Along the road</option><option value="right">Right bank</option><option value="left">Left bank</option><option value="plan">From above</option><option value="free" disabled>Orbit</option></select>
+   </div>
+  </div>
+  <input type="range" id="scrub" step=".05" aria-label="Move along the section">
+  <div id="ends"><span id="first"></span><span id="scale"></span><span id="last"></span></div>
+  <div id="key" hidden><span class="mid">Raised returns</span><span class="shade">Overhead returns</span><span class="gap">No weight</span></div>
+  <div id="folds" hidden><label>Omitted cells <select id="hold" aria-label="Locate folded bank cells"></select></label> <span id="limit"></span></div>
+  <p id="evidence"></p>
+  <details>
+   <summary>Surface checks &amp; credits</summary>
+   <p id="source"></p><p id="facts"></p><p id="stamp"></p>
+  </details>
+ </div>
+</main>
+<script type="module" src="art-strip.mjs"></script>
+</body>
+</html>

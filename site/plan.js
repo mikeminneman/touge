@@ -297,6 +297,10 @@ export const milestones = [
             ["4.196", "Verify all references and unchanged geometry before switching the six mod files"],
             ["4.197", "Check the lettering, lighting, crew poses, parked car and timing controls in a drive"],
             ["4.198", "Check crew, car and equipment clearance using the correct brush and tree radii"],
+            ["4.199", "Fit the eight detailed distant slopes into the native vista material"],
+            ["4.200", "Blend the roadsides, shade the lower banks and pave the Lake View bay"],
+            ["4.201", "Verify and install the Detailed release with a six-file rollback"],
+            ["4.202", "Drive Detailed to check hillside clarity, shadows, parking and frame times"],
           ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
@@ -410,6 +414,21 @@ export const milestones = [
       {
         name: "Visual quality and performance",
         stories: [
+          ["Repeatable route art pass", [
+            ["4.VQ.033", "[Visual] Inspect both sides of the entire stage against the rally release and map review priorities"],
+            ["4.VQ.034", "[Visual] Separate the mown lip, straw, cut stems and leafy bank without adding a single root"],
+            ["4.VQ.035", "[Visual] Compare more precise rock boundaries against the actual road edge and protect every event site"],
+            ["4.VQ.036", "[Visual] Replay the process on independent road inputs and measure motion, memory and scaling"],
+            ["4.VQ.037", "[Visual] Find low-detail slopes from the driving corridor and carry regional colour across the survey boundary"],
+            ["4.VQ.038", "[Visual] Rank visible woodland by survey support and share a fixed texture budget across separate slopes"],
+            ["4.VQ.039", "[Visual] Match the outer terrain to its regional colours and check every split edge"],
+            ["4.VQ.040", "[Visual] Test a low bamboo finish inside the historical stand without changing the lake view"],
+            ["4.VQ.041", "[Visual] Inspect survey profiles on other passes and leave unsupported terrain unpainted"],
+            ["4.VQ.042", "[Visual] Inspect both 12 m banks in 3D on independent sections and preserve all road contacts"],
+            ["4.VQ.043", "[Visual] Check the cost of camera motion, texture detail and compressed delivery against the matched control"],
+            ["4.VQ.044", "[Visual] Test survey-based shading at the foot of three cuts without moving the contact edge"],
+            ["4.VQ.045", "[Visual] Check material support and shadow behaviour before a separate native terrain trial"],
+          ]],
           ["Driver-view comparisons", [
             ["4.VQ.001", "[Visual] Freeze Pilot 04, match the twin summit and reserve the runoff for review"],
             ["4.VQ.005", "[Visual] Compare matched hood captures and frame times in ACR with 4.24 and 4.29"],

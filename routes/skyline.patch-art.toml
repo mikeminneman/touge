@@ -1,0 +1,26 @@
+# Optional review of the existing horizon chart. Never use this list for another mesh.
+project = "skyline"
+frame = "a4d5ebe7fbf8424ccc68"
+mesh = "3f77c3dc77545b08bfbad5e9902377cde5203851eb871614c5318ba20a4341f6"
+atlas = "8207ff1651890735b4a098195f175b9df887105ca64ddce01b1d86fa798ebff8"
+survey = "d14309c8dd763207928ff9b57dfae552810d6a466941408fd2ed78379445cfe7"
+# Measured with a 25 m interval, yaw -27 / 27 / 0, pitch -6 and 640 × 360.
+# Counts vary with browser rasterisation. Re-ranking makes proposals only.
+sweep = "c012a5da1642d2273fbbbd1d32decc85b3473a0d33fedb5cdb8623900d342769"
+block = 4
+span_m = 288.0
+side = 2048
+layout = 3
+seed = 9184
+# Pixel edges on the unmodified chart. Left, top, right, bottom.
+windows = [
+  [1640,1789,1674,1807],
+  [975,955,1045,1019],
+  [1751,1839,1772,1853],
+  [908,686,960,704],
+  [1236,1616,1353,1653],
+  [1098,995,1206,1071],
+  [1422,1744,1500,1766],
+  [1559,1789,1607,1807],
+  [932,795,991,824],
+]

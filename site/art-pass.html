@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skyline · Ground study | Touge</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="art-pass.css">
+</head>
+<body>
+<header>
+  <div><a class="brand" href="index.html#m/4" target="_top">TOUGE</a><span class="crumb">Skyline <i>/</i> Environment</span></div>
+  <nav><a href="art-routes.html?project=skyline" id="profiles">Road profiles</a><a href="fieldmatch.html?study=stills#minami-3645" target="_blank" rel="noopener">Ride reference ↗</a>
+  <button type="button" id="copy">Copy view</button></nav>
+</header>
+<main>
+  <section class="heading">
+    <h1>Roadside ground</h1>
+    <div class="selects">
+      <label>View<select id="view" aria-label="Choose a view"></select></label>
+      <label>Finish<select id="mode" aria-label="Choose a finish">
+        <option value="route">Roadside + bank foot</option><option value="roadside">Roadside · no new slot</option><option value="balanced">Balanced · 512</option>
+        <option value="detail">Detailed</option><option value="lean">Lightweight</option>
+        <option value="upland">Canopy · 1024</option><option value="compact">Canopy · 512</option>
+        <option value="hills">Hills · colour only</option><option value="ground">Near ground · detailed</option>
+        <option value="nearLean">Near ground · light</option>
+        <option value="verge">Valley transition</option><option value="air">Distant colour only</option>
+        <option value="transition">Outer edge only</option><option value="bamboo">Bamboo only</option>
+        <option value="toe">Bank foot · both</option><option value="toeLight">Bank foot · light</option>
+        <option value="toeTint">Bank foot · colour</option>
+        <option value="rim">Rock edge only</option><option value="forest">Forest floor only</option>
+        <option value="mat">Mown mat only</option><option value="weights">Material map</option>
+      </select></label>
+    </div>
+  </section>
+  <div class="picture" id="frame">
+    <canvas id="scene" width="1280" height="720" tabindex="0" aria-label="Drag across the image to look around. Use the central handle to compare finishes."></canvas>
+    <div class="art" id="overlay" hidden>
+      <div class="corner before" id="before">4.196 <span>· Base</span></div>
+      <div class="corner after" id="after">Detailed</div>
+      <div id="divider"><div id="handle" role="slider" tabindex="0" aria-label="Comparison position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+        <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><path d="m14 14-6 6 6 6m12-12 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div></div>
+      <div class="readout"><span id="metres"></span><span id="angles"></span></div>
+      <button type="button" id="full" title="Expand view" aria-label="Toggle expanded view">⛶</button>
+    </div>
+    <div id="wait" role="status"><span id="step">Reading the route…</span><small id="detail"></small></div>
+  </div>
+  <div class="actionbar">
+    <div class="group">
+      <button type="button" id="play">▶ Drive</button>
+      <select aria-label="Speed" id="pace"><option value="30">30 km/h</option><option value="60" selected>60 km/h</option><option value="90">90 km/h</option></select>
+      <button id="back" aria-label="Previous 100 metre review section" title="Previous section">‹</button>
+      <button id="next" aria-label="Next 100 metre review section" title="Next section">›</button>
+    </div>
+    <div class="seg" id="compare" role="group" aria-label="Comparison mode">
+      <button data-split="100">Before</button><button data-split="50">Split</button><button data-split="0">After</button>
+    </div>
+    <div class="group"><label class="check"><input type="checkbox" id="plants" checked>Brush</label>
+      <button id="lens">81°</button><button id="reset">Reset</button>
+    </div>
+  </div>
+  <div id="timeline">
+    <div id="rows"><span>Left</span><span>Right</span></div>
+    <div class="track"><canvas id="strip" height="52" width="1800" aria-hidden="true"></canvas>
+      <input type="range" id="distance" aria-label="Guide distance in metres" min="0" max="14006.401" value="0" step=".01">
+      <div id="ticks"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span><span>12</span><span>14 km</span></div>
+    </div>
+  </div>
+  <div class="routeInfo"><div class="legend"><b class="forest"></b>Upper returns <b class="rock"></b>Sharp edges <b class="hold"></b>Protected</div>
+    <label>Guide <input id="jump" type="number" min="0" max="14006.401" step="0.1" value="0" aria-label="Jump to guide metre"> m</label>
+    <span id="timed"></span>
+  </div>
+  <div id="mapkey" hidden>Green · low cover &nbsp; Blue · canopy &nbsp; Gold · mown mat &nbsp; Rose · rock transition</div>
+  <div id="hint"><p id="note" aria-live="polite"></p><button type="button" id="suggest" hidden>Show study area</button></div>
+  <details id="data">
+    <summary>Survey evidence and render cost <span id="interval"></span></summary>
+    <table><thead><tr><th>Side</th><th>Samples</th><th>Unknown</th><th>Upper</th><th>Steep</th><th>Turns &gt;60°</th><th>Blended</th></tr></thead><tbody id="census"></tbody></table>
+    <p id="warnings"></p><p id="cost"></p>
+    <p>One sample per guide metre at eight setbacks on each side, plus the end. Upper means three or more returns 4–45 m above estimated ground. Bridges, structures and foliage can all return points. Steep means an outward rise of at least 40°. Blended counts corners with full material coverage. Geometry stays fixed.</p>
+    <p id="build"></p>
+  </details>
+  <details id="timing">
+    <summary>WebGL performance &amp; download size</summary>
+    <p id="benchmark">Open to load the latest timed local comparison.</p>
+    <table hidden id="numbers">
+      <thead><tr><th>Finish</th><th>GPU median</th><th>GPU p95</th><th>Slowest</th><th>Materials</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table>
+    <p id="delivery"></p><p id="caveat"></p>
+  </details>
+  <footer>Offline WebGL comparison of the 4.196 terrain. Brush, trees, light, surface colours and buildings are approximations. Crew and parked vehicles are omitted. The installed stage is unchanged.
+    <p id="credit"></p>
+  </footer>
+</main>
+<script type="module" src="art-pass.mjs"></script>
+</body>
+</html>

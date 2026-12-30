@@ -306,9 +306,37 @@
     "4.195": "done",
     "4.196": "done",
     "4.197": "todo",
-    "4.198": "done"
+    "4.198": "done",
+    "4.VQ.033": "done",
+    "4.VQ.034": "done",
+    "4.VQ.035": "done",
+    "4.VQ.036": "done",
+    "4.VQ.037": "done",
+    "4.VQ.038": "done",
+    "4.VQ.039": "done",
+    "4.VQ.040": "done",
+    "4.VQ.041": "done",
+    "4.VQ.042": "done",
+    "4.VQ.043": "done",
+    "4.VQ.044": "done",
+    "4.199": "done",
+    "4.200": "done",
+    "4.201": "done",
+    "4.202": "todo"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "Skyline Detailed installed · 4.199–201",
+      "text": "Check the lower bank at 5.70 km, parking on the left at 10.71 km and the hillside beyond Lake Ashi at 11.94 km. The drive uses eight detailed hills, revised native grass and stone blends, and a paved finish beneath the car. The bay still has grass physics. The 4096 texture and geometry changes add 8.1 MiB. The in-game shadow, visibility and performance checks remain open."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "[Visual] Ground on the whole route · 4.VQ.033–044",
+      "text": "Reviewed 1,124 matched camera pairs across 141 intervals. Balanced uses one 512 map for eight woodland slopes. Bank foot darkens the verge at 5,948 m and left five control views pixel-identical, including Fuji and the lake. The angular ground edge remains. Seven independent sections kept all 138,422 road contacts unchanged. Two elevation-only projects withheld cover. On the local GPU, 95% of Balanced draws finished within 12.1 ms, compared with 12.7 ms for the base. The ranges overlap. Browser only. The drive check remains open under 4.VQ.028 and 4.197. Native material support needs review under 4.VQ.045."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -1069,6 +1097,45 @@
   "demos": [
     {
       "milestone": 4,
+      "title": "[Visual] Skyline · Ground along the full route",
+      "type": "iframe",
+      "key": "art-pass",
+      "short": "Roadside ground",
+      "order": 0.82,
+      "label": "Compare the whole stage",
+      "src": "art-pass.html?m=11510&yaw=-39&pitch=-10&split=32&mode=balanced",
+      "requires": "generated/projects/skyline/art-pass/index.json",
+      "caption": "Compare the bend at Minami and the lake slopes with Balanced. Choose Bank foot at 5,948 m for a separate lighting and colour trial. The preview preserves the 4.196 surface. See measured WebGL cost below the scene. The cut straw remains a seasonal estimate.",
+      "tasks": ["4.VQ.033", "4.VQ.034", "4.VQ.035", "4.VQ.036", "4.VQ.037", "4.VQ.038", "4.VQ.039", "4.VQ.040", "4.VQ.043", "4.VQ.044"]
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Road profiles · Compare generated routes",
+      "type": "iframe",
+      "key": "art-routes",
+      "short": "Road profiles",
+      "order": 0.83,
+      "label": "Inspect the survey",
+      "src": "art-routes.html?project=skyline&m=11975",
+      "requires": "generated/art-routes/index.json",
+      "caption": "Inspect heights, cover evidence and uncertainty on each bank. Switch from the linked stage to any independent input. Terrain-only projects keep unsupported banks empty.",
+      "tasks": ["4.VQ.036", "4.VQ.041"]
+    },
+    {
+      "milestone": 4,
+      "title": "[Visual] Surveyed banks · Independent road sections",
+      "type": "iframe",
+      "key": "art-strip",
+      "short": "Bank study",
+      "order": 0.84,
+      "label": "Compare both banks in 3D",
+      "src": "art-strip.html?project=hakone&m=4112",
+      "requires": "generated/art-routes/index.json",
+      "caption": "Orbit a surveyed road section. The same material rule runs on both temporary 12 m banks. Change the route, check a weight or compare the plain and textured ground.",
+      "tasks": ["4.VQ.041", "4.VQ.042"]
+    },
+    {
+      "milestone": 4,
       "type": "iframe",
       "key": "rally-controls",
       "short": "Rally crews",
@@ -1077,8 +1144,8 @@
       "label": "Inspect the placements",
       "src": "rally-controls.html#start",
       "requires": "generated/projects/skyline/rally-controls/index.json",
-      "tasks": ["4.191", "4.192", "4.193", "4.194", "4.195", "4.196", "4.197", "4.198"],
-      "caption": "The diagram uses the installed plan. Look for twelve crew members across the four stops and a security car in the left bay near 10.71 km. The ground under the car still uses the grass surface. Check poses, shadows and visibility in ACR."
+      "tasks": ["4.191", "4.192", "4.193", "4.194", "4.195", "4.196", "4.197", "4.198", "4.199", "4.200", "4.201", "4.202"],
+      "caption": "The twelve crew members and security car keep their reviewed positions. Look left at 10.71 km for the new paved finish. Grass physics remain. Check poses, shadows and visibility on the drive."
     },
     {
       "milestone": 4,

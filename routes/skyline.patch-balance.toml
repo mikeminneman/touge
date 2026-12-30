@@ -1,0 +1,24 @@
+# Ranked study from the 4.196 forward corridor. Original IDs start at one.
+source = "cdbdc819beffe13276c4104e308d440a0a55478fb11ceaeb27b6dcf07ee29073"
+heights = "357aaadc1085b8287e6b003a9a8e11f1bc18085c2b6a5797fb20660e93c2faa6"
+trial = "82d40fe70cd14d42d65ae8d6331f54a0b2caae3fbca5a408626d1ec6b53f7189"
+measurements = "ad43c40466255b4591a778a88f91659cb8b85cc4c217364da73c5955d3daaf59"
+# Below this fraction of the remapped footprint, stripes of tall cover
+# at the edge of a survey look detached from the ground. Keep the source.
+minimum = 0.5
+# Three larger then five smaller rectangles. Left, top, width, height in 64ths.
+pages = [[0,0,32,24],[32,0,32,24],[0,24,32,24],[0,48,21,16],[21,48,21,16],
+         [42,48,22,16],[32,24,16,24],[48,24,16,24]]
+# Pin the source ID, total changed pixels, largest frame and average EN
+# viewing direction (rounded, 4-level luma threshold). Inspect before changing.
+observations = [
+ [1,107780,5762,-0.91,0.15],
+ [2,106964,7667,-0.23,0.88],
+ [3,40717,2899,-0.98,0.04],
+ [4,41508,5305,0.30,0.89],
+ [5,52075,2990,0.19,0.89],
+ [6,40390,3851,-0.70,0.71],
+ [7,28938,6020,-0.30,0.90],
+ [8,29872,11408,0.90,0.38],
+ [9,15369,4418,0.92,-0.37],
+]

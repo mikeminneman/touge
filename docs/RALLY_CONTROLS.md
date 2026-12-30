@@ -1,6 +1,6 @@
 # Skyline rally controls and scenery · 4.191–198
 
-The installed release is the private `rally` successor. Its six files total 754,097,278 bytes. The [control plan](http://127.0.0.1:8711/rally-controls.html) is a top view of the placement records. The game still needs a drive.
+The private `rally` release is the parent of [Skyline Detailed](DETAIL_DRIVE.md). Its six files total 754,097,278 bytes. The [control plan](http://127.0.0.1:8711/rally-controls.html) shows the placements shared by both releases.
 
 ## Where to look
 
@@ -8,7 +8,7 @@ The installed release is the private `rally` successor. Its six files total 754,
 | --- | --- |
 | Start | Look for the timing desk, timer, start sign and four crew around the existing gantry. Check the cut shoulder and the field beyond the 200 m join. |
 | Hakone | Inspect the raised name on both approaches, the two nearby buildings, the paving under the supports and the shaped exit kerb near 754 m. |
-| 10.71 km | Look left at the [Lake View bay](LAKE_VIEW.md). The parked security car follows the angle of a visible space. Two figures stand between the car and the road. The ground still uses the grass surface. |
+| 10.71 km | Look left at the [Lake View bay](LAKE_VIEW.md). The parked security car follows the angle of a visible space. Two figures stand between the car and the road. Detailed adds pavement over the original grass physics. |
 | Minami | Check the other three [new buildings](TOLL_NEIGHBOURS.md), toll canopy, tall field, low cover, lake colour and shadowed tree line. |
 | 13.597 km and the following stop | Three people stand beyond the flying finish. A further three stand near the stop sign and equipment desk. Check the cones, signs and whether the figures appear early enough. |
 

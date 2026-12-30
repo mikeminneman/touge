@@ -1,0 +1,10 @@
+# Isolated appearance study. Keep the original signed combined ground intact.
+project = "skyline"
+index = "73eaa5f72107af37b117eaa989319637ce53e2bc5e4587eebd45debd16406c6d"
+ground = "7171951259e27c59"
+frame = "a4d5ebe7fbf8424ccc68"
+setback = [0.05,3.5]
+fade_m = 5
+side = "left"
+# Tuning interval followed by two reserved steep cuts. Never copy a guide.
+windows = [[5935,5985],[1187,1259],[6640,6693]]

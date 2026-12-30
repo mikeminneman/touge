@@ -1,0 +1,22 @@
+# Independent appearance-only controls on the pinned 4.196 comparison.
+project = "skyline"
+ground = "7171951259e27c59"
+index = "73eaa5f72107af37b117eaa989319637ce53e2bc5e4587eebd45debd16406c6d"
+frame = "a4d5ebe7fbf8424ccc68"
+rim_width_m = 24.0
+
+# Review only. No planting, silhouette, or new species observations.
+[habitat]
+file = ".work/brush-survey/data/processed/skylines/vegetation.geojson"
+digest = "13a123917d85afcb2eadc0a2ba8d31cd30209d7a9b3fd3313fd39a145d48fc0f"
+fid = 2902898
+code = "250105"
+legend = "ハコネダケ群落"
+year = "2002"
+
+[trial]
+guide = [11926.0,12022.0]
+side = "right"
+setback = [1.45,16.0]
+fade = 10.0
+seed = 3784

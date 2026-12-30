@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Road profiles | Touge</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="art-routes.css">
+</head>
+<body>
+<header><div><a class="brand" href="index.html#m/4" target="_top">TOUGE</a><span>Environment &nbsp; / &nbsp; Survey</span></div>
+<nav><a href="art-strip.html">3D banks ↗</a><a href="art-pass.html" id="whole">Stage comparison ↗</a><button type="button" id="copy">Copy station</button></nav>
+</header>
+<main>
+<div class="heading">
+ <div><h1>Road profiles</h1><p id="extent">Reading the local route register…</p></div>
+ <label>Route <select id="route" aria-label="Choose a generated route"></select></label>
+</div>
+<p id="alert" role="alert" hidden></p>
+<section id="page" hidden>
+  <div class="overview">
+    <div class="bar"><h2>Along the guide</h2><span id="range"></span></div>
+    <div class="trace">
+      <canvas id="profile" height="160" width="1120" aria-label="Elevation profile and density of elevated returns to the left and right"></canvas>
+      <input type="range" id="position" aria-label="Station along the selected guide" min="0" max="100" step="1" value="0">
+      <i id="marker"></i>
+    </div>
+    <div id="ends"><span></span><span></span><span></span></div>
+    <div class="action">
+      <div class="group"><button type="button" id="prev" aria-label="Back 25 metres">−25</button>
+      <label><input type="number" id="metres" aria-label="Guide metres" step="any"> m</label>
+      <button type="button" id="next" aria-label="Ahead 25 metres">+25</button></div>
+      <div id="find"></div>
+    </div>
+  </div>
+  <section class="slice">
+    <div class="bar"><h2>Across the road</h2><a href="art-pass.html" id="open">See this station in 3D ↗</a></div>
+    <div class="subhead"><span id="measure"></span><span id="support"></span></div>
+    <div class="drawing"><svg id="cross" role="img" viewBox="0 0 960 324" aria-label="Cross-section facing forward with classified observations above the estimated ground"></svg></div>
+    <div id="key"><span class="upper">4–45 m</span><span class="mid">0.8–4 m</span><span class="low">0.15–0.8 m</span><span class="bare">Ground only</span><span class="gap">Unknown</span></div>
+    <p id="caption"></p>
+    <div id="reading" aria-live="polite"></div>
+  </section>
+  <section class="proof">
+    <h2 id="verdict"></h2>
+    <p id="why"></p>
+    <details><summary>Sampling, sources &amp; limits</summary><p id="where"></p><p id="method"></p><p id="credits"></p><p id="stamp"></p></details>
+  </section>
+</section>
+</main>
+<script type="module" src="art-routes.mjs"></script>
+</body>
+</html>
