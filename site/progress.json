@@ -372,9 +372,18 @@
     "4.199": "done",
     "4.200": "done",
     "4.201": "done",
-    "4.202": "todo"
+    "4.202": "todo",
+    "4.203": "done",
+    "4.204": "done",
+    "4.205": "todo"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-29",
+      "title": "A public route explorer and shoulder experiment · 4.203–204",
+      "text": "The case study is live at mikeminneman.com/touge/. Its seven public files matched the release over HTTPS. The local workboard, raw surveys, captures and playable packages stay on the workstation. Separate subdomain verification is tracked in 4.205."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",

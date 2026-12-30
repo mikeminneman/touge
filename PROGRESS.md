@@ -711,3 +711,8 @@ The full Python run passed 3,451 tests and the final dashboard run passed 281. A
 - Packed eight detailed hill charts and the regional vista into one 4096² texture. Preserved all 1,132,548 vista corners and 39 material sections. Corrected 401,131 native layer weights and 1,219 normals and tangents. Native stock layers approximate the browser materials.
 - Transferred 334 Lake View display faces to pavement after the three padded placements cleared by at least 1.92 m. The original grass collision remains. Preserved 251 other chunks, 1,891 other cell exports, all grass and rally placements, road, paint and collision.
 - Verified both containers, read back the cell and 30 texture exports and installed six files totalling 762,582,542 bytes. Verified the backup and reverse dry run. Full suite passed 3,602 Python and 296 dashboard tests. The [drive notes](docs/DETAIL_DRIVE.md) include the replay procedure. In-game appearance, shadows, texture loading and frame times remain open under 4.197, 4.202 and 4.VQ.045.
+
+## 2026-12-29 · Public release · 4.203–205
+
+- Consolidated the 118 outstanding source, review and documentation files. The new public [Touge case study](https://mikeminneman.com/touge/) contains a shaded relief illustration, 681 profile samples and the interactive Shakushi shoulder study. The local dashboard, game and private media remain separate.
+- Verified all seven files over HTTPS byte for byte. The [release recipe](docs/SHOWCASE.md) includes the illustration and profile generators. All three packaging and profile tests passed, including local-file rejection. Desktop and phone checks covered the route and a missing triangle. The dedicated hostname and its certificate are tracked under 4.205.

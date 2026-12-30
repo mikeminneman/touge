@@ -302,6 +302,11 @@ export const milestones = [
             ["4.201", "Verify and install the Detailed release with a six-file rollback"],
             ["4.202", "Drive Detailed to check hillside clarity, shadows, parking and frame times"],
           ]],
+          ["Publish the Skyline case study", [
+            ["4.203", "Pack the terrain illustration, elevation explorer and shoulder experiment"],
+            ["4.204", "Verify the public page on mikeminneman.com"],
+            ["4.205", "Connect the Touge subdomain and verify HTTPS"],
+          ]],
           ["Join every road section", [
             ["4.1", "Process survey coverage for the full route"],
             ["4.2", "Resolve tile seams, bridges and overlapping roads"],

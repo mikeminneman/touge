@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#112621">
+<title>Touge — Reconstructing the Hakone Skyline · Mike Minneman</title>
+<meta name="description" content="Explore a 13.6 km Japanese mountain road reconstructed from airborne LiDAR, photographs and vehicle surveys. A project by Mike Minneman.">
+<meta property="og:title" content="Touge · From laser survey to rally stage">
+<meta property="og:description" content="Explore the Hakone and Ashinoko Skylines, one bend at a time.">
+<meta property="og:image" content="https://mikeminneman.com/touge/hero.webp">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="page.css">
+<script src="profile.js" defer></script>
+</head>
+<body>
+<div class="cover">
+  <img class="land" src="hero.webp" alt="Vermilion curves of the Ashinoko Skyline cross tightly spaced contours on a forested hillside" fetchpriority="high">
+  <header class="wrap">
+    <a class="brand" href="https://mikeminneman.com/"><img src="mark.svg" width="34" height="34" alt=""> Mike Minneman</a>
+    <nav aria-label="Main"><a href="#route">Route</a><a href="#method">Method</a><a href="https://github.com/mikeminneman/touge">GitHub ↗</a></nav>
+  </header>
+  <div class="hero wrap">
+    <span class="eyebrow"><i></i> Hakone, Japan &nbsp; / &nbsp; 35° N</span>
+    <h1>Touge<span lang="ja">峠</span></h1>
+    <p>Turning a laser survey of a Japanese mountain road into a rally stage.</p>
+    <a class="button" href="#route">Explore the route <span>↓</span></a>
+  </div>
+  <div class="credit wrap"><span>Hakone + Ashinoko Skylines</span><span><a href="https://registry.opendata.aws/virtual_shizuoka/">Virtual Shizuoka</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span></div>
+</div>
+<main>
+<section id="route" class="wrap section">
+  <div class="kicker">01 &nbsp; THE ROUTE</div>
+  <div class="intro"><h2>Along the ridge</h2><p>From Nagao, the road follows the ridge above Lake Ashi. Drag across the elevation profile to explore the 13.60 km timed section.</p></div>
+  <div class="plot" id="explorer" hidden>
+    <div class="telemetry"><div><span>Distance</span><b id="distance"></b></div><div><span>Elevation</span><b id="elevation"></b></div><div class="loc"><span>Nearest stop</span><b id="station"></b></div></div>
+    <div class="graph">
+      <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+        <path id="under"/><path id="ridge"/><path id="progress"/><line id="cursor" y1="0" y2="200"/>
+      </svg>
+      <i id="point"></i>
+      <input id="travel" type="range" min="0" max="13597" value="0" step="1" aria-label="Position on the timed route" aria-describedby="live">
+    </div>
+    <div class="ticks"><span>Start</span><span>3.4 km</span><span>6.8 km</span><span>10.2 km</span><span>Finish</span></div>
+    <div class="stops" role="group" aria-label="Jump to a point on the route"></div>
+    <div class="note" id="live" aria-live="polite"></div>
+  </div>
+  <p id="fallback">The profile runs from the timed start at Nagao to the flying finish. <a href="skyline.json">Download the profile</a>.</p>
+  <div class="fine">Model elevations rounded to metres · Vertical scale exaggerated · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Shizuoka Prefecture</div>
+</section>
+<section id="method" class="dark">
+  <div class="wrap section">
+    <div class="kicker">02 &nbsp; FIELD NOTES</div>
+    <div class="intro"><h2>Where does the<br>road end?</h2><p>A white line marks the edge of a lane. There can still be a shoulder, a gutter and a bank beyond it. Getting those few metres right took more than tracing the road on a map.</p></div>
+    <div class="steps">
+      <article><div class="num">6.31 <small>m</small></div><h3>Find the paint</h3><p>In the first 860 m pilot, aerial photographs put the white lines a median 6.31 m apart. With the shoulders included, the median width reached 7.39 m. The outside edges still need an independent survey.</p></article>
+      <article><div class="num">1.32 <small>cm</small></div><h3>Measure the surface</h3><p>I held back one in five airborne ground points to test the fit. The median absolute height error on the pilot was 1.32 cm. That measures how well the surface fits this survey.</p></article>
+      <article><div class="num">4.13 <small>cm</small></div><h3>Check another scanner</h3><p>At nearby Kojiri Pass, a vehicle scanner measured the ground a median 4.13 cm higher across 2,403 shared cells. The two surveys agreed more closely on the road’s sideways tilt.</p></article>
+    </div>
+    <div class="experiment">
+      <svg viewBox="0 0 330 152" aria-hidden="true"><g fill="none" stroke="#a6b7a0" stroke-width="1.3"><path d="M12 107 112 18 316 49 220 141Z M37 85 245 117 M62 63 269 94 M87 40 293 71 M163 26 65 115 M214 34 116 124 M265 41 168 132 M12 107 88 93 164 78 239 64 316 49 M37 85 112 70 189 56 265 41 M62 63 138 48 214 34 M87 40 163 26 M65 115 140 101 215 86 293 71 M116 124 191 109 269 94 M168 132 245 117"/></g><path d="M112 70 164 78 189 56Z" fill="#101f1c"/><path d="M112 70V45M164 78V53M189 56V31" stroke="#ef8056" stroke-dasharray="3 3"/><path d="M112 45 164 53 189 31Z" fill="#fe7041" stroke="#ffae90"/></svg>
+      <div><div class="kicker">INTERACTIVE STUDY &nbsp; / &nbsp; SHAKUSHI</div><h3>The disappearing shoulder</h3><p>Lift one triangle by 3 cm, then compare the bank with two laser passes.</p><a href="shoulder.html">Try the experiment <span>↗</span></a></div>
+    </div>
+  </div>
+</section>
+<section class="wrap section end">
+  <div class="kicker">03 &nbsp; THE BUILD</div>
+  <div class="intro"><h2>From survey<br>to stage</h2><div><p>I built Touge to repeat the process on other roads. It keeps measured surfaces, hand corrections and scenery separate, so I can rebuild a bend without losing the edits.</p>
+  <p>The latest Hakone build includes two rebuilt toll stations, eight detailed hillsides and 21,782 grass and ground-cover placements in selected areas. The private Assetto Corsa Rally build is still in driving tests.</p>
+  <a class="source" href="https://github.com/mikeminneman/touge">Browse the generator on GitHub ↗</a></div></div>
+</section>
+</main>
+<footer><div class="wrap"><div class="byline"><a href="https://mikeminneman.com/">Mike Minneman</a><a href="#">Back to top ↑</a></div>
+<p>Terrain and profiles derived from <a href="https://github.com/aigidjp/opendata_virtualshizuoka">Virtual Shizuoka FY2019</a>, Shizuoka Prefecture via AIGID (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Fitted and rendered by Touge. The illustration uses 2 m contours, 1.18× relief and schematic markings. Route © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <a href="skyline.json">Derived route samples</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. <a href="https://github.com/mikeminneman/touge/blob/main/DATA_SOURCES.md">Full credits</a>.</p>
+<p>Independent project. No game files or playable stages are distributed here.</p></div></footer>
+</body>
+</html>

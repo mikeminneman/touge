@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Touge · The disappearing shoulder</title>
+<link rel="icon" href="mark.svg"><style>
+:root{--ink:#173632;--soft:#4d625b;--coral:#ba411d;--paper:#f5f2eb;--aqua:#82e7c9;--orange:#ff9763}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.56 system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+main{max-width:1130px;margin:auto;padding:0 36px}
+header,footer,.row,.tabs,.count{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding:28px 0;border-bottom:1px solid #c9cec3}
+header b,.meta,header small,dt,.caption,.step{font:600 12px/1.45 ui-monospace,Consolas,monospace;letter-spacing:.095em;text-transform:uppercase}
+header b{font-size:16px}.meta,header small,.step{color:var(--coral)}
+header b i{font:25px "Yu Mincho",serif;margin-right:10px}
+h1,h2{font:normal clamp(42px,5.75vw,76px)/1.04 Georgia,serif;letter-spacing:-.046em;margin:12px 0 20px}
+h2{font-size:clamp(34px,4.2vw,51px);max-width:20ch}
+.intro{margin:44px 0 32px}p{max-width:66ch;margin:12px 0}.intro p{font-size:20px;color:var(--soft);max-width:77ch}
+.demo{background:#112d2d;color:#f6f7eb;border-radius:14px;display:grid;grid-template-columns:1.32fr 1fr;align-items:center;padding:22px 30px 25px;gap:36px}
+.demo section{padding-right:8px}.demo .caption{color:var(--aqua)}.demo h2{font-size:34px;margin-bottom:15px}.tabs{justify-content:start;gap:6px}
+button{font:600 14px/1.4 system-ui;color:inherit;padding:8px 13px;border:1px solid #58716b;border-radius:6px;background:transparent;cursor:pointer}
+button:hover{background:#2c4840}button[aria-pressed=true]{background:var(--aqua);color:#123d36;border-color:var(--aqua)}:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+.count{justify-content:start;gap:19px;margin:24px 0 10px;border-top:1px solid #40635e;padding-top:18px}
+dt{font-size:11px;color:#b1cbc3}dd{font:500 24px/1.5 ui-monospace,Consolas,monospace;margin:3px 0;color:var(--orange)}
+#detail{min-height:4.7em;color:#d6e5df;font-size:16px}
+figure{margin:0}figcaption{font-size:13px;color:#b6ccc2;text-align:center}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:ui-monospace,Consolas,monospace;font-size:14px}
+.body{margin:48px 0;display:grid;grid-template-columns:1fr 1.12fr;gap:48px;align-items:start}
+.body p{color:var(--soft)}.body strong{color:var(--ink)}
+.graph{background:#fffefa;padding:26px;border:1px solid #d7d9cf;border-radius:12px}
+.graph label{font-size:14px;font-weight:600;display:flex;justify-content:space-between}
+input{accent-color:var(--coral);width:100%;cursor:ew-resize}
+.graph .count{border-color:#d7d9cf;margin:16px 0 0;justify-content:space-between;gap:8px}
+.graph dd{font-size:21px}.graph dt{color:var(--soft)}
+.graph dd:nth-child(2){color:var(--ink)}.graph div:first-child dd{color:var(--coral)}.graph div:last-child dd{color:#3868a0}
+footer{padding:20px 0 38px;border-top:1px solid #c9cec3;color:var(--soft);font-size:13px}
+footer p{max-width:97ch}a{color:inherit}
+@media(max-width:860px){main{padding:0 18px}.demo,.body{grid-template-columns:1fr;gap:18px}.demo{padding:18px}.demo section{padding:0}.intro{margin:26px 0}.intro p{font-size:17px}.body{margin:34px 0}.graph{padding:15px}.graph dd{font-size:18px}#detail{min-height:0}}
+</style></head><body><main>
+<header><b><i>峠</i>TOUGE &nbsp; / &nbsp; Field notes</b><small><a href="./">← Back to Touge</a></small></header>
+<section class="intro"><div class="meta">01 &nbsp; / &nbsp; Shakushi &nbsp; · &nbsp; 9.698 km from the timed start</div>
+<h1>The disappearing shoulder</h1>
+<p>From the driver’s seat, the ground seemed to end at the asphalt. I needed to answer two questions. Did the road mesh have a hole? And had I put the edge in the right place?</p></section>
+<div class="demo">
+<figure><svg id="mesh" viewBox="0 0 500 290" role="img" aria-label="An oblique view of adjoining road and bank triangles"></svg>
+<figcaption>Illustration of one face in the mesh. Vertical scale exaggerated.</figcaption></figure>
+<section><div class="caption">Experiment &nbsp; / &nbsp; mesh continuity</div><h2>Move one triangle</h2>
+<div class="tabs" role="group" aria-label="Change the test triangle">
+<button type="button" data-k="0">Intact</button><button type="button" data-k="1">Lift 3 cm</button><button type="button" data-k="2">Remove</button></div>
+<div aria-live="polite"><dl class="count"><div><dt>Missing area</dt><dd id="area"></dd></div><div><dt>Unpaired edges</dt><dd id="edges"></dd></div></dl>
+<p id="detail"></p></div></section></div>
+<div class="body"><section><div class="step">02 &nbsp; / &nbsp; Real ground</div><h2>A sound mesh can still be wrong.</h2>
+<p>All <strong>126 collision edges</strong> and <strong>32 display edges</strong> joined their neighbours along the 25 m stretch. The road hid the steep bank from the low camera.</p>
+<p>Then I compared one cross-section with two overlapping airborne laser passes. Slide the probe outward from the estimated pavement edge. At 15 cm out, the collision surface has fallen almost half a metre. The two survey fits suggest only a few centimetres.</p>
+<p><strong>I left the warning in the viewer.</strong> Both passes came from one survey, and the location of the pavement edge is uncertain. A measured cross-section or a vehicle scan would help decide where the bank begins.</p></section>
+<section class="graph">
+<div class="meta">Drop below the rim &nbsp; / &nbsp; cm</div>
+<svg viewBox="0 0 480 292" id="chart" role="img" aria-label="The simulated collision surface drops much faster than either fitted airborne profile"></svg>
+<label for="probe">Outward from the rim <output id="pos"></output></label>
+<input id="probe" type="range" min="0" max="30" step="1" value="15">
+<dl class="count"><div><dt>Collision</dt><dd></dd></div><div><dt>Flight 58 fit</dt><dd></dd></div><div><dt>Flight 59 fit</dt><dd></dd></div></dl></section></div>
+<footer><p>Project Touge · Mike Minneman · Build 43 · Guide 9,947.6 m. The diagram shows a controlled test on a copy of the stage. The readouts come from the mesh audit. The chart uses two fitted profiles with a trial relative alignment.</p>
+<p>Survey by Shizuoka Prefecture via AIGID, <a href="https://registry.opendata.aws/virtual_shizuoka/">Virtual Shizuoka FY2019 Ground 08MF9150</a>. Processed by Touge under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Guide © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p></footer>
+</main><script>
+const curves=[[0,3.242,6.485,9.727,12.97,16.212,19.455,22.697,25.94,29.182,32.425,35.667,38.909,42.152,45.394,48.637,51.879,55.122,58.364,61.607,64.849,68.092,71.334,74.576,77.819,81.061,84.302,87.542,90.782,94.022,97.262],[0,0.247,0.494,0.741,0.988,1.235,1.482,1.729,1.976,2.223,2.471,2.718,2.965,3.751,4.537,5.323,6.109,6.895,7.681,8.467,9.253,10.039,10.825,11.611,12.397,13.183,14.953,16.722,18.491,20.26,22.029],[0,0.175,0.349,0.524,0.698,0.873,1.047,1.222,1.397,1.571,1.746,1.92,2.095,2.622,3.149,3.676,4.203,4.729,5.256,5.783,6.31,6.837,7.364,7.891,8.418,8.945,10.484,12.023,13.562,15.101,16.64]];
+const id=k=>document.getElementById(k);
+const cases=[
+  ["0 m²","0","Every edge meets a neighbour. From overhead the surface looks continuous, and the vertices meet at the same height."],
+  ["0 m²","6","From overhead nothing changed. In 3D, three edges on the raised face and three on its neighbours no longer meet."],
+  ["0.0781 m²","3","Removing the face leaves three exposed edges. Both the overhead area check and the 3D edge check see the hole."]
+];
+function plan(i,j){
+  return [136+48*i-26*j,109-12*i+22*j+Math.max(0,j-2)*38];
+}
+function polygon(points,colour,stroke,width){
+  return '<polygon points="'+points.map(p=>p.join(",")).join(" ")+'" fill="'+colour+'" stroke="'+stroke+'" stroke-width="'+width+'" stroke-linejoin="round"/>';
+}
+function show(k){
+  const mesh=id("mesh");
+  let sketch="",sample;
+  for(let j=0;j<4;j++)for(let i=0;i<7;i++){
+    const a=plan(i,j),b=plan(i+1,j),c=plan(i,j+1),d=plan(i+1,j+1);
+    const side=j<2?"#365859":j===2?"#305c4d":"#26493d";
+    sketch+=polygon([a,b,c],side,"#618882",1);
+    if(i===3&&j===1)sample=[b,d,c];
+    else sketch+=polygon([b,d,c],side,"#618882",1);
+  }
+  sketch+='<path d="M84 153L420 69" stroke="#c2e7ce" stroke-width="2"/>';
+  sketch+=polygon(sample,k?"#081616":"#518d79",k?"#ff9763":"#82e7c9",2);
+  if(k===1){
+    const lifted=sample.map(([x,y])=>[x,y-42]);
+    for(const [x,y] of sample)sketch+='<path d="M'+x+' '+y+'v-42" stroke="#ff9763" stroke-dasharray="3 4"/>';
+    sketch+=polygon(lifted,"#f39361","#ffd0b3",2);
+    sketch+='<text x="195" y="26" fill="#ffb283">+3 cm</text><path d="M216 32v16l10 9" fill="none" stroke="#ffb283"/>';
+  }
+  sketch+='<g fill="#c5dad4"><text x="29" y="65">Road</text><text x="352" y="236">Bank</text><path d="M50 72l90 38M373 217l-52 -29" stroke="#a3c8bf" fill="none"/></g>';
+  mesh.innerHTML=sketch;
+  [id("area").textContent,id("edges").textContent,id("detail").textContent]=cases[k];
+  for(const b of document.querySelectorAll("[data-k]"))b.setAttribute("aria-pressed",+b.dataset.k===k);
+}
+for(const b of document.querySelectorAll("[data-k]"))b.onclick=()=>show(+b.dataset.k);
+show(1);
+const ink=["#ba411d","#173632","#3868a0"],x=d=>40+14*d,y=v=>18+2.3*v;
+function plot(){
+  const d=+id("probe").value;
+  let axes="";
+  for(let v=0;v<=100;v+=25)axes+='<path d="M40 '+y(v)+'h420" stroke="#d7d9cf"/><text fill="#60756d" x="30" y="'+(y(v)+5)+'" text-anchor="end">'+v+'</text>';
+  for(let m=0;m<=30;m+=5)axes+='<text fill="#60756d" x="'+x(m)+'" y="270" text-anchor="middle">'+m+'</text>';
+  for(const [i,row] of curves.entries()){
+    axes+='<polyline fill="none" stroke="'+ink[i]+'" stroke-width="3" '+(i===2?'stroke-dasharray="6,4"':'')+' points="'+row.map((v,j)=>x(j)+","+y(v)).join(" ")+'"/>';
+  }
+  axes+='<path d="M'+x(d)+' 8v245" stroke="#43574d" stroke-width="1.5" stroke-dasharray="3 4"/>';
+  document.querySelectorAll(".graph dd").forEach((item,i)=>{
+    const v=curves[i][d];
+    item.textContent=v.toFixed(1)+" cm";
+    axes+='<circle cx="'+x(d)+'" cy="'+y(v)+'" r="5" fill="'+ink[i]+'" stroke="white" stroke-width="1.5"/>';
+  });
+  id("chart").innerHTML=axes;
+  id("pos").textContent=d+" cm";
+}
+id("probe").oninput=plot;
+plot();
+</script></body></html>
