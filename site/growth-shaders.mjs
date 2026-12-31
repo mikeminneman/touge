@@ -9,13 +9,18 @@ import {windGLSL} from "./sky-wind.mjs";
 import {distanceShader} from "./sky-distance.mjs";
 import {vergeShader} from "./sky-verge.mjs";
 import {waterShader} from "./sky-water.mjs";
+import {litterShader,litterShaderFine} from "./sky-litter.mjs";
 import {bankShader} from "./sky-bank.mjs";
+import {reliefShader,reliefShaderFine} from "./sky-relief.mjs";
 import {shelfShader} from "./sky-shelf.mjs";
 import {airShader,pavementWeather} from "./sky-weather.mjs";
-import {cutfaceShader,cutfaceShaderFine} from "./sky-cutface.mjs";
+import {cutfaceShader,cutfaceShaderFine,cutfaceShaderSmall} from "./sky-cutface.mjs";
 import {foliageShader,foliageShaderFine} from "./sky-foliage.mjs";
 import {asphaltShader} from "./sky-asphalt.mjs";
-import {flankShader} from "./sky-flank.mjs";
+import {flankShader,flankShaderFine} from "./sky-flank.mjs";
+import {understoryGLSL,understoryFine} from "./sky-understory.mjs";
+import {featherVertex,featherFragment} from "./sky-feather.mjs";
+import {tuftGLSL} from "./sky-tufts.mjs";
 
 const camera=`
 uniform vec3 eye,forward,right,up;
@@ -87,6 +92,9 @@ uniform bool cutfaceStudy;
 uniform bool finerBank;
 uniform bool asphaltStudy;
 uniform bool flankStudy;
+uniform bool smallLeaves;
+uniform bool roundFlank;
+uniform bool aggregateStudy;
 uniform vec3 foliageSun;
 `:""}in vec3 xyz,n;
 in vec2 uv;
@@ -104,10 +112,19 @@ ${pavementWeather}
 `:""}${fieldShader}
 ${trial?`${vergeShader}
 ${bankShader}
+${litterShader}
+${litterShaderFine}
+uniform bool litterFine;
 ${cutfaceShader}
 ${cutfaceShaderFine}
+${cutfaceShaderSmall}
+uniform bool reliefStudy;
+${reliefShader}
+${reliefShaderFine}
+uniform bool reliefFine;
 ${asphaltShader}
 ${flankShader}
+${flankShaderFine.replace("vec3 skyFlank(","vec3 skyFlankFine(")}
 `:""}${plazaShader}
 vec3 rockTone(vec3 normal){
  vec3 w=pow(abs(normal),vec3(3.5));
@@ -124,7 +141,7 @@ void main(){
  float brightness=.61+.42*max(0.,direct);
  float stand=0.;
 ${trial?` vec3 distanceSource=vec3(0.);
-`:""} mat2 pixelStep=mat2(dFdx(xyz.xy),dFdy(xyz.xy));
+`:""} mat2 pixelStep=mat2(dFdx(xyz.xy),dFdy(xyz.xy));${trial?"\n vec2 dz=vec2(dFdx(xyz.z),dFdy(xyz.z));":""}
  vec3 rgb;
  if(slot==1||slot==5||slot==12||slot==13||slot==14){
    vec2 p=xyz.xy+xyz.z*vec2(.12,.11);
@@ -146,9 +163,11 @@ ${trial?` vec3 distanceSource=vec3(0.);
      rgb=floorTint(rgb,xyz.xy,dist,cover);${trial?`
      if(bankStudy)rgb=bankTint(rgb,xyz,norm,shares.a,cover,dist,pixelStep);
      if(cutfaceStudy){
-       if(finerBank)rgb=cutFaceFine(rgb,xyz,norm,foliageSun,xyz-eye,dist,cover,pixelStep);
+       if(smallLeaves)rgb=cutFaceSmall(rgb,xyz,norm,foliageSun,xyz-eye,dist,cover,pixelStep);
+       else if(finerBank)rgb=cutFaceFine(rgb,xyz,norm,foliageSun,xyz-eye,dist,cover,pixelStep);
        else rgb=cutFace(rgb,xyz,norm,foliageSun,xyz-eye,dist,cover,pixelStep);
-     }`:""}
+     }
+     if(litterStudy)rgb=litterFine?skyLitterFine(rgb,xyz,norm,foliageSun,dist,pixelStep,dz):skyLitter(rgb,xyz,norm,foliageSun,dist,pixelStep);`:""}
    }
 ${trial?`   if(vergeStudy&&(slot==1||slot==12)&&dist<36.&&gl_FragCoord.x>=divider)
      rgb=vergeDetail(rgb,xyz.xy,pixelStep,dist);
@@ -223,16 +242,30 @@ ${trial?`   distanceSource=rgb;
      brightness=.71+.34*max(0.,direct);
    }
  }
-${trial?` if(asphaltStudy&&gl_FragCoord.x>=divider)
+${trial?` if(asphaltStudy&&gl_FragCoord.x>=divider){
+   vec3 original=rgb;
    rgb=asphaltDetail(rgb,xyz,norm,slot,dist,pixelStep);
+   if(aggregateStudy&&(slot==2||slot==11)){
+     // Preserve a little of the old fine detail along the short pixel
+     // axis. Taper the unfiltered reference before it breaks into specks.
+     float near=min(length(pixelStep[0]),length(pixelStep[1]));
+     float far=max(length(pixelStep[0]),length(pixelStep[1]));
+     float detail=(1.-smoothstep(.008,.036,near))*(1.-smoothstep(.072,.31,far));
+     vec3 oldMean=vec3(.309,.322,.323)*(slot==11?.93:1.);
+     float chip=noise(xyz.xy*68.)-.47;
+     rgb=mix(rgb,original,.33)+detail*(vec3(.029*chip)+.10*(original-oldMean));
+   }
+ }
 `:""} rgb*=brightness*mix(vec3(.58,.67,.78),vec3(1.),shade);
  pixel=vec4(atmosphere(rgb,dist)+stand*vec3(.938,1.,.845),1.);
 ${trial?` if(distanceStudy&&slot==38&&gl_FragCoord.x>=divider&&dist>230.)
    pixel.rgb=skyDistance(pixel.rgb,distanceSource,xyz,norm,dist,uv,foliageSun);
  if(flankStudy&&woodland&&slot==38&&gl_FragCoord.x>=divider)
-   pixel.rgb=skyFlank(pixel.rgb,xyz,norm,dist,foliageSun);
+   pixel.rgb=roundFlank?skyFlankFine(pixel.rgb,xyz,norm,dist,foliageSun):skyFlank(pixel.rgb,xyz,norm,dist,foliageSun);
  if(shelfStudy&&woodland&&nearRidge&&slot==38&&gl_FragCoord.x>=divider)
    pixel.rgb=sectorFShelf(pixel.rgb,xyz,norm,dist,uv,foliageSun);
+ if(reliefStudy&&slot==38&&gl_FragCoord.x>=divider)
+   pixel.rgb=reliefFine?skyReliefFine(pixel.rgb,xyz,norm,dist,uv,foliageSun):skyRelief(pixel.rgb,xyz,norm,dist,uv,foliageSun);
  if(waterStudy&&slot==21&&gl_FragCoord.x>=divider)
    pixel.rgb=skyWater(pixel.rgb,xyz,dist,foliageSun);
  if(weatherMode>0&&gl_FragCoord.x>=divider){
@@ -264,12 +297,16 @@ flat out float alpha;
 flat out vec3 colour;
 ${trial?`${leafVertex}
 ${windGLSL}
+uniform bool tuftStudy;
+${tuftGLSL}
+${featherVertex}
 `:""}void main(){
  float seed=root.w;
  float d=length(root.xyz-eye);
  int model=int(type.y+.5);
  bool tree=type.z>1.5;
-${trial?` float r=abs(sz.w);
+${trial?` featherRoot(point,sz,model,fineBlades);
+ float r=abs(sz.w);
 `:` float r=sz.w;
 `} float h=type.x;
  uv=tile;
@@ -312,11 +349,13 @@ ${trial?` growthProfile(xyz-root.xyz,r,h,tree,seed);
    colour*=mix(vec3(.65,.78,.87),vec3(1.12,1.02,.89),tile.x);
    tone*=mix(.61,1.31,tip)*weight;
  }
+ vec3 still=xyz;
  if(sz.w>0.)xyz=skyWind(xyz,root,point,tile,sz,type);
+ if(tuftStudy&&fineBlades)xyz=tuftLimit(still,xyz,sz);
 `:""} vec2 range=tree?vec2(500.,700.):model>=26?vec2(70.,105.):model>=24?vec2(140.,205.):type.z>.5?vec2(160.,240.):sward?vec2(100.,150.):vec2(110.,155.);
  if(type.w>=0.)range=fades[int(type.w+.5)];
  alpha=1.-smoothstep(range.x,range.y,d);
-${trial?` if(fineBlades)alpha*=1.-smoothstep(6.,12.,d);
+${trial?` if(fineBlades)alpha*=tuftStudy?tuftFade(root.w,type.y,d):1.-smoothstep(6.,12.,d);
 `:""} gl_Position=project(xyz);
 }`;
 }
@@ -343,9 +382,14 @@ ${foliageShaderFine.replace("vec3 foliageGrade(","vec3 foliageWarm(")}
 uniform bool foliageStudy;
 uniform bool warmerTips;
 ${airShader}
+${understoryGLSL}
+${understoryFine}
+uniform bool wetTips;
+${featherFragment}
 `:""}void main(){
  vec3 v=xyz-eye;
 ${trial?` vec4 leaf=fineBlades?vec4(.357,.409,.158,1.):uv.y<0.?vec4(.254,.206,.153,1.):sward?texture(blades,uv):texture(leaves,uv);
+ leaf.a=featherAlpha(leaf.a,uv,xyz);
 `:` vec4 leaf=uv.y<0.?vec4(.254,.206,.153,1.):sward?texture(blades,uv):texture(leaves,uv);
 `} if(depthOnly){
    if(leaf.a<(sward?.1:natural?.29:.46))discard;
@@ -355,6 +399,7 @@ ${trial?` vec4 leaf=fineBlades?vec4(.357,.409,.158,1.):uv.y<0.?vec4(.254,.206,.1
  cover*=alpha;
  if(cover<.01||(!aa&&cover<.5))discard;
  float light=visibility(xyz+lightAxis*.095,v);${trial?`
+ float direct=light;
  light=coveredSun(light);`:""}
  vec3 rgb=leaf.rgb;
 ${trial?` float wrinkle=0.;
@@ -372,6 +417,9 @@ ${trial?` if(scatterLeaves&&gl_FragCoord.x>=divider&&uv.y>=0.&&(!natural||uv.y<.
 `:""} rgb*=colour*tone*mix(shade,vec3(1.),light);
 ${trial?` if(foliageStudy&&natural&&uv.y>=0.&&uv.y<.75&&gl_FragCoord.x>=divider)
    rgb=warmerTips?foliageWarm(rgb,xyz,v,light,foliageSun):foliageGrade(rgb,xyz,v,light,foliageSun);
+ if(understoryStudy&&sward&&!natural&&gl_FragCoord.x>=divider)
+   rgb=wetTips?understoryFine(rgb,v,direct,wrinkle,fineBlades):understory(rgb,v,direct,wrinkle,fineBlades);
+ rgb=featherColour(rgb,light,uv,xyz);
 `:""} pixel=vec4(atmosphere(rgb,length(v)),aa?cover:1.);${trial?`
  if(weatherMode>0&&gl_FragCoord.x>=divider)
    pixel.rgb=weatherPath(weatherLight(pixel.rgb,light),v);`:""}

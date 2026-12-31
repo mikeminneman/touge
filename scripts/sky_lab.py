@@ -13,6 +13,8 @@ from touge.project import sha
 LAB = gv.PRIVATE.parent / "lab"
 CONTROL = "fb16ee2a6eb64389104ea90506624cf9659ac975854082bb333393a409a9ed03"
 HORIZON = "cd2db6648a5e565c3fe3d6c6387f92b12b16574e1b8caecc4bbd60abfee5a2da"
+HORIZON_GUARD = "01624c1fd46af3a6e4cf398df6fad6a9ace64ba8bb9e37e73582733fad85c50c"
+HORIZON_DEPTH = "85a17de602d417d8ffa16cb1f7fa6cdf2e7ffad7384cba64f87f27ea0ff57337"
 CLOUD = "2d7be60c07ea30d0fcebc2f67b9f0696c1b60b6bab81f80affb7adda0f032ca3"
 VERGE = "c451bc1f72edf91ab69723471f5a8153d8329f6e76133d4308564050971d5bd7"
 STRICT_KIT = "1fa6f336f30084f144591a648860b91c7c27e8e0a46daac5f08ebfdd2503da0e"
@@ -129,11 +131,33 @@ def clouds(src: Path) -> str:
     return manifest("cloud", {"bake": CLOUD, "mask": stamp})
 
 
-def horizon(meta: dict, src: Path) -> str:
+def horizon(meta: dict, src: Path, *, depth=False, guard=False) -> str:
     """Publish only an address list. Every source still belongs to V9."""
-    target = gv.SITE / "lab-horizon.json"
-    data = gv.checked(src / target.name, HORIZON)
+    target = gv.SITE / ("lab-horizon-v2.json" if depth else "lab-horizon.json")
+    if guard:
+        target = gv.SITE / "lab-horizon-v3.json"
+    data = gv.checked(
+        src / target.name,
+        HORIZON_GUARD if guard else HORIZON_DEPTH if depth else HORIZON,
+    )
     doc = json.loads(data)
+    if guard:
+        _require(
+            doc["original"] == HORIZON
+            and doc["eye_bounds"] == [-4, 4, 0.55, 14]
+            and doc["certificate"]
+            == "039f0d6f7e5e2263f22de046642280fed3ca2e719a0a95e78dca24794df18037",
+            "Different horizon guard",
+        )
+    if depth or guard:
+        _require(
+            doc["predecessor"] == (HORIZON_DEPTH if guard else HORIZON)
+            and doc["cell"] == 8
+            and doc["schema"] == (3 if guard else 2)
+            and len(doc["windows"]) == 282
+            and doc["lookahead"] == 10000,
+            "Unmatched horizon masks",
+        )
     files = {r["id"]: r["file"] for r in meta["terrain"]}
     _require(
         doc["index"] == CONTROL
@@ -155,7 +179,7 @@ def horizon(meta: dict, src: Path) -> str:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    options = ["verge", "cloud", "horizon", *KITS]
+    options = ["verge", "cloud", "horizon", "horizon2", "horizon3", *KITS]
     parser.add_argument("study", choices=[*options, "all"])
     args = parser.parse_args()
     control = json.loads(gv.checked(gv.SITE / "index.json", CONTROL))
@@ -164,6 +188,10 @@ def main():
             digest = clouds(LAB / "cloud" / "review")
         elif name == "horizon":
             digest = horizon(control, LAB / "sectors/b/horizon/original02")
+        elif name == "horizon3":
+            digest = horizon(control, LAB / "sectors/b/horizon/guard01", guard=True)
+        elif name == "horizon2":
+            digest = horizon(control, LAB / "sectors/b/horizon/depth02", depth=True)
         elif name == "verge":
             digest = verge(control, LAB / "verge")
         else:

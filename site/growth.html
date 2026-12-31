@@ -38,42 +38,91 @@
 <button id="reset">Driver</button>
 <label id="split-row" hidden>Split <input id="split" aria-label="Comparison divider" type="range" min="0" max="100" value="50"></label>
 </section>
+<section id="scenes" aria-label="Preview scenes" hidden>
+<strong>Scene</strong>
+<div id="looks" role="group" aria-label="Choose a scene for this camera"></div>
+<button id="animate" disabled>Play wind</button>
+<span id="scene-status" role="status" hidden></span>
+</section>
+<div id="timeline" hidden>
+<label for="phase">Shower cycle</label><input id="phase" type="range" min="0" max="64" step="0.1">
+<output id="phaseOut" for="phase"></output>
+<small>64 seconds represent 64 minutes of changing conditions. Drag to pause.</small>
+</div>
 <details id="light-study">
 <summary>Scenery lab <span id="lab-summary">Compare the same planting in different light</span></summary>
 <div class="lab-controls">
-<label>Compare with <select id="ref"><option value="base">Detailed 4.201</option><option value="v9">V9 · same plants</option></select></label>
+<label>Compare with <select id="ref"><option value="base">Detailed 4.201</option><option value="v9">V9</option></select></label>
 <label>Sun <select id="sun"><option value="">Original</option><option value="overhead">High</option><option value="low">Low</option></select></label>
 <label>Weather <select id="weather"><option value="">Dry</option><option value="damp">Clearing rain</option><option value="mist">Low cloud</option><option value="shower">Rain cloud</option></select></label>
-<label><input type="checkbox" id="leaf">Through-leaf light</label>
+<label><input type="checkbox" id="mirror">Wet reflections</label>
+<label><input type="checkbox" id="rain">Falling rain</label>
+<label><input type="checkbox" id="cycle">Weather cycle</label>
+<label>Wind <input id="wind" type="range" min="0" max="1" step=".05"><output id="windOut"></output></label>
+</div>
+<div class="lab-grid">
+<fieldset><legend>Landscape</legend>
 <label><input type="checkbox" id="distance">Layered hills</label>
 <label><input type="checkbox" id="water">Lake ripples</label>
 <label><input type="checkbox" id="clouds">Summer clouds</label>
+<label><input type="checkbox" id="crest">Fuji ridge trees</label>
 <label><input type="checkbox" id="horizon">Keep distant terrain</label>
-<label><input type="checkbox" id="sectors">Section planting</label>
-<label><input type="checkbox" id="bank">Bank soil</label>
+<label><input type="checkbox" id="horizon3">Wider horizon</label>
+<label><input type="checkbox" id="horizon2">Visible terrain only</label>
 <label><input type="checkbox" id="shelf">Lake slopes</label>
+<label><input type="checkbox" id="relief">Distant fields</label>
+<label><input type="checkbox" id="reliefFine">Softer slopes</label>
 <label><input type="checkbox" id="flank">Slope below Fuji</label>
-<label><input type="checkbox" id="cutface">Bank relief</label>
-<label><input type="checkbox" id="grain">Sharper bank leaves</label>
-<label><input type="checkbox" id="asphalt">Asphalt grain</label>
-<label><input type="checkbox" id="mirror">Wet reflections</label>
-<label><input type="checkbox" id="rain">Falling rain</label>
+<label><input type="checkbox" id="round">Rounded canopy</label>
+</fieldset>
+<fieldset><legend>Planting</legend>
+<label><input type="checkbox" id="sectors">Section planting</label>
+<label><input type="checkbox" id="hakone">Hakone shrubs</label>
+<label><input type="checkbox" id="leaf">Through-leaf light</label>
 <label><input type="checkbox" id="foliage">Cool tree crowns</label>
+<label><input type="checkbox" id="canopy">Branching crowns</label>
+<label><input type="checkbox" id="canopyFine">Fine branches</label>
 <label><input type="checkbox" id="tips">Warm highlights</label>
 <label><input type="checkbox" id="blades">Fine grass</label>
-<label><input type="checkbox" id="verge">Verge texture</label>
+<label><input type="checkbox" id="understory">Leaf moisture and shade</label>
+<label><input type="checkbox" id="wetTips">Wet tips</label>
+<label>Ground mats <select id="feather"><option value="0">Original</option><option value="1">Pressed</option><option value="2">Soft edges</option></select></label>
+<label><input type="checkbox" id="tufts">Mixed grass tufts</label>
+<label><input type="checkbox" id="fineTufts">Swept blades</label>
 <label>Hedges <select id="hedge"><option value="">Original</option><option value="bamboo">Irregular</option><option value="broad">Broad</option><option value="edge">Staggered</option></select></label>
-<label>Wind <input id="wind" type="range" min="0" max="1" step=".05"><output id="windOut"></output></label>
-<button id="animate" disabled>Play wind</button>
+</fieldset>
+<fieldset><legend>Banks and road</legend>
+<label><input type="checkbox" id="bank">Bank soil</label>
+<label><input type="checkbox" id="cutface">Bank relief</label>
+<label><input type="checkbox" id="grain">Sharper bank leaves</label>
+<label><input type="checkbox" id="small">Smaller leaves</label>
+<label><input type="checkbox" id="asphalt">Asphalt grain</label>
+<label><input type="checkbox" id="aggregate">Fine aggregate</label>
+<label><input type="checkbox" id="verge">Verge texture</label>
+<label><input type="checkbox" id="stone">Southern stone trial</label>
+<label><input type="checkbox" id="litter">Leaf litter</label>
+<label><input type="checkbox" id="litterFine">Fine leaf litter</label>
+<label><input type="checkbox" id="toe">Wall and soil trial</label>
+<label><input type="checkbox" id="plinth">Wall base trial</label>
+</fieldset>
 </div>
+<p id="crest-detail" hidden>54 trees on the ridge below Fuji. Look right near 3.43 km. The survey gives canopy height. The preview estimates tree placement and species.</p>
+<p id="stone-detail" hidden>Look left at 13.065 and 13.15 km. Stone facing replaces two possible misidentified cable runs in this preview. The material and ends are estimates.</p>
+<p id="relief-detail" hidden>Surface detail on distant meadows and wooded slopes. Look right near 4.4 km or left near 13.15 km.</p>
+<p id="litter-detail" hidden>Small leaf and twig patterns on selected banks. This trial affects the ground material only.</p>
+<p id="toe-detail" hidden>Left wall and soil trial at 1.34–1.43 km. The surface can differ from collision by up to 35 cm. Some peaks remain near protected plants.</p>
+<p id="plinth-detail" hidden>Left wall at 1.34–1.43 km. The proposed base follows the existing wall top. This is a visual fit, with no collision change.</p>
+<p id="hakone-detail" hidden>Only the 511 new shrubs around Hakone use these fuller shapes. Look left near 350 m and 450 m.</p>
 <p id="verge-detail" hidden>Nagao start and Hakone service bank only. The possible drainage hollow at 21 m and its approach are still under review and are excluded.</p>
 <p id="hedge-detail" hidden></p>
-<p id="sectors-detail" hidden>13,821 additional plants under review across sections A–E. They retain their original shapes and stay still in wind. The split view shows them on the right. Section F uses the shelf material study.</p>
+<p id="sectors-detail" hidden>13,821 additional plants under review across sections A–E. They stay still in wind. The Hakone option changes 511 shapes within this group. The split view shows them on the right. Section F uses the shelf material study.</p>
 <p id="clouds-detail" hidden>A fixed cloud field lit from the selected sun angle. This experiment changes the sky only.</p>
 <p id="weather-detail" hidden>Lighting, visibility and surface appearance only. The preview does not simulate grip or drainage. Use Dry to assess unobstructed views.</p>
 <p id="mirror-detail" hidden></p>
 <p id="rain-detail" hidden></p>
 <p id="horizon-detail" hidden>Draw existing distant terrain beyond 1,220 m where the preview would otherwise unload it. Allow extra streaming time when jumping between bends.</p>
+<p id="horizon3-detail" hidden>Extra terrain selected from nearby road and hairpin views. This version can draw up to 470,487 additional triangles in our paired route views. Small gaps may still show.</p>
+<p id="horizon2-detail" hidden>Load selected areas of distant terrain from sampled road views. Check the sky at hairpins and when looking away from the road.</p>
 <p id="lab-help">The right side of Split shows the selected experiments. Bank effects use field colour. Lake slopes use woodland light and the near ridge. Pause wind before copying a view. Select Candidate to time a single scene.</p>
 </details>
 <section id="decisions" hidden>

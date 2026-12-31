@@ -10,7 +10,9 @@ const end=(m)=>Math.min(13596.883,m+50);
 const options={
   trial:["Trial","broad=1&leaf=1&sun=overhead&water=1&distance=1"],
   sectors:["Planting","sectors=1"],
-  horizon:["Distant terrain","horizon=1"]
+  horizon:["Distant terrain","horizon=1"],
+  horizon2:["Visible terrain","horizon2=1"],
+  horizon3:["Wider horizon","horizon3=1"]
 };
 const validPair=images=>Array.isArray(images)&&images.length===2&&
   /^v9\/[a-f0-9]{64}\.jpg$/.test(images[0])&&/^lab\/[a-f0-9]{64}\.jpg$/.test(images[1]);
@@ -23,7 +25,7 @@ export function check(doc){
       throw Error("Unexpected pair");
     for(const [name,pin] of Object.entries(doc.runs||{})){
       const alt=doc.rows[i][name];
-      if(!["sectors","horizon"].includes(name)||!/^[a-f0-9]{64}$/.test(pin)||
+      if(!["sectors","horizon","horizon2","horizon3"].includes(name)||!/^[a-f0-9]{64}$/.test(pin)||
         !validPair(alt?.images)||!Number.isSafeInteger(alt.count)||alt.count<0||
         alt.changed!==(alt.images[0].slice(3)!==alt.images[1].slice(4)))throw Error("Invalid follow-up");
     }
@@ -89,7 +91,7 @@ function reveal(cut){
 function render(rows,atlas){
   let current=-1,token=0;
   const requested=new URLSearchParams(location.search).get("pass");
-  let mode=["sectors","horizon"].includes(requested)&&rows[0][requested]?requested:"trial";
+  let mode=["sectors","horizon","horizon2","horizon3"].includes(requested)&&rows[0][requested]?requested:"trial";
   const controls=[...document.querySelectorAll("[data-mode]")];
   for(const b of controls){
     const name=b.dataset.mode;
@@ -119,7 +121,7 @@ function render(rows,atlas){
     $("changed").hidden=change===null;$("changed").onclick=()=>go(change);
     $("stamp-right").textContent=options[mode][0];
     $("metric").textContent=!alt?"High sun, broader hedges, light through leaves and revised water and hills.":
-      (alt.count.toLocaleString("en-US")+(mode==="horizon"?" extra terrain triangles":" extra plants")+" submitted."+
+      (alt.count.toLocaleString("en-US")+(mode==="sectors"?" extra plants":" extra terrain triangles")+" submitted."+
       (alt.changed?"":" The two images are identical."));
     const right=side==="R";
     history.replaceState(null,"",location.pathname+(mode==="trial"?"":"?pass="+mode)+"#"+m+"-"+side);

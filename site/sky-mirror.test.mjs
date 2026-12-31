@@ -37,11 +37,13 @@ test("Clip protects a reference half and forbids sampling a partial frame",()=>{
 
 // A strict state machine instead of an emulated rasterizer. The actual
 // projection and coverage were exercised separately in WebGL 2 on the laptop.
-function mock({depth=24,stencil=8,complete=true}={}){
+function mock({depth=24,stencil=8,complete=true,fade}={}){
   const active=new Set(["DEPTH_TEST","BLEND"]),bindings=new Map([[0,10],[1,11]]);
   const parameters={CURRENT_PROGRAM:21,VERTEX_ARRAY_BINDING:22,ACTIVE_TEXTURE:9,
     DEPTH_WRITEMASK:true,DEPTH_FUNC:"GEQUAL",READ_FRAMEBUFFER_BINDING:null,
-    DRAW_FRAMEBUFFER_BINDING:null,DEPTH_BITS:depth,STENCIL_BITS:stencil};
+    DRAW_FRAMEBUFFER_BINDING:null,DEPTH_BITS:depth,STENCIL_BITS:stencil,
+    BLEND_COLOR:[.4,.5,.6,.7],BLEND_SRC_RGB:11,BLEND_DST_RGB:12,
+    BLEND_SRC_ALPHA:13,BLEND_DST_ALPHA:14,BLEND_EQUATION_RGB:15,BLEND_EQUATION_ALPHA:16};
   const calls={copies:0,blits:0,draws:0,freed:0};
   const noop=()=>{};
   const gl={
@@ -51,6 +53,13 @@ function mock({depth=24,stencil=8,complete=true}={}){
     FRAMEBUFFER_COMPLETE:0,DEPTH_BUFFER_BIT:256,NEAREST:9728,
     isContextLost:()=>false,isEnabled:x=>active.has(x),
     enable:x=>active.add(x),disable:x=>active.delete(x),
+    FUNC_ADD:0,CONSTANT_ALPHA:1,ONE_MINUS_CONSTANT_ALPHA:2,ZERO:3,ONE:4,
+    blendColor:(...rgba)=>parameters.BLEND_COLOR=rgba,
+    blendEquationSeparate:(x,y)=>{parameters.BLEND_EQUATION_RGB=x;parameters.BLEND_EQUATION_ALPHA=y;},
+    blendFuncSeparate:(x,y,z,w)=>{
+      parameters.BLEND_SRC_RGB=x;parameters.BLEND_DST_RGB=y;
+      parameters.BLEND_SRC_ALPHA=z;parameters.BLEND_DST_ALPHA=w;
+    },
     depthMask:x=>parameters.DEPTH_WRITEMASK=x,depthFunc:x=>parameters.DEPTH_FUNC=x,
     getParameter:k=>k==="TEX"?bindings.get(parameters.ACTIVE_TEXTURE):parameters[k],
     activeTexture:x=>parameters.ACTIVE_TEXTURE=x,
@@ -73,7 +82,13 @@ function mock({depth=24,stencil=8,complete=true}={}){
       assert.equal(parameters.DRAW_FRAMEBUFFER_BINDING,null);
       assert.equal(parameters.DEPTH_WRITEMASK,false);
       assert.equal(parameters.DEPTH_FUNC,"EQUAL");
-      assert.equal(active.has("BLEND"),false);
+      assert.equal(active.has("BLEND"),fade!==undefined);
+      if(fade!==undefined){
+        assert.deepEqual(parameters.BLEND_COLOR,[0,0,0,fade]);
+        assert.deepEqual([parameters.BLEND_SRC_RGB,parameters.BLEND_DST_RGB,
+          parameters.BLEND_SRC_ALPHA,parameters.BLEND_DST_ALPHA],[1,2,3,4]);
+        assert.deepEqual([parameters.BLEND_EQUATION_RGB,parameters.BLEND_EQUATION_ALPHA],[0,0]);
+      }
       calls.draws++;
     },
     state:()=>JSON.stringify([parameters,[...active],[...bindings]])
@@ -87,6 +102,22 @@ function mock({depth=24,stencil=8,complete=true}={}){
 }
 
 const tile={dist:0,geo:{vao:35,parts:[part(2,0),part(11,3),part(6,6),part(2,9)]}};
+
+test("Near zero film strength, fade back to the original MSAA samples",()=>{
+  for(const stencil of [0,8])for(const enabled of [false,true]){
+    const gl=mock({fade:.5,stencil}),mirror=createMirror(gl);
+    if(!enabled)gl.disable(gl.BLEND);
+    const before=gl.state(),report={calls:0,triangles:0};
+    mirror.draw(view,[tile],report,{strength:.05});
+    assert.equal(gl.calls.draws,2);
+    assert.equal(report.mirror,stencil?"traced":"projected");
+    assert.equal(gl.state(),before);
+    gl.drawElements=()=>{throw Error("blend interrupt");};
+    assert.throws(()=>mirror.draw(view,[tile],report,{strength:.05}),/blend interrupt/);
+    assert.equal(gl.state(),before);
+    mirror.dispose();
+  }
+});
 
 test("Resolve only a confirmed D24S8 format and preserve all original bindings",()=>{
   for(const config of [{},{stencil:0},{depth:16},{complete:false},{depth:0}]){

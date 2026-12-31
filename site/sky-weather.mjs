@@ -1,15 +1,20 @@
 // Separate from ACR's surface, tyre and climate data. These are illustrative
 // display-space light studies in metres. They do not encode a grip coefficient.
+import {cycleGLSL} from "./sky-cycle.mjs";
+
 export const weatherModes=["","damp","mist","shower"];
 export const weatherLabel=["Dry","Clearing rain","Low cloud","Rain cloud"];
 export function weatherCode(mode){return Math.max(0,weatherModes.indexOf(mode))}
 
 export const airShader=`
 uniform int weatherMode;
+${cycleGLSL}
 float coveredSun(float direct){
   // A cloud deck turns the low-contrast shadow into indirect skylight.
   if(weatherMode<2)return direct;
-  return mix(.74,direct,weatherMode==2?.095:.22);
+  float filtered=mix(.74,direct,weatherMode==2?.095:.22);
+  if(cycling()&&cloudCover()<1.)return mix(direct,filtered,cloudCover());
+  return filtered;
 }
 vec3 weatherAir(){
   if(weatherMode==2)return vec3(.772,.796,.813);
@@ -24,6 +29,10 @@ vec3 weatherPath(vec3 rgb,vec3 delta){
   float k=weatherMode==2?.0049:weatherMode==3?.00195:.00019;
   float altitude=clamp(-delta.z*.0045,-1.,.78);
   float optical=k*max(0.,d-3.)*exp(altitude);
+  if(cycling()&&hazeFactor()<1.){
+    if(hazeFactor()<=0.)return rgb;
+    optical*=hazeFactor();
+  }
   return mix(rgb,weatherAir(),1.-exp(-min(12.,optical)));
 }
 vec3 weatherLight(vec3 rgb,float beam){
@@ -32,7 +41,9 @@ vec3 weatherLight(vec3 rgb,float beam){
   float indirect=.975-.102*beam;
   float lum=dot(rgb,vec3(.21,.72,.07));
   vec3 cool=mix(rgb,vec3(lum),.092)*vec3(.936,.986,1.013);
-  return cool*(dim*indirect)+vec3(.008,.015,.021);
+  vec3 lit=cool*(dim*indirect)+vec3(.008,.015,.021);
+  if(cycling()&&cloudCover()<1.)return mix(rgb,lit,cloudCover());
+  return lit;
 }
 `;
 export const skyWeather=`
@@ -45,7 +56,9 @@ vec3 weatherSky(vec3 rgb,vec3 ray){
   float sculpt=.48*(y-.757)+.151*soft+.063*lower;
   float h=smoothstep(.0,.39,ray.z);
   float amount=weatherMode==2?.33:.91;
-  return weatherAir()+vec3((sculpt-.047)*h*amount);
+  vec3 cloud=weatherAir()+vec3((sculpt-.047)*h*amount);
+  if(cycling()&&cloudCover()<1.)return mix(rgb,cloud,cloudCover());
+  return cloud;
 }
 `;
 export const pavementWeather=`
@@ -56,6 +69,7 @@ vec3 rainSurface(vec3 rgb,vec3 pos,vec3 normal,vec3 ray,float beam,mat2 stepXY){
   bool paint=slot==6;
   bool asphalt=slot==2||slot==11;
   float damp=weatherMode==3?.91:weatherMode==1?.59:0.;
+  if(cycling())damp*=cycleWeather.w;
   if(weatherMode==0||damp<=0.)return rgb;
   if(!paint&&!asphalt){
     if(slot==1||slot==5||slot==12||slot==13||slot==14)
@@ -70,12 +84,16 @@ vec3 rainSurface(vec3 rgb,vec3 pos,vec3 normal,vec3 ray,float beam,mat2 stepXY){
   vec2 p=pos.xy;
   float pools=noise(p*.47)*.48+noise(p*.183)*.31+.21*noise(p*1.4);
   float aggregate=.56*(noise(p*6.7)-.5)*mid+.44*(noise(p*37.8)-.5)*fine;
+  if(cycling()&&cycleWeather.w<1.)
+    damp=.91*residualWater(cycleWeather.w,beam,pools,aggregate);
   float wet=smoothstep(.11,.986,damp*.45+pools*.67+.35*aggregate);
   float facing=clamp(abs(dot(normal,normalize(ray))),0.,1.);
   float fresnel=.023+.977*pow(1.-facing,5.);
   float skyAccess=.39+.61*beam;
   float slope=smoothstep(.977,.999,abs(normal.z));
   float reflectivity=(.069+.61*fresnel)*wet*(.62+.38*slope);
+  if(cycling()&&cycleWeather.z<1.)
+    reflectivity*=residualWater(cycleWeather.z,beam,pools,aggregate);
   vec3 diffuse=rgb*(1.-damp*(paint?.098:.355+.104*wet));
   vec3 film=weatherAir()*(.28+.60*skyAccess+.11*aggregate);
   float breakup=.80+.20*mid*noise(p*1.83);

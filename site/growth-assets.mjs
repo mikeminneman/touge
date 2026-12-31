@@ -112,7 +112,7 @@ export function unpack(buffer,record){
   return {vertices,indices,parts};
 }
 
-function geometry(gl,raw,record){
+export function geometry(gl,raw,record){
   const {vertices,indices,parts}=unpack(raw,record);
   const vao=gl.createVertexArray(),vbo=gl.createBuffer(),ibo=gl.createBuffer();
   gl.bindVertexArray(vao);

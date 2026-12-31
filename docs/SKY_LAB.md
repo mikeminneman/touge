@@ -50,10 +50,11 @@ The six reviewers worked in timed metres. Each owner checked both shoulders and 
 | E | 9,050 | 5,403 |
 | F | 11,300 | 0 |
 
-Once the local sources have been prepared, run the following from the checkout. Choose unused sweep folder names and pass the same names to the publisher. The first sweep uses the existing V9 study and the lab lighting. Each follow-up captures a fresh control at each camera and varies one feature.
+For [the driving presets](SKY_SCENES.md), prepare the local optional materials and geometric studies first. The trials publisher reads the existing private registrations and rejects a stale parent. Once the local sources have been prepared, run the following from the checkout. Choose unused sweep folder names and pass the same names to the publisher. The first sweep uses the existing V9 study and the lab lighting. Each follow-up captures a fresh control at each camera and varies one feature.
 
 ```powershell
 & .work/tools/uv.exe run --offline --frozen python -m scripts.sky_sectors
+& .work/tools/uv.exe run --offline --frozen python -m scripts.sky_trials all
 node scripts/sky_sweep.mjs horizon01 horizon
 node scripts/sky_sweep.mjs sections03 sectors
 & .work/tools/uv.exe run --offline --frozen python -m scripts.sky_review --horizon horizon01 --sectors sections03

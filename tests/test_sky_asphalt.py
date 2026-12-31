@@ -156,7 +156,9 @@ def test_shader_composition_preserves_reference_and_single_film():
     compact = "".join(trial.split())
     call = "rgb=asphaltDetail(rgb,xyz,norm,slot,dist,pixelStep);"
     assert compact.count(call) == 1
-    assert "if(asphaltStudy&&gl_FragCoord.x>=divider)" + call in compact
+    entry = "if(asphaltStudy&&gl_FragCoord.x>=divider){vec3original=rgb;"
+    assert entry + call + "if(aggregateStudy&&(slot==2||slot==11)){" in compact
+    assert "aggregateStudy" not in base
     assert (
         compact.index(call)
         < compact.index("rgb*=brightness")

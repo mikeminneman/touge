@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {initialView,recallView,activeScene,scenes,sceneOptions} from "./sky-scenes.mjs";
+import {viewState,viewURL} from "./growth-model.mjs";
+
+test("every driver preset has an explicit ordinary URL, and no extra clearance trial",()=>{
+  for(const {key} of scenes){
+    const scene=initialView("scene="+key,true,true);
+    assert.equal(activeScene(scene),key);
+    assert.equal(activeScene(viewState(viewURL(scene),true,true)),key);
+    for(const name of ["habitat","horizon","horizon2","horizon3","stone","plinth","blades"])
+      assert.equal(scene[name],false,name);
+    assert.ok(!scene.fineTufts||scene.tufts);
+    assert.ok(!scene.wetTips||scene.understory);
+  }
+  assert.throws(()=>sceneOptions("constructor"));
+});
+test("driver can hold an angle, scrub the storm and switch back to V9",()=>{
+  const before=initialView("m=3498&yaw=24&side=2.75&mode=split&width=1280&split=73&fov=89&stone=1",true);
+  const next=recallView("shower",before,true);
+  for(const key of ["m","yaw","lateral","resolution","split","fov","mode"])assert.equal(next[key],before[key]);
+  assert.ok(!next.animate&&next.cycle&&next.rain&&next.mirror&&next.phase===14&&!next.stone);
+  assert.ok(recallView("shower",before).animate);
+  const dry=recallView("v9",next);
+  assert.equal(dry.mode,"after");
+  assert.ok(!dry.rain&&!dry.foliage&&!dry.crest&&!dry.fineTufts);
+  const hand=initialView("scene=shower&phase=23&height=3",true);
+  assert.equal(hand.phase,23);assert.equal(hand.animate,false);assert.equal(hand.height,3);
+  hand.cycle=false;assert.equal(activeScene(hand),"");
+});
+test("a missing registration and legacy links bypass the scene shortcuts",()=>{
+  for(const q of ["m=1&wind=.4","scene=constructor","scene=unknown","mode=bare&tufts=1"]){
+    assert.deepEqual(initialView(q,true,false),viewState(q,true,false));
+  }
+  assert.deepEqual(initialView("scene=mist",false,false),viewState("",false,false));
+});

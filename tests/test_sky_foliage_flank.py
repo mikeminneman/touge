@@ -128,17 +128,19 @@ def test_shader_footprint_is_terrain_only():
 import assert from "node:assert/strict";
 import {control,groundFragment,plantFragment} from "./site/growth-shaders.mjs";
 import {viewState} from "./site/growth-model.mjs";
-import {flankShader} from "./site/sky-flank.mjs";
+import {flankShader,flankShaderFine} from "./site/sky-flank.mjs";
 assert.equal(viewState("",true).flank,false);
 assert.equal(viewState("flank=1",false).flank,false);
 assert.equal(viewState("flank=1",true).flank,true);
-assert.doesNotMatch(flankShader,/\b(texture|sampler\w*|uniform|discard|time)\b/);
+assert.doesNotMatch(flankShader+flankShaderFine,/\b(texture|sampler\w*|uniform|discard|time)\b/);
+assert.doesNotMatch(flankShaderFine,/\b(eye|gl_FragCoord)\b/);
+assert.ok(groundFragment.includes(flankShaderFine.replace("vec3 skyFlank(","vec3 skyFlankFine(")));
 assert.ok(groundFragment.includes(flankShader));
 assert.doesNotMatch(control.groundFragment+plantFragment,/skyFlank/);
 const main=groundFragment.slice(groundFragment.indexOf("void main()")).replace(/\s+/g,"");
-assert.match(main,/if\(flankStudy&&woodland&&slot==38&&gl_FragCoord.x>=divider\)pixel.rgb=skyFlank\(/);
-assert.ok(main.indexOf("=skyDistance(")<main.indexOf("=skyFlank("));
-assert.ok(main.indexOf("=skyFlank(")<main.indexOf("=weatherPath("));
+assert.match(main,/if\(flankStudy&&woodland&&slot==38&&gl_FragCoord.x>=divider\)pixel.rgb=roundFlank\?skyFlankFine\([^)]+\):skyFlank\(/);
+assert.ok(main.indexOf("=skyDistance(")<main.indexOf("=roundFlank?"));
+assert.ok(main.indexOf("=roundFlank?")<main.indexOf("=weatherPath("));
 """,
         ],
         check=True,

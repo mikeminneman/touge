@@ -88,19 +88,25 @@ def node(program, meta, blocks):
     )
 
 
-def registered():
+def registered_layers():
     for name, pin in SOURCES.items():
         require(sha(Path("site") / name) == pin, "Changed crown source")
     doc = trace.control()
-    packets = []
-    blocks = []
-    for i, (layer, pin) in enumerate(LAYERS.items()):
+    for layer, pin in LAYERS.items():
         record = doc[layer]
         key = hashlib.sha256(
             json.dumps(record, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()
         require(key == pin, "Changed plant release")
-        for p in record["cells"]:
+    return doc
+
+
+def registered():
+    doc = registered_layers()
+    packets = []
+    blocks = []
+    for i, layer in enumerate(LAYERS):
+        for p in doc[layer]["cells"]:
             if p["trees"]:
                 packets.append([i, p])
                 blocks.append(trace.packet(p))

@@ -101,6 +101,16 @@ export function registerHorizonV2(meta,doc){
   return plan;
 }
 
+export const horizonV3Digest="01624c1fd46af3a6e4cf398df6fad6a9ace64ba8bb9e37e73582733fad85c50c";
+export const horizonCertificate="039f0d6f7e5e2263f22de046642280fed3ca2e719a0a95e78dca24794df18037";
+
+export function registerHorizonV3(meta,doc){
+  check(doc.schema===3&&doc.predecessor===horizonV2Digest&&doc.original===horizonDigest&&
+    doc.certificate===horizonCertificate&&same(doc.eye_bounds,[-4,4,0.55,14]),
+    "Unregistered horizon relief study");
+  return registerHorizonV2(meta,{...doc,schema:2,predecessor:doc.original});
+}
+
 export function horizonCells({vertices,indices},id){
   const [x,y]=id.split("_").map(v=>16*Number(v));
   const v=new Float32Array(vertices.buffer,vertices.byteOffset,vertices.byteLength/4);
@@ -178,25 +188,28 @@ function upload(gl,raw,row,mask){
 }
 
 export function horizon(gl,meta,notify,fail){
-  return createHorizon(gl,meta,notify,fail,false);
+  return createHorizon(gl,notify,fail,meta,"lab-horizon.json",horizonDigest,registerHorizon);
 }
 
 export function horizonV2(gl,meta,notify,fail){
-  return createHorizon(gl,meta,notify,fail,true);
+  return createHorizon(gl,notify,fail,meta,"lab-horizon-v2.json",horizonV2Digest,registerHorizonV2);
 }
 
-function createHorizon(gl,meta,notify,fail,depth){
+export function horizonV3(gl,meta,notify,fail){
+  return createHorizon(gl,notify,fail,meta,"lab-horizon-v3.json",horizonV3Digest,registerHorizonV3);
+}
+
+function createHorizon(gl,notify,fail,meta,name,digest,read){
   let masks;
   let reg,loading,ended=false;
   let resident=0,transferred=0;
   let borrowed=[],queue=[],active=new Set();
   const owned=new Map(),running=new Set();
   async function start(){
-    const reply=await fetch(root+(depth?"lab-horizon-v2.json":"lab-horizon.json"),{cache:"no-store"});
+    const reply=await fetch(root+name,{cache:"no-store"});
     check(reply.ok,"Generate the local horizon study first");
     const bytes=await reply.arrayBuffer();
-    await matching(bytes,depth?horizonV2Digest:horizonDigest,"horizon");
-    const read=depth?registerHorizonV2:registerHorizon;
+    await matching(bytes,digest,"horizon");
     const data=read(meta,JSON.parse(new TextDecoder().decode(bytes)));
     check(!ended,"Horizon disposed");
     reg=data;

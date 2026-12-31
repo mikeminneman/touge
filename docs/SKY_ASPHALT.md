@@ -35,6 +35,14 @@ The [shader](../site/sky-asphalt.mjs) takes the longer of the two XY pixel deriv
 
 The local preview uses display RGB. It shades the dry material once before applying the existing sky weather layer. The film responds to view angle and wetness without a second wet tint built into the dry surface. Reflected scenery, direct sun, fog and bead retroreflection were outside the flat swatch test.
 
+## Driver-height hardware review
+
+Use the [aggregate option at the shaded bank](http://127.0.0.1:8711/growth.html?ref=v9&mode=split&asphalt=1&aggregate=1&m=5700&yaw=-16&pitch=-6). In matched views the strictly filtered version blurred the lane, especially on the lower half of the frame. The aggregate alternative restores a share of the existing chip signal plus fine variation gated by both projected pixel axes. The white paint and the single weather layer remain separate.
+
+Eight matched 1,002 × 564 views in the private `aggregate1` review provided 982,525 likely road-interior samples. The check selected lower-half pixels affected by the dry aggregate switch, contracted the mask to avoid road edges, filtered bright and saturated paint and reused this exact region across all five variants. This is an inferred image region. It is less precise than a surface-ID pass.
+
+Median across views, in 8-bit luma, the original dry road averaged 74.4, the softer study 59.4 and aggregate 64.6. Fine detail was measured as the root mean square remaining after subtracting a 1.25-pixel Gaussian blur. The same three dry views gave 2.77, 0.55 and 2.29 respectively. In showers the original and aggregate gave 1.70 and 1.65. The aggregate retained a readable near texture without the original brightness, and wet reflections remained legible. These stills do not measure shimmer in motion. Replay with the paired image command in [the grass study](SKY_TUFTS.md).
+
 ## CPU checks
 
 The material was sampled at every face centroid of slots 2, 6 and 11 and at 65,536 deterministic local test positions. Centroid statistics give equal weight to every face. They do not estimate the area of individual materials. The following are distributed position samples before lighting.

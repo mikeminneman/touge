@@ -1,0 +1,164 @@
+// Optional experiments with narrow physical and geographic boundaries.
+import {root,check,packet,roots,rootBounds,packInfo,sideDistance} from "./growth-model.mjs";
+import {matching} from "./art-stream.mjs";
+import {authoringMesh} from "./growth-plants.mjs";
+import {sectorDigest} from "./sky-sectors.mjs";
+
+const sectorA="d0fe5d47b449035b7879bfb076cb20cceebb35b790d01265fe51892af8c9bf5c.bin";
+const kit="a61268af4f9309cf339c324ea1a798b14b9d480aa9703081dc1faefb2d2ad73e";
+const pins={
+  relief:"49b17a5f2b8dd6441432248c0dde3972b54d68be5d5825982c275651b0d7fc58",
+  toe:"fa4fc39ee3be53508ef182aa2c094083a7d5a1b8a890e7d672da0fc328036a61",
+  stone:"f490c96f63fbb55b0203eb4960d1a6e9e7891950c8859c361a055b54a27133f5",
+  crest:"e1a26224bf3c82f473a84d3c8ba6a33ded3e72238579b477d85b44fc877c6dca",
+  hakone:"4c435ae218b54d49d86f3d1a684feb3db13f8402f70ec2ff5cf3779e5754ecba",
+  plinth:"1833f2c7c00110e2c19a2c67579cee087810ac4e94c9cd8afa036b81559ba46e"
+};
+async function receipt(name){
+  const reply=await fetch(root+"lab-"+name+".json",{cache:"no-store"});
+  check(reply.ok,"Missing local "+name+" study");
+  const bytes=await reply.arrayBuffer();
+  await matching(bytes,pins[name],name);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+// Feed makeBins the same row-hold interface used for the original guard.
+// All rows outside A keep their own models. Only 24/25 can change within A.
+const allRows=Object.freeze({has:()=>true});
+export const hakoneHolds=Object.freeze({get:file=>file===sectorA?null:allRows});
+export async function hakoneShapes(meta,upload){
+  const doc=await receipt("hakone");
+  check(meta.id==="bceeb93f22d4a11d"&&doc.packet===sectorA&&doc.kit===kit&&doc.sectors===sectorDigest,
+    "Unregistered Hakone plants");
+  const meshes=JSON.parse(new TextDecoder().decode(await packet(doc.lod)));
+  check(meshes.length===2&&meshes.every(lod=>lod.length===3),"Missing Hakone detail");
+  const shapes=meshes.flat().map(mesh=>upload(authoringMesh(mesh)));
+  return {holds:hakoneHolds,shapes,bytes:doc.lod.bytes};
+}
+
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+export function checkWall(meta,doc,toe=false){
+  const cells=new Map(meta.terrain.map(row=>[row.id,row]));
+  check(doc.control===meta.id&&doc.control==="bceeb93f22d4a11d"&&doc.version===1&&doc.mesh===meta.mesh&&
+    doc.frame===meta.frame&&same(meta.origin,doc.origin)&&doc.vertexStride===28&&doc.cell===128&&
+    same(doc.cells.map(item=>item.key).sort(),["-1_-10","0_-10"]),"Unmatched wall cells");
+  for(const {key,original,slots,cell,group} of doc.cells){
+    const base=cells.get(key);
+    const layers=toe?(key==="-1_-10"?[1,12,13]:[1,13]):[];
+    check(group===(toe?"toe_hypothesis":"plinth_hypothesis")&&same(slots,[...layers,30,32,33])&&base?.file===original+".bin"&&
+      cell.id===key&&cell.size===base.size&&same(base.box,cell.box)&&cell.parts.length===base.parts.length&&
+      cell.parts.every((part,i)=>slots.includes(part[0])?same(part.slice(0,3),base.parts[i].slice(0,3)):
+        same(part,base.parts[i])),"Unexpected wall geometry");
+  }
+}
+export function checkStone(meta,doc){
+  const base=meta.terrain.find(row=>row.id==="25_-66");
+  const {key,cell,original,slots,group}=doc.cells[0];
+  check(doc.cells.length===1&&doc.control===meta.id&&doc.control==="bceeb93f22d4a11d"&&
+    doc.version===1&&doc.vertexStride===28&&doc.cell===128&&doc.frame===meta.frame&&
+    doc.mesh===meta.mesh&&same(doc.origin,meta.origin)&&group==="stone_hypothesis"&&
+    base?.file===original+".bin"&&base.id===key&&cell.id===key&&same(cell.box,base.box)&&
+    same(slots,[30,31,34])&&same(base.parts.slice(0,-2),cell.parts.slice(0,-1))&&
+    same(base.parts.slice(-2).map(p=>p.slice(0,3)),[[31,1568,2352],[34,768,1152]])&&
+    same(cell.parts.at(-1).slice(0,3),[30,19866,19866]),"Unregistered southern stone trial");
+}
+export function wallStudy(meta,upload,name="plinth"){
+  let valid,waiting;
+  async function load(){
+    if(valid)return 0;
+    if(waiting){await waiting;return 0}
+    waiting=prepare();
+    try{return await waiting}finally{waiting=null}
+  }
+  async function prepare(){
+    const doc=await receipt(name);
+    if(name==="stone")checkStone(meta,doc);
+    else checkWall(meta,doc,name==="toe");
+    const data=await Promise.all(doc.cells.map(({cell})=>packet(cell)));
+    const ready=new Map();
+    try{
+      for(const [i,{cell}] of doc.cells.entries())ready.set(cell.id,upload(data[i],cell));
+    }catch(error){
+      for(const value of ready.values())value.dispose();
+      throw error;
+    }
+    valid=ready;
+    return doc.cells.reduce((sum,row)=>sum+row.cell.bytes,0);
+  }
+  function replace(tiles){
+    check(valid,"Load both wall sections first");
+    return tiles.map(tile=>{
+      const geo=valid.get(tile.record.id);
+      return geo?{...tile,geo}:tile;
+    });
+  }
+  return {load,replace};
+}
+
+// The surveyed ridge is about 750 m from the opening. Give its trees a
+// separate far fade, leaving the existing crown distances untouched.
+export function checkCrest(meta,doc,offset){
+  check(meta.id==="bceeb93f22d4a11d"&&doc.frame===meta.frame&&
+    doc.parent==="fb16ee2a6eb64389104ea90506624cf9659ac975854082bb333393a409a9ed03"&&
+    Number.isInteger(offset)&&offset>=0&&offset<64&&same(doc.fade,[880,1020])&&
+    doc.cells.every(r=>r.n>0&&r.size===36*r.n&&r.trees&&r.reach===1020&&r.xy.length===2&&r.xy.every(Number.isInteger))&&
+    doc.cells.reduce((n,r)=>n+r.n,0)===54&&new Set(doc.cells.map(r=>r.xy.join(","))).size===doc.cells.length,
+    "Unregistered Fuji ridge");
+}
+export function crestStudy(meta,offset){
+  const fade=[880,1020];
+  let tiles,resident=0;
+  async function load(){
+    if(tiles)return 0;
+    const doc=await receipt("crest");
+    checkCrest(meta,doc,offset);
+    const ready=await Promise.all(doc.cells.map(async record=>{
+      const data=roots(await packet(record),record,1,false,[fade],false,offset);
+      return {record,data,bounds:rootBounds(data),box:packInfo(record)};
+    }));
+    tiles=ready;
+    resident=tiles.reduce((n,t)=>n+t.data.byteLength+t.bounds.radii.byteLength,0);
+    return tiles.reduce((n,t)=>n+t.record.bytes,0);
+  }
+  function at(eye){
+    check(tiles,"Load the ridge trees first");
+    return tiles.filter(t=>{
+      t.dist=sideDistance(eye[0],eye[1],t.box);
+      return t.dist<=fade[1];
+    });
+  }
+  return {fade,load,at,get resident(){return resident}};
+}
+
+export function reliefMap(gl,meta){
+  let texture,inFlight;
+  async function prepare(){
+    const doc=await receipt("relief");
+    check(meta.id==="bceeb93f22d4a11d"&&doc.mesh===meta.mesh&&doc.frame===meta.frame&&
+      same(doc.origin,[-5760,-11920])&&same(doc.size,[768,768])&&doc.cell===20&&
+      doc.packet.size===768*768*2,"Unregistered distant hill mask");
+    const data=await packet(doc.packet),t=gl.TEXTURE_2D;
+    const previous=gl.getParameter(gl.TEXTURE_BINDING_2D),tex=gl.createTexture();
+    try{
+      check(tex,"Relief texture unavailable");
+      gl.bindTexture(t,tex);
+      gl.texStorage2D(t,1,gl.RG8,768,768);
+      gl.texSubImage2D(t,0,0,0,768,768,gl.RG,gl.UNSIGNED_BYTE,new Uint8Array(data));
+      for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(t,k,gl.CLAMP_TO_EDGE);
+      for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(t,k,gl.LINEAR);
+      check(gl.getError()===gl.NO_ERROR,"Relief texture transfer failed");
+    }catch(e){gl.deleteTexture(tex);throw e;}
+    finally{gl.bindTexture(t,previous);}
+    texture=tex;
+    return doc.packet.bytes;
+  }
+  return {
+    get texture(){return texture},
+    get resident(){return texture?768*768*2:0},
+    load(){
+      if(texture)return Promise.resolve(0);
+      inFlight??=prepare().catch(e=>{inFlight=null;throw e;});
+      return inFlight;
+    }
+  };
+}

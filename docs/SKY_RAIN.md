@@ -1,5 +1,7 @@
 # Rain in the Skyline viewer
 
+This optional study adds visible drops and small splashes during a shower. It leaves the original render available for comparison. All particles use the viewer's local east, north and up coordinates in metres. No geometry, collision, surface moisture, tyre grip or game settings change. There is no windshield layer.
+
 ## Local review
 
 [Pause at 5,700 m](http://127.0.0.1:8711/growth.html?m=5700&yaw=0&pitch=-5&weather=shower&mirror=1&rain=1&mode=after&woods=1&fields=1&paving=1&phase=0&wind=0.7) to inspect small impacts against the wet road. [Watch the second plaza](http://127.0.0.1:8711/growth.html?m=12670&yaw=0&pitch=-6&weather=shower&mirror=1&rain=1&mode=after&woods=1&fields=1&paving=1&wind=0.7) to compare shelter and open road. The viewer requires the private local assets and the rain option. Remove `rain=1` to inspect the static materials and reflections alone.
@@ -11,7 +13,6 @@ At each plaza the directional shelter map blocked 9,072 probes at the centre of 
 On an RTX 3080 Laptop using Chrome and ANGLE D3D11 at 982 × 552, a preliminary six-camera timing trial alternated 180 wet-road control and 180 additional rain frames. This was the calibrated preview immediately before removing possible jets on post tops. Time from issuing a draw through a synchronous one-pixel readback was 5.2 ms median and 8.8 ms p95 for the control. Rain brought this to 6.9 ms median and 10.1 ms p95. Half the frames forced a new shelter map. The timer extension reported 0.16 ms median and 0.44 ms p95 on those 90 refreshes for the rain block. The cached timer frequently hit its quantisation floor, so the full-frame numbers are preferable for budgeting. These costs cover the local preview and a moving exposure at fixed positions. They cannot predict full game performance.
 
 Run `node --test site/sky-rain.test.mjs` for loop, trajectory, surface, occlusion, render state, failure and cache checks.
-This optional study adds visible drops and small splashes during a shower. It leaves the original render available for comparison. All particles use the viewer's local east, north and up coordinates in metres. No geometry, collision, surface moisture, tyre grip or game settings change. There is no windshield layer.
 
 ## Research and design choices
 

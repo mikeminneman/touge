@@ -39,7 +39,7 @@ def ray(camera, x, y):
     return np.asarray(camera["eye"]), (direction / np.linalg.norm(direction))[None, :]
 
 
-def trace(doc, eye, d):
+def trace(doc, eye, d, *, witness=None):
     far = np.array([90000.0])
     results = []
     for record in doc["terrain"]:
@@ -59,6 +59,10 @@ def trace(doc, eye, d):
                 hit = h.trace.project(eye, d[0], a, b, c, far[0])
                 if hit:
                     distance = float(h.distance(eye, np.array([record["box"]]))[0])
+                    if witness is not None:
+                        witness(
+                            record["id"], slot, v["xyz"], f[hit[0]], hit[1], distance
+                        )
                     results.append(
                         (round(float(hit[1]), 4), record["id"], slot, distance)
                     )

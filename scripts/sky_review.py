@@ -65,8 +65,15 @@ def reviews(home):
 
 def validated(report, option=None):
     if option:
-        _require(option in ("horizon", "sectors"), "Unknown follow-up")
-        source = "lab-" + option + ".json"
+        _require(
+            option in ("horizon", "horizon2", "horizon3", "sectors"),
+            "Unknown follow-up",
+        )
+        source = (
+            "lab-horizon-v" + option[-1] + ".json"
+            if option in ("horizon2", "horizon3")
+            else "lab-" + option + ".json"
+        )
         _require(
             report["id"] == "bceeb93f22d4a11d"
             and report["sources"]["index.json"] == CONTROL
@@ -185,7 +192,7 @@ def collect(src, dest, notes, option=None):
         if option:
             a, b = frame["views"]
             records[-1].update(
-                count=b["horizon" if option == "horizon" else "added"],
+                count=b["added" if option == "sectors" else "horizon"],
                 changed=a["sha256"] != b["sha256"],
             )
     return records
@@ -220,6 +227,8 @@ def build(src, dest, notes, runs=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--horizon")
+    parser.add_argument("--horizon2")
+    parser.add_argument("--horizon3")
     parser.add_argument("--sectors")
     runs = {}
     for key, label in vars(parser.parse_args()).items():

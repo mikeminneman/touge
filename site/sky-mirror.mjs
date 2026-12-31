@@ -199,6 +199,15 @@ export function createMirror(gl){
     const write=gl.getParameter(gl.DEPTH_WRITEMASK);
     const func=gl.getParameter(gl.DEPTH_FUNC);
     const blend=gl.isEnabled(gl.BLEND);
+    // At the tail of a transition the resolved colour in the reflection
+    // snapshot differs from individual MSAA samples along road boundaries.
+    // Blend back to the destination samples as the film disappears.
+    const fade=strength<.10?strength/.10:1;
+    const blendState=fade<1?[
+      gl.getParameter(gl.BLEND_COLOR),
+      gl.getParameter(gl.BLEND_SRC_RGB),gl.getParameter(gl.BLEND_DST_RGB),
+      gl.getParameter(gl.BLEND_SRC_ALPHA),gl.getParameter(gl.BLEND_DST_ALPHA),
+      gl.getParameter(gl.BLEND_EQUATION_RGB),gl.getParameter(gl.BLEND_EQUATION_ALPHA)]:null;
     gl.activeTexture(gl.TEXTURE1);
     const unit1=gl.getParameter(gl.TEXTURE_BINDING_2D);
     gl.activeTexture(gl.TEXTURE0);
@@ -229,7 +238,12 @@ export function createMirror(gl){
       gl.uniform1i(u.ranges,+(depth&&!!fb));
       gl.depthMask(false);
       gl.depthFunc(gl.EQUAL);
-      if(blend)gl.disable(gl.BLEND);
+      if(blendState){
+        gl.enable(gl.BLEND);
+        gl.blendEquationSeparate(gl.FUNC_ADD,gl.FUNC_ADD);
+        gl.blendColor(0,0,0,fade*fade*(3-2*fade));
+        gl.blendFuncSeparate(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA,gl.ZERO,gl.ONE);
+      }else if(blend)gl.disable(gl.BLEND);
       for(const [array,ranges] of visibleParts){
         gl.bindVertexArray(array);
         for(const [start,count] of ranges){
@@ -246,7 +260,12 @@ export function createMirror(gl){
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
       gl.depthMask(write);
       gl.depthFunc(func);
-      if(blend)gl.enable(gl.BLEND);
+      if(blendState){
+        gl.blendColor(...blendState[0]);
+        gl.blendFuncSeparate(...blendState.slice(1,5));
+        gl.blendEquationSeparate(...blendState.slice(5));
+        if(!blend)gl.disable(gl.BLEND);
+      }else if(blend)gl.enable(gl.BLEND);
       gl.useProgram(previous);
       gl.bindVertexArray(vao);
       gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,unit1);

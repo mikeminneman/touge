@@ -52,7 +52,7 @@ async function main(){
   const dest=join(project,".work","skyline","lab",label);
   if(existsSync(dest))throw Error("Review folder already exists");
   const run=process.argv[3]||"light";
-  if(!["light","horizon","sectors"].includes(run))throw Error("Unknown sweep");
+  if(!["light","horizon","horizon2","horizon3","sectors"].includes(run))throw Error("Unknown sweep");
   const flags=run!=="light"?[{mode:"split",ref:"v9",split:100},{mode:"after"}]:
     [{leaf:false,distance:false,water:false,broad:false,sun:""},
     {leaf:true,distance:true,water:true,broad:true,sun:"overhead"}];

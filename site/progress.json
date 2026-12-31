@@ -420,15 +420,33 @@
     "4.247": "done",
     "4.248": "done",
     "4.249": "done",
-    "4.250": "active",
-    "4.251": "active",
-    "4.252": "active",
+    "4.250": "done",
+    "4.251": "done",
+    "4.252": "done",
     "4.253": "active",
-    "4.254": "active",
-    "4.255": "active",
-    "4.256": "todo"
+    "4.254": "done",
+    "4.255": "done",
+    "4.256": "active",
+    "4.257": "done",
+    "4.258": "done",
+    "4.259": "done",
+    "4.260": "done",
+    "4.261": "done",
+    "4.262": "done",
+    "4.263": "done",
+    "4.264": "active",
+    "4.265": "active",
+    "4.266": "active",
+    "4.267": "active",
+    "4.268": "active"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-31",
+      "title": "Drive the new scenes · 4.250–268",
+      "text": "The Drive demo starts below Fuji. Switch to Low sun, Passing shower, After rain, Low cloud or V9 at any bend. The storm runs for 64 seconds. The chosen grass has narrower blades and softer edges. The ridge adds 54 surveyed-height trees. The wall base, soil lowering and stone facing remain separate visual hypotheses. Wider horizon reduced terrain holes and still missed 54 sky pixels in 18 of 2,192 independent views."
+    },
     {
       "milestone": 4,
       "date": "2026-12-31",
@@ -1436,15 +1454,28 @@
     {
       "milestone": 4,
       "type": "iframe",
+      "key": "sky-drive",
+      "short": "Drive",
+      "order": 0.466,
+      "title": "Skyline in five conditions",
+      "label": "Drive the scenery preview",
+      "src": "growth.html?scene=daylight&m=3430&yaw=33&pitch=2",
+      "requires": "generated/projects/skyline/growth/lab-crest.json",
+      "tasks": ["4.250", "4.251", "4.254", "4.255", "4.256", "4.257", "4.258", "4.261", "4.262", "4.263"],
+      "caption": "Choose a scene and press Drive. Switch to V9 for the previous planting and lighting. Drag the shower timeline to pause. In Split the right half shows the active scene. All changes are local to this preview."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
       "key": "sky-weather",
       "short": "Weather",
       "order": 0.467,
       "title": "A shower over the pass",
       "label": "Compare road conditions",
-      "src": "growth.html?m=5700&yaw=-16&pitch=-6&mode=split&ref=v9&woods=1&fields=1&paving=1&weather=shower&mirror=1&clouds=1&cutface=1&grain=1&bank=1&edge=1&leaf=1&rain=1&phase=7&sectors=1&foliage=1&tips=1",
+      "src": "growth.html?scene=shower&m=5700&yaw=-16&pitch=-6&mode=split&phase=15",
       "requires": "generated/projects/skyline/growth/index.json",
       "tasks": ["4.243", "4.244", "4.245", "4.246", "4.247", "4.249", "4.250", "4.251"],
-      "caption": "Dry on the left. The right shows a wet surface, cloud cover and bank relief. Select Candidate and change Weather to compare the same bend. Only the browser rendering changes."
+      "caption": "Dry on the left. The right shows a wet surface, cloud cover and bank relief. Select Candidate to play the storm from this bend. Only the browser rendering changes."
     },
     {
       "milestone": 4,

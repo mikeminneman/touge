@@ -54,3 +54,33 @@ uv run --frozen pytest -q tests/test_sky_bamboo.py
 The unguarded first trial hid 35 previously clear targets. The final mixed replay matches the V9 line receipt byte for byte across 279,600 queries, retaining 270,506 clear and 164 unsupported targets. A separate isolated screen of **only** switched hedges raised one residual warning at station 11,970 after screening. The paired replay reinstates the original retained hedges in both views, where that pixel was already hidden. Across 2,802 neutral cameras at 256 × 144, all 39,190,373 pavement samples within 40 m of the eye agree in each mode. The main hedge mask covers 5,605 and the optional combination 5,618. The line tests use distance along the road.
 
 The project lead independently replayed the six raised-marker views at 982 × 552 and 2150 × 1209. Edge-screen retained all 1,114 previously visible samples through 40 m at each resolution. The two previously obscured targets remained obscured. No visibility gains or losses remained through 55 m in either the main or optional thicket comparison. These offline and viewer checks cover the recorded cameras only. In-game appearance, movement and frame cost remain untested.
+
+## Nagao • optional Section A pair
+
+The 350 m left sweep shows **Coppice** on the low shoulder. The upper line above the roof at 450 m is **Bamboo**. Those names identify the registered rendering models. The original survey supports stands and height ceilings. The forks, cut shoots and species silhouettes are a local art proposal.
+
+Use only the Section A packet `d0fe5d47b449035b7879bfb076cb20cceebb35b790d01265fe51892af8c9bf5c.bin`. The model selector maps 335 Bamboo (24) and 176 Coppice (25) instances before any stage-wide hedge option, in both normal and shadow passes. Keep all 210 Skirt (26) rows as authored. No individual exceptions. This option is static. The two-model kit lives at `.work/skyline/lab/bamboo/sector-a/kit/` with `hashes.json` SHA-256 `a61268af4f9309cf339c324ea1a798b14b9d480aa9703081dc1faefb2d2ad73e`. It shares the original texture bytes. The receipt and comparisons are local to the parent folder.
+
+Both models turn the original fan into asymmetric low sprays with offset branch tips. Coppice carries three uneven forks. Bamboo has separated upright shoots and shorter side leaves. LODs keep 144, 56 and 16 triangles per plant. Every remaining foot vertex uses an existing buried point. At distance four bent ribbons replace eight straight ones. The combined set of sampled support edges across LODs is identical. As for Edge, branches below 0.97 m can occupy the width of the original waist, inside the existing horizontal outline. The upper shoots stay inside the original convex hull. Both the packed and source transforms fit each original **combined** all-LOD radius, top and bottom. This permits fuller bases inside the old volume.
+
+All 721 anchors passed the original Section A survey and placement checks in the new replay. These include 74,970 support samples per precision, R1 exclusions, the hollow, both road directions, Fuji and lake screens and 5,640 station segments. No transform, texture, atlas mask or protected opening changed. The raw and packed inputs, all minimum margins and ray counts are recorded in `receipt.json`.
+
+| Lower band at 982 × 552 | V9 | Edge | Nagao |
+|---|---:|---:|---:|
+| 350 L, x 305–568 y 235–251, opaque pixels | 1,823 | 2,034 | 2,684 |
+| Empty interior columns / longest gap | 66 / 23 | 56 / 21 | 33 / 15 |
+| 450 L, x 0–394 y 91–107, opaque pixels | 4,700 | 5,161 | 5,500 |
+| Empty interior columns / longest gap | 51 / 17 | 38 / 21 | 29 / 20 |
+
+See `selected/comparison.png` and `selected/comparison.json` for the final shape. The static CPU projection uses the sweep lens, Section A models of the named species within 56 m, viewer LODs, original colour and an alpha threshold of 25/255. It clips at the root plane and terrain depth. Buildings, other planting, lighting and filtered sampling are absent. The longest gap at 450 m grew by three pixels against V9 even as smaller holes closed. No extra roots were added to bridge it. The comparison estimates projected coverage only. Browser checks and in-game performance are separate.
+
+Run with the pinned private Section A survey, evidence, `first.npy`, placement, receipt and viewer packets available. The first command verifies the anchors in their original order and checks all 721 encoded packet records before writing the isolated kit.
+
+```powershell
+uv run --frozen python -m integrations.sky_bamboo_sector
+uv run --frozen python -m integrations.sky_bamboo_sector_proof
+uv run --frozen pytest -q tests/test_sky_bamboo_sector.py
+```
+
+
+As a supplementary guard, `integrations.sky_bamboo_sector_proof` checked 861 driver stations at half-metre intervals from 290 to 720 timed metres in both directions. Targets span 10–55 m ahead at half-metre spacing, three lateral offsets and 0.4 and 1.2 m heights. None of the 940,212 sightlines crossed the approved 511 combined hedge cylinders padded by another 55 mm vertically and horizontally. The result concerns the tested hedge envelopes alone. It makes no claim about occlusion by buildings or terrain.

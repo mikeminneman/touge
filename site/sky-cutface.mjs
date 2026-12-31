@@ -165,7 +165,7 @@ export function createCutfaceTexture(gl,unit=10,fine=false){
 // Derivatives arrive from outside all divergent terrain branches. Project
 // onto two fixed vertical planes. Rotating UVs with the triangle normal
 // would cause islands at face boundaries. All distances are local metres.
-const projectFace=name=>`vec3 ${name}(vec3 rgb,vec3 pos,vec3 norm,vec3 sun,vec3 ray,float reach,float cover,mat2 pixelStep){
+const faceMask=name=>`vec3 ${name}(vec3 rgb,vec3 pos,vec3 norm,vec3 sun,vec3 ray,float reach,float cover,mat2 pixelStep){
   if(reach>=82.||abs(norm.z)>=.945||shares.a>=.60)return rgb;
   vec3 face=norm.z<0.?-norm:norm;
   float incline=1.-smoothstep(.76,.945,face.z);
@@ -187,13 +187,17 @@ const projectFace=name=>`vec3 ${name}(vec3 rgb,vec3 pos,vec3 norm,vec3 sun,vec3 
   vec2 da=ax*pixelStep, db=ay*pixelStep;
   vec2 drift=vec2(noise(q*.63),noise(q*.39+vec2(4.73,7.91)))-.5;
   float h=pos.z*1.24;
-  vec2 a=(vec2(q.x,h+.19*q.x)+drift*.25)*.274;
+`;
+
+const projectFace=name=>`${faceMask(name)}  vec2 a=(vec2(q.x,h+.19*q.x)+drift*.25)*.274;
   vec2 b=(vec2(q.y,h-.16*q.y)+drift.yx*.32)*.217;
   vec4 m=textureGrad(cutfaceTex,a,vec2(da.x,1.24*dz.x+.19*da.x)*.274,
                    vec2(da.y,1.24*dz.y+.19*da.y)*.274);
   vec4 n=textureGrad(cutfaceTex,b,vec2(db.x,1.24*dz.x-.16*db.x)*.217,
                    vec2(db.y,1.24*dz.y-.16*db.y)*.217);
-  vec2 f=vec2(dot(face.xy,ax),dot(face.xy,ay));
+${mixPlanes}`;
+
+const mixPlanes=`  vec2 f=vec2(dot(face.xy,ax),dot(face.xy,ay));
   float weight=smoothstep(.14,.86,f.x*f.x/max(.001,dot(f,f)));
   vec4 leaf=mix(m,n,weight);
   vec3 ridge=mix(vec3(ax*(m.r*2.-1.),m.g*2.-1.),vec3(ay*(n.r*2.-1.),n.g*2.-1.),weight);
@@ -219,8 +223,7 @@ ${projectFace("cutFace")}  vec3 lifted=normalize(face+1.23*(ridge-face*dot(face,
 
 // Append to the first fragment. Both variants share cutfaceTex, the scene
 // mask and the same projected leaf pattern. Bind one texture per draw.
-export const cutfaceShaderFine=`
-${projectFace("cutFaceFine")}  vec3 lifted=normalize(face+1.36*(ridge-face*dot(face,ridge)));
+const fineLight=`  vec3 lifted=normalize(face+1.36*(ridge-face*dot(face,ridge)));
   vec3 view=-ray/max(.001,length(ray));
   // Only the tangent component casts opposing highlights and shade.
   // Normalization alone would darken both edges of a fine blade.
@@ -241,3 +244,31 @@ ${projectFace("cutFaceFine")}  vec3 lifted=normalize(face+1.36*(ridge-face*dot(f
   return mix(rgb,max(mat,vec3(0.)),power*tuftGain);
 }
 `;
+
+export const cutfaceShaderFine=`
+${projectFace("cutFaceFine")}${fineLight}`;
+
+// Small reuses the Fine handle. The original controls stay selectable.
+export const cutfaceShaderSmall=`
+${faceMask("cutFaceSmall")}  // Two independent warps per plane in local metres. No floor, random
+  // switching or derivative at a tile boundary. Cross a new phase at each
+  // repeat. The same Jacobians steer mip filtering and the relief lighting.
+  vec4 phase=vec4(.71,.63,-.79,.94)*q.xyxy+vec4(.89,-.81,.61,.59)*h;
+  vec4 amp=vec4(.24,.21,.20,.18);
+  vec4 wave=amp*sin(phase), rate=amp*cos(phase);
+  vec2 u=q+wave.xy;
+  vec2 v=h+vec2(.17,-.14)*q+wave.zw;
+  vec2 ux=1.+rate.xy*vec2(.71,.63);
+  vec2 uh=rate.xy*vec2(.89,-.81);
+  vec2 vx=vec2(.17,-.14)+rate.zw*vec2(-.79,.94);
+  vec2 vh=1.+rate.zw*vec2(.61,.59);
+  mat2 ja=mat2(ux.x,vx.x,uh.x,vh.x);
+  mat2 jb=mat2(ux.y,vx.y,uh.y,vh.y);
+  vec2 dh=1.24*dz;
+  vec4 m=textureGrad(cutfaceTex,vec2(u.x,v.x)*.364,
+      ja*vec2(da.x,dh.x)*.364,ja*vec2(da.y,dh.y)*.364);
+  vec4 n=textureGrad(cutfaceTex,vec2(u.y,v.y)*.297,
+      jb*vec2(db.x,dh.x)*.297,jb*vec2(db.y,dh.y)*.297);
+  m.rg=.5+(m.rg-.5)*ja;
+  n.rg=.5+(n.rg-.5)*jb;
+${mixPlanes}${fineLight}`;

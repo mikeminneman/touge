@@ -1,0 +1,399 @@
+"""Register local variations against the exact Skyline preview inputs.
+
+Only content-addressed assets and an optional sidecar are written. This module
+neither edits V9 rows nor applies a change to the native stage.
+"""
+
+import argparse
+import hashlib
+import json
+import math
+import struct
+import zlib
+
+import numpy as np
+
+from scripts import growth_view as gv
+from scripts.sky_lab import CONTROL, LAB, manifest
+from touge.acr import _require
+
+HAKONE = "a61268af4f9309cf339c324ea1a798b14b9d480aa9703081dc1faefb2d2ad73e"
+SECTORS = "98689e44913e6617623582d92eb5ec237f0dd14020e844a06d8317b8a1911080"
+SECTOR_A = "d0fe5d47b449035b7879bfb076cb20cceebb35b790d01265fe51892af8c9bf5c.bin"
+PLINTH = "1833f2c7c00110e2c19a2c67579cee087810ac4e94c9cd8afa036b81559ba46e"
+WALL_CELLS = {"-1_-10", "0_-10"}
+TOE = "fa4fc39ee3be53508ef182aa2c094083a7d5a1b8a890e7d672da0fc328036a61"
+RELIEF = "49b17a5f2b8dd6441432248c0dde3972b54d68be5d5825982c275651b0d7fc58"
+LITTER = "9960a571ac44d161227b2b8faea39db72e383e0a28883a72a3360bb760bdc26c"
+STONE = "f490c96f63fbb55b0203eb4960d1a6e9e7891950c8859c361a055b54a27133f5"
+CREST = "a12df4a4fe8ef7e8841589dbdc38ec8749bbeb6864bd04f574c1e46abcb8e658"
+CREST_REPORT = "fe609b97ebeda42c2c4a7266e7397834edd514aa9aad4123ab7f8ab77f52df17"
+
+
+def crest_cells(rows):
+    """Partition the rounded positions the same way as the client."""
+    ids = set()
+    groups = {}
+    expected = {"04": 1, "11": 46, "12": 6, "14": 1}
+    for row in rows:
+        uid, key = row[:2]
+        _require(
+            uid.startswith("crest-")
+            and uid not in ids
+            and row[14:] == ["tree", "fuji-crest"]
+            and key == "acrmg_decor_silverbirch" + key[-2:]
+            and key[-2:] in expected,
+            "Invalid crest tree",
+        )
+        expected[key[-2:]] -= 1
+        ids.add(uid)
+        raw = gv.encode_patch(row)
+        cell = tuple(math.floor(v / 128) for v in struct.unpack_from("<ff", raw))
+        groups.setdefault(cell, []).append(raw)
+    _require(not any(expected.values()), "Missing or extra crest trees")
+    return groups
+
+
+def crest(meta):
+    home = LAB / "foliage/survey"
+    audit = json.loads(gv.checked(home / "crest.json", CREST_REPORT))
+    _require(audit["sha256"] == CREST, "Crest audit mismatch")
+    rows = gv.checked(home / "crest.jsonl", CREST).splitlines()
+    groups = crest_cells(map(json.loads, rows))
+    cells = []
+    for xy, items in sorted(groups.items()):
+        rec = gv.publish(b"".join(items), compress=True)
+        cells.append(dict(rec, xy=xy, n=len(items), trees=True, reach=1020))
+    return manifest(
+        "crest",
+        {
+            "parent": CONTROL,
+            "frame": meta["frame"],
+            "audit": CREST_REPORT,
+            "cells": cells,
+            "fade": [880, 1020],
+        },
+    )
+
+
+def hakone(meta):
+    sectors = json.loads(gv.checked(gv.SITE / "lab-sectors.json", SECTORS))
+    row = sectors["sections"][0]
+    _require(
+        sectors["parent"] == CONTROL
+        and row["name"] == "a"
+        and row["data"]["file"] == SECTOR_A
+        and row["total"] == 721,
+        "Unknown Hakone planting",
+    )
+    raw = unpacked(gv.SITE, row["data"])
+    models = np.frombuffer(raw, dtype=np.uint8).reshape(721, 36)[:, 30]
+    _require(
+        dict(zip(*np.unique(models, return_counts=True), strict=True))
+        == {24: 335, 25: 176, 26: 210},
+        "Unexpected Hakone models",
+    )
+    kit = gv.read_kit(LAB / "bamboo/sector-a/kit", HAKONE, ("Bamboo", "Coppice"))
+    _require(kit["maps"] == meta["hedges"]["maps"], "Unexpected material change")
+    return manifest(
+        "hakone",
+        {"kit": HAKONE, "lod": kit["lod"], "packet": SECTOR_A, "sectors": SECTORS},
+    )
+
+
+def unpacked(src, rec):
+    name = rec["file"]
+    _require(
+        name.endswith(".bin")
+        and len(name) == 68
+        and all(c in "0123456789abcdef" for c in name[:64]),
+        "Invalid packet address",
+    )
+    buf = gv.checked(src / name, name[:64])
+    raw = zlib.decompress(buf) if rec["compressed"] else buf
+    _require(
+        len(raw) == rec["size"] and len(buf) == rec["bytes"], "Changed trial length"
+    )
+    return raw
+
+
+def verify_plinth(base, next_cell, old, new):
+    _require(
+        base["id"] in WALL_CELLS
+        and base["id"] == next_cell["id"]
+        and base["box"] == next_cell["box"],
+        "Changed cell bounds",
+    )
+    offset = 0
+    touched = set()
+    for orig, trial in zip(base["parts"], next_cell["parts"], strict=True):
+        slot, n, count = orig[:3]
+        _require(trial[:3] == orig[:3] and n > 0 and count > 0, "Changed topology")
+        end = offset + 28 * n
+        stop = end + 4 * count
+        _require(old[end:stop] == new[end:stop], "Changed triangle indices")
+        if old[offset:end] != new[offset:end]:
+            _require(slot in (30, 32, 33), "Unexpected surface change")
+            touched.add(slot)
+            a = np.frombuffer(old, dtype=np.uint8, count=n * 28, offset=offset).reshape(
+                n, 28
+            )
+            b = np.frombuffer(new, dtype=np.uint8, count=n * 28, offset=offset).reshape(
+                n, 28
+            )
+            _require(
+                np.array_equal(a[:, 15:20], b[:, 15:20])
+                and np.array_equal(a[:, 24:], b[:, 24:]),
+                "Changed material data",
+            )
+            xyz = np.ndarray((n, 3), "<f4", new, offset=offset, strides=(28, 4))
+            _require(
+                np.all(np.isfinite(xyz))
+                and np.array_equal(xyz.min(0), trial[3:6])
+                and np.array_equal(xyz.max(0), trial[6:9]),
+                "Bad wall bounds",
+            )
+        else:
+            _require(orig == trial, "Unrelated draw bounds changed")
+        offset = stop
+    _require(
+        offset == len(old) == len(new) and touched == {30, 32, 33},
+        "Incomplete wall change",
+    )
+
+
+def plinth(meta):
+    home = LAB / "civil-edge"
+    doc = json.loads(gv.checked(home / "index.json", PLINTH))
+    gv.checked(home / "survey.json", doc["survey_sha256"])
+    _require(
+        doc["version"] == 1
+        and doc["control"] == meta["id"]
+        and doc["vertexStride"] == 28
+        and doc["cell"] == 128
+        and all(doc[k] == meta[k] for k in ("origin", "mesh", "frame"))
+        and len(doc["cells"]) == 2
+        and {r["key"] for r in doc["cells"]} == WALL_CELLS,
+        "Unmatched wall pair",
+    )
+    old = {r["id"]: r for r in meta["terrain"]}
+    pending = []
+    for item in doc["cells"]:
+        base = old[item["key"]]
+        _require(
+            item["original"] + ".bin" == base["file"]
+            and item["group"] == "plinth_hypothesis"
+            and item["slots"] == [30, 32, 33],
+            "Unexpected wall registration",
+        )
+        new = unpacked(home, item["cell"])
+        verify_plinth(base, item["cell"], unpacked(gv.SITE, base), new)
+        pending.append((new, item["cell"]["file"]))
+    for new, expected in pending:
+        _require(
+            gv.publish(new, compress=True)["file"] == expected, "Different compression"
+        )
+    return manifest("plinth", doc)
+
+
+def verify_stone(old, new, baseline, trial):
+    """Compare the eight original terrain draws before replacing both traces."""
+    before, after = baseline["parts"], trial["parts"]
+    _require(
+        baseline["id"] == trial["id"] == "25_-66"
+        and baseline["box"] == trial["box"]
+        and before[:-2] == after[:-1]
+        and [p[0] for p in before[:-2]] == [1, 2, 3, 5, 6, 11, 12, 13]
+        and [p[:3] for p in before[-2:]] == [[31, 1568, 2352], [34, 768, 1152]]
+        and after[-1][:3] == [30, 19866, 19866],
+        "Unexpected barrier or stone draw",
+    )
+    offset = sum(28 * p[1] + 4 * p[2] for p in before[:-2])
+    _require(
+        len(old) == offset + 28 * (1568 + 768) + 4 * 3504
+        and len(new) == offset + 32 * 19866
+        and old[:offset] == new[:offset],
+        "Terrain or road changed with the stone option",
+    )
+    xyz = np.ndarray((19866, 3), "<f4", new, offset=offset, strides=(28, 4))
+    idx = np.frombuffer(new, dtype="<u4", offset=offset + 28 * 19866)
+    _require(
+        np.all(np.isfinite(xyz))
+        and np.array_equal(xyz.min(0), after[-1][3:6])
+        and np.array_equal(xyz.max(0), after[-1][6:9])
+        and np.array_equal(np.sort(idx), np.arange(len(idx))),
+        "Invalid stone vertices",
+    )
+
+
+def stone(meta):
+    home = LAB / "civil-edge/stone"
+    doc = json.loads(gv.checked(home / "index.json", STONE))
+    gv.checked(home / "survey.json", doc["survey_sha256"])
+    (item,) = doc["cells"]
+    base = next(row for row in meta["terrain"] if row["id"] == "25_-66")
+    _require(
+        doc["version"] == 1
+        and doc["control"] == meta["id"]
+        and doc["vertexStride"] == 28
+        and doc["cell"] == 128
+        and all(doc[k] == meta[k] for k in ("origin", "mesh", "frame"))
+        and item["key"] == base["id"]
+        and item["original"] + ".bin" == base["file"]
+        and item["group"] == "stone_hypothesis"
+        and item["slots"] == [30, 31, 34],
+        "Unmatched stone trial",
+    )
+    cell = item["cell"]
+    new = unpacked(home, cell)
+    verify_stone(unpacked(gv.SITE, base), new, base, cell)
+    _require(
+        gv.publish(new, compress=True)["file"] == cell["file"], "Changed stone packet"
+    )
+    return manifest("stone", doc)
+
+
+def verify_toe(base, cell, old, new, allowed):
+    """Compare to the existing plinth so the wall is held constant."""
+    _require(
+        base["id"] == cell["id"] and base["box"] == cell["box"], "Wrong toe extents"
+    )
+    start, touched = 0, set()
+    for a, b in zip(base["parts"], cell["parts"], strict=True):
+        _require(a[:3] == b[:3], "Toe topology changed")
+        slot, n, count = a[:3]
+        end = start + n * 28
+        stop = end + count * 4
+        if old[start:end] != new[start:end]:
+            _require(
+                slot in allowed and old[end:stop] == new[end:stop],
+                "Toe moved a locked surface",
+            )
+            touched.add(slot)
+            views = [np.ndarray((n, 28), "u1", raw, offset=start) for raw in (old, new)]
+            xyz = [
+                np.ndarray((n, 3), "<f4", raw, offset=start, strides=(28, 4))
+                for raw in (old, new)
+            ]
+            dz = xyz[0][:, 2] - xyz[1][:, 2]
+            _require(
+                np.array_equal(views[0][:, :8], views[1][:, :8])
+                and np.array_equal(views[0][:, 15:], views[1][:, 15:])
+                and np.all((dz >= 0) & (dz <= 0.3501))
+                and np.array_equal(xyz[1].min(0), b[3:6])
+                and np.array_equal(xyz[1].max(0), b[6:9]),
+                "Invalid soil lowering",
+            )
+        else:
+            _require(
+                a == b and old[end:stop] == new[end:stop], "Toe changed a held draw"
+            )
+        start = stop
+    _require(
+        start == len(old) == len(new) and touched == allowed, "Incomplete toe pass"
+    )
+
+
+def toe(meta):
+    home = LAB / "civil-edge/toe"
+    doc = json.loads(gv.checked(home / "index.json", TOE))
+    gv.checked(home / "survey.json", doc["survey_sha256"])
+    wall = json.loads(gv.checked(gv.SITE / "lab-plinth.json", PLINTH))
+    _require(
+        doc["control"] == meta["id"]
+        and len(doc["cells"]) == 2
+        and {r["key"] for r in doc["cells"]} == WALL_CELLS
+        and all(
+            doc[k] == wall[k]
+            for k in (
+                "mesh",
+                "control",
+                "frame",
+                "origin",
+                "version",
+                "vertexStride",
+                "cell",
+            )
+        ),
+        "Unmatched wall and toe",
+    )
+    for row in doc["cells"]:
+        key = row["key"]
+        original = next(r for r in wall["cells"] if r["key"] == key)
+        allowed = {1, 12, 13} if key == "-1_-10" else {1, 13}
+        _require(
+            row["original"] == original["original"]
+            and row["group"] == "toe_hypothesis"
+            and row["slots"] == sorted(allowed | {30, 32, 33}),
+            "Unexpected slots for toe",
+        )
+        raw = unpacked(home, row["cell"])
+        verify_toe(
+            original["cell"],
+            row["cell"],
+            unpacked(gv.SITE, original["cell"]),
+            raw,
+            allowed,
+        )
+        _require(
+            gv.publish(raw, compress=True)["file"] == row["cell"]["file"],
+            "Changed toe packet",
+        )
+    return manifest("toe", doc)
+
+
+def material(meta, name, src, pin):
+    data = gv.checked(
+        src / ("lab-litter.json" if name == "litter" else "relief.json"), pin
+    )
+    doc = json.loads(data)
+    _require(all(doc[k] == meta[k] for k in ("mesh", "frame")), "Wrong material frame")
+    if name == "litter":
+        packet = doc["mask"]
+        _require(
+            packet["size"] == 2048**2 and doc["id"] == meta["id"],
+            "Unmatched litter texture",
+        )
+    else:
+        packet = doc["packet"]
+        _require(
+            packet["size"] == 768**2 * 2
+            and doc["size"] == [768, 768]
+            and doc["origin"] == [-5760, -11920]
+            and doc["cell"] == 20,
+            "Wrong relief transform",
+        )
+    unpacked(src, packet)
+    source = gv.checked(src / packet["file"], packet["file"][:64])
+    target = gv.SITE / packet["file"]
+    if not target.exists():
+        target.write_bytes(source)
+    gv.checked(target, packet["file"][:64])
+    path = gv.SITE / ("lab-" + name + ".json")
+    tmp = gv.PRIVATE / (path.name + ".tmp")
+    tmp.write_bytes(data)
+    tmp.replace(path)
+    return hashlib.sha256(data).hexdigest()
+
+
+def main():
+    tasks = {
+        "hakone": hakone,
+        "plinth": plinth,
+        "crest": crest,
+        "stone": stone,
+        "toe": toe,
+        "relief": lambda meta: material(meta, "relief", LAB / "relief", RELIEF),
+        "litter": lambda meta: material(meta, "litter", LAB / "litter/first", LITTER),
+    }
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("study", choices=(*tasks, "all"))
+    name = parser.parse_args().study
+    meta = json.loads(gv.checked(gv.SITE / "index.json", CONTROL))
+    for key, fn in tasks.items():
+        if name in (key, "all"):
+            print(key, fn(meta))
+
+
+if __name__ == "__main__":
+    main()
