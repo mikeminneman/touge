@@ -46,3 +46,62 @@ test("new trial toggles survive a link and cannot enable an absent study",()=>{
   }
   assert.equal(restored.blades,false);
 });
+
+import {checkStone} from "./sky-trials.mjs";
+import {query} from "./sky-compare-model.mjs";
+
+test("bank split accepts only the registered changes and keeps unrelated draws fixed",()=>{
+  const terrain=[1,2,3,5,6,11,12,13].map(n=>[n,100,300,0,0,0,1,1,1]);
+  const key="25_-66",origin=[1,2,3],box=[0,0,0,1,1,1],meta={
+    id:"bceeb93f22d4a11d",mesh:"registered",frame:"x",origin,
+    terrain:[{id:key,file:"cell.bin",box,parts:[...terrain,[31,1568,2352],[34,768,1152]]}]
+  };
+  const parts=structuredClone(terrain);
+  parts[0][1]+=2655;parts[0][2]+=10239;parts[6][1]+=965;parts[6][2]+=3489;
+  const item={key,cell:{id:key,box,parts:[...parts,[30,19866,19866]]},original:"cell",
+    slots:[1,12,30,31,34],group:"rubble_hypothesis"};
+  const doc={control:meta.id,version:1,cell:128,vertexStride:28,frame:"x",mesh:meta.mesh,origin,cells:[item]};
+  checkStone(meta,doc,true);
+  assert.throws(()=>checkStone(meta,doc));
+  for(const part of item.cell.parts){
+    part[2]+=3;
+    assert.throws(()=>checkStone(meta,doc,true));
+    part[2]-=3;
+  }
+  assert.throws(()=>query("stone=1&rubble=1"));
+  const view=viewState("?stone=1&rubble=1&roll=1&trim=1&taper=1&litterFine=1&reliefFine=1&damped=1",true);
+  assert.ok(view.rubble&&!view.stone&&view.roll&&!view.taper&&view.damped);
+  const copy=viewState(viewURL(view),true);
+  for(const key of ["canopy","canopyFine","trim","roll","fineTufts","tufts","rubble","litter","litterFine","relief","reliefFine"])
+    assert.ok(copy[key]&&!viewState(viewURL(view),false)[key],key);
+  assert.ok(copy.damped);
+});
+
+import {setBenchHeight} from "./sky-trials.mjs";
+test("the shelf can only lower its own mat pivots and never writes to the parent",()=>{
+  const data=new Float32Array(10505*16);
+  const rows=[7290,7335,...Array.from({length:23},(_,j)=>9391+j),9473,9474,9475,9476,9477].map(row=>{
+    const seed=row*77,model=row%2?26:28;
+    data.set([3319,-8411,-4,seed/4294967296],row*16);data[row*16+13]=model;
+    return {row,seed,model,x:3319,y:-8411,old:-4,z:-4.25};
+  });
+  const before=data.slice(),patched=setBenchHeight(data,rows);
+  assert.deepEqual(data,before);
+  assert.equal(patched.filter((v,i)=>v!==data[i]).length,30);
+  for(const {row} of rows)assert.equal(patched[16*row+2],-4.25);
+  for(const change of [{row:0},{seed:9},{z:-3},{z:-5},{x:3},{old:5},{model:24}])
+    assert.throws(()=>setBenchHeight(data,[{...rows[0],...change},...rows.slice(1)]));
+  assert.throws(()=>setBenchHeight(patched,rows));
+  assert.throws(()=>setBenchHeight(data,rows.slice(1)));
+});
+
+test("optional surface and sky controls keep dependencies after sharing a link",()=>{
+  const next=viewState("?ledge=1&rubble=1&stone=1&horizon4=1&horizon3=1&mikuniChip=1&cloudDome=1&reliefEdge=1",true);
+  const url=viewURL(next),copy=viewState(url,true),disabled=viewState(url,false);
+  for(const key of ["ledge","horizon4","mikuni","mikuniChip","cloudLight","cloudDome","clouds","reliefEdge","relief","reliefFine","reliefJoin"]){
+    assert.equal(copy[key],true,key);assert.equal(disabled[key],false,key);
+  }
+  for(const key of ["stone","rubble","horizon3"])assert.equal(copy[key],false,key);
+  for(const s of ["ledge=1&rubble=1","ledge=1&stone=1","horizon2=1&horizon4=1"])
+    assert.throws(()=>query(s));
+});

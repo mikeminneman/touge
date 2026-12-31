@@ -109,8 +109,8 @@ export function selection(view,root,i,shadow=false,ranges=[],natural=false,radiu
   return 3*shape+(shadow&&tree?1:lod);
 }
 
-export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null){
-  const bins=Array.from({length:crownIndex?87:holds?81:75},()=>({count:0,data:new Float32Array(16*64),version:0}));
+export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null,allLevels=false){
+  const bins=Array.from({length:crownIndex?(allLevels?99:87):holds?81:75},()=>({count:0,data:new Float32Array(16*64),version:0}));
   let lastKey,total;
   function gather(view,tiles,shadow,natural=false,key){
     if(key!==undefined&&key===lastKey)return total;
@@ -126,7 +126,7 @@ export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null){
         let index=selection(view,data,i,shadow,ranges,natural,tile.bounds?.radii[i/16]);
         if(index<0)continue;
         if(holds&&index>=36&&index<42&&!keep?.has(i/16))index+=39;
-        if(crownIndex&&natural&&!shadow&&index>=51&&index<=66&&index%3===0){
+        if(crownIndex&&natural&&!shadow&&index>=51&&index<=68&&(allLevels||index%3===0)){
           const alternate=crownIndex(index,tile.record.file,i/16);
           if(alternate>=0)index=81+alternate;
         }

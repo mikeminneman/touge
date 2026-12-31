@@ -23,8 +23,10 @@ SECTOR_A = "d0fe5d47b449035b7879bfb076cb20cceebb35b790d01265fe51892af8c9bf5c.bin
 PLINTH = "1833f2c7c00110e2c19a2c67579cee087810ac4e94c9cd8afa036b81559ba46e"
 WALL_CELLS = {"-1_-10", "0_-10"}
 TOE = "fa4fc39ee3be53508ef182aa2c094083a7d5a1b8a890e7d672da0fc328036a61"
+RELIEF_EDGE = "f07e00ced94dd49b2b1e7c1e0fb35a84221e5754c7b44170297c64e47b8c659a"
 RELIEF = "49b17a5f2b8dd6441432248c0dde3972b54d68be5d5825982c275651b0d7fc58"
 LITTER = "9960a571ac44d161227b2b8faea39db72e383e0a28883a72a3360bb760bdc26c"
+RUBBLE = "7cf2f586f8867eafe48187dc0126325092ba51d23fb6a7eae07ee47c14fc378e"
 STONE = "f490c96f63fbb55b0203eb4960d1a6e9e7891950c8859c361a055b54a27133f5"
 CREST = "a12df4a4fe8ef7e8841589dbdc38ec8749bbeb6864bd04f574c1e46abcb8e658"
 CREST_REPORT = "fe609b97ebeda42c2c4a7266e7397834edd514aa9aad4123ab7f8ab77f52df17"
@@ -253,6 +255,103 @@ def stone(meta):
     return manifest("stone", doc)
 
 
+def _draws(raw, cell):
+    """Check the actual indexed ranges before comparing the two proposals."""
+    start = 0
+    for slot, n, count, *bounds in cell["parts"]:
+        vertices = np.frombuffer(raw, gv.VERTEX, n, start)
+        start += n * gv.VERTEX.itemsize
+        indices = np.frombuffer(raw, "<u4", count, start)
+        start += count * 4
+        _require(
+            count > 0
+            and n > 0
+            and count % 3 == 0
+            and np.all(vertices["slot"] == slot)
+            and indices.max() < n
+            and np.isfinite(vertices["uv"]).all()
+            and np.isfinite(vertices["xyz"]).all()
+            and np.array_equal(vertices["xyz"].min(0), bounds[:3])
+            and np.array_equal(vertices["xyz"].max(0), bounds[3:]),
+            "Wrong indexed geometry or material",
+        )
+        yield slot, vertices, indices
+    _require(start == len(raw), "Unexpected trailing draw data")
+
+
+def verify_rubble(old_cell, cell, old, new):
+    _require(
+        old_cell["id"] == cell["id"] == "25_-66"
+        and old_cell["box"] == cell["box"]
+        and [p[0] for p in old_cell["parts"]] == [1, 2, 3, 5, 6, 11, 12, 13, 30],
+        "Wrong bank control",
+    )
+    added = {1: (2655, 10239), 12: (965, 3489)}
+    for source, trial in zip(_draws(old, old_cell), _draws(new, cell), strict=True):
+        k, prior, original = source
+        slot, verts, idx = trial
+        _require(
+            k == slot
+            and (len(verts) - len(prior), len(idx) - len(original))
+            == added.get(k, (0, 0)),
+            "Unexpected change to bank topology",
+        )
+        if k in added:
+            subset = verts[: len(prior)]
+            _require(
+                np.array_equal(subset["xyz"][:, :2], prior["xyz"][:, :2])
+                and np.array_equal(subset["uv"], prior["uv"])
+                and np.array_equal(subset["bgra"], prior["bgra"]),
+                "Moved or repainted an original soil vertex",
+            )
+            continue
+        _require(idx.tobytes() == original.tobytes(), "Changed a fixed triangle")
+        if k == 30:
+            change = (verts["uv"] != prior["uv"]).any(1)
+            same = verts.copy()
+            same["uv"] = prior["uv"]
+            _require(
+                change.sum() == 312
+                and len(np.unique(verts["uv"][change], axis=0)) == 1
+                and same.tobytes() == prior.tobytes(),
+                "Changed the masonry outside its joints",
+            )
+        else:
+            _require(prior.tobytes() == verts.tobytes(), "Changed a fixed surface")
+
+
+def rubble(meta):
+    home = LAB / "civil-edge/rubble"
+    doc = json.loads(gv.checked(home / "index.json", RUBBLE))
+    gv.checked(home / "survey.json", doc["survey_sha256"])
+    earlier = home.parent / "stone"
+    prior = json.loads(gv.checked(earlier / "index.json", STONE))
+    (item,) = doc["cells"]
+    cell = item["cell"]
+    previous = prior["cells"][0]["cell"]
+    base = next(row for row in meta["terrain"] if row["id"] == "25_-66")
+    _require(
+        doc["version"] == 1
+        and doc["control"] == meta["id"]
+        and doc["vertexStride"] == 28
+        and doc["cell"] == 128
+        and all(doc[k] == meta[k] for k in ("origin", "mesh", "frame"))
+        and item["key"] == base["id"]
+        and item["original"] + ".bin" == base["file"]
+        and item["group"] == "rubble_hypothesis"
+        and item["slots"] == [1, 12, 30, 31, 34],
+        "Unmatched split bank",
+    )
+    old = unpacked(earlier, previous)
+    verify_stone(unpacked(gv.SITE, base), old, base, previous)
+    new = unpacked(home, cell)
+    verify_rubble(previous, cell, old, new)
+    _require(
+        gv.publish(new, compress=True)["file"] == cell["file"], "Different bank packet"
+    )
+    return manifest("rubble", doc)
+
+
 def verify_toe(base, cell, old, new, allowed):
     """Compare to the existing plinth so the wall is held constant."""
     _require(
@@ -342,9 +441,94 @@ def toe(meta):
     return manifest("toe", doc)
 
 
+BENCH = "f03a9e764509a36225396e6a824a6e04ebb1a3606bccf273850ddd586b5d76ce"
+BENCH_ROWS = (7290, 7335, *range(9391, 9414), *range(9473, 9478))
+BENCH_PLANTS = "582a60b7598ae74d0ba1a9555d92cc998b871e282f39619c708b518650643cd5.bin"
+
+
+def verify_bench_roots(doc, original):
+    """The geometry study may only lower the named 30 existing mat pivots."""
+    _require(
+        doc["version"] == 1
+        and doc["layer"] == "proposal"
+        and doc["cell"] == [25, -66]
+        and doc["file"] == BENCH_PLANTS
+        and doc["stride"] == 36
+        and doc["count"] == 10505
+        and len(original) == 36 * 10505
+        and hashlib.sha256(original).hexdigest() == doc["raw_sha256"],
+        "Unexpected proposal source",
+    )
+    patched = bytearray(original)
+    for i, row in zip(BENCH_ROWS, doc["rows"], strict=True):
+        x, y, old = struct.unpack_from("<fff", original, 36 * i)
+        model, seed = struct.unpack_from("<BxI", original, 36 * i + 30)
+        _require(
+            type(row["row"]) is int
+            and row["row"] == i
+            and [x, y, old] == [row["x"], row["y"], row["old"]]
+            and model in (26, 28)
+            and model == row["model"]
+            and seed == row["seed"]
+            and 0 < old - row["z"] <= 0.50
+            and float(np.float32(row["z"])) == row["z"],
+            "Mismatched bench mat",
+        )
+        struct.pack_into("<f", patched, 36 * i + 8, row["z"])
+    _require(
+        hashlib.sha256(patched).hexdigest() == doc["patched_sha256"],
+        "Invalid vertical fit",
+    )
+
+
+def bench(meta):
+    home = LAB / "civil-edge/bench"
+    doc = json.loads(gv.checked(home / "index.json", BENCH))
+    gv.checked(home / "survey.json", doc["survey_sha256"])
+    moves = json.loads(gv.checked(home / "roots.json", doc["roots_sha256"]))
+    prior = home.parent / "rubble"
+    previous = json.loads(gv.checked(prior / "index.json", RUBBLE))["cells"][0]["cell"]
+    (item,) = doc["cells"]
+    base = next(row for row in meta["terrain"] if row["id"] == "25_-66")
+    cell = item["cell"]
+    _require(
+        item["group"] == "bench_hypothesis"
+        and item["slots"] == [1, 12, 30, 31, 34]
+        and item["key"] == cell["id"] == base["id"]
+        and base["file"] == item["original"] + ".bin"
+        and cell["box"] == base["box"]
+        and doc["control"] == meta["id"] == moves["control"]
+        and doc["vertexStride"] == 28
+        and doc["cell"] == 128
+        and doc["version"] == 1
+        and all(doc[k] == meta[k] == moves[k] for k in ("mesh", "frame"))
+        and doc["origin"] == meta["origin"],
+        "Unexpected shelf registration",
+    )
+    old, new = unpacked(prior, previous), unpacked(home, cell)
+    for a, b in zip(_draws(old, previous), _draws(new, cell), strict=True):
+        k, v, f = a
+        slot, u, idx = b
+        _require(k == slot, "Unexpected shelf material")
+        if slot in (1, 12):
+            expected = (12468, 44478) if k == 1 else (7162, 19140)
+            _require((len(u), len(idx)) == expected, "Wrong shelf geometry")
+        else:
+            _require(
+                v.tobytes() == u.tobytes() and f.tobytes() == idx.tobytes(),
+                "Changed a fixed shelf surface",
+            )
+    rec = next(row for row in meta["proposal"]["cells"] if row["file"] == BENCH_PLANTS)
+    verify_bench_roots(moves, unpacked(gv.SITE, rec))
+    _require(
+        gv.publish(new, compress=True)["file"] == cell["file"], "Different shelf packet"
+    )
+    return manifest("bench", {**doc, "moves": moves})
+
+
 def material(meta, name, src, pin):
     data = gv.checked(
-        src / ("lab-litter.json" if name == "litter" else "relief.json"), pin
+        src / ("lab-litter.json" if name == "litter" else name + ".json"), pin
     )
     doc = json.loads(data)
     _require(all(doc[k] == meta[k] for k in ("mesh", "frame")), "Wrong material frame")
@@ -382,8 +566,13 @@ def main():
         "plinth": plinth,
         "crest": crest,
         "stone": stone,
+        "rubble": rubble,
+        "bench": bench,
         "toe": toe,
         "relief": lambda meta: material(meta, "relief", LAB / "relief", RELIEF),
+        "relief-edge": lambda meta: material(
+            meta, "relief-edge", LAB / "relief/edges/page", RELIEF_EDGE
+        ),
         "litter": lambda meta: material(meta, "litter", LAB / "litter/first", LITTER),
     }
     parser = argparse.ArgumentParser(description=__doc__)

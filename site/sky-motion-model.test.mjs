@@ -154,7 +154,54 @@ test("a recovered third draw cannot erase an unstable first repeat, and a hash m
   b.samples[0].results[1].repeatSha="different";
   const r=combine(run,a,b);
   assert.equal(r.faults.length,2);
-  assert.match(csv(r.captures),/,81,20,8,1,0,1\r\n/);
+  assert.match(csv(r.captures),/,81,20,8,1,0,1,/);
+});
+function settledSides(){
+  const a={registration:{},samples:[{results:frames()}]};
+  for(const row of a.samples[0].results){
+    row.settledSha=row.repeatSha;
+    row.settledInstability=0;
+    row.settledSplit=structuredClone(row.split);
+  }
+  return [a,structuredClone(a)];
+}
+test("settled mode keeps a cold discrepancy as a hard failure even when B equals C",()=>{
+  const args=["--name","check","--variant","leaf=1","--plan","--settled"];
+  assert.equal(plan(args).settled,true);
+  assert.throws(()=>plan([...args,"--debug"]));
+  const [a,b]=settledSides();
+  const measured=b.samples[0].results[0];
+  measured.rawSha="initial";
+  measured.instability=1;
+  const result=combine({...run,settled:true},a,b);
+  assert.equal(result.faults.length,1);
+  assert.deepEqual(result.verification.cold,{checked:18,failed:1});
+  assert.deepEqual(result.verification.settled,{checked:18,failed:0});
+  assert.deepEqual(result.verification.settledSplit,{checked:2,failed:0});
+  assert.match(html({...run,...result,settled:true}),/Settled B→C 0 \/ 18/);
+});
+test("a discrepancy appearing only after B is reported, including independent split and hash failures",()=>{
+  const [a,b]=settledSides(),rows=b.samples[0].results;
+  rows[1].settledInstability=1;
+  rows[1].forensics={mismatch:{first:null,max:0},thirdVsRepeat:{first:{x:21,y:19},max:9,count:1},thirdVsInitial:{count:1}};
+  rows[4].settledSplit.left=1;
+  rows[6].settledSha="different";
+  const result=combine({...run,settled:true,changes:[]},a,b);
+  assert.deepEqual(result.verification.cold,{checked:18,failed:0});
+  assert.deepEqual(result.verification.settled,{checked:18,failed:2});
+  assert.equal(result.verification.identicalSettled.failed,1);
+  assert.equal(result.verification.settledSplit.failed,1);
+  assert.equal(result.verification.split.failed,0);
+  assert.equal(result.faults.length,4);
+  assert.match(csv(result.captures),/,21,19,9\r\n/);
+});
+test("missing settled reads cannot be reported as clean",()=>{
+  const [a,b]=settledSides();
+  delete a.samples[0].results[2].settledSha;
+  delete a.samples[0].results[4].settledSplit;
+  const result=combine({...run,settled:true},a,b);
+  assert.equal(result.verification.settled.failed,1);
+  assert.equal(result.verification.settledSplit.failed,1);
 });
 test("sustained routes unpack only one clip at a time and reject unexpected plant-count changes",()=>{
   const a={registration:{},samples:[{results:frames()}]},b=structuredClone(a);

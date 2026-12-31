@@ -95,38 +95,44 @@ def geometry(row, mesh):
     return p.tobytes() + faces.astype("<u4").tobytes()
 
 
-def selected(rows, pose):
+def selected(rows, pose, reach=65):
     x = rows["xyz"] - pose["eye"]
     z = x @ pose["forward"]
     r = np.hypot(rows["radius"].astype(float), rows["height"])
-    ok = (z + r > 0.12) & (np.linalg.norm(x, axis=1) < 65)
+    ok = (z + r > 0.12) & (np.linalg.norm(x, axis=1) < reach)
     for key, a in [("right", "tx"), ("up", "ty")]:
         k = pose[a]
         ok &= abs(x @ pose[key]) <= z * k + r * np.hypot(k, 1)
     return np.flatnonzero(ok)
 
 
-def compare(assets, models, keep, view, sampler=None):
+def compare(assets, models, keep, view, sampler=None, distant=None):
     doc, _packets, rows, drive, atlas, cameras = assets
     camera, pose = cameras[view]
     w, h = SIZE
     parts = []
     blocks = []
     eye = np.array(pose["eye"])
+    depth_range = 145 if distant is None else 330
     for desc in doc["terrain"]:
         lo, hi = np.reshape(desc["box"], (2, 3))
-        if np.linalg.norm(eye - np.clip(eye, lo, hi)) > 145:
+        if np.linalg.norm(eye - np.clip(eye, lo, hi)) > depth_range:
             continue
         parts.extend(row[:3] for row in desc["parts"])
         blocks.append(art.guard.packet(desc))
-    use = selected(rows, pose)
+    use = selected(rows, pose, 65 if distant is None else 300)
+    lod = np.searchsorted(
+        [65.0, 172.0], np.linalg.norm(rows["xyz"] - eye, axis=1), side="right"
+    )
     shapes = art.shapes(rows)
     pic = []
     stats = []
     for option in [False, True]:
         trees, meshes = [], []
         for i in use:
-            mesh = models[shapes[i] - 17][int(option and not keep[i])]
+            slot = shapes[i] - 17
+            candidates = models[slot] if lod[i] == 0 else distant[slot][lod[i] - 1]
+            mesh = candidates[int(option and not keep[i])]
             family = 100000 if sampler and option and not keep[i] else 0
             trees.append([100 + int(i) + family, len(mesh[0]), mesh[1].size])
             meshes.append(geometry(rows[i], mesh))

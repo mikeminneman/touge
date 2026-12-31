@@ -26,7 +26,19 @@ Each run gets a new folder under `.work/skyline/lab/motion/<name>/`. Open `index
 - Use `--preset route` for 72 distributed clips in driving order. Each twelfth of each section has one clip. A reviewed station wins over the interval midpoint when available, retaining all 17 survey centres. Combine with `--section D` to narrow this to 12 clips. The tool reports progress every 12 clips and compresses temporary measurements in memory. The spaces between clips remain unsampled.
 - Driver eye height is 1.4 m, offset −1.45 m, horizontal FOV 81°, yaw 0°, pitch −4°. The camera follows the route at the actual local grade. The viewport targets a 982 pixel drawing width. The report records actual dimensions. `--speed 72 --fps 30 --frames 9` gives 0.667 m spacing, with the centre frame at the named station. The sample frequency sets virtual spacing independently of actual GPU speed. Use 5–41 odd frames and at most 80 clips, limited to 720 camera pairs for clips of 5–9 frames or 360 for longer samples. Use 21 or more frames at these defaults to include a possible 12 m streaming refresh. Avoid an interval straddling a stage endpoint.
 - The default phase is fixed at zero. `--phase 15 --advance` puts the middle frame at 15 s and moves wind, rain and weather by one sample interval before wrapping at 64 s. Each clip restarts from its planned phase. Rain gets the driving flag for the motion exposure.
-- Use `--debug` only to shorten a setup check. This disables repeated-frame verification. The active split is still checked.
+- Use `--debug` only to shorten a setup check. This disables repeated-frame verification. The active split is still checked. It cannot be combined with `--settled`.
+
+## Diagnose first-draw differences
+
+Run the same short clips with `--settled` to compare two untimed renders at every pose after the first timed render. For a route replay, preserve the original scene names, clip centres, sample spacing, phase and motion options.
+
+```powershell
+node scripts/sky_motion.mjs --name settled01 --base 'scene=v9' --candidate 'scene=daylight' --at 5170.833333333333,5362.5,7268.75,7456.25 --frames 7 --fps 10 --advance --settled
+```
+
+The first fully loaded measured draw A supplies the contact sheet, timing and motion measurements. Its camera may have been visited during streaming. B and C redraw immediately at the same camera and phase with timing disabled. The receipt checks every RGBA byte and each digest in both A→B (`verification.cold`) and B→C (`verification.settled`). At clip centres it also checks the right half of the split independently against A and B. With identical scenes it compares the corresponding B and C hashes across pages. Any discrepancy fails the run, including an isolated difference in A that disappears in B and C.
+
+Compare `unstable_pixels` and `settled_pixels` in the CSV. A zero in the latter alongside a nonzero first count means the two untimed draws agreed. It does not identify the cause of the initial difference. The CSV also gives the coordinates and maximum channel difference from B→C. Retain both results when reporting a run.
 
 ## What the numbers mean
 
@@ -41,3 +53,14 @@ Temporal analysis averages display luma in 2 × 2 pixel footprints. At each step
 Global flags compare steps within a clip to its median plus the largest of six median absolute deviations, 35% of the median and a small absolute floor. The floors are 1 luma level for each full view, 0.5 for the residual, 0.65 and 0.3 for the corresponding reversals, 0.06° for the change in the camera forward step, and 80 for summed absolute LOD count changes. LOD counters track submitted instances per level. Swapping two instances may leave these totals unchanged. A tile change, crest or sharp bend can produce real image motion, so outliers require visual review. This comparison cannot prove that a particular asset popped or that no defects exist elsewhere.
 
 CPU timing measures draw submission including any synchronous waits inside the renderer. GPU time uses the WebGL disjoint timer extension when it returns a complete valid set. A blank value means unavailable. Readback, repeat verification, split checks, JPEG encoding and reporting are outside the timed call. First poses and packet retries are excluded from aggregate timing. The serialized readbacks, cache state and separated runs make these approximate draw costs. Gameplay frame rate and real driving smoothness require separate observation.
+
+## Camera-only heading study
+
+The optional `dampHeading(path, m, pose, length)` takes a raw driver camera before frustum construction. It rotates all three axes together about local up. A symmetric cosine average of the route heading reaches 3 m ahead and behind and contracts at the endpoints. The correction is capped at one degree. A stopped inspection, a seek and a moving view use the same heading at a given timed station. The eye, vertical look angle and recorded road points remain unchanged. Keep the same heading mode on both pages. Assess the camera itself with separate runs.
+
+The private CPU test checks the approved path digest and compares 40,791 poses spaced one third of a metre apart. At 72 km/h the 30 Hz sample gave a 95th percentile absolute second difference in heading of 0.214° before and 0.175° after. The peak fell from 0.752° to 0.501°. This measures the camera path. Judge the feel of a corner in motion before selecting a default.
+
+```powershell
+$env:TOUGE_DAMPING_REPLAY='1'
+node --test site/sky-damping.test.mjs
+```

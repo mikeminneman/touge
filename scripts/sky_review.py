@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+from urllib.parse import parse_qsl
 
 from scripts import growth_view as gv
 from scripts.sky_lab import CONTROL, LAB
@@ -63,8 +64,48 @@ def reviews(home):
     return notes
 
 
+def _drive(report):
+    sources = report["sources"]
+    expected = (
+        "sectors",
+        "crest",
+        "cloud",
+        "edge",
+        "hakone",
+        "verge",
+        "litter",
+        "relief",
+    )
+    _require(
+        report["id"] == "bceeb93f22d4a11d"
+        and sources["index.json"] == CONTROL
+        and all(
+            sources["lab-" + k + ".json"] == sha(gv.SITE / ("lab-" + k + ".json"))
+            for k in expected
+        )
+        and report["flags"]
+        == [{"mode": "split", "ref": "v9", "split": 100}, {"mode": "after"}],
+        "Unexpected daylight control or optional pack",
+    )
+    toggles = (
+        "trees woods fields paving air shade radiance clouds water distance leaf edge bank "
+        "shelf sectors cutface grain small foliage tips flank round hakone verge soil roll "
+        "litter litterFine relief reliefFine crest asphalt aggregate tufts fineTufts understory wetTips"
+    )
+    wanted = dict.fromkeys(toggles.split(), "1")
+    wanted.update(
+        mode="after", ref="v9", feather="2", wind="0.25", width="982", phase="7"
+    )
+    pairs = parse_qsl(report["query"], keep_blank_values=True, strict_parsing=True)
+    _require(
+        len(pairs) == len(wanted) and dict(pairs) == wanted, "Changed daylight study"
+    )
+
+
 def validated(report, option=None):
-    if option:
+    if option == "drive":
+        _drive(report)
+    elif option:
         _require(
             option in ("horizon", "horizon2", "horizon3", "sectors"),
             "Unknown follow-up",
@@ -136,6 +177,35 @@ def cameras(report, option=None):
             "Unmatched cameras",
         )
         a, b = frame["views"]
+        if option == "drive":
+            _require(
+                all(
+                    type(v[k]) is int and v[k] >= 0
+                    for v in (a, b)
+                    for k in ("added", "crests", "tufts", "rolled", "branches")
+                )
+                and not any(
+                    a[k] for k in ("added", "crests", "tufts", "rolled", "branches")
+                )
+                and 0 <= b["crests"] <= 54
+                and b["branches"] == 0
+                and b["rolled"] <= b["tufts"]
+                and b["plants"]
+                == [a["plants"][0], a["plants"][1] + b["added"] + b["crests"]]
+                and b["strata"][0] == a["strata"][0]
+                and all(
+                    sum(v["strata"][i]) == v["plants"][i]
+                    for v in (a, b)
+                    for i in (0, 1)
+                )
+                and all(
+                    new >= old
+                    for old, new in zip(a["strata"][1], b["strata"][1], strict=True)
+                )
+                and b["strata"][1][2] - a["strata"][1][2] >= b["crests"],
+                "Unexpected driver population",
+            )
+            a = {**a, "plants": b["plants"], "strata": b["strata"], "tufts": b["tufts"]}
         if option == "sectors":
             extra = b["added"]
             _require(
@@ -192,7 +262,9 @@ def collect(src, dest, notes, option=None):
         if option:
             a, b = frame["views"]
             records[-1].update(
-                count=b["added" if option == "sectors" else "horizon"],
+                count=(b["added"] + b["crests"])
+                if option == "drive"
+                else b["added" if option == "sectors" else "horizon"],
                 changed=a["sha256"] != b["sha256"],
             )
     return records
@@ -215,6 +287,11 @@ def build(src, dest, notes, runs=None):
             "control": CONTROL,
             "sweep": sha(src / "report.json"),
             "runs": pins,
+            "driveQuery": json.loads((runs["drive"] / "report.json").read_bytes())[
+                "query"
+            ]
+            if runs and "drive" in runs
+            else None,
             "rows": records,
         }
     )
@@ -230,6 +307,7 @@ def main():
     parser.add_argument("--horizon2")
     parser.add_argument("--horizon3")
     parser.add_argument("--sectors")
+    parser.add_argument("--drive")
     runs = {}
     for key, label in vars(parser.parse_args()).items():
         if label:

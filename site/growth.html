@@ -65,13 +65,19 @@
 <label><input type="checkbox" id="distance">Layered hills</label>
 <label><input type="checkbox" id="water">Lake ripples</label>
 <label><input type="checkbox" id="clouds">Summer clouds</label>
+<label><input type="checkbox" id="radiance">Sky scattering</label>
+<label><input type="checkbox" id="cloudLight">Moving cloud shade</label>
+<label><input type="checkbox" id="cloudDome">Keep cloud shapes near the horizon</label>
 <label><input type="checkbox" id="crest">Fuji ridge trees</label>
 <label><input type="checkbox" id="horizon">Keep distant terrain</label>
 <label><input type="checkbox" id="horizon3">Wider horizon</label>
+<label><input type="checkbox" id="horizon4">Load hills around the current view</label>
 <label><input type="checkbox" id="horizon2">Visible terrain only</label>
 <label><input type="checkbox" id="shelf">Lake slopes</label>
 <label><input type="checkbox" id="relief">Distant fields</label>
 <label><input type="checkbox" id="reliefFine">Softer slopes</label>
+<label><input type="checkbox" id="reliefJoin">Blend across hillside seams</label>
+<label><input type="checkbox" id="reliefEdge">Extend forest shading</label>
 <label><input type="checkbox" id="flank">Slope below Fuji</label>
 <label><input type="checkbox" id="round">Rounded canopy</label>
 </fieldset>
@@ -82,6 +88,8 @@
 <label><input type="checkbox" id="foliage">Cool tree crowns</label>
 <label><input type="checkbox" id="canopy">Branching crowns</label>
 <label><input type="checkbox" id="canopyFine">Fine branches</label>
+<label><input type="checkbox" id="taper">Keep original branch spacing</label>
+<label><input type="checkbox" id="trim">Match distant branches</label>
 <label><input type="checkbox" id="tips">Warm highlights</label>
 <label><input type="checkbox" id="blades">Fine grass</label>
 <label><input type="checkbox" id="understory">Leaf moisture and shade</label>
@@ -89,6 +97,7 @@
 <label>Ground mats <select id="feather"><option value="0">Original</option><option value="1">Pressed</option><option value="2">Soft edges</option></select></label>
 <label><input type="checkbox" id="tufts">Mixed grass tufts</label>
 <label><input type="checkbox" id="fineTufts">Swept blades</label>
+<label><input type="checkbox" id="roll">Curved tips nearby</label>
 <label>Hedges <select id="hedge"><option value="">Original</option><option value="bamboo">Irregular</option><option value="broad">Broad</option><option value="edge">Staggered</option></select></label>
 </fieldset>
 <fieldset><legend>Banks and road</legend>
@@ -99,7 +108,10 @@
 <label><input type="checkbox" id="asphalt">Asphalt grain</label>
 <label><input type="checkbox" id="aggregate">Fine aggregate</label>
 <label><input type="checkbox" id="verge">Verge texture</label>
+<label><input type="checkbox" id="soil">Soil grain</label>
 <label><input type="checkbox" id="stone">Southern stone trial</label>
+<label><input type="checkbox" id="rubble">Stone and reshaped bank</label>
+<label><input type="checkbox" id="ledge">Stone and surveyed ledge</label>
 <label><input type="checkbox" id="litter">Leaf litter</label>
 <label><input type="checkbox" id="litterFine">Fine leaf litter</label>
 <label><input type="checkbox" id="toe">Wall and soil trial</label>
@@ -107,7 +119,10 @@
 </fieldset>
 </div>
 <p id="crest-detail" hidden>54 trees on the ridge below Fuji. Look right near 3.43 km. The survey gives canopy height. The preview estimates tree placement and species.</p>
+<p id="ledge-detail" hidden>At 13.15 km the display lowers a short strip of soil and 30 clumps of grass together. Collision can be 71.4 cm above the visible ground. Preview only.</p>
+<p id="rubble-detail" hidden>At 13.15 km the trial lowers the visible bank beside the wall. Collision remains up to 71 cm higher. Both runs have lighter joints.</p>
 <p id="stone-detail" hidden>Look left at 13.065 and 13.15 km. Stone facing replaces two possible misidentified cable runs in this preview. The material and ends are estimates.</p>
+<p id="reliefEdge-detail" hidden>Extends the shading across both terrain maps. Most of the added forest has laser coverage. A smaller area relies on older vegetation maps and satellite colour.</p>
 <p id="relief-detail" hidden>Surface detail on distant meadows and wooded slopes. Look right near 4.4 km or left near 13.15 km.</p>
 <p id="litter-detail" hidden>Small leaf and twig patterns on selected banks. This trial affects the ground material only.</p>
 <p id="toe-detail" hidden>Left wall and soil trial at 1.34–1.43 km. The surface can differ from collision by up to 35 cm. Some peaks remain near protected plants.</p>
@@ -121,6 +136,7 @@
 <p id="mirror-detail" hidden></p>
 <p id="rain-detail" hidden></p>
 <p id="horizon-detail" hidden>Draw existing distant terrain beyond 1,220 m where the preview would otherwise unload it. Allow extra streaming time when jumping between bends.</p>
+<p id="horizon4-detail" hidden>Loads terrain ahead and around turns. A quick look back can reveal gaps while the next hills load.</p>
 <p id="horizon3-detail" hidden>Extra terrain selected from nearby road and hairpin views. This version can draw up to 470,487 additional triangles in our paired route views. Small gaps may still show.</p>
 <p id="horizon2-detail" hidden>Load selected areas of distant terrain from sampled road views. Check the sky at hairpins and when looking away from the road.</p>
 <p id="lab-help">The right side of Split shows the selected experiments. Bank effects use field colour. Lake slopes use woodland light and the near ridge. Pause wind before copying a view. Select Candidate to time a single scene.</p>
@@ -149,6 +165,7 @@
 <label>Across road <input id="lateral" type="range" min="-4" max="4" step=".05"><output id="lateralOut"></output></label>
 <label>View angle <input id="fov" type="range" min="42" max="108" step="1"><output id="fovOut"></output></label>
 </div>
+<label class="check"><input type="checkbox" id="damped">Smooth camera turns</label>
 <label class="check"><input id="shade" type="checkbox" checked>Sun shadows</label>
 <select id="quality" aria-label="Rendering width"><option value="960">960 px</option><option value="1280">1280 px</option><option value="1440" selected>1440 px</option><option value="1920">1920 px</option></select>
 <div><label class="check"><input type="checkbox" id="air">Clearer distant ridges</label></div>
@@ -158,6 +175,9 @@
 <div><label class="check"><input type="checkbox" id="fields">Experimental field surface</label></div>
 <p id="fields-detail" hidden>Candidate only. The field tone follows inferred vegetation, dryness and canopy shelter. The original painted road, soil and rock materials stay unchanged.</p>
 <div><label class="check"><input type="checkbox" id="paving">Experimental plaza paving</label></div>
+<div><label class="check"><input type="checkbox" id="mikuni">Mikuni turnouts</label></div>
+<div><label class="check"><input type="checkbox" id="mikuniChip">Worn aggregate at Mikuni</label></div>
+<p id="mikuni-detail" hidden>Two paved parking areas and their access near 6.84 km, traced from 2019 survey images. Road geometry and grip stay unchanged.</p>
 <p id="paving-detail" hidden>Candidate only. Survey masks mark the pavement and any supported paint inside the two stations. This changes appearance only.</p>
 <div><label class="check"><input type="checkbox" id="botany">Experimental plant colour</label></div>
 <p id="botany-detail" hidden>Both sides use the trial palette for Touge silver grass and shrubs. Every level of detail keeps the same transparency. Original tree proxies and low verge mats remain unchanged.</p>

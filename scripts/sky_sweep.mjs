@@ -6,6 +6,7 @@ import {homedir} from "node:os";
 import {createHash} from "node:crypto";
 import {mkdirSync,existsSync,writeFileSync,renameSync} from "node:fs";
 import {localFiles} from "./sky_compare.mjs";
+import {initialView,sceneOptions} from "../site/sky-scenes.mjs";
 import {length} from "../site/growth-model.mjs";
 
 const project=resolve(dirname(fileURLToPath(import.meta.url)),"..");
@@ -40,7 +41,7 @@ async function capture({at,flags}){
     const jpeg=gl.canvas.toDataURL("image/jpeg",.93).split(",")[1];
     if(!jpeg)throw Error("Empty driver view");
     result.push({jpeg,plants:info.plants,strata:info.strata,guide:info.guide,triangles:info.triangles,added:info.additions||0,
-      calls:info.calls,resident:info.resident,transferred:info.transferred,horizon:info.horizonTriangles||0,
+      calls:info.calls,resident:info.resident,transferred:info.transferred,horizon:info.horizonTriangles||0,crests:info.crests||0,rolled:info.rolled||0,branches:info.branches||0,
       w:gl.canvas.width,h:gl.canvas.height,tufts:info.tufts||0});
   }
   return result;
@@ -52,7 +53,7 @@ async function main(){
   const dest=join(project,".work","skyline","lab",label);
   if(existsSync(dest))throw Error("Review folder already exists");
   const run=process.argv[3]||"light";
-  if(!["light","horizon","horizon2","horizon3","sectors"].includes(run))throw Error("Unknown sweep");
+  if(!["light","horizon","horizon2","horizon3","sectors","drive"].includes(run))throw Error("Unknown sweep");
   const flags=run!=="light"?[{mode:"split",ref:"v9",split:100},{mode:"after"}]:
     [{leaf:false,distance:false,water:false,broad:false,sun:""},
     {leaf:true,distance:true,water:true,broad:true,sun:"overhead"}];
@@ -71,14 +72,18 @@ async function main(){
     const page=await browser.newPage({viewport:{width:1050,height:780},extraHTTPHeaders:{"x-sky-preview":srv.key}});
     page.on("pageerror",e=>errors.push(e.message));
     page.on("console",m=>{if(m.type()==="error")errors.push(m.text().slice(0,240));});
-    const query="mode=after&width=982&woods=1&fields=1&paving=1&"+(run==="light"?"broad":run)+"=1";
+    const query=run==="drive"?sceneOptions("daylight")+"&width=982&phase=7":"mode=after&width=982&woods=1&fields=1&paving=1&"+(run==="light"?"broad":run)+"=1";
     await page.goto(srv.local+"/growth.html?"+query);
-    const id=await page.evaluate(async run=>{
+    const settings=run==="drive"?initialView(query,true,true):null;
+    const id=await page.evaluate(async ({run,settings})=>{
       const a=window.sweep=await (await import("./growth.mjs")).ready;
-      if(!a||!a.state[run==="light"?"broad":run]||!a.state.woods||!a.state.paving||!a.state.fields||a.state.habitat)
+      if(settings)for(const [key,value] of Object.entries(settings)){
+        if(a?.state[key]!==value)throw Error("Inactive study "+key);
+      }
+      if(!a||!a.state[run==="light"?"broad":run==="drive"?"sectors":run]||!a.state.woods||!a.state.paving||!a.state.fields||a.state.habitat)
         throw Error("Study input unavailable");
       return a.meta.id;
-    },run);
+    },{run,settings});
     if(id!=="bceeb93f22d4a11d")throw Error("Different base registration");
     const report={id,query,flags,length,version:browser.version(),frames,sources};
     for(const m of positions()){
@@ -87,7 +92,9 @@ async function main(){
         const pair=await page.evaluate(capture,{at,flags});
         if(errors.length)throw Error(errors.join("\n"));
         const expected=pair[0].plants.slice();
-        if(run==="sectors")expected[1]+=pair[1].added;
+        if(run==="sectors"||run==="drive")expected[1]+=pair[1].added+pair[1].crests;
+        if(run==="drive"&&(pair[0].added||pair[0].crests||pair[0].tufts||pair[0].branches||pair[0].rolled))
+          throw Error("Contaminated reference");
         if(JSON.stringify(expected)!==JSON.stringify(pair[1].plants))throw Error("Changed roots at "+m);
         const views=pair.map(({jpeg,...info},i)=>{
           const bytes=Buffer.from(jpeg,"base64");

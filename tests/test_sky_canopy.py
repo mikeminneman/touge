@@ -170,3 +170,70 @@ def test_handoff_comparisons_match(lab):
     ):
         with pytest.raises(ValueError):
             metrics([first, bad])
+
+
+def test_taper_remains_inside_stock_hull(lab):
+    from integrations import sky_canopy_taper as taper
+
+    pairs, rows = taper.kit()
+    assert all(v["max_escape"] < 1e-7 and v["control"] == v["canopy"] for v in rows)
+    old, model = pairs[0]
+    vertex = np.asarray(model["vertices"]).reshape(-1, 6)
+    mark = np.flatnonzero(vertex[:, 4] < 0.75)[-1]
+    vertex[mark, :3] = [0.96, 0.0, 0.99]
+    with pytest.raises(ValueError, match="hull"):
+        taper.check(17, old, {**model, "vertices": vertex.ravel()})
+
+
+@pytest.fixture(scope="module")
+def ranges(lab):
+    raw = lab[0].node("""
+import {crown} from "./site/growth-crown.mjs";
+import {canopyTrim,canopyTrimIndex} from "./site/sky-canopy-trim.mjs";
+import {canopyFine} from "./site/sky-canopy-fine.mjs";
+import assert from "node:assert/strict";
+const f="0030585e6096ef7dd0e57b2693deb3277162847fdbedfc16ee1d12f541be44c6.bin";
+for(let i=0;i<99;i++){
+  const target=i>=51&&i<=68?Math.floor((i-51)/3)+6*(i%3):-1;
+  assert.equal(canopyTrimIndex(i,f,0),target);
+  assert.equal(canopyTrimIndex(i,f,8),-1);
+  assert.equal(canopyTrimIndex(i,"unknown",0),-1);
+  assert.equal(canopyTrimIndex(i,"807f793b5ecdf063ba32e95c562fb52c37e96df003ab3a41afc6e02559c0c3de.bin",1),-1);
+}
+for(const [s,l] of [[16,1],[23,0],[21,-1],[22,3],[17,1.5]]){
+  assert.throws(()=>canopyTrim(s,l),RangeError);
+}
+console.log(JSON.stringify([17,18,19,20,21,22].map(s=>{
+ assert.deepEqual(canopyTrim(s),canopyFine(s));
+ return [1,2].map(l=>[crown(s,l),canopyTrim(s,l)]);
+})));
+""")
+    return json.loads(raw)
+
+
+def test_same_roots_fewer_faces_and_reused_branchlets(lab, trial, ranges):
+    from integrations import sky_canopy_range as check
+
+    for i, (middle, far) in enumerate(ranges):
+        for level, pair in enumerate((middle, far), 1):
+            stats = check.check(i + 17, level, *pair, trial[1][i][1])
+            if level == 1:
+                assert stats["triangles"] == ([154, 76] if i in (2, 3) else [130, 72])
+            else:
+                assert stats["triangles"] == ([34, 34] if i in (2, 3) else [30, 30])
+        a = lab[0].arrays(middle[1])[0][12:]
+        b = lab[0].arrays(far[1])[0][8:]
+        assert np.array_equal(a[: len(b)], b)
+
+
+@pytest.mark.parametrize(
+    ("offset", "message"), [(0, "trunk"), (48, "hull"), (52, "distance tile")]
+)
+def test_unregistered_distant_edits_rejected(lab, trial, ranges, offset, message):
+    from integrations import sky_canopy_range as check
+
+    old, model = ranges[1][1]
+    v = model["vertices"].copy()
+    v[offset] = 1.2
+    with pytest.raises(ValueError, match=message):
+        check.check(18, 2, old, {**model, "vertices": v}, trial[1][1][1])

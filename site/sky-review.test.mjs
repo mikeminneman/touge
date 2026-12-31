@@ -44,3 +44,17 @@ test("a follow-up needs every pair and navigates only visually changed frames",(
   delete rows[6].sectors;
   assert.throws(()=>check(doc));
 });
+
+import {driveSettings} from "./sky-review.mjs";
+
+test("the driving survey keeps the original 544 daylight pairs and exact scene",()=>{
+  const doc=sample();
+  doc.runs={drive:digest};doc.driveQuery=driveSettings;
+  for(const r of doc.rows)r.drive={images:[...r.images],count:54,changed:false};
+  assert.equal(check(doc).length,544);
+  for(const altered of [driveSettings+"&scene=mist",driveSettings+"&phase=7",
+    driveSettings.replace("litterFine=1","litterFine=0"),driveSettings.replace("phase=7","phase=8")]){
+    assert.throws(()=>check({...doc,driveQuery:altered}),/driver settings/);
+  }
+  doc.rows[507].drive.count=-1;assert.throws(()=>check(doc));
+});

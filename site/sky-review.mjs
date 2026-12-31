@@ -7,7 +7,12 @@ const $=id=>document.getElementById(id);
 const distance=m=>(m/1000).toFixed(3);
 const letter=m=>"ABCDEF"[sectors.findIndex(x=>x>m)-1];
 const end=(m)=>Math.min(13596.883,m+50);
+// Match drive01 even if later daylight presets change.
+export const driveSettings="mode=after&ref=v9&trees=1&woods=1&fields=1&paving=1&air=1&shade=1&radiance=1&clouds=1&water=1&distance=1&leaf=1&edge=1&bank=1&shelf=1&sectors=1&cutface=1&grain=1&small=1&foliage=1&tips=1&flank=1&round=1&hakone=1&verge=1&soil=1&roll=1&litter=1&litterFine=1&relief=1&reliefFine=1&feather=2&crest=1&asphalt=1&aggregate=1&tufts=1&fineTufts=1&understory=1&wetTips=1&wind=0.25&width=982&phase=7";
+const driver=new URLSearchParams(driveSettings);
+for(const k of ["mode","ref","woods","fields","paving"])driver.delete(k);
 const options={
+  drive:["Daylight",driver.toString()],
   trial:["Trial","broad=1&leaf=1&sun=overhead&water=1&distance=1"],
   sectors:["Planting","sectors=1"],
   horizon:["Distant terrain","horizon=1"],
@@ -20,12 +25,13 @@ const validPair=images=>Array.isArray(images)&&images.length===2&&
 export function check(doc){
   if(doc.schema!==1||doc.rows?.length!==544||doc.control!=="fb16ee2a6eb64389104ea90506624cf9659ac975854082bb333393a409a9ed03"||
       !/^[0-9a-f]{64}$/.test(doc.sweep)) throw Error("Unexpected scene");
+  if(doc.runs?.drive&&doc.driveQuery!==driveSettings)throw Error("Invalid driver settings");
   doc.rows.forEach(({side,m,section,images,review:r},i)=>{
     if(side!=="LR"[i%2]||m!==50*Math.floor(i/2)||section!==letter(m)||!validPair(images))
       throw Error("Unexpected pair");
     for(const [name,pin] of Object.entries(doc.runs||{})){
       const alt=doc.rows[i][name];
-      if(!["sectors","horizon","horizon2","horizon3"].includes(name)||!/^[a-f0-9]{64}$/.test(pin)||
+      if(!["sectors","horizon","horizon2","horizon3","drive"].includes(name)||!/^[a-f0-9]{64}$/.test(pin)||
         !validPair(alt?.images)||!Number.isSafeInteger(alt.count)||alt.count<0||
         alt.changed!==(alt.images[0].slice(3)!==alt.images[1].slice(4)))throw Error("Invalid follow-up");
     }
@@ -91,7 +97,7 @@ function reveal(cut){
 function render(rows,atlas){
   let current=-1,token=0;
   const requested=new URLSearchParams(location.search).get("pass");
-  let mode=["sectors","horizon","horizon2","horizon3"].includes(requested)&&rows[0][requested]?requested:"trial";
+  let mode=["sectors","horizon","horizon2","horizon3","drive"].includes(requested)&&rows[0][requested]?requested:"trial";
   const controls=[...document.querySelectorAll("[data-mode]")];
   for(const b of controls){
     const name=b.dataset.mode;
@@ -121,7 +127,7 @@ function render(rows,atlas){
     $("changed").hidden=change===null;$("changed").onclick=()=>go(change);
     $("stamp-right").textContent=options[mode][0];
     $("metric").textContent=!alt?"High sun, broader hedges, light through leaves and revised water and hills.":
-      (alt.count.toLocaleString("en-US")+(mode==="sectors"?" extra plants":" extra terrain triangles")+" submitted."+
+      (alt.count.toLocaleString("en-US")+(mode==="drive"?" extra plants with the combined lighting and surface detail":mode==="sectors"?" extra plants":" extra terrain triangles")+" submitted."+
       (alt.changed?"":" The two images are identical."));
     const right=side==="R";
     history.replaceState(null,"",location.pathname+(mode==="trial"?"":"?pass="+mode)+"#"+m+"-"+side);

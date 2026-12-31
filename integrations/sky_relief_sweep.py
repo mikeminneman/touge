@@ -97,8 +97,12 @@ def scan():
 if __name__ == "__main__":
     HOME.mkdir(parents=True, exist_ok=True)
     rows = scan()
-    with (HOME / "scan.json").open("x", encoding="utf8") as out:
-        json.dump(rows, out, indent=2)
+    receipt = HOME / "scan.json"
+    if receipt.exists():
+        require(json.loads(receipt.read_bytes()) == rows, "Different colour screen")
+    else:
+        with receipt.open("x", encoding="utf8") as out:
+            json.dump(rows, out, indent=2)
     print("Matched", sum(r["size"] > 0 for r in rows), len(rows))
     for lo, hi in pairwise(BOUNDS):
         group = sorted((r for r in rows if lo <= r["m"] < hi), key=lambda r: -r["size"])

@@ -120,6 +120,15 @@ def screen(entry):
 
 
 def run():
+    # A second invocation may validate the old sweep. Do not regenerate a
+    # partially changed set or reinterpret it under a new geometry registration.
+    receipt = HOME / "depth.json"
+    archived = None
+    if receipt.exists():
+        from integrations.sky_relief_review import DEPTH
+
+        require(sha(receipt) == DEPTH, "Changed depth inventory")
+        archived = json.loads(receipt.read_bytes())
     doc = trace.control()
     entries = sweep.ordered()
     boxes = fragments(doc)
@@ -130,7 +139,8 @@ def run():
         require(abs(view["guide"] - row["views"][0]["guide"]) < 0.0001, "Guide drift")
         name = f"{row['m']}-{row['side']}"
         target = HOME / "depth" / (name + ".npz")
-        if not target.exists():
+        if archived is None:
+            require(not target.exists(), "Partial sweep already exists")
             data = frame(doc, row, view, boxes)
             region = (
                 (data["slot"] == 38)
@@ -150,12 +160,16 @@ def run():
                         for k in ["xyz", "norm", "uv", "dist"]
                     },
                 )
-        result.append((name, sha(target)))
+        digest = sha(target)
+        if archived is not None:
+            require(archived[i] == [name, digest], "Stale camera file")
+        result.append((name, digest))
         if i % 50 == 0:
             print(i, name, flush=True)
-    with (HOME / "depth.json").open("x", encoding="utf8") as out:
-        json.dump(result, out)
-    print(sha(HOME / "depth.json"))
+    if archived is None:
+        with receipt.open("x", encoding="utf8") as out:
+            json.dump(result, out)
+    print(sha(receipt))
 
 
 if __name__ == "__main__":

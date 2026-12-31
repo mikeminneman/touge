@@ -1,4 +1,5 @@
 // Immutable packet and view contracts for the local Skyline Detailed review.
+import {dampHeading} from "./sky-damping.mjs";
 import {camera,clamp} from "./stage-model.mjs";
 import {matching} from "./art-stream.mjs";
 import {weatherModes} from "./sky-weather.mjs";
@@ -62,37 +63,51 @@ export function viewState(query,hasStudy,hasHabitat=false){
   const wanted=q.get("mode");
   return {m:num("m",105,0,length),yaw:num("yaw",0,-180,180),pitch:num("pitch",-4,-48,38),
     height:num("height",1.4,.55,14),lateral:num("side",-1.45,-4,4),fov:num("fov",81,42,108),
-    speed:num("speed",60,15,150),split:num("split",50,0,100),
+    speed:num("speed",60,15,150),damped:q.get("damped")==="1",split:num("split",50,0,100),
     mode:treatments.includes(wanted)&&(hasStudy||["before","bare"].includes(wanted))?wanted:hasStudy?"split":"before",
     trees:q.get("trees")!=="0",air:q.get("air")!=="0",woods:q.get("woods")==="1",
     fields:hasStudy&&q.get("fields")==="1",
     ridge:q.get("ridge")!=="0",
     paving:hasStudy&&q.get("paving")==="1",
+    mikuni:hasStudy&&(q.get("mikuni")==="1"||q.get("mikuniChip")==="1"),
+    mikuniChip:hasStudy&&q.get("mikuniChip")==="1",
     botany:hasStudy&&q.get("botany")==="1",
     ref:hasStudy&&q.get("ref")==="v9"?"v9":"base",
     leaf:hasStudy&&q.get("leaf")==="1",
     distance:hasStudy&&q.get("distance")==="1",
     water:hasStudy&&q.get("water")==="1",
-    blades:hasStudy&&q.get("blades")==="1"&&q.get("tufts")!=="1"&&q.get("fineTufts")!=="1",
-    canopy:hasStudy&&q.get("trees")!=="0"&&(q.get("canopy")==="1"||q.get("canopyFine")==="1"),
-    canopyFine:hasStudy&&q.get("trees")!=="0"&&q.get("canopyFine")==="1",
+    blades:hasStudy&&q.get("blades")==="1"&&q.get("tufts")!=="1"&&q.get("fineTufts")!=="1"&&q.get("roll")!=="1",
+    canopy:hasStudy&&q.get("trees")!=="0"&&(q.get("canopy")==="1"||q.get("canopyFine")==="1"||q.get("taper")==="1"||q.get("trim")==="1"),
+    canopyFine:hasStudy&&q.get("trees")!=="0"&&(q.get("canopyFine")==="1"||q.get("taper")==="1"||q.get("trim")==="1"),
+    trim:hasStudy&&q.get("trees")!=="0"&&q.get("trim")==="1",
+    taper:hasStudy&&q.get("trees")!=="0"&&q.get("taper")==="1"&&q.get("trim")!=="1",
     feather:hasStudy&&["1","2"].includes(q.get("feather"))?+q.get("feather"):0,
     understory:hasStudy&&(q.get("understory")==="1"||q.get("wetTips")==="1"),
     wetTips:hasStudy&&q.get("wetTips")==="1",
-    tufts:hasStudy&&(q.get("tufts")==="1"||q.get("fineTufts")==="1"),
-    fineTufts:hasStudy&&q.get("fineTufts")==="1",
+    tufts:hasStudy&&(q.get("tufts")==="1"||q.get("fineTufts")==="1"||q.get("roll")==="1"),
+    fineTufts:hasStudy&&(q.get("fineTufts")==="1"||q.get("roll")==="1"),
+    roll:hasStudy&&q.get("roll")==="1",
     verge:hasStudy&&q.get("verge")==="1",
-    clouds:hasStudy&&q.get("clouds")==="1",
-    horizon:hasStudy&&q.get("horizon")==="1"&&q.get("horizon2")!=="1"&&q.get("horizon3")!=="1",
-    horizon2:hasStudy&&q.get("horizon2")==="1"&&q.get("horizon3")!=="1",
-    horizon3:hasStudy&&q.get("horizon3")==="1",
+    soil:hasStudy&&q.get("soil")==="1",
+    radiance:hasStudy&&q.get("radiance")==="1",
+    clouds:hasStudy&&(q.get("clouds")==="1"||q.get("cloudLight")==="1"||q.get("cloudDome")==="1"),
+    cloudLight:hasStudy&&(q.get("cloudLight")==="1"||q.get("cloudDome")==="1"),
+    cloudDome:hasStudy&&q.get("cloudDome")==="1",
+    horizon:hasStudy&&q.get("horizon4")!=="1"&&q.get("horizon")==="1"&&q.get("horizon2")!=="1"&&q.get("horizon3")!=="1",
+    horizon2:hasStudy&&q.get("horizon4")!=="1"&&q.get("horizon2")==="1"&&q.get("horizon3")!=="1",
+    horizon3:hasStudy&&q.get("horizon4")!=="1"&&q.get("horizon3")==="1",
+    horizon4:hasStudy&&q.get("horizon4")==="1",
     sectors:hasStudy&&(q.get("sectors")==="1"||q.get("hakone")==="1"),
     hakone:hasStudy&&q.get("hakone")==="1",
     crest:hasStudy&&q.get("crest")==="1",
-    stone:hasStudy&&q.get("stone")==="1",
+    ledge:hasStudy&&q.get("ledge")==="1",
+    rubble:hasStudy&&q.get("rubble")==="1"&&q.get("ledge")!=="1",
+    stone:hasStudy&&q.get("stone")==="1"&&q.get("rubble")!=="1"&&q.get("ledge")!=="1",
     toe:hasStudy&&q.get("toe")==="1",
-    relief:hasStudy&&(q.get("relief")==="1"||q.get("reliefFine")==="1"),
-    reliefFine:hasStudy&&q.get("reliefFine")==="1",
+    relief:hasStudy&&["relief","reliefFine","reliefJoin","reliefEdge"].some(k=>q.get(k)==="1"),
+    reliefFine:hasStudy&&["reliefFine","reliefJoin","reliefEdge"].some(k=>q.get(k)==="1"),
+    reliefJoin:hasStudy&&(q.get("reliefJoin")==="1"||q.get("reliefEdge")==="1"),
+    reliefEdge:hasStudy&&q.get("reliefEdge")==="1",
     litter:hasStudy&&(q.get("litter")==="1"||q.get("litterFine")==="1"),
     litterFine:hasStudy&&q.get("litterFine")==="1",
     plinth:hasStudy&&q.get("plinth")==="1"&&q.get("toe")!=="1",
@@ -131,11 +146,17 @@ export function viewURL(state){
   if(state.ridge===false)q.set("ridge","0");
   if(state.fields)q.set("fields","1");
   if(state.paving)q.set("paving","1");
+  if(state.mikuni)q.set("mikuni","1");
+  if(state.mikuni&&state.mikuniChip)q.set("mikuniChip","1");
   if(state.botany)q.set("botany","1");
   if(state.ref==="v9")q.set("ref","v9");
   if(state.leaf)q.set("leaf","1");
   if(state.distance)q.set("distance","1");
   if(state.water)q.set("water","1");
+  if(state.damped)q.set("damped","1");
+  if(state.trim&&state.canopy&&state.canopyFine&&state.trees)q.set("trim","1");
+  if(state.taper&&state.canopy&&state.canopyFine&&state.trees)q.set("taper","1");
+  if(state.roll&&state.tufts&&state.fineTufts)q.set("roll","1");
   if(state.canopy&&state.trees)q.set("canopy","1");
   if(state.canopyFine&&state.canopy&&state.trees)q.set("canopyFine","1");
   if(state.feather)q.set("feather",state.feather);
@@ -146,16 +167,27 @@ export function viewURL(state){
   else if(state.blades)q.set("blades","1");
   if(state.verge)q.set("verge","1");
   if(state.clouds)q.set("clouds","1");
+  if(state.clouds&&state.cloudLight)q.set("cloudLight","1");
+  if(state.clouds&&state.cloudLight&&state.cloudDome)q.set("cloudDome","1");
+  if(state.soil)q.set("soil","1");
+  if(state.radiance)q.set("radiance","1");
   if(state.horizon2)q.set("horizon2","1");
   if(state.horizon3)q.set("horizon3","1");
+  if(state.horizon4)q.set("horizon4","1");
   else if(state.horizon)q.set("horizon","1");
   if(state.sectors)q.set("sectors","1");
   if(state.hakone)q.set("hakone","1");
   if(state.crest)q.set("crest","1");
-  if(state.stone)q.set("stone","1");
+  if(state.ledge)q.set("ledge","1");
+  else if(state.rubble)q.set("rubble","1");
+  else if(state.stone)q.set("stone","1");
   if(state.toe)q.set("toe","1");
   if(state.relief)q.set("relief","1");
-  if(state.relief&&state.reliefFine)q.set("reliefFine","1");
+  if(state.relief&&state.reliefFine){
+    q.set("reliefFine","1");
+    if(state.reliefJoin)q.set("reliefJoin","1");
+    if(state.reliefJoin&&state.reliefEdge)q.set("reliefEdge","1");
+  }
   if(state.litter)q.set("litter","1");
   if(state.litter&&state.litterFine)q.set("litterFine","1");
   if(state.plinth)q.set("plinth","1");
@@ -203,7 +235,8 @@ export function drive(buffer){
 }
 export function viewpoint(path,state,aspect){
   const guide=conversion(path,state.m,4,0);
-  const pose=camera(path,guide,state);
+  const raw=camera(path,guide,state);
+  const pose=state.damped?dampHeading(path,state.m,raw,length):raw;
   const tx=Math.tan(state.fov*Math.PI/360),ty=tx/aspect;
   return {...pose,guide,tx,ty,rx:Math.hypot(tx,1),ry:Math.hypot(ty,1),clip:planes(pose,tx,ty)};
 }

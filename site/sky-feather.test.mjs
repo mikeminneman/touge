@@ -10,7 +10,7 @@ test("pressed and feather operate on the two low mat cards without displacing ge
   assert.match(featherVertex,/featherLocal=vec4\(0\.\);/);
   assert.match(featherVertex,/featherMode==0\|\|extra\|\|size.w<=0.\|\|\(model!=26&&model!=28\)/);
   assert.match(featherVertex,/1\.-smoothstep\(\.46,1\.01,size\.z\)/);
-  const rest=plantVertex.indexOf("featherRoot(point,sz,model,fineBlades);");
+  const rest=plantVertex.search(/featherRoot\((?:point|stem),sz,model,fineBlades\);/);
   assert.ok(rest>0&&rest<plantVertex.indexOf("xyz=skyWind("));
   for(const source of [control.plantVertex,control.plantFragment]){
     assert.doesNotMatch(source,/feather/i);

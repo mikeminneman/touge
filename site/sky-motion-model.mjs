@@ -68,7 +68,7 @@ const inputs=(raw,overlay=false)=>{
 };
 function scene(params,first){
   const q=new URLSearchParams(query(params.toString()));
-  const dependencies={small:"grain",grain:"cutface",cutface:"fields",bank:"fields",round:"flank",flank:"woods",
+  const dependencies={mikuniChip:"mikuni",cloudDome:"cloudLight",cloudLight:"clouds",reliefEdge:"reliefJoin",reliefJoin:"reliefFine",reliefFine:"relief",litterFine:"litter",litter:"fields",trim:"canopyFine",taper:"canopyFine",canopyFine:"canopy",canopy:"trees",roll:"fineTufts",small:"grain",grain:"cutface",cutface:"fields",bank:"fields",round:"flank",flank:"woods",
     shelf:"woods",tips:"foliage",aggregate:"asphalt",fineTufts:"tufts",wetTips:"understory",hakone:"sectors"};
   for(const [child,parent] of Object.entries(dependencies))if(q.get(child)==="1"){
     check(q.get(parent)!=="0",child+" requires "+parent);q.set(parent,"1");

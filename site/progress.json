@@ -434,11 +434,23 @@
     "4.261": "done",
     "4.262": "done",
     "4.263": "done",
-    "4.264": "active",
-    "4.265": "active",
-    "4.266": "active",
-    "4.267": "active",
-    "4.268": "active"
+    "4.264": "done",
+    "4.265": "done",
+    "4.266": "done",
+    "4.267": "done",
+    "4.268": "done",
+    "4.269": "done",
+    "4.270": "done",
+    "4.271": "done",
+    "4.272": "done",
+    "4.273": "done",
+    "4.274": "active",
+    "4.275": "active",
+    "4.276": "active",
+    "4.277": "active",
+    "4.278": "active",
+    "4.279": "active",
+    "4.280": "active"
   },
   "updates": [
     {
@@ -1461,7 +1473,7 @@
       "label": "Drive the scenery preview",
       "src": "growth.html?scene=daylight&m=3430&yaw=33&pitch=2",
       "requires": "generated/projects/skyline/growth/lab-crest.json",
-      "tasks": ["4.250", "4.251", "4.254", "4.255", "4.256", "4.257", "4.258", "4.261", "4.262", "4.263"],
+      "tasks": ["4.250", "4.251", "4.254", "4.255", "4.256", "4.257", "4.258", "4.261", "4.262", "4.263", "4.264", "4.265", "4.266", "4.267", "4.269", "4.271", "4.272", "4.275", "4.280"],
       "caption": "Choose a scene and press Drive. Switch to V9 for the previous planting and lighting. Drag the shower timeline to pause. In Split the right half shows the active scene. All changes are local to this preview."
     },
     {
@@ -1485,10 +1497,10 @@
       "order": 0.468,
       "title": "Both sides of the Skyline",
       "label": "Compare the route",
-      "src": "sky-review.html",
+      "src": "sky-review.html?pass=drive#3450-R",
       "requires": "generated/projects/skyline/sky-review/index.json",
-      "tasks": ["4.235", "4.236", "4.237", "4.238", "4.239", "4.240", "4.241", "4.242", "4.248"],
-      "caption": "One pair per shoulder every 50 m. The six reviewers flag exposed ground, protected views and geometry issues separately. The initial sweep stays available as a record of what we found."
+      "tasks": ["4.235", "4.236", "4.237", "4.238", "4.239", "4.240", "4.241", "4.242", "4.248", "4.270", "4.274"],
+      "caption": "Compare the fixed daylight pass with V9 every 50 m on both sides. The six section reviews identify thin cover, protected openings and geometry issues. The original sweep and individual experiments remain available."
     },
     {
       "milestone": 4,

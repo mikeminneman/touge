@@ -7,8 +7,11 @@ import {sectorDigest} from "./sky-sectors.mjs";
 const sectorA="d0fe5d47b449035b7879bfb076cb20cceebb35b790d01265fe51892af8c9bf5c.bin";
 const kit="a61268af4f9309cf339c324ea1a798b14b9d480aa9703081dc1faefb2d2ad73e";
 const pins={
+  bench:"5dc888deb69b5030572867d02d7518709134ea8ca220641c62e6ca63ba94004a",
+  "relief-edge":"f07e00ced94dd49b2b1e7c1e0fb35a84221e5754c7b44170297c64e47b8c659a",
   relief:"49b17a5f2b8dd6441432248c0dde3972b54d68be5d5825982c275651b0d7fc58",
   toe:"fa4fc39ee3be53508ef182aa2c094083a7d5a1b8a890e7d672da0fc328036a61",
+  rubble:"7cf2f586f8867eafe48187dc0126325092ba51d23fb6a7eae07ee47c14fc378e",
   stone:"f490c96f63fbb55b0203eb4960d1a6e9e7891950c8859c361a055b54a27133f5",
   crest:"e1a26224bf3c82f473a84d3c8ba6a33ded3e72238579b477d85b44fc877c6dca",
   hakone:"4c435ae218b54d49d86f3d1a684feb3db13f8402f70ec2ff5cf3779e5754ecba",
@@ -51,19 +54,57 @@ export function checkWall(meta,doc,toe=false){
         same(part,base.parts[i])),"Unexpected wall geometry");
   }
 }
-export function checkStone(meta,doc){
+const benchPacket="582a60b7598ae74d0ba1a9555d92cc998b871e282f39619c708b518650643cd5.bin";
+const benchRows=[7290,7335,...Array.from({length:23},(_,i)=>9391+i),9473,9474,9475,9476,9477];
+
+// Only this optional surface has matching vertical changes to the vegetation.
+// The active V9 buffer and its wind, range and seed fields stay immutable.
+export function setBenchHeight(data,rows){
+  check(data.length===10505*16&&rows.length===benchRows.length,"Wrong bench plant count");
+  const copy=data.slice();
+  for(const [j,r] of rows.entries()){
+    const i=16*r.row;
+    check(r.row===benchRows[j]&&r.x===data[i]&&r.y===data[i+1]&&r.old===data[i+2]&&
+      Math.fround(r.seed/4294967296)===data[i+3]&&[26,28].includes(r.model)&&r.model===data[i+13]&&
+      Math.fround(r.z)===r.z&&r.old>r.z&&r.old-r.z<=.5,"Unexpected shelf anchor");
+    copy[i+2]=r.z;
+  }
+  return copy;
+}
+function benchLayer(meta,doc){
+  const m=doc.moves;
+  check(m?.file===benchPacket&&m.stride===36&&m.count===10505&&same(m.cell,[25,-66])&&
+    m.layer==="proposal"&&m.control===meta.id&&m.frame===meta.frame&&m.mesh===meta.mesh&&
+    meta.proposal.cells.some(r=>r.file===benchPacket&&same(r.xy,m.cell)&&r.n===m.count),"Unexpected shelf layer");
+  const cache=new WeakMap();
+  return tiles=>tiles.map(tile=>{
+    if(tile.record.file!==benchPacket)return tile;
+    if(!cache.has(tile.data)){
+      const data=setBenchHeight(tile.data,m.rows);
+      cache.set(tile.data,{data,bounds:rootBounds(data)});
+    }
+    return {...tile,...cache.get(tile.data)};
+  });
+}
+export function checkStone(meta,doc,split=false,bench=false){
   const base=meta.terrain.find(row=>row.id==="25_-66");
   const {key,cell,original,slots,group}=doc.cells[0];
+  const parts=base?.parts.slice(0,-2).map(row=>{
+    const [k,vertices,n,...bounds]=row;
+    if(!split||![1,12].includes(k))return row;
+    if(bench)return [k,k===1?12468:7162,k===1?44478:19140,...bounds];
+    return [k,vertices+(k===1?2655:965),n+(k===1?10239:3489),...bounds];
+  });
   check(doc.cells.length===1&&doc.control===meta.id&&doc.control==="bceeb93f22d4a11d"&&
     doc.version===1&&doc.vertexStride===28&&doc.cell===128&&doc.frame===meta.frame&&
-    doc.mesh===meta.mesh&&same(doc.origin,meta.origin)&&group==="stone_hypothesis"&&
+    doc.mesh===meta.mesh&&same(doc.origin,meta.origin)&&group===(bench?"bench_hypothesis":split?"rubble_hypothesis":"stone_hypothesis")&&
     base?.file===original+".bin"&&base.id===key&&cell.id===key&&same(cell.box,base.box)&&
-    same(slots,[30,31,34])&&same(base.parts.slice(0,-2),cell.parts.slice(0,-1))&&
+    same(slots,split?[1,12,30,31,34]:[30,31,34])&&same(parts,cell.parts.slice(0,-1))&&
     same(base.parts.slice(-2).map(p=>p.slice(0,3)),[[31,1568,2352],[34,768,1152]])&&
     same(cell.parts.at(-1).slice(0,3),[30,19866,19866]),"Unregistered southern stone trial");
 }
 export function wallStudy(meta,upload,name="plinth"){
-  let valid,waiting;
+  let valid,waiting,adjust;
   async function load(){
     if(valid)return 0;
     if(waiting){await waiting;return 0}
@@ -72,7 +113,10 @@ export function wallStudy(meta,upload,name="plinth"){
   }
   async function prepare(){
     const doc=await receipt(name);
-    if(name==="stone")checkStone(meta,doc);
+    if(name==="bench"){
+      checkStone(meta,doc,true,true);
+      adjust=benchLayer(meta,doc);
+    }else if(name==="stone"||name==="rubble")checkStone(meta,doc,name==="rubble");
     else checkWall(meta,doc,name==="toe");
     const data=await Promise.all(doc.cells.map(({cell})=>packet(cell)));
     const ready=new Map();
@@ -92,7 +136,7 @@ export function wallStudy(meta,upload,name="plinth"){
       return geo?{...tile,geo}:tile;
     });
   }
-  return {load,replace};
+  return {load,replace,plants:tiles=>adjust(tiles)};
 }
 
 // The surveyed ridge is about 750 m from the opening. Give its trees a
@@ -130,10 +174,11 @@ export function crestStudy(meta,offset){
   return {fade,load,at,get resident(){return resident}};
 }
 
-export function reliefMap(gl,meta){
+export function reliefMap(gl,meta,name="relief"){
+  check(name==="relief"||name==="relief-edge","Unknown relief source");
   let texture,inFlight;
   async function prepare(){
-    const doc=await receipt("relief");
+    const doc=await receipt(name);
     check(meta.id==="bceeb93f22d4a11d"&&doc.mesh===meta.mesh&&doc.frame===meta.frame&&
       same(doc.origin,[-5760,-11920])&&same(doc.size,[768,768])&&doc.cell===20&&
       doc.packet.size===768*768*2,"Unregistered distant hill mask");

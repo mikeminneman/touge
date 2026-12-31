@@ -75,7 +75,8 @@ test("the geometric fade is stable across LOD and the wind limiter is scale cons
   assert.ok(code.includes("returnorigin+shift*min(1.,slack/max(1e-7,length(shift)))"));
   const shader=plantVertex.replace(/\s/g,"");
   assert.ok(shader.includes(code));
-  assert.ok(shader.includes("vec3still=xyz;if(sz.w>0.)xyz=skyWind(xyz,root,point,tile,sz,type);if(tuftStudy&&fineBlades)xyz=tuftLimit(still,xyz,sz);"));
+  assert.ok(shader.includes("vec3stem=fineBlades&&tuftStudy?rollPosition(point,rollOffset,d):point;"));
+  assert.ok(shader.includes("vec3still=xyz;if(sz.w>0.)xyz=skyWind(xyz,root,stem,tile,sz,type);if(tuftStudy&&fineBlades)xyz=tuftLimit(still,xyz,sz);"));
   assert.ok(shader.includes("if(fineBlades)alpha*=tuftStudy?tuftFade(root.w,type.y,d):1.-smoothstep(6.,12.,d);"));
   assert.doesNotMatch(control.plantVertex,/tuftStudy|tuftLimit|tuftFade/);
   for(const [id] of tuftProfiles){

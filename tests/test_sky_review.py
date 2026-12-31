@@ -146,3 +146,63 @@ def test_horizon_requires_matched_source_and_query(monkeypatch):
         review.validated(doc, "horizon")
     with pytest.raises(ValueError, match="Unknown follow-up"):
         review.validated(doc, "custom")
+
+
+def test_daylight_requires_the_pinned_surface_and_controls(monkeypatch):
+    doc = report()
+    doc["flags"] = [{"mode": "split", "ref": "v9", "split": 100}, {"mode": "after"}]
+    doc["query"] = (
+        "mode=after&ref=v9&trees=1&woods=1&fields=1&paving=1&air=1&shade=1&radiance=1&clouds=1&water=1&distance=1&leaf=1&edge=1&bank=1&shelf=1&sectors=1&cutface=1&grain=1&small=1&foliage=1&tips=1&flank=1&round=1&hakone=1&verge=1&soil=1&roll=1&litter=1&litterFine=1&relief=1&reliefFine=1&feather=2&crest=1&asphalt=1&aggregate=1&tufts=1&fineTufts=1&understory=1&wetTips=1&wind=0.25&width=982&phase=7"
+    )
+    names = ["sectors", "crest", "cloud", "edge", "hakone", "verge", "litter", "relief"]
+    doc["sources"].update({"lab-" + k + ".json": k for k in names})
+    monkeypatch.setattr(review, "sha", lambda path: path.stem[4:])
+    review._drive(doc)
+    for changed in (
+        doc["query"] + "&phase=7",
+        doc["query"].replace("wind=0.25", "wind=0"),
+    ):
+        with pytest.raises(ValueError, match="Changed daylight"):
+            review.validated({**doc, "query": changed}, "drive")
+    doc["sources"]["lab-cloud.json"] = "unregistered"
+    with pytest.raises(ValueError, match="Unexpected daylight"):
+        review.validated(doc, "drive")
+
+
+def test_daylight_rejects_drift_in_crest_tuft_or_plant_accounting():
+    doc = report()
+    for frame in doc["frames"]:
+        a, b = frame["views"]
+        for v in (a, b):
+            v.update(
+                added=0,
+                crests=0,
+                tufts=0,
+                rolled=0,
+                branches=0,
+                plants=[15, 17],
+                strata=[[9, 1, 5], [4, 2, 11]],
+            )
+        b.update(
+            added=9,
+            crests=54,
+            tufts=180,
+            rolled=140,
+            plants=[15, 80],
+            strata=[[9, 1, 5], [13, 2, 65]],
+        )
+    review.cameras(doc, "drive")
+    row = doc["frames"][-1]["views"][1]
+    for key, value in (
+        ("branches", 1),
+        ("crests", 55),
+        ("crests", True),
+        ("rolled", 181),
+        ("added", 5),
+        ("strata", [[9, 1, 5], [14, 2, 64]]),
+    ):
+        old = row[key]
+        row[key] = value
+        with pytest.raises(ValueError, match="driver population"):
+            review.cameras(doc, "drive")
+        row[key] = old

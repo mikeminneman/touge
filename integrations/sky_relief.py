@@ -98,6 +98,9 @@ def paint(valid, y, high, ground, blocked, road, prior):
         valid.dtype == bool
         and blocked.dtype == bool
         and y.ndim == 2
+        and min(y.shape) >= 3
+        and np.issubdtype(ground.dtype, np.integer)
+        and np.issubdtype(high.dtype, np.integer)
         and all(
             arr.shape == y.shape for arr in (valid, high, ground, blocked, road, prior)
         )
@@ -115,7 +118,7 @@ def paint(valid, y, high, ground, blocked, road, prior):
     confidence = sky.smooth(6, 20, ground.astype(float))
     # A dark satellite cell suggests shadow and vegetated cover. Only repeated
     # upper returns can put a site in the strongest woody class.
-    tone = sky.smooth(55, 124, y)
+    tone = sky.smooth(55, 124, y.astype(float, copy=False))
     forest = high / np.maximum(ground, 1)
     inferred = 0.15 + 0.85 * tone
     measured = 0.86 * (1 - forest) + 0.14 * tone

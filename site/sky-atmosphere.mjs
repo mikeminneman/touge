@@ -1,5 +1,7 @@
 // The summer atlas occupies unit zero only during the sky pass. The terrain
 // rebinds its own material on the first draw, even if all other studies are off.
+import {cloudField,cloudLightFrame,cloudSkyGLSL,cloudDomeFrame,cloudDomeGLSL} from "./sky-cloudlight.mjs";
+import {radianceShader} from "./sky-radiance.mjs";
 import {cloudShader} from "./sky-cloud.mjs";
 import {airShader,skyWeather} from "./sky-weather.mjs";
 import {root,check,packet} from "./growth-model.mjs";
@@ -19,17 +21,21 @@ uniform bool clouds;
 uniform sampler2D cloudMap;
 uniform int skyMode;
 ${cloudShader}
+${cloudSkyGLSL}
+${cloudDomeGLSL}
 ${airShader}
 ${skyWeather}
+${radianceShader}
 void main(){`).replace("result=vec4(sky,1.);",`
-  if(clouds&&gl_FragCoord.x>=divider)sky=skyCloud(sky,d,skyMode);
+  if(atmosphereStudy&&gl_FragCoord.x>=divider)sky=skyRadiance(sky,d,solarOn?solarBasis[2]:normalize(vec3(.29,-.51,.805)));
+  if(clouds&&gl_FragCoord.x>=divider)sky=skyCloud(sky,cloudDomeRay(d),skyMode);
   if(weatherMode>0&&gl_FragCoord.x>=divider)sky=weatherSky(sky,d);
   result=vec4(sky,1.);`);
 }
 export function atmosphere(gl,meta,program){
   const enabled=gl.getUniformLocation(program,"clouds"),mode=gl.getUniformLocation(program,"skyMode");
   const t=gl.TEXTURE_2D;
-  let handle;
+  let handle,field;
   function bind(){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(t,handle)}
   async function load(){
     if(handle)return 0;
@@ -38,6 +44,7 @@ export function atmosphere(gl,meta,program){
     const doc=await response.json();
     checkCloud(doc,meta);
     const bytes=new Uint8Array(await packet(doc.mask));
+    field=cloudField(bytes);
     handle=gl.createTexture();bind();
     gl.texImage2D(t,0,gl.RGBA8,2048,512,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
     gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.REPEAT);
@@ -52,5 +59,6 @@ export function atmosphere(gl,meta,program){
     gl.uniform1i(enabled,+!!state.clouds);
     gl.uniform1i(mode,state.sun==="low"?2:state.sun==="overhead"?1:0);
   }
-  return {load,apply};
+  const frame=(eye,axis,state,cycle)=>(state.cloudDome?cloudDomeFrame:cloudLightFrame)(field,eye,axis,state,cycle);
+  return {load,apply,frame};
 }

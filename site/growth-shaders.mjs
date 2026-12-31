@@ -3,16 +3,19 @@
 import {receiver} from "./fuji-shadow.js";
 import {noise} from "./art-pass-shaders.mjs";
 import {fieldShader} from "./growth-surface.mjs";
+import {mikuniShader} from "./sky-mikuni.mjs";
 import {plazaShader} from "./growth-paving.mjs";
 import {leafVertex,leafFragment} from "./sky-leaf.mjs";
 import {windGLSL} from "./sky-wind.mjs";
 import {distanceShader} from "./sky-distance.mjs";
+import {soilShader} from "./sky-soil.mjs";
 import {vergeShader} from "./sky-verge.mjs";
 import {waterShader} from "./sky-water.mjs";
 import {litterShader,litterShaderFine} from "./sky-litter.mjs";
 import {bankShader} from "./sky-bank.mjs";
 import {reliefShader,reliefShaderFine} from "./sky-relief.mjs";
 import {shelfShader} from "./sky-shelf.mjs";
+import {cloudLightGLSL} from "./sky-cloudlight.mjs";
 import {airShader,pavementWeather} from "./sky-weather.mjs";
 import {cutfaceShader,cutfaceShaderFine,cutfaceShaderSmall} from "./sky-cutface.mjs";
 import {foliageShader,foliageShaderFine} from "./sky-foliage.mjs";
@@ -20,6 +23,7 @@ import {asphaltShader} from "./sky-asphalt.mjs";
 import {flankShader,flankShaderFine} from "./sky-flank.mjs";
 import {understoryGLSL,understoryFine} from "./sky-understory.mjs";
 import {featherVertex,featherFragment} from "./sky-feather.mjs";
+import {rollGLSL} from "./sky-roll.mjs";
 import {tuftGLSL} from "./sky-tufts.mjs";
 
 const camera=`
@@ -111,6 +115,9 @@ ${airShader}
 ${pavementWeather}
 `:""}${fieldShader}
 ${trial?`${vergeShader}
+uniform bool soilStudy;
+${soilShader}
+${cloudLightGLSL}
 ${bankShader}
 ${litterShader}
 ${litterShaderFine}
@@ -121,11 +128,13 @@ ${cutfaceShaderSmall}
 uniform bool reliefStudy;
 ${reliefShader}
 ${reliefShaderFine}
-uniform bool reliefFine;
+uniform bool reliefFine,reliefJoin;
 ${asphaltShader}
 ${flankShader}
 ${flankShaderFine.replace("vec3 skyFlank(","vec3 skyFlankFine(")}
-`:""}${plazaShader}
+`:""}${plazaShader}${trial?`
+uniform bool mikuniStudy,mikuniChip;
+${mikuniShader}`:""}
 vec3 rockTone(vec3 normal){
  vec3 w=pow(abs(normal),vec3(3.5));
  w/=max(.01,dot(w,vec3(1.)));
@@ -137,6 +146,7 @@ void main(){
  float dist=length(xyz-eye);
  float direct=dot(norm,lightAxis);
  float shade=visibility(xyz+norm*.058,xyz-eye);${trial?`
+ if(slot!=21)shade=cloudBeam(shade,xyz);
  shade=coveredSun(shade);`:""}
  float brightness=.61+.42*max(0.,direct);
  float stand=0.;
@@ -171,12 +181,16 @@ ${trial?` vec3 distanceSource=vec3(0.);
    }
 ${trial?`   if(vergeStudy&&(slot==1||slot==12)&&dist<36.&&gl_FragCoord.x>=divider)
      rgb=vergeDetail(rgb,xyz.xy,pixelStep,dist);
+   if(soilStudy&&(slot==1||slot==12)&&dist<38.&&gl_FragCoord.x>=divider)
+     rgb=soilDetail(rgb,xyz,norm,shares,slot,foliageSun,dist,pixelStep,dz);
 `:""}   if(woodland&&(slot==1||slot==12)&&dist<65.){
      vec2 q=.5+(xyz.xy-lightOrigin.xy)/144.;
      float contact=gl_FragCoord.x<divider?texture(contactOld,q).r:texture(contactNew,q).r;
      rgb*=1.-contact*(1.-smoothstep(45.,65.,dist));
    }
-   if(paving&&(slot==1||slot==12)&&gl_FragCoord.x>=divider){
+${trial?`   if(mikuniStudy&&(slot==1||slot==12)&&gl_FragCoord.x>=divider)
+     rgb=mikuniChip?mikuniChipSurface(plaza0,rgb,xyz,pixelStep):mikuniSurface(plaza0,rgb,xyz,pixelStep);
+   else `:""}   if(paving&&(slot==1||slot==12)&&gl_FragCoord.x>=divider){
      rgb=forecourt(plaza0,plazaBox0,rgb,xyz.xy,false,pixelStep);
      rgb=forecourt(plaza1,plazaBox1,rgb,xyz.xy,true,pixelStep);
    }
@@ -264,8 +278,11 @@ ${trial?` if(distanceStudy&&slot==38&&gl_FragCoord.x>=divider&&dist>230.)
    pixel.rgb=roundFlank?skyFlankFine(pixel.rgb,xyz,norm,dist,foliageSun):skyFlank(pixel.rgb,xyz,norm,dist,foliageSun);
  if(shelfStudy&&woodland&&nearRidge&&slot==38&&gl_FragCoord.x>=divider)
    pixel.rgb=sectorFShelf(pixel.rgb,xyz,norm,dist,uv,foliageSun);
- if(reliefStudy&&slot==38&&gl_FragCoord.x>=divider)
-   pixel.rgb=reliefFine?skyReliefFine(pixel.rgb,xyz,norm,dist,uv,foliageSun):skyRelief(pixel.rgb,xyz,norm,dist,uv,foliageSun);
+ if(reliefStudy&&slot==38&&gl_FragCoord.x>=divider){
+   // Only the relief lookup runs across both charts. The base colour keeps its own UV.
+   bool detail=reliefJoin&&all(greaterThanEqual(uv,vec2(.625,.125)))&&all(lessThanEqual(uv,vec2(.875,.375)));
+   pixel.rgb=reliefFine?skyReliefFine(pixel.rgb,xyz,norm,dist,detail?vec2(0.):uv,foliageSun):skyRelief(pixel.rgb,xyz,norm,dist,uv,foliageSun);
+ }
  if(waterStudy&&slot==21&&gl_FragCoord.x>=divider)
    pixel.rgb=skyWater(pixel.rgb,xyz,dist,foliageSun);
  if(weatherMode>0&&gl_FragCoord.x>=divider){
@@ -298,6 +315,8 @@ flat out vec3 colour;
 ${trial?`${leafVertex}
 ${windGLSL}
 uniform bool tuftStudy;
+layout(location=7) in vec3 rollOffset;
+${rollGLSL}
 ${tuftGLSL}
 ${featherVertex}
 `:""}void main(){
@@ -305,17 +324,18 @@ ${featherVertex}
  float d=length(root.xyz-eye);
  int model=int(type.y+.5);
  bool tree=type.z>1.5;
-${trial?` featherRoot(point,sz,model,fineBlades);
+${trial?` vec3 stem=fineBlades&&tuftStudy?rollPosition(point,rollOffset,d):point;
+ featherRoot(stem,sz,model,fineBlades);
  float r=abs(sz.w);
 `:` float r=sz.w;
 `} float h=type.x;
  uv=tile;
  if(sward){
-   vec3 p=point*sz.xyz;
+   vec3 p=${trial?"stem":"point"}*sz.xyz;
    vec4 rotation=normalize(q);
    p+=2.*cross(rotation.xyz,cross(rotation.xyz,p)+rotation.w*p);
    xyz=root.xyz+p*vec3(1.,-1.,1.);
-   tone=.75+.32*smoothstep(-.01,1.2,point.z);
+   tone=.75+.32*smoothstep(-.01,1.2,${trial?"stem":"point"}.z);
    colour=mix(vec3(.90,.91,.86),vec3(1.08,1.04,.93),seed);
  }else{
    float angle=6.283185*seed;
@@ -335,7 +355,7 @@ ${trial?` featherRoot(point,sz,model,fineBlades);
    }else if(tile.y>=0.&&seed>.48)uv.x+=.25;
  }
  if(woodland){
-   float local=sward?point.z*sz.z/max(.13,h):point.z;
+   float local=sward?${trial?"stem":"point"}.z*sz.z/max(.13,h):point.z;
    float under=1.-smoothstep(-.04,tree?.61:.48,local);
    tone*=1.-(tree?.18:.23)*under;
    if(!tree){
@@ -350,7 +370,7 @@ ${trial?` growthProfile(xyz-root.xyz,r,h,tree,seed);
    tone*=mix(.61,1.31,tip)*weight;
  }
  vec3 still=xyz;
- if(sz.w>0.)xyz=skyWind(xyz,root,point,tile,sz,type);
+ if(sz.w>0.)xyz=skyWind(xyz,root,stem,tile,sz,type);
  if(tuftStudy&&fineBlades)xyz=tuftLimit(still,xyz,sz);
 `:""} vec2 range=tree?vec2(500.,700.):model>=26?vec2(70.,105.):model>=24?vec2(140.,205.):type.z>.5?vec2(160.,240.):sward?vec2(100.,150.):vec2(110.,155.);
  if(type.w>=0.)range=fades[int(type.w+.5)];
@@ -382,6 +402,7 @@ ${foliageShaderFine.replace("vec3 foliageGrade(","vec3 foliageWarm(")}
 uniform bool foliageStudy;
 uniform bool warmerTips;
 ${airShader}
+${cloudLightGLSL}
 ${understoryGLSL}
 ${understoryFine}
 uniform bool wetTips;
@@ -399,6 +420,7 @@ ${trial?` vec4 leaf=fineBlades?vec4(.357,.409,.158,1.):uv.y<0.?vec4(.254,.206,.1
  cover*=alpha;
  if(cover<.01||(!aa&&cover<.5))discard;
  float light=visibility(xyz+lightAxis*.095,v);${trial?`
+ light=cloudBeam(light,xyz);
  float direct=light;
  light=coveredSun(light);`:""}
  vec3 rgb=leaf.rgb;

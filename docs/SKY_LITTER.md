@@ -83,3 +83,21 @@ For archived private GPU captures, these optional commands compare the two rende
 .work/tools/uv.exe run --frozen python -m integrations.sky_litter_review litter1 --frames 0 1
 .work/tools/uv.exe run --frozen python -m integrations.sky_litter_review litter1r --frames 0 1
 ```
+
+### Finer material review
+
+The second GPU comparison used the same 18 views with three states per view. State 0 disables litter, state 1 uses the first treatment and state 2 uses the finer one. All observed geometry and plant counts still matched. Six protected controls remained byte-identical. The signed surface map and material data stayed fixed.
+
+| View | Pixels changing by over 15 levels, first / finer | Peak channel change, first / finer |
+| --- | ---: | ---: |
+| 5,700 m left | 616 / 151 | 27 / 24 |
+| 10,050 m left | 3,918 / 1,486 | 41 / 28 |
+| 11,350 m left | 9,782 / 1,882 | 59 / 33 |
+| 11,600 m right | 2,064 / 380 | 44 / 35 |
+
+These differences are relative to the matching untreated image. The finer material is preferable in the steep-bank views. Its short fragments blend with the soil, with much less of the first version’s oversized amber pattern at 11,350 m. The same choice gives a subtler treatment on the gentler bank at 5,700 m. At 5,400 m the protected turnout still receives no treatment and the opposite bank differs by at most five levels. The remaining abrupt crest near 11,600 m needs a separate geometry or vegetation decision.
+
+```powershell
+.work/tools/uv.exe run --frozen python -m integrations.sky_litter_review litter2 --frames 0 2
+.work/tools/uv.exe run --frozen python -m integrations.sky_litter_review litter2r --frames 0 2
+```

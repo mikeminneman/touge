@@ -199,8 +199,9 @@ export function horizonV3(gl,meta,notify,fail){
   return createHorizon(gl,notify,fail,meta,"lab-horizon-v3.json",horizonV3Digest,registerHorizonV3);
 }
 
-function createHorizon(gl,notify,fail,meta,name,digest,read){
+export function createHorizon(gl,notify,fail,meta,name,digest,read,select=null){
   let masks;
+  let urgent=null,deferred=0;
   let reg,loading,ended=false;
   let resident=0,transferred=0;
   let borrowed=[],queue=[],active=new Set();
@@ -238,9 +239,14 @@ function createHorizon(gl,notify,fail,meta,name,digest,read){
       });
     }
   }
-  function update(eye,guide,near){
+  function update(eye,guide,near,view){
     if(ended)return;
-    const {draw,shared}=eye&&reg?horizonSelection(reg,eye,guide,!!near):{draw:[],shared:[]};
+    const choices=eye&&reg?horizonSelection(reg,eye,guide,!!near):{draw:[],shared:[]};
+    const {shared}=choices;
+    const picked=select&&eye&&reg?select(reg,choices.draw,view,owned,running):null;
+    const draw=picked?.draw??choices.draw;
+    urgent=picked?.urgent;
+    deferred=choices.draw.length-draw.length;
     masks=eye&&reg?.windows?reg.windows[Math.max(0,Math.min(reg.windows.length-1,Math.round(guide/reg.step)))]:null;
     const ids=new Set(shared);
     // Borrow only published VAOs. The existing near streamer owns every deletion.
@@ -254,9 +260,16 @@ function createHorizon(gl,notify,fail,meta,name,digest,read){
       geo.dispose();owned.delete(id);resident-=geo.bytes;
     }
     queue=draw.filter(id=>!owned.has(id)&&!running.has(id));
+    // Keep the original draw order, only prioritise fetches for visible cells.
+    if(urgent)queue.sort((a,b)=>Number(urgent.has(b))-Number(urgent.has(a)));
     pump();
   }
   function draw(view,report,bindSlot){
+    if(urgent){
+      report.horizonDeferred=deferred;
+      report.horizonVisiblePending=0;
+      for(const id of urgent)if(!owned.has(id))report.horizonVisiblePending++;
+    }
     let slot;
     function paint(geo){
       let bound=false;

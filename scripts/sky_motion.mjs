@@ -19,8 +19,9 @@ const fields="name base variant candidate preset section at frames speed fps pha
 export function plan(args){
   const {values:v}=parseArgs({args,options:{
     ...Object.fromEntries(fields.map(k=>[k,{type:"string"}])),
-    advance:{type:"boolean"},debug:{type:"boolean"},plan:{type:"boolean"}
+    advance:{type:"boolean"},debug:{type:"boolean"},settled:{type:"boolean"},plan:{type:"boolean"}
   }});
+  check(!(v.settled&&v.debug),"--settled requires repeat draws. Remove --debug");
   check(/^[a-z][a-z0-9-]{0,31}$/.test(v.name??"")&&!/^(con|prn|aux|nul|com\d|lpt\d)$/.test(v.name),"Choose a short unique --name");
   const cfg={preset:v.preset??"quick",section:v.section,advance:!!v.advance};
   if(v.at!==undefined)cfg.at=v.at.split(",").map(Number);
@@ -28,7 +29,7 @@ export function plan(args){
     check(v[k].trim()!=="","Empty "+k);cfg[k]=Number(v[k]);
   }
   const list=clips(cfg),settings=scenes(v,list[0].poses[0]);
-  return {name:v.name,plan:!!v.plan,debug:!!v.debug,advance:cfg.advance,fps:cfg.fps??30,clips:list,...settings};
+  return {name:v.name,plan:!!v.plan,debug:!!v.debug,settled:!!v.settled,advance:cfg.advance,fps:cfg.fps??30,clips:list,...settings};
 }
 
 // Both sides get a fresh page. The renderer, packet hashes and camera plan stay fixed.
@@ -48,7 +49,7 @@ async function initialise(expected){
     samples:gl.getParameter(gl.SAMPLES),stencil:gl.getParameter(gl.STENCIL_BITS)};
 }
 
-async function recordClip({poses,debug}){
+async function recordClip({poses,debug,settled}){
   const {splitMismatch,repeatMismatch,luminance}=await import("./sky-motion-model.mjs");
   const {viewpoint}=await import("./growth-model.mjs");
   const a=window.motionReview,{gl,stream,path}=a.app;
@@ -127,19 +128,25 @@ async function recordClip({poses,debug}){
     }
     const raw=pixels(),initial=trace(info);
     let instability=null,split=null,copy=null,third=null,forensics=null;
+    let settledInstability=null,settledSplit=null;
     // No yielding, thumbnails or cross-context resolves between these draws.
     if(!debug){
       const repeated=trace(draw());
       copy=pixels();
       const mismatch=repeatMismatch(raw,copy,w,h);
       instability=mismatch.count;
-      if(instability){
+      // A is the instrumented draw. B and C are identical untimed draws.
+      // Compare both pairs independently. A remains the source for the QA images.
+      if(instability||settled){
         const extra=trace(draw());
         third=pixels();
-        const {x,glY}=mismatch.first,k=(glY*w+x)*4;
-        forensics={mismatch,thirdAtFirst:Array.from(third.subarray(k,k+4)),
-          thirdVsInitial:repeatMismatch(raw,third,w,h),thirdVsRepeat:repeatMismatch(copy,third,w,h),
-          draws:[initial,repeated,extra]};
+        const thirdVsRepeat=repeatMismatch(copy,third,w,h);
+        if(settled)settledInstability=thirdVsRepeat.count;
+        if(instability||thirdVsRepeat.count){
+          const {x,glY}=mismatch.first??thirdVsRepeat.first,k=(glY*w+x)*4;
+          forensics={mismatch,thirdAtFirst:Array.from(third.subarray(k,k+4)),
+            thirdVsInitial:repeatMismatch(raw,third,w,h),thirdVsRepeat,draws:[initial,repeated,extra]};
+        }
       }
     }
     const v=viewpoint(path,state,w/h);
@@ -151,6 +158,7 @@ async function recordClip({poses,debug}){
       draw({mode:"split",ref:"v9",split:100});const left=pixels();
       draw({mode:"split",ref:"v9",split:50});const wipe=pixels();
       split=splitMismatch(left,raw,wipe,w,h);
+      if(settled)settledSplit=splitMismatch(left,copy,wipe,w,h);
       draw();
     }
     bad=disjoint()||bad;
@@ -160,6 +168,7 @@ async function recordClip({poses,debug}){
       digest(raw),copy&&digest(copy),third&&digest(third)]);
     if(forensics)forensics.thirdSha=thirdSha;
     results.push({...info,m:state.m,phase:state.phase,projection,w,h,rawSha,repeatSha,cpu,gpu:null,retries,
+      settledSha:settled?thirdSha:null,settledInstability,settledSplit,
       luma,jpeg,instability,forensics,split,cells,packets:files.map(f=>f.length),origin:initial.origin,version:initial.version,glError:false});
   }
   if(queries.length){
@@ -188,7 +197,7 @@ async function side(browser,srv,scene,run,errors,label){
     await page.goto(srv.local+"/growth.html?"+scene.query);
     const registration=await page.evaluate(initialise,scene.state);
     for(const {poses} of run.clips){
-      const sample=await page.evaluate(recordClip,{poses,debug:run.debug});
+      const sample=await page.evaluate(recordClip,{poses,debug:run.debug,settled:run.settled});
       check(!errors.length,errors.join(" / "));
       for(const row of sample.results){
         row.packed=deflateRawSync(Buffer.from(row.luma,"base64"),{level:1});
@@ -205,6 +214,13 @@ export function combine(run,control,trial){
   check(JSON.stringify(control.registration)===JSON.stringify(trial.registration),"Different renderer or packet registration");
   check([control,trial].every(side=>side.samples.length===run.clips.length),"Missing clips");
   const faults=[],captures=[],sheets=[];
+  const verification={};
+  function audit(key,label,passed){
+    const row=verification[key]??={checked:0,failed:0};
+    row.checked++;
+    if(!passed){row.failed++;faults.push(label);}
+  }
+  const cleanSplit=value=>value?.left===0&&value.right===0;
   const placementChanges=run.changes.some(key=>["habitat","sectors","crest","trees","canopy","bamboo","broad","edge","hakone"].includes(key));
   for(const [id,{poses,centre}] of run.clips.entries()){
     const a=control.samples[id],b=trial.samples[id];
@@ -220,12 +236,20 @@ export function combine(run,control,trial){
       const i=r.i;
       check(r.m===poses[i].m&&r.phase===poses[i].phase,"Different pose from plan");
       if(!run.changes.length&&a.results[i].rawSha!==b.results[i].rawSha)faults.push(centre+" #"+i+" unequal identical scenes");
+      if(!run.changes.length&&run.settled)
+        audit("identicalSettled",centre+" #"+i+" unequal settled scenes",
+          a.results[i].repeatSha===b.results[i].repeatSha&&a.results[i].settledSha===b.results[i].settledSha);
       if(!placementChanges&&["plants","lods","strata"].some(k=>JSON.stringify(a.results[i][k])!==JSON.stringify(b.results[i][k])))
         faults.push(centre+" #"+i+" unrelated planting change");
       for(const [side,record] of [["control",a.results[i]],["trial",b.results[i]]]){
-        if(!run.debug&&(record.instability!==0||!record.repeatSha||record.rawSha!==record.repeatSha))
-          faults.push(centre+" #"+i+" "+side+" repeat mismatch");
-        if(i===mid&&(!record.split||record.split.left||record.split.right))faults.push(centre+" #"+i+" "+side+" split mismatch");
+        const label=centre+" #"+i+" "+side;
+        if(!run.debug)audit("cold",label+" repeat mismatch",record.instability===0&&!!record.repeatSha&&record.rawSha===record.repeatSha);
+        if(run.settled)audit("settled",label+" settled mismatch",
+          record.settledInstability===0&&!!record.settledSha&&record.repeatSha===record.settledSha);
+        if(i===mid){
+          audit("split",label+" split mismatch",cleanSplit(record.split));
+          if(run.settled)audit("settledSplit",label+" settled split mismatch",cleanSplit(record.settledSplit));
+        }
         if(keep.has(i)){
           check(record.jpeg,"Missing contact sheet");
           sheets.push({id,i,side,jpeg:record.jpeg});
@@ -242,20 +266,22 @@ export function combine(run,control,trial){
     const gpu=frames.map(r=>r.gpu);
     summary[side]={n:frames.length,cpu:timing(frames.map(r=>r.cpu)),gpu:gpu.every(Number.isFinite)?timing(gpu):null};
   }
-  return {faults,captures,sheets,summary};
+  return {faults,captures,sheets,summary,verification};
 }
 
 const ms=t=>t?t.median.toFixed(2)+" / "+t.p95.toFixed(2)+" ms":"unavailable";
 const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 export function csv(captures){
-  const lines=["centre_m,step,m,phase_s,side,mean_step,changed_fraction,reversal,extra_mean_step,extra_changed_fraction,extra_reversal,excess_tile_mean,col0,row0,heading_step_change_deg,plants,lod0,lod1,lod2,lod_churn,tufts,triangles,calls,cells_changed,cpu_ms,gpu_ms,warmup_retries,unstable_pixels,split_left,split_right,flags,stream_version,repeat_x,repeat_y,repeat_max_delta,third_vs_original,third_vs_repeat"];
+  const lines=["centre_m,step,m,phase_s,side,mean_step,changed_fraction,reversal,extra_mean_step,extra_changed_fraction,extra_reversal,excess_tile_mean,col0,row0,heading_step_change_deg,plants,lod0,lod1,lod2,lod_churn,tufts,triangles,calls,cells_changed,cpu_ms,gpu_ms,warmup_retries,unstable_pixels,split_left,split_right,flags,stream_version,repeat_x,repeat_y,repeat_max_delta,third_vs_original,third_vs_repeat,settled_pixels,settled_left,settled_right,settled_x,settled_y,settled_max_delta"];
   for(const c of captures)for(const r of c.rows)for(const side of ["control","trial"]){
     const note=c[side].results[r.i],s=r[side],x=side==="control"?r.base:r.candidate;
     lines.push([c.centre,r.i,r.m,r.phase,side,x?.mean,x?.changed,x?.reversal,r.effect?.mean,r.effect?.changed,r.effect?.reversal,
       r.peak?.excess,r.peak?.col,r.peak?.row,r.jerk,s.plants,...s.lods,s.churn,s.tufts,s.triangles,s.calls,+s.tilesChanged,
       s.cpu,s.gpu,note.retries,note.instability,note.split?.left,note.split?.right,r.flags.join(" | "),note.version,
-      note.forensics?.mismatch.first.x,note.forensics?.mismatch.first.y,note.forensics?.mismatch.max,
-      note.forensics?.thirdVsInitial.count,note.forensics?.thirdVsRepeat.count].join(","));
+      note.forensics?.mismatch.first?.x,note.forensics?.mismatch.first?.y,note.forensics?.mismatch.max,
+      note.forensics?.thirdVsInitial.count,note.forensics?.thirdVsRepeat.count,note.settledInstability,
+      note.settledSplit?.left,note.settledSplit?.right,note.forensics?.thirdVsRepeat.first?.x,
+      note.forensics?.thirdVsRepeat.first?.y,note.forensics?.thirdVsRepeat.max].join(","));
   }
   return lines.join("\r\n")+"\r\n";
 }
@@ -273,6 +299,11 @@ export function html(report){
     '<p>'+captures.length+' clips · '+captures[0].rows.length+' poses each · '+control.state.speed+' km/h at '+fps+' samples/s · '+(advance?"advancing weather":"fixed phase")+
     ' · '+(changes.length?esc(changes.join(", ")):"identical settings")+'</p>'+
     '<p><em>Median / p95 draw costs exclude initial poses and packet retries. These separate CPU and GPU timers do not predict gameplay FPS.</em></p>';
+  if(report.settled){
+    const count=key=>report.verification[key].failed+" / "+report.verification[key].checked;
+    text+='<p><b>Mismatches</b>　First draw A→B '+count("cold")+'　Settled B→C '+count("settled")+
+      '<br>First split '+count("split")+'　Settled split '+count("settledSplit")+'</p>';
+  }
   for(const [key,label] of [["control","Control"],["trial","Candidate"]]){
     const s=summary[key];
     text+='<p><b>'+label+'</b>　CPU '+ms(s.cpu)+'　GPU '+ms(s.gpu)+'　·　'+s.n+' draws</p>';
@@ -303,7 +334,7 @@ async function main(args){
   const run=plan(args);
   if(run.plan){
     console.log(JSON.stringify({name:run.name,frames:run.clips.length*run.clips[0].poses.length,centres:run.clips.map(c=>c.centre),
-      control:run.control.query,trial:run.trial.query,changes:run.changes,advance:run.advance},null,2));
+      control:run.control.query,trial:run.trial.query,changes:run.changes,advance:run.advance,settled:run.settled},null,2));
     return;
   }
   const dest=join(output,run.name);
@@ -339,7 +370,7 @@ async function main(args){
     writeFileSync(join(dest,"report.json"),JSON.stringify(report));
     writeFileSync(join(dest,"frames.csv"),csv(report.captures));
     writeFileSync(join(dest,"index.html"),html(report));
-    console.log(JSON.stringify({dest,changes:run.changes,faults:report.faults,summary:report.summary,
+    console.log(JSON.stringify({dest,changes:run.changes,faults:report.faults,verification:report.verification,summary:report.summary,
       clips:report.captures.map(c=>({m:c.centre,peak:c.rows[c.strongest].peak.excess,flags:c.rows.filter(r=>r.flags.length).length}))},null,2));
     if(report.faults.length)process.exitCode=1;
   }finally{

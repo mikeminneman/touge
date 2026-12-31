@@ -3,9 +3,9 @@
 import {viewState} from "./growth-model.mjs";
 
 const core="mode=after&ref=v9&trees=1&woods=1&fields=1&paving=1&air=1&shade=1";
-const detail="clouds=1&water=1&distance=1&leaf=1&edge=1&bank=1&shelf=1&sectors=1&"+
+const detail="radiance=1&clouds=1&water=1&distance=1&leaf=1&edge=1&bank=1&shelf=1&sectors=1&"+
   "cutface=1&grain=1&small=1&foliage=1&tips=1&flank=1&round=1&hakone=1&verge=1&"+
-  "feather=2&crest=1&asphalt=1&aggregate=1&tufts=1&fineTufts=1&understory=1&wetTips=1";
+  "soil=1&roll=1&litter=1&litterFine=1&relief=1&reliefFine=1&feather=2&crest=1&asphalt=1&aggregate=1&tufts=1&fineTufts=1&understory=1&wetTips=1";
 const presets={
   daylight:["Daylight","wind=0.25"],
   evening:["Low sun","sun=low&wind=0.35"],
@@ -15,7 +15,7 @@ const presets={
   v9:["V9",""]
 };
 export const scenes=Object.entries(presets).map(([key,[title]])=>({key,title}));
-const camera=["m","yaw","pitch","height","lateral","fov","speed","resolution","split"];
+const camera=["m","yaw","pitch","height","lateral","fov","speed","damped","resolution","split"];
 
 export function sceneOptions(key){
   if(!Object.hasOwn(presets,key))throw Error("Unknown scene");

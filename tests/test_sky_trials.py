@@ -146,3 +146,72 @@ def test_stone_transaction_requires_both_disputed_streams_and_equal_road():
         trial.verify_stone(
             before, after, {**base, "parts": base["parts"][:-1]}, changed
         )
+
+
+def test_bench_accepts_only_named_vertical_changes_in_registered_order():
+    raw = bytearray(10505 * 36)
+    rows = []
+    for i in trial.BENCH_ROWS:
+        struct.pack_into("<fff", raw, i * 36, 3319, -8411, 3)
+        struct.pack_into("<BxI", raw, i * 36 + 30, 26, i * 17)
+        rows.append(
+            {
+                "row": i,
+                "x": 3319,
+                "y": -8411,
+                "old": 3,
+                "model": 26,
+                "seed": i * 17,
+                "z": 2.75,
+            }
+        )
+    updated = raw.copy()
+    for i in trial.BENCH_ROWS:
+        struct.pack_into("<f", updated, i * 36 + 8, 2.75)
+    doc = {
+        "version": 1,
+        "layer": "proposal",
+        "cell": [25, -66],
+        "file": trial.BENCH_PLANTS,
+        "stride": 36,
+        "count": 10505,
+        "rows": rows,
+        "raw_sha256": hashlib.sha256(raw).hexdigest(),
+        "patched_sha256": hashlib.sha256(updated).hexdigest(),
+    }
+    trial.verify_bench_roots(doc, raw)
+    for key, value in (
+        ("row", 7335),
+        ("seed", 0),
+        ("model", 28),
+        ("old", 4),
+        ("z", 1.5),
+        ("x", 3318),
+        ("y", 0),
+    ):
+        bad = copy.deepcopy(doc)
+        bad["rows"][0][key] = value
+        with pytest.raises(ValueError):
+            trial.verify_bench_roots(bad, raw)
+    with pytest.raises(ValueError):
+        trial.verify_bench_roots({**doc, "rows": rows[1:]}, raw)
+    with pytest.raises(ValueError):
+        trial.verify_bench_roots({**doc, "patched_sha256": doc["raw_sha256"]}, raw)
+    assert hashlib.sha256(raw).hexdigest() == doc["raw_sha256"]
+
+
+def test_rubble_draw_reader_checks_material_bounds_and_complete_indices():
+    vertex = struct.pack("<3f3bBff4B", 2, 3, 4, 1, 0, 0, 30, 0, 1, 0, 0, 0, 0)
+    raw = vertex + struct.pack("<3I", 0, 0, 0)
+    cell = {"parts": [[30, 1, 3, 2, 3, 4, 2, 3, 4]]}
+    assert [k for k, *_ in trial._draws(raw, cell)] == [30]
+    for changed in (
+        raw + b"!",
+        raw[:-4] + struct.pack("<I", 1),
+        raw[:15] + bytes([1]) + raw[16:],
+    ):
+        with pytest.raises(ValueError):
+            list(trial._draws(changed, cell))
+    cell["parts"][0][-1] = 7
+    with pytest.raises(ValueError):
+        list(trial._draws(raw, cell))
