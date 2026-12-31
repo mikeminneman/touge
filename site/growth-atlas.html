@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touge · Roadside coverage</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="growth-atlas.css">
+<script type="module" src="growth-atlas.mjs"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html#m/4">TOUGE <span lang="ja">峠</span></a>
+  <span>Hakone <i></i> Ashinoko</span>
+  <nav><a href="growth.html?woods=1&amp;fields=1&amp;paving=1">Driver view</a><a href="index.html#m/4/growth-frames">20 cameras</a><a href="index.html#m/4">Workboard</a></nav>
+</header>
+<main>
+<div class="heading">
+  <div><p class="overline">Skyline · Timed road · 13.60 km</p><h1>Roadside coverage</h1></div>
+  <div class="controls">
+    <label>Look for<select id="measure"><option value="0">Gaps between plants</option><option value="1">Gaps through leaves</option><option value="2">Exposed in driver views</option></select></label>
+    <label>Compare with<select id="revision"><option value="1">Main proposal</option><option value="2">With optional thickets</option></select></label>
+  </div>
+</div>
+<p id="intro" role="status">Loading route measurements…</p>
+<section id="study" hidden>
+  <div class="chart">
+    <div class="chart-top"><p class="overline">Share of samples with gaps</p><div id="legend"><span>0%</span><b></b><span>100%</span><em></em><span>No reference</span></div></div>
+    <div id="summaries"><div><span>Detailed 4.201</span><strong id="old"></strong></div><div><span id="tag">Main proposal</span><strong id="now"></strong></div><span id="scope"></span></div>
+    <div class="plot">
+      <canvas id="map" aria-label="Gap percentages along the road. Use left and right to move 50 metres, up and down to change distance from the road." tabindex="0"></canvas>
+    </div>
+    <div class="foot"><span>Pick a strip or drag along the route. The green centre line follows the road.</span>
+      <div><button id="worst">Most gap samples</button><button id="gain">Most improved</button></div></div>
+  </div>
+  <section id="inspect">
+    <div class="location">
+      <div class="between"><p class="overline">Selected stretch</p><div class="arrows"><button id="prev" aria-label="Previous 50 metres">←</button><button id="next" aria-label="Next 50 metres">→</button></div></div>
+      <h2 id="at"></h2>
+      <div class="pair"><select id="side" aria-label="Side of road"><option value="0">Left side</option><option value="1">Right side</option></select><select id="band" aria-label="Distance from road"></select></div>
+      <a id="open" target="_blank" rel="noopener">See from the driver’s seat <span>↗</span></a>
+    </div>
+    <div class="cut">
+      <p class="overline">Gaps in this strip</p><div id="meter" aria-live="polite"></div>
+      <p id="difference"></p>
+    </div>
+    <div class="context">
+      <p class="overline">Evidence and restrictions</p>
+      <div id="detail"></div>
+    </div>
+  </section>
+  <details><summary>How to read the strips</summary>
+    <p>Each strip spans about 50 timed metres. Each side has five bands reaching 32 m from the pavement. The band nearest the green line covers the first metre. A wider band occupies the same screen height so the narrow shoulder remains visible. Positions are grouped by the midpoint of each survey interval. The last strip is shorter.</p>
+    <p>Both versions use the same visible reference points. The reference asks where a 20 cm radius tuft could fit after checking ground, habitat, civil limits and sightlines. A blank cell means no qualifying point. Point counts do not give a percentage of land area. A leaf in front of the camera can hide a gap farther away.</p>
+    <p>Restrictions and laser signals count all sampled points in the selected strip. They can overlap. Strong returns may include a structure. They do not prove a species. Locations flagged for visibility checks are retained in the optional preview. The main proposal keeps the stricter summit screen.</p>
+    <p>The driver link opens a nearby approach with a suggested viewing angle. Differences in camera height, foliage distance and lighting affect appearance. Browser plants include stand-ins. No on-road performance claim is implied.</p>
+  </details>
+</section>
+</main>
+<footer>Private survey preview · Shizuoka Prefecture FY2019 via AIGID · Processed Ministry of the Environment vegetation map 2024 · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></footer>
+</body>
+</html>

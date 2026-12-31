@@ -1,0 +1,201 @@
+// Immutable packet and view contracts for the local Skyline Detailed review.
+import {camera,clamp} from "./stage-model.mjs";
+import {matching} from "./art-stream.mjs";
+import {conversion,planes} from "./art-pass-model.mjs";
+
+export const root="generated/projects/skyline/growth/";
+export const length=13596.883177445034;
+export const stations=[
+  ["Start lights",0,0,-4],["Nagao rise",105,-22,-6],["Upper bank",330,24,-6],
+  ["Toll approach",483,0,-4],["Rock cut",950,10,-5],["Forest wall",2580,-25,-5],
+  ["Fuji opening",3430,33,2],["Shaded bank",5700,-16,-6],["Second cut",6410,-22,-6],
+  ["Mikuni",6840,20,-4],["S bends",8340,0,-3],["Pull-off",10710,-60,-4],
+  ["Minami",11250,-39,-10],["Lake opening",11940,-66,0],
+  ["Toll station",12670,0,-3],["Final ridge",13540,-50,-2],["Finish",length,0,-3],
+  ["Minami verge",11222,-39,-10]
+];
+export const treatments=["before","after","split","bare"];
+export function check(ok,message){if(!ok)throw Error(message);}
+export function verify(meta){
+  check(meta?.version===1&&meta.release==="4.201"&&meta.frame==="a4d5ebe7fbf8424ccc68"&&
+    meta.mesh==="6eca761091cedaaf1a2e997f371670c8fd3dfdbd7441fbdd7d38edbba4df85e2"&&
+    meta.length===length&&meta.cell===128&&meta.stride===36&&meta.vertices===28&&
+    meta.parent?.total===26632&&meta.models?.length===(meta.mats?29:meta.hedges?26:24)&&meta.models[0]==="touge_susuki_cover"&&
+    meta.models[23]==="acrmg_decor_silverbirch14","Rebuild the local Detailed review. Registration differs.");
+  if(meta.hedges)check(meta.hedges.sha256==="359d8c406dddb69a7b7c36f9b01d8ce0f844181f25a3fd5e34b12c0f56171cf8"&&
+    meta.models[24]==="touge_hedge_bamboo"&&meta.models[25]==="touge_hedge_coppice","Changed shrub models");
+  if(meta.mats)check(meta.mats.sha256==="37e2c02d470f96f7f181ab8e300f4542c3d9653eb76a8d21d953af79f8a97e37"&&meta.models.slice(26).join("/")===
+    "touge_mat_skirt/touge_mat_leaf/touge_mat_straw","Changed verge models");
+  if(meta.habitat){
+    check(meta.proposal&&meta.habitat.type==="summit-review"&&meta.habitat.default===false&&
+      (meta.proposal.ranges?.length||0)+meta.habitat.ranges.length<=64&&
+      Object.keys(meta.habitat.models).every(name=>meta.models.indexOf(name)>=24),"Wrong habitat study");
+  }
+  for(const layer of [meta.parent,meta.proposal,meta.habitat].filter(Boolean)){
+    const ranges=layer.ranges||[];
+    check(ranges.length<=64&&ranges.every(([a,b])=>Number.isFinite(a)&&Number.isFinite(b)&&
+      a>=0&&b>a&&b<=20000),"Invalid fade ranges");
+    let total=0;
+    for(const p of layer.cells){
+      if(ranges.length)check(ranges.some(([a,b])=>b===p.reach),"Missing streaming radius");
+      check(p.xy.length===2&&p.xy.every(Number.isInteger)&&p.n>0&&p.n*36===p.size,"Invalid vegetation packet");
+      total+=p.n;
+    }
+    check(total===layer.total&&total===Object.values(layer.counts).reduce((a,b)=>a+b,0),"Incomplete vegetation");
+  }
+  let faces=0;
+  for(const p of meta.terrain){
+    let bytes=0;
+    for(const [slot,n,k,...box] of p.parts){
+      check(slot>=1&&slot<=38&&slot!==4&&n>0&&k>0&&k%3===0&&box.length===6&&box.every(Number.isFinite),"Bad terrain section");
+      bytes+=n*28+k*4;faces+=k/3;
+    }
+    check(bytes===p.size,"Truncated terrain");
+  }
+  check(faces===2985777&&meta.terrain.filter(p=>p.id==="sky").length===1,"Missing terrain");
+  return meta;
+}
+export function viewState(query,hasStudy,hasHabitat=false){
+  const q=new URLSearchParams(query);
+  const num=(key,b,lo,hi)=>q.has(key)&&Number.isFinite(Number(q.get(key)))?clamp(Number(q.get(key)),lo,hi):b;
+  const wanted=q.get("mode");
+  return {m:num("m",105,0,length),yaw:num("yaw",0,-180,180),pitch:num("pitch",-4,-48,38),
+    height:num("height",1.4,.55,14),lateral:num("side",-1.45,-4,4),fov:num("fov",81,42,108),
+    speed:num("speed",60,15,150),split:num("split",50,0,100),
+    mode:treatments.includes(wanted)&&(hasStudy||["before","bare"].includes(wanted))?wanted:hasStudy?"split":"before",
+    trees:q.get("trees")!=="0",air:q.get("air")!=="0",woods:q.get("woods")==="1",
+    fields:hasStudy&&q.get("fields")==="1",
+    ridge:q.get("ridge")!=="0",
+    paving:hasStudy&&q.get("paving")==="1",
+    botany:hasStudy&&q.get("botany")==="1",
+    habitat:hasHabitat&&q.get("habitat")==="thickets"&&!["before","bare"].includes(wanted),
+    shadows:q.get("shade")!=="0",resolution:num("width",1440,720,2560)};
+}
+export function viewURL(state){
+  const q=new URLSearchParams();
+  for(const [name,key] of Object.entries({m:"m",yaw:"yaw",pitch:"pitch",height:"height",side:"lateral",
+    fov:"fov",speed:"speed",split:"split",width:"resolution"}))q.set(name,+state[key].toFixed(3));
+  q.set("mode",state.mode);if(!state.shadows)q.set("shade","0");
+  q.set("trees",state.trees?"1":"0");
+  q.set("air",state.air?"1":"0");
+  if(state.woods)q.set("woods","1");
+  if(state.ridge===false)q.set("ridge","0");
+  if(state.fields)q.set("fields","1");
+  if(state.paving)q.set("paving","1");
+  if(state.botany)q.set("botany","1");
+  if(showHabitat(state))q.set("habitat","thickets");
+  if(state.filter){
+    q.set("decisions",state.filter);
+    if(state.constraint)q.set("limit",state.constraint);
+  }
+  return "?"+q;
+}
+export function showHabitat(state){
+  return !!(state.habitat&&["split","after"].includes(state.mode));
+}
+export function drive(buffer){
+  const data=new Float64Array(buffer),path=[];
+  check(data.length===6*17491,"Wrong drive length");
+  for(let i=0;i<data.length;i+=6){
+    const row=Array.from(data.subarray(i,i+6));
+    check(row.every(Number.isFinite)&&(!i||(row[0]>data[i-6]&&row[4]>data[i-2])),"Non-monotonic guide");
+    path.push(row);
+  }
+  check(path[0][4]<0&&path.at(-1)[4]>length,"Missing start or finish");
+  return path;
+}
+export function viewpoint(path,state,aspect){
+  const guide=conversion(path,state.m,4,0);
+  const pose=camera(path,guide,state);
+  const tx=Math.tan(state.fov*Math.PI/360),ty=tx/aspect;
+  return {...pose,guide,tx,ty,rx:Math.hypot(tx,1),ry:Math.hypot(ty,1),clip:planes(pose,tx,ty)};
+}
+export function sideDistance(x,y,[x0,y0,,x1,y1]){
+  return Math.hypot(Math.max(0,x0-x,x-x1),Math.max(0,y0-y,y-y1));
+}
+export function stationRow(meta,guide){
+  return meta.windows.find(r=>guide>=r.from&&guide<r.to)??meta.windows.at(-1);
+}
+export function packInfo(record){
+  if(record.xy){
+    const [x,y]=record.xy.map(i=>i*128);
+    return [x,y,-10000,x+128,y+128,10000];
+  }
+  return record.box;
+}
+// Loopback sockets can briefly exhaust while several reviews stream at once.
+// Only retry transport errors. Integrity and HTTP failures are never ignored.
+async function readBytes(url){
+  for(let i=0;;i++){
+    try{
+      const response=await fetch(url);
+      check(response.ok,"Missing local data · "+url.split("/").at(-1).slice(0,8));
+      return await response.arrayBuffer();
+    }catch(err){
+      if(!(err instanceof TypeError)||i>=3)throw err;
+      await new Promise(ok=>setTimeout(ok,125*3**i));
+    }
+  }
+}
+export async function packet(record){
+  const {file,bytes,size,compressed}=record;
+  check(/^[0-9a-f]{64}\.(bin|dds)$/.test(file)&&bytes>0&&size>0&&size<80*1024*1024,"Unregistered local packet");
+  const raw=await readBytes(root+file);
+  check(raw.byteLength===bytes,"Incomplete local packet");
+  await matching(raw,file.slice(0,64),file.slice(0,8));
+  if(!compressed)return raw;
+  const target=new Uint8Array(size);
+  const body=new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate"));
+  let i=0;
+  for await(const part of body){target.set(part,i);i+=part.byteLength;}
+  check(i===size,"Wrong decompressed length");
+  return target.buffer;
+}
+function half(bits){
+  const e=(bits>>>10)&31,f=bits&1023;
+  return (bits&32768)||e===31?NaN:e?(1+f/1024)*2**(e-15):f/16777216;
+}
+// 16 float GPU row: local east north up + seed, ESU orientation, scale and
+// envelope radius, height, model index, stratum, fade index (-1 for control).
+export function roots(buffer,record,source,allowHedges=false,ranges=[],allowMats=false,offset=0){
+  check(buffer.byteLength===record.n*36,"Incomplete roots");
+  const data=new DataView(buffer),out=new Float32Array(record.n*16);
+  for(let i=0,j=0;i<buffer.byteLength;i+=36,j+=16){
+    for(let k=0;k<3;k++)out[j+k]=data.getFloat32(i+4*k,true);
+    out[j+3]=data.getUint32(i+32,true)/4294967296;
+    for(let k=0;k<4;k++)out[j+4+k]=data.getInt16(i+12+2*k,true)/32767;
+    for(let k=0;k<5;k++)out[j+8+k]=half(data.getUint16(i+20+2*k,true));
+    const packed=data.getUint8(i+31);
+    out[j+13]=data.getUint8(i+30);out[j+14]=packed&3;
+    out[j+15]=ranges.length?(packed>>>2)+offset:-1;
+    check(ranges.length?ranges[packed>>>2]?.[1]<=record.reach:packed<3,"Unbound fade range");
+    const model=out[j+13],kind=out[j+14];
+    const permitted=model<24||(source===1&&(model<26?allowHedges&&kind===1:allowMats&&model<29&&kind!==2));
+    check(Number.isFinite(out[j]+out[j+1]+out[j+2])&&permitted&&kind<3&&
+      Math.floor(out[j]/128)===record.xy[0]&&Math.floor(out[j+1]/128)===record.xy[1]&&
+      (out[j+14]===2)===record.trees&&out[j+8]>0&&out[j+9]>0&&out[j+10]>0&&out[j+11]>0&&out[j+12]>0&&
+      Math.abs(Math.hypot(out[j+4],out[j+5],out[j+6],out[j+7])-1)<.0001,"Unregistered root");
+  }
+  return out;
+}
+export function visibleRoot(view,x,y,z,r){
+  const a=view.forward,b=view.right,c=view.up;
+  const d=x*a[0]+y*a[1]+z*a[2];
+  return d+r>.12&&Math.abs(x*b[0]+y*b[1]+z*b[2])<=view.tx*d+r*(view.rx??Math.hypot(view.tx,1))
+    &&Math.abs(x*c[0]+y*c[1]+z*c[2])<=view.ty*d+r*(view.ry??Math.hypot(view.ty,1));
+}
+
+// Use a conservative box around every root sphere, including crowns that lean
+// across the edge of a spatial packet. Never cull by the cell centre alone.
+export function rootBounds(data){
+  const radii=new Float64Array(data.length/16);
+  const box=[0,0,Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<data.length;i+=16){
+    const r=radii[i/16]=Math.hypot(data[i+11],data[i+12]);
+    for(let j=0;j<3;j++){
+      box[2+j]=Math.min(box[2+j],data[i+j]-r);
+      box[5+j]=Math.max(box[5+j],data[i+j]+r);
+    }
+  }
+  return {box,radii};
+}

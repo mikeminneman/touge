@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Touge · Skyline vegetation drive</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="growth.css">
+</head><body>
+<header><a class="brand" href="index.html#m/4">TOUGE</a><span>HAKONE <b>／</b> ASHINOKO</span>
+<nav><a href="growth-atlas.html">Coverage</a><a href="art-pass.html">Terrain</a><a href="grass.html#studio">Plant studio</a><a href="index.html#m/4">Workboard</a></nav></header>
+<main>
+<section class="bar">
+<h1>Skyline vegetation</h1>
+<div class="group" id="modes" aria-label="View treatment" role="group">
+<button data-mode="before">4.201</button><button data-mode="split" disabled>Split</button><button data-mode="after" disabled>Candidate</button><button data-mode="bare">Ground only</button>
+</div>
+<div class="pair"><button id="link">Copy view</button><button id="wide">Expand</button></div>
+</section>
+<section id="frame">
+<canvas id="view" width="1280" height="720" tabindex="0" aria-label="Skyline driver’s view. Drag to look around or press W and S to travel."></canvas>
+<div id="stamps"><span id="first">4.201</span><span id="second" hidden>Candidate</span></div>
+<span id="habitat-stamp" hidden>Measured thickets · Check Fuji view</span>
+<div id="divider" hidden><b>‹ ›</b></div>
+<div id="wait" role="status">Reading the local stage…</div>
+<span id="tiles" hidden>Loading…</span>
+<span id="decision-stamp" hidden>First pass</span>
+<span id="woods-stamp" hidden>Woodland light · Trial</span>
+<div class="corner"><strong id="km">0.00 km</strong><span id="bearing"></span></div>
+</section>
+<section class="play">
+<button id="run" disabled>▶ Drive</button>
+<button id="back" aria-label="Back 10 metres">−10</button><button id="ahead" aria-label="Forward 10 metres">+10</button>
+<label><input id="m" type="number" min="0" max="13596.883" step="1" inputmode="decimal" aria-label="Timed metres" value="105"> m</label>
+<select id="station" aria-label="Review locations"></select>
+<select id="speed" aria-label="Playback speed"><option>30 km/h</option><option selected>60 km/h</option><option>90 km/h</option><option>120 km/h</option></select>
+<button id="show" aria-pressed="false">Decisions</button>
+<label id="opt-in" hidden><input type="checkbox" id="habitat" autocomplete="off" aria-describedby="study-note">Measured thickets</label>
+<button id="reset">Driver</button>
+<label id="split-row" hidden>Split <input id="split" aria-label="Comparison divider" type="range" min="0" max="100" value="50"></label>
+</section>
+<section id="decisions" hidden>
+<div class="fields"><b>First pass</b><select id="filter" aria-label="Decision filter"><option value="all">All decisions</option></select>
+<select id="constraint" aria-label="Clearance constraint" hidden></select>
+<span id="d-count" aria-live="polite"></span></div>
+<div id="colours"></div>
+<p>Dots show the original grass and low shrub screening within 70 m. Later proposals can fill these spaces. Switch to Ground only to see through foliage. Counts cover the whole 50 m interval. Unsampled areas have no dots.</p>
+</section>
+<aside id="study-note" hidden><b>Measured thickets · Check Fuji view</b>
+<p>Thickets can hide the next bend. Check the road ahead and the summit from other seats and angles. This optional study uses habitat evidence for shrubs and low cover in places held back for summit views. It keeps road, ground-contact and lake checks. Selecting 4.201 or Ground only switches it off.</p></aside>
+<section class="track">
+<div class="band"><canvas id="density" aria-label="Planting along the timed road" height="36"></canvas><input id="seek" aria-label="Timed distance along the route" type="range" min="0" max="13596.883" step=".1"></div>
+<div class="key"><span>0 <b>Nagao</b></span><span>3 km</span><span>6 km</span><span>9 km</span><span>12 km</span><span><b>Hakone Pass</b> 13.60</span></div>
+</section>
+<div class="strip">
+<span id="baseline">Collecting placements…</span><span id="extra"></span><span id="study"></span>
+<span id="telemetry">WebGL 2</span><span id="pending"></span>
+</div>
+<section class="context">
+<div><h2>Look around</h2>
+<div class="sliders">
+<label>Eye height <input id="height" type="range" min=".55" max="14" step=".05"><output id="heightOut"></output></label>
+<label>Across road <input id="lateral" type="range" min="-4" max="4" step=".05"><output id="lateralOut"></output></label>
+<label>View angle <input id="fov" type="range" min="42" max="108" step="1"><output id="fovOut"></output></label>
+</div>
+<label class="check"><input id="shade" type="checkbox" checked>Sun shadows</label>
+<select id="quality" aria-label="Rendering width"><option value="960">960 px</option><option value="1280">1280 px</option><option value="1440" selected>1440 px</option><option value="1920">1920 px</option></select>
+<div><label class="check"><input type="checkbox" id="air">Clearer distant ridges</label></div>
+<div><label class="check"><input type="checkbox" id="trees">Detailed tree and shrub proxies</label></div>
+<div><label class="check"><input type="checkbox" id="woods">Experimental woodland light</label></div>
+<p id="woods-detail" hidden>Local shade under plants and stronger contrast on dark vegetation east of Lake Ashi. The hill texture is procedural on areas selected from satellite observations. Both sides use the same lighting.</p>
+<div><label class="check"><input type="checkbox" id="fields">Experimental field surface</label></div>
+<p id="fields-detail" hidden>Candidate only. The field tone follows inferred vegetation, dryness and canopy shelter. The original painted road, soil and rock materials stay unchanged.</p>
+<div><label class="check"><input type="checkbox" id="paving">Experimental plaza paving</label></div>
+<p id="paving-detail" hidden>Candidate only. Survey masks mark the pavement and any supported paint inside the two stations. This changes appearance only.</p>
+<div><label class="check"><input type="checkbox" id="botany">Experimental plant colour</label></div>
+<p id="botany-detail" hidden>Both sides use the trial palette for Touge silver grass and shrubs. Every level of detail keeps the same transparency. Original tree proxies and low verge mats remain unchanged.</p>
+<p>Drag the scene to pan and tilt. Scroll to zoom. Use W or S for 5 m, Shift for 25 m. Space starts or pauses the drive.</p></div>
+<div><h2 id="location">Evidence near this station</h2><div id="evidence"></div>
+<p id="legend">The route chart counts nearby roots on each side. A gap can reflect a protected view, an exclusion or missing evidence. Ground only hides all placed vegetation.</p>
+<p id="why"></p>
+<details><summary>How the lighting trials work</summary>
+<p><b>Woodland light</b> adds shade around planted roots and detail on the east shore of Lake Ashi. The same lighting applies on both sides. The distant effect fades out by 5 km. A 10 m mask uses dark vegetation in the May 2023 Sentinel pass, excluding the shoreline, pale clearings and steep slopes. The simulated crowns and folds are illustrative.</p>
+<p><b>Field surface</b> changes only the candidate. Each half-metre sample estimates vegetation confidence, dryness and shelter from local survey data and plant locations. The surface gently blends between muted green and dried straw. Zero confidence leaves the surface untouched.</p>
+<p><b>Plaza paving</b> replaces grass colour in surveyed areas at the two stations. It uses discrete 10 cm samples, with no blending beyond the boundary. At Minami, two narrow lines follow measured paint within the pavement. The gap between them is unconfirmed.</p>
+<p><b>Plant colour</b> uses the same coverage and normals. Compare Minami verge with and without the palette, then try the Lake opening to see where it has little effect.</p>
+<p>All trials start off. They add no plants and do not alter collision or driver visibility tests. Use Copy view to include your selections in a link.</p>
+</details></div>
+<div><h2>Browser performance</h2>
+<p id="cost">Measuring streamed buffers…</p>
+<div class="pair"><button id="test" disabled>Measure this view</button><span id="count"></span></div>
+<p id="result">Tests hold camera and resolution fixed. Frame intervals include browser scheduling. GPU timing is shown where supported.</p></div>
+</section>
+<footer><div id="release"></div>
+<p>Local placement comparison. Uses the packed Detailed terrain, exact Touge grass meshes and original texture artwork. Reference trees, brush, stock ground layers, lighting and shadows are approximations. Rally crew, parked car and start hardware are excluded. Confirm clearance, visibility and frame times in ACR.</p>
+<p>Survey adapted from <a href="https://registry.opendata.aws/virtual_shizuoka/">Shizuoka Prefecture via AIGID</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Route and lake © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Terrain via Mapzen. Contains modified Copernicus Sentinel data 2023.</p>
+<p>Touge processed the <a href="https://www.biodic.go.jp/ikimonomap.html">Ministry of the Environment vegetation map</a> <span lang="ja">現存植生図2024（環境省生物多様性センター）</span> under the <a href="https://www.biodic.go.jp/copyright/terms_of_service.html">Biodiversity Center’s terms</a>. The local survey dates from 2002 and 2004. It identifies broad habitat types.</p></footer>
+</main>
+<script type="module" src="growth.mjs"></script></body></html>

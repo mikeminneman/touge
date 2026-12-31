@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-29",
+  "updated": "2026-12-31",
   "route": "route.geojson",
   "stats": [
     {
@@ -375,9 +375,49 @@
     "4.202": "todo",
     "4.203": "done",
     "4.204": "done",
-    "4.205": "todo"
+    "4.205": "todo",
+    "4.206": "done",
+    "4.207": "done",
+    "4.208": "done",
+    "4.209": "done",
+    "4.210": "done",
+    "4.211": "done",
+    "4.212": "done",
+    "4.213": "done",
+    "4.214": "todo",
+    "4.215": "done",
+    "4.216": "done",
+    "4.217": "done",
+    "4.218": "done",
+    "4.219": "done",
+    "4.220": "done",
+    "4.221": "done",
+    "4.222": "done",
+    "4.223": "done",
+    "4.224": "done",
+    "4.225": "done",
+    "4.226": "done",
+    "4.227": "done"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-31",
+      "title": "Find the gaps · 4.221–227",
+      "text": "Open Find bare ground to inspect 50 m stretches and jump to the driver’s seat. Across 572,753 timed reference points, 96.9% were outside any low plant in Detailed and 8.6% remain outside in the main preview. Open gaps between leaves are more common. The ninth trial returns 345 Minami plants for review and keeps 65 others out at bends. The optional thickets passed the sampled 40 m road checks. Longer views still change. The game has not been updated."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-31",
+      "title": "Look through the next bend · 4.221–226",
+      "text": "Try the switch for measured thickets at 8.00 and 11.74 km. The eighth trial holds back 6,336 optional plants to protect views. No additional road surface vanished within 40 m in the sampled pavement tests. A separate raised marker still disappears at 39 m. Look for turf on the nearer ridge and a darker wooded slope at 13.54 km. The installed game remains unchanged."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-31",
+      "title": "Follow the cut edge · 4.206–220",
+      "text": "At 75 cm off the road the fourth trial left 3,960 samples outside a low plant’s footprint. Grass following the contour brought that down to 123 in the fifth. Pass six adds growth near the tolls, start and finish. Try the alternate thickets at 11.25 km. They affect historical Fuji sightlines that already cross terrain or pavement. The installed stage is unchanged."
+    },
     {
       "milestone": 4,
       "date": "2026-12-29",
@@ -1328,6 +1368,45 @@
     }
   ],
   "demos": [
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "key": "growth",
+      "short": "Living roadsides",
+      "order": 0.47,
+      "title": "Planting both skylines",
+      "label": "Compare the roadside",
+      "src": "growth.html?m=8340&yaw=0&pitch=-3&mode=split&trees=1&air=1&woods=1&fields=1&paving=1",
+      "requires": "generated/projects/skyline/growth/index.json",
+      "tasks": ["4.206", "4.207", "4.208", "4.209", "4.210", "4.211", "4.212", "4.213", "4.214", "4.215", "4.216", "4.217", "4.218", "4.219", "4.220", "4.221", "4.222", "4.223", "4.224", "4.225", "4.226", "4.227"],
+      "caption": "Compare Detailed with the planting proposal at the same seat and lens. The field surface and woodland light are preview experiments. Stock trees and brush use simplified shapes. The installed stage is unchanged."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "key": "growth-frames",
+      "short": "20 driver views",
+      "order": 0.471,
+      "title": "What changed from the driver’s seat?",
+      "label": "Review the matched views",
+      "src": "generated/projects/skyline/growth-frames-v9.html#7-0",
+      "requires": "generated/projects/skyline/growth-frames-v9.html",
+      "tasks": ["4.212", "4.215", "4.216", "4.217", "4.220", "4.221", "4.224"],
+      "caption": "Inspect the same camera in several planting trials. Zoom into the outlined soil, move the comparison line and save notes locally. The two extra cameras show the trade between denser thickets and the view around the next bend."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "key": "coverage",
+      "short": "Find bare ground",
+      "order": 0.472,
+      "title": "Where does the ground still show?",
+      "label": "Explore coverage",
+      "src": "growth-atlas.html",
+      "requires": "generated/projects/skyline/growth/atlas.json",
+      "tasks": ["4.212", "4.220", "4.224", "4.227"],
+      "caption": "Each band follows one side of the road. Click a cell to inspect its survey returns and nearby restrictions. Use the link below the chart to open that stretch in the driver’s view."
+    },
     {
       "milestone": 4,
       "type": "iframe",

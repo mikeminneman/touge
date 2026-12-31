@@ -1,0 +1,360 @@
+import {root,check,length,verify,stations,viewState,viewURL,stationRow,showHabitat} from "./growth-model.mjs";
+import {clamp} from "./stage-model.mjs";
+import {engine} from "./growth-render.mjs";
+import {ledger,decisions,categories} from "./growth-decisions.mjs";
+
+const $=id=>document.getElementById(id);
+const number=n=>n.toLocaleString("en-US");
+const mib=n=>(n/1048576).toFixed(1)+" MiB";
+const modeLabels={before:"4.201",bare:"Ground only",after:"Candidate",split:"4.201"};
+const angle=n=>(n>0?"+":"")+Math.round(n)+"°";
+const count=rows=>rows.reduce((n,x)=>n+x,0);
+const quantile=(arr,q)=>arr.length?[...arr].sort((a,b)=>a-b)[Math.ceil(q*arr.length)-1]:null;
+const args=new URLSearchParams(location.search);
+let ended=false;
+function fail(error){
+  ended=true;
+  $("wait").textContent=error.message||String(error);
+  $("wait").hidden=false;
+  $("run").disabled=true;
+  console.error(error);
+}
+function graph(meta){
+ const canvas=$("density"),w=canvas.width=272*6,h=canvas.height=78;
+ const ctx=canvas.getContext("2d");
+ const old=meta.parent.density,extra=meta.proposal?.density;
+ const max=Math.log1p(Math.max(...old.flatMap((pair,i)=>pair.map((row,j)=>count(row)+count(extra?.[i][j]??[])))));
+ const height=n=>Math.round(Math.log1p(n)/max*(h/2-1));
+ old.forEach((pair,i)=>pair.forEach((row,j)=>{
+   const a=height(count(row)),b=height(count(row)+count(extra?.[i][j]??[]));
+   ctx.fillStyle="#dc6741";
+   ctx.fillRect(i*6,h/2+(j?1:-1),5,b*(j?1:-1));
+   ctx.fillStyle="#43816a";
+   ctx.fillRect(i*6,h/2+(j?1:-1),5,a*(j?1:-1));
+ }));
+ ctx.fillStyle="#94a59c";ctx.fillRect(0,h/2-1,w,2);
+}
+function evidence(meta,report,state){
+ const window=stationRow(meta,report.guide);
+ const i=Math.min(271,Math.floor(state.m/50));
+ const lo=i*50,hi=Math.min(length,lo+50);
+ $("location").textContent=number(lo)+"–"+number(Math.round(hi))+" m";
+ const lines=["Left","Right"].map((name,j)=>{
+    const a=meta.parent.density[i][j],b=meta.proposal?.density[i][j]??[0,0,0];
+    const samples=window[name.toLowerCase()];
+    return name+" · "+number(count(a))+" roots"+(meta.proposal?" + "+number(count(b)):"")+
+      "  ·  "+(100*samples.unknown/samples.samples).toFixed(1)+"% unknown";
+ });
+ $("evidence").textContent=lines.join("  /  ");
+ $("why").textContent="Unknown reports the terrain survey at guide "+Math.round(window.from)+"–"+Math.round(window.to)+
+   " m. "+window.flagged+" flagged road samples remain. This evidence is separate from the root count.";
+}
+async function start(){
+ const response=await fetch(root+"index.json",{cache:"no-store"});
+ check(response.ok,"Build the local vegetation comparison first.");
+ const meta=verify(await response.json());
+ const state=viewState(location.search,!!meta.proposal,!!meta.habitat);
+ const canvas=$("view");
+ let requested=0,app,playing=false,bench=null,last=0,report,update=0,info=-1,settled=false;
+ let resolve;
+ const stable=new Promise(ok=>{resolve=ok;});
+ function invalidate(){if(!ended&&app&&!requested)requested=requestAnimationFrame(frame);}
+ app=await engine(canvas,meta,invalidate,fail,t=>$("wait").textContent=t);
+ for(const key of ["woods","fields","paving","botany"]){
+   const control=$(key),label=$(key+"-detail"),caption=label.textContent;
+   const allowed=key==="woods"||(key==="botany"?!!meta.hedges:!!meta.ticket);
+   async function toggle(enabled){
+     control.disabled=true;
+     try{
+       const ridge=enabled?await app.loadStudy(key,state):"off";
+       state[key]=enabled;
+       label.textContent=caption;
+       if(key==="woods"&&enabled&&ridge!=="off"){
+         if(ridge==="on")label.textContent+=" On the candidate side, the nearer Minami ridge also uses mapped vegetation.";
+         else label.textContent+=" The near ridge layer is "+(ridge==="invalid"?"invalid":"unavailable")+". Showing the original hillside.";
+       }
+       label.hidden=!enabled;
+     }catch(err){
+       state[key]=false;
+       label.textContent=err.message;label.hidden=false;
+     }finally{
+       control.disabled=!allowed;
+       control.checked=state[key];
+     }
+   }
+   await toggle(state[key]&&allowed);
+   control.onchange=async()=>{
+     if(bench){control.checked=state[key];return;}
+     await toggle(control.checked);modeUI();invalidate();sync();
+   };
+ }
+ const gl=app.gl;
+ let screening=null;
+ function setDecision(name,index=0){
+   const on=Boolean(name);
+   if(on)check(name==="all"||decisions.some(([key])=>key===name),"Unknown decision");
+   const limits=["hard","soft"].includes(name);
+   const code=limits&&Number.isInteger(index)&&index>0&&index<screening.constraints.length?index:0;
+   state.filter=name;state.constraint=code;info=-1;
+   $("show").setAttribute("aria-pressed",on);
+   $("decision-stamp").hidden=$("decisions").hidden=!on;
+   $("constraint").hidden=!limits;$("constraint").value=code;
+   if(on){
+     $("filter").value=name;
+     const row=decisions.find(([key])=>key===name);
+     $("decision-stamp").textContent="First pass · "+(row?.[1]??"All decisions")+
+       (code?" · "+screening.constraints[code].replaceAll("_"," "):"");
+   }
+   invalidate();
+ }
+ async function showEvidence(name,index){
+   if(!name){setDecision("");sync();return;}
+   $("show").disabled=true;
+   try{
+     if(!screening){
+       screening=await ledger(meta);
+       app.stream.attach(screening);
+       for(const [key,caption] of decisions)$("filter").add(new Option(caption,key));
+       for(const [i,key] of screening.constraints.entries())
+         $("constraint").add(new Option(i?key.replaceAll("_"," "):"All clearances",i));
+       for(const [caption,tone] of categories){
+         const tag=document.createElement("span");
+         tag.textContent=caption;tag.style.setProperty("--tone",tone);$("colours").append(tag);
+       }
+     }
+     setDecision(name,index);sync();
+   }catch(err){$("decisions").hidden=false;$("d-count").textContent=err.message;}
+   finally{$("show").disabled=false;}
+ }
+ function describe(i){
+   if(!screening||!state.filter)return;
+   const key=decisions.findIndex(([name])=>name===state.filter);
+   const values=screening.density[i].map(row=>key<0?count(row):row[key]);
+   $("d-count").textContent=number(i*50)+"–"+number(Math.round(Math.min(length,i*50+50)))+
+     " m · "+number(values[0])+" left, "+number(values[1])+" right"+(state.constraint?" across all clearances":"");
+ }
+ $("show").onclick=()=>{if(!bench)showEvidence(state.filter?"":"all");};
+ $("filter").onchange=e=>{if(!bench)showEvidence(e.target.value);};
+ $("constraint").onchange=e=>{if(!bench)showEvidence(state.filter,+e.target.value);};
+ if(args.get("decisions"))await showEvidence(args.get("decisions"),+args.get("limit"));
+ const timer=gl.getExtension("EXT_disjoint_timer_query_webgl2");
+ canvas.addEventListener("webglcontextlost",()=>fail(Error("Graphics context lost. Reload to resume.")));
+ function size(){
+   const rect=canvas.getBoundingClientRect();
+   const w=Math.round(Math.min(state.resolution,rect.width*Math.min(2,devicePixelRatio)));
+   const h=Math.round(w*rect.height/rect.width);
+   if(w>0&&h>0&&(canvas.width!==w||canvas.height!==h)){canvas.width=w;canvas.height=h;invalidate();}
+ }
+ new ResizeObserver(size).observe(canvas);size();
+ function modeUI(){
+   const active=[];
+   if(state.woods)active.push("Woodland light");
+   if(state.fields&&["split","after"].includes(state.mode))active.push("Candidate field");
+   if(state.paving&&["split","after"].includes(state.mode))active.push("Plaza paving");
+   if(state.botany&&state.mode!=="bare")active.push("Plant colour");
+   $("woods-stamp").hidden=!active.length;
+   $("woods-stamp").textContent=active.join(" + ")+" · Trial";
+   if(!showHabitat(state))state.habitat=false;
+   $("opt-in").hidden=!meta.habitat;
+   $("habitat").disabled=!["after","split"].includes(state.mode);
+   $("habitat").checked=state.habitat;
+   $("habitat-stamp").hidden=$("study-note").hidden=!state.habitat;
+   for(const b of $("modes").children){
+     b.disabled=!meta.proposal&&["after","split"].includes(b.dataset.mode);
+     b.setAttribute("aria-pressed",b.dataset.mode===state.mode);
+   }
+   $("first").textContent=modeLabels[state.mode];$("first").dataset.kind=state.mode;
+   for(const id of ["second","divider","split-row"])$(id).hidden=state.mode!=="split";
+   document.documentElement.style.setProperty("--split",state.split+"%");
+   $("split").value=state.split;
+ }
+ function viewUI(){
+   for(const k of ["height","lateral","fov"]){
+     $(k).value=state[k];
+     $(k+"Out").value=k==="fov"?Math.round(state[k])+"°":state[k].toFixed(2)+" m";
+   }
+   $("quality").value=state.resolution;$("shade").checked=state.shadows;$("air").checked=state.air;
+   $("trees").checked=state.trees;
+   $("speed").value=state.speed+" km/h";
+   modeUI();
+ }
+ function updateInfo(){
+   $("km").textContent=(state.m/1000).toFixed(3)+" km";
+   $("bearing").textContent=angle(state.yaw)+" yaw  ·  "+angle(state.pitch)+" pitch";
+   $("seek").value=state.m;
+   if(document.activeElement!==$("m"))$("m").value=+state.m.toFixed(1);
+   const row=stations.findIndex(r=>Math.abs(state.m-r[1])<.15);
+   $("station").value=row<0?"":row;
+   $("baseline").textContent=state.mode==="bare"?"All placed vegetation hidden":"4.201 · "+number(report.plants[0])+" submitted";
+   $("extra").textContent=state.mode==="after"||state.mode==="split"?
+      "+"+number(report.plants[1])+" proposals submitted":meta.proposal?"":"Candidate pending";
+   $("study").textContent=showHabitat(state)?"+"+number(report.plants[2]||0)+" thickets under review":"";
+   $("telemetry").textContent=number(report.triangles)+" triangles · "+number(report.calls)+" draws";
+   $("pending").textContent=report.pending?"Streaming "+report.pending:"";
+   $("tiles").hidden=!report.pending;$("tiles").textContent="Loading "+report.pending;
+   $("cost").textContent=canvas.width+" × "+canvas.height+" · "+mib(report.resident)+" in current assets. "+
+      "Submitted detail levels "+report.lods[0].map((n,i)=>number(n+report.lods[1][i]+(report.lods[2]?.[i]||0))).join(" / ")+
+      ". "+mib(report.transferred)+" loaded since opening.";
+   const bucket=Math.floor(state.m/50);
+   if(info!==bucket){info=bucket;evidence(meta,report,state);describe(bucket);}
+   $("test").disabled=!!bench||!!report.pending;
+   $("run").disabled=!!bench;
+ }
+ function sync(){history.replaceState(null,"",viewURL(state));}
+ function play(enabled){
+   playing=enabled;last=0;
+   $("run").textContent=playing?"Ⅱ Pause":"▶ Drive";
+   if(!playing)sync();
+   invalidate();
+ }
+ function travel(m){if(!bench){state.m=clamp(m,0,length);invalidate();}}
+ function measure(){
+   if(bench||report.pending)return;
+   play(false);
+   bench={frames:[],gpu:[],queries:[],step:0,last:null,bad:false,width:canvas.width,height:canvas.height};
+   $("result").textContent="Warming up…";
+   $("test").disabled=true;invalidate();
+ }
+ function readTimers(){
+   const b=bench;
+   if(!timer)return;
+   if(gl.getParameter(timer.GPU_DISJOINT_EXT))b.bad=true;
+   while(b.queries.length&&gl.getQueryParameter(b.queries[0],gl.QUERY_RESULT_AVAILABLE)){
+     const query=b.queries.shift();
+     b.gpu.push(gl.getQueryParameter(query,gl.QUERY_RESULT)/1e6);gl.deleteQuery(query);
+   }
+ }
+ function record(now){
+   const b=bench;
+   readTimers();
+   b.step++;
+   if(b.step>=16&&b.step<=112){
+     if(b.last!==null)b.frames.push(now-b.last);
+     b.last=now;
+   }
+   $("count").textContent=b.frames.length+" / 96";
+   if(b.step<112||(b.queries.length&&b.step<168))return;
+   for(const q of b.queries)gl.deleteQuery(q);
+   const stable=b.width===canvas.width&&b.height===canvas.height&&!report.pending;
+   const show=a=>[.5,.95].map(q=>quantile(a,q).toFixed(2)).join(" / ")+" ms";
+   const gpu=timer&&!b.bad&&b.gpu.length===96?"GPU "+show(b.gpu):"GPU timing unavailable";
+   $("result").textContent=stable?"Median / 95th percentile · frame "+show(b.frames)+". "+gpu+".":"View changed. Run again.";
+   bench=null;updateInfo();
+ }
+ function frame(now){
+   requested=0;
+   try{
+     if(playing&&!document.hidden){
+        if(last&&!report?.blocked)travel(state.m+Math.min(.08,(now-last)/1000)*state.speed/3.6);
+        last=now;if(state.m>=length)play(false);
+     }
+     let query;
+     if(bench&&timer&&bench.step>=15&&bench.step<111){
+        query=gl.createQuery();gl.beginQuery(timer.TIME_ELAPSED_EXT,query);
+     }
+     report=app.draw(state);
+     if(query){gl.endQuery(timer.TIME_ELAPSED_EXT);bench.queries.push(query);}
+     if(!report.pending&&!settled){
+        check(gl.getError()===gl.NO_ERROR,"A display layer failed to render.");
+        settled=true;$("wait").hidden=true;resolve();
+     }else if(!settled)$("wait").textContent="Preparing the view · "+report.pending+" packets";
+     if(now-update>120||(!playing&&!bench)||!settled){updateInfo();update=now;}
+     if(bench)record(now);
+     if(playing||bench)invalidate();
+   }catch(err){fail(err);}
+ }
+ for(const [i,[name,m]] of stations.entries())$("station").add(new Option(name+" · "+number(Math.round(m))+" m",i));
+ $("station").add(new Option("Jump to…",""),0);
+ for(const b of $("modes").children)b.onclick=()=>{
+   if(bench)return;
+   state.mode=b.dataset.mode;modeUI();sync();invalidate();
+ };
+ $("station").onchange=e=>{
+   if(e.target.value===""||bench)return;
+   const [,m,yaw,pitch]=stations[+e.target.value];
+   Object.assign(state,{m,yaw,pitch,height:1.4,lateral:-1.45});
+   viewUI();play(false);
+ };
+ $("run").onclick=()=>{if(state.m>=length)state.m=0;play(!playing);};
+ $("test").onclick=measure;
+ $("back").onclick=()=>{travel(state.m-10);play(false);};
+ $("ahead").onclick=()=>{travel(state.m+10);play(false);};
+ $("reset").onclick=()=>{if(!bench){Object.assign(state,{yaw:0,pitch:-4,lateral:-1.45,height:1.4,fov:81});viewUI();invalidate();sync();}};
+ $("m").onchange=e=>{travel(+e.target.value||0);e.target.blur();play(false);};
+ $("seek").oninput=e=>{travel(+e.target.value);if(playing)play(false);};
+ $("seek").onchange=sync;
+ $("speed").onchange=e=>{state.speed=parseFloat(e.target.value);sync();};
+ $("shade").onchange=e=>{if(!bench){state.shadows=e.target.checked;invalidate();sync();}};
+ $("air").onchange=e=>{if(!bench){state.air=e.target.checked;invalidate();sync();}};
+ $("trees").onchange=e=>{if(!bench){state.trees=e.target.checked;invalidate();sync();}};
+ $("habitat").onchange=e=>{
+   if(!bench&&meta.habitat){state.habitat=e.target.checked;modeUI();invalidate();sync();}
+   else e.target.checked=state.habitat;
+ };
+ $("quality").onchange=e=>{if(!bench){state.resolution=+e.target.value;size();sync();}};
+ for(const k of ["height","lateral","fov","split"]){
+   $(k).oninput=e=>{if(!bench){state[k]=+e.target.value;viewUI();invalidate();}};
+   $(k).onchange=sync;
+ }
+ $("link").onclick=async()=>{
+   sync();
+   try{await navigator.clipboard.writeText(location.href);$("link").textContent="Copied";}
+   catch{$("link").textContent="Use address bar";}
+   setTimeout(()=>$("link").textContent="Copy view",1550);
+ };
+ $("wide").onclick=()=>{
+   const expanded=document.body.classList.toggle("expanded");
+   $("wide").textContent=expanded?"Restore":"Expand";size();window.scrollTo(0,0);
+ };
+ function drag(el){
+   let held=null;
+   el.onpointerdown=e=>{
+      if(bench)return;
+      el.setPointerCapture(e.pointerId);
+      held={x:e.clientX,y:e.clientY,yaw:state.yaw,pitch:state.pitch};
+   };
+   el.onpointermove=e=>{
+      if(!held||bench)return;
+      const box=canvas.getBoundingClientRect();
+      if(el===canvas){
+         state.yaw=clamp(held.yaw-(e.clientX-held.x)*state.fov/box.width,-180,180);
+         state.pitch=clamp(held.pitch+(e.clientY-held.y)*state.fov/box.width,-48,38);
+      }else{state.split=clamp(100*(e.clientX-box.left)/box.width,0,100);modeUI();}
+      invalidate();
+   };
+   el.onlostpointercapture=()=>{held=null;sync();};
+ }
+ drag(canvas);drag($("divider"));
+ canvas.addEventListener("wheel",e=>{
+   e.preventDefault();if(bench)return;
+   state.fov=clamp(state.fov+Math.sign(e.deltaY)*3,42,108);viewUI();sync();invalidate();
+ },{passive:false});
+ window.addEventListener("keydown",e=>{
+   if(e.target.matches("input,select,button")||e.metaKey||e.ctrlKey||e.altKey||bench)return;
+   const d=e.shiftKey?25:5;
+   switch(e.code){
+     case "KeyW":case "ArrowUp":travel(state.m+d);break;
+     case "KeyS":case "ArrowDown":travel(state.m-d);break;
+     case "ArrowLeft":case "ArrowRight":state.yaw=clamp(state.yaw+(e.code==="ArrowLeft"?-5:5),-180,180);break;
+     case "Space":$("run").click();break;
+     case "Escape":if(document.body.classList.contains("expanded"))$("wide").click();break;
+     default:return;
+   }
+   e.preventDefault();invalidate();sync();
+ });
+ document.addEventListener("visibilitychange",()=>{if(document.hidden&&playing)play(false);});
+ $("release").textContent="Detailed 4.201 · "+number(meta.parent.total)+" baseline plants"+
+    (meta.proposal?"  /  "+number(meta.proposal.total)+" proposals":"  /  Candidate placements pending")+
+    (meta.habitat?"  /  "+number(meta.habitat.total)+" separate study plants":"")+
+    "  /  "+meta.id;
+ $("legend").textContent="Roots within 35 m of the route in 50 m intervals. Left above, right below, log scale. Green is 4.201. Orange is additional planting. A gap alone doesn’t establish bare ground.";
+ if(meta.habitat)$("legend").textContent+=" The separate thicket study is excluded.";
+ if(meta.ticket==="cb00bb6b2bd5e0e96e00c800b3037e1aa23fdd209b046769dd8cf438ed3c7b50"&&
+   meta.habitat?.sources?.length===1&&meta.habitat.sources[0].sha256==="973f3809d0698a9006ac245be628ae293f81acb0a511fab2fee5d1898d257789"){
+   $("study-note").querySelector("p").textContent="These shrubs and ground cover occupy surveyed habitat where a summit sightline was already blocked by terrain. The check uses the centre of each sightline. All 30,649 tested lake sightlines remain clear. The study is separate from the candidate. Selecting 4.201 or Ground only turns it off.";
+ }
+ graph(meta);viewUI();invalidate();
+ await stable;
+ return {app,meta,state,invalidate,get report(){return report;}};
+}
+export const ready=start().catch(fail);

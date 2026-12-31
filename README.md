@@ -4,6 +4,8 @@
 
 [Explore the 13.60 km stage](https://mikeminneman.com/touge/) · [Try the shoulder experiment](https://mikeminneman.com/touge/shoulder.html) · [Build the public page](docs/SHOWCASE.md)
 
+**Roadside vegetation.** [How the planting tool works](docs/GROWTH.md) covers fitting grass and brush to survey returns, checking views through bends and comparing the same road across revisions. The local [coverage map](http://127.0.0.1:8711/growth-atlas.html) and [driver comparison](http://127.0.0.1:8711/index.html#m/4/growth) require private generated data.
+
 **Have your own LiDAR GeoTIFF?** [Start with the QGIS how-to](docs/GEOTIFF.md). Check the file or make a separate Float32 copy for a terrain importer. Add one traced centreline to preview a timed road in any supported projected metre grid. No Blender, game installation or Japanese survey download is needed for this path. The road export is a prototype with assumed width and level cross-sections.
 
 **Try a real route.** [Rebuild Blackboards on the Isle of Man](docs/BLACKBOARDS.md) from a free 20 m terrain model and an OpenStreetMap guide. The [3D view](http://127.0.0.1:8711/pass.html?project=blackboards&s=5709.52&view=hills) and [elevation comparison](http://127.0.0.1:8711/geotiff.html?project=blackboards) share the same distance along the proposed road.
