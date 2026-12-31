@@ -72,3 +72,36 @@ When a scene extends the draw distance of a selected tree, compare its added sub
 The 135-pose return replay matched all predicted counts. The 330 entries and exits across 126 steps all had the culled crown beyond the frame boundary. The original geometry and the added crowns both moved across the screen quickly at 4,445 m. Check very thin skyline detail at full size as well as in thumbnails.
 
 The first Ridge drive comparison with Daylight covered 20 locations, 11 moving frames each, both scenes. All 440 first and 440 settled repeats and both sets of 40 split checks passed. Median GPU time rose from 5.19 to 6.58 ms in this headless browser sample. The two 95th percentiles were 9.55 and 10.4 ms. These figures exclude initial loading and cannot predict game frame time.
+
+## 31 December matched drives
+
+The route check sampled 72 centres at seven successive frames each. It compared V9 with Ridge drive and, separately, with Moving storm. Each run included 504 camera positions for each side, a second and third read at each position, and both split comparisons at each centre. A new sunrise or afternoon preset needs its own check. This is sparse temporal evidence between the 544 fixed shoulder frames.
+
+| Pass | First repeat mismatches | Settled mismatches | Split mismatches, first and settled | Median GPU time, V9 to trial |
+| --- | ---: | ---: | ---: | ---: |
+| Ridge drive | 0 / 1,008 | 0 / 1,008 | 0 and 0 of 144 | 4.70 to 6.75 ms |
+| Moving storm | 396 / 1,008 | 411 / 1,008 | 37 and 39 of 144 | 4.74 to 7.62 ms |
+
+All the storm differences were on the trial side. None exceeded one 8-bit level. The largest first repeat difference covered 694 pixels. The largest settled difference covered 731. All 883 failed comparisons are retained in the private storm-final receipt. Its command exits nonzero by design. The two 95th percentile trial times were 10.01 and 11.39 ms. These are warm timed draws on this machine. Stream, startup and game costs are separate.
+
+The independent raised-target replay with the same daylight settings found all 1,116 in-view targets through 40 m and 526 beyond 40 through 55 m preserved, with zero losses or gains at both 982 × 552 and 2,150 × 1,209. These checks do not certify collision or visibility in weather.
+
+## July afternoon and low eastern sun
+
+The additional run compares Low east to [July at 16:30 JST](SKY_JULY.md). It follows the current terrain at 90 km/h and 30 frames per second with the weather clock advancing. The 16 centres span 70 to 13,546 timed metres. Each has 11 poses. This samples travel around those points only.
+
+All 352 full-frame and 32 split checks matched initially and after settling. The 176 pairs shared their plant, distance-group and cell counts. Differences in submitted triangles in 19 pairs followed shadow-map redraws. Low east alone refreshed in 14, July alone in five. For that reason the measured GPU medians of 6.63 and 4.90 ms cannot be interpreted as the cost of changing the sun.
+
+Of 160 successive steps, 68 triggered at least one local review flag. The largest three occurred near 8,966.67, 3,967.50 and 551.67 m. Motion was stronger on the Low east side of the saved miniatures at all three. Neither a jump nor a reversal was unique to July. The common jump at 996.67 m coincided with a 1.13° turn of the camera in one step. The switch at 3,432.5 m changed 123 distance assignments in both views. An independent calculation of direct cloud attenuation found a maximum July step of 0.00076. Inspect the bends at normal speed before deciding whether to enable camera smoothing. Shadow and distant shape changes can still be visible between sampled positions.
+
+```powershell
+node scripts/sky_motion.mjs --name july-drive --base 'scene=sunset' --candidate 'scene=july' --at 70,330,550,810,1000,3430,3970,4400,4800,6840,7497,8970,9331,11450,11940,13546 --frames 11 --fps 30 --speed 90 --phase 7 --advance --settled
+```
+
+### Smoother turns
+
+Repeat the July command with a fresh name and the two inputs `'scene=sunset&damped=1'` and `'scene=july&damped=1'`. [Try the same bend near 7.5 km](http://127.0.0.1:8711/growth.html?scene=july&m=7480&speed=90&damped=1&phase=7). Toggle **Smooth camera turns** to compare.
+
+All recorded eye coordinates matched their originals. The greatest correction to the heading was 0.329°. Peak absolute second difference in heading decreased in all 16 clips. Across the 144 three-frame windows, the maximum fell from 0.421° to 0.336° and the 95th percentile from 0.237° to 0.234°. At the 7,497 m bend the peak fell from 0.421° to 0.306°.
+
+The 352 full frames and 32 split checks again repeated exactly on both passes. Camera curvature flags fell from three to one. The shared jump near 997 m remained and the comparison between lighting treatments had another jump flag one frame later. Both runs retained 68 local effect flags. The improvement in the sharpest turns supports keeping smoothing available. It remains optional for matching recorded bearings.

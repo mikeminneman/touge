@@ -8,6 +8,8 @@ vec3 skyCloud(vec3 original,vec3 direction,int mode){
   float u=dot(d.xy,d.xy)>1.e-10?atan(d.x,d.y)*.159154943092:0.;
   float v=asin(clamp(d.z,0.,1.))*.636619772368;
   vec4 cloud=textureLod(cloudMap,vec2(u,v),0.);
+  // July stores illumination and the original coverage as a two-channel map.
+  if(mode==3){cloud=cloud.rrrg;mode=2;}
   float a=cloud.a;
   float l=mode==2?cloud.b:(mode==1?cloud.g:cloud.r);
   l=clamp(l/max(.004,a),0.,1.);

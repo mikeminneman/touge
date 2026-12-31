@@ -37,7 +37,7 @@ test("Clip protects a reference half and forbids sampling a partial frame",()=>{
 
 // A strict state machine instead of an emulated rasterizer. The actual
 // projection and coverage were exercised separately in WebGL 2 on the laptop.
-function mock({depth=24,stencil=8,complete=true,fade}={}){
+function mock({depth=24,stencil=8,complete=true,fade,edges=false}={}){
   const active=new Set(["DEPTH_TEST","BLEND"]),bindings=new Map([[0,10],[1,11],[2,12]]);
   const parameters={CURRENT_PROGRAM:21,VERTEX_ARRAY_BINDING:22,ACTIVE_TEXTURE:9,
     DEPTH_WRITEMASK:true,DEPTH_FUNC:"GEQUAL",READ_FRAMEBUFFER_BINDING:null,
@@ -53,7 +53,7 @@ function mock({depth=24,stencil=8,complete=true,fade}={}){
     FRAMEBUFFER_COMPLETE:0,DEPTH_BUFFER_BIT:256,NEAREST:9728,
     isContextLost:()=>false,isEnabled:x=>active.has(x),
     enable:x=>active.add(x),disable:x=>active.delete(x),
-    FUNC_ADD:0,CONSTANT_ALPHA:1,ONE_MINUS_CONSTANT_ALPHA:2,ZERO:3,ONE:4,
+    FUNC_ADD:0,ONE_MINUS_SRC_ALPHA:5,CONSTANT_ALPHA:1,ONE_MINUS_CONSTANT_ALPHA:2,ZERO:3,ONE:4,
     blendColor:(...rgba)=>parameters.BLEND_COLOR=rgba,
     blendEquationSeparate:(x,y)=>{parameters.BLEND_EQUATION_RGB=x;parameters.BLEND_EQUATION_ALPHA=y;},
     blendFuncSeparate:(x,y,z,w)=>{
@@ -82,8 +82,12 @@ function mock({depth=24,stencil=8,complete=true,fade}={}){
       assert.equal(parameters.DRAW_FRAMEBUFFER_BINDING,null);
       assert.equal(parameters.DEPTH_WRITEMASK,false);
       assert.equal(parameters.DEPTH_FUNC,"EQUAL");
-      assert.equal(active.has("BLEND"),fade!==undefined);
-      if(fade!==undefined){
+      assert.equal(active.has("BLEND"),edges||fade!==undefined);
+      if(edges){
+        assert.deepEqual([parameters.BLEND_SRC_RGB,parameters.BLEND_DST_RGB,
+          parameters.BLEND_SRC_ALPHA,parameters.BLEND_DST_ALPHA],[4,5,3,4]);
+        assert.deepEqual([parameters.BLEND_EQUATION_RGB,parameters.BLEND_EQUATION_ALPHA],[0,0]);
+      }else if(fade!==undefined){
         assert.deepEqual(parameters.BLEND_COLOR,[0,0,0,fade]);
         assert.deepEqual([parameters.BLEND_SRC_RGB,parameters.BLEND_DST_RGB,
           parameters.BLEND_SRC_ALPHA,parameters.BLEND_DST_ALPHA],[1,2,3,4]);
@@ -167,4 +171,36 @@ test("a borrowed shelter uses unit two only inside the wet trace and survives in
   assert.throws(()=>mirror.draw(view,[tile],{},options),/wet draw failure/);
   assert.equal(gl.state(),before);
   mirror.dispose();
+});
+
+test("The signed reflection change preserves sample coverage and restores the blend state",()=>{
+  for(const strength of [.035,.82])for(const enabled of [false,true]){
+    const gl=mock({edges:true}),mirror=createMirror(gl);
+    if(!enabled)gl.disable(gl.BLEND);
+    const before=gl.state(),report={calls:0,triangles:0};
+    mirror.draw(view,[tile],report,{strength,edges:true});
+    assert.equal(gl.calls.draws,2);
+    assert.equal(gl.state(),before);
+    gl.drawElements=()=>{throw Error("interrupted");};
+    assert.throws(()=>mirror.draw(view,[tile],report,{strength,edges:true}),/interrupted/);
+    assert.equal(gl.state(),before);
+    mirror.dispose();
+  }
+});
+
+test("Opposite sign channels remain representable at zero and full strength",()=>{
+  for(const fade of [0,.5,1])for(const base of [[0,1,0],[.05,.49,.25],[.99,.1,.25]]){
+    for(const goal of [[0,0,0],[1,1,1],[.1,.67,.5],[1,.06,.3],base]){
+      const delta=goal.map((v,j)=>v-base[j]);
+      const weight=Math.max(0,...delta.map((v,j)=>-v/Math.max(base[j],1/255)));
+      assert.ok(weight>=0&&weight<=1);
+      for(let j=0;j<3;j++){
+        const src=Math.max(0,delta[j]+weight*base[j])*fade;
+        assert.ok(src>=0&&src<=1);
+        const result=src+(1-weight*fade)*base[j];
+        assert.ok(Math.abs(result-(base[j]+fade*delta[j]))<1e-10);
+        if(base===goal)assert.equal(weight,0);
+      }
+    }
+  }
 });

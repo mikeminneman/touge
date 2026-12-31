@@ -5,12 +5,12 @@ export const baseline="mode=after&air=1&trees=1&woods=1&fields=1&paving=1&ridge=
 const settings={
   mode:["after","before","bare"],habitat:["off","thickets"],shade:["1","0"],
   trees:["1","0"],air:["1","0"],woods:["1","0"],fields:["1","0"],paving:["1","0"],
-  ridge:["1","0"],botany:["1","0"],sun:["overhead","low"],ref:["v9","base"],
+  ridge:["1","0"],botany:["1","0"],sun:["overhead","low","july"],ref:["v9","base"],
   leaf:["1","0"],distance:["1","0"],bamboo:["1","0"],broad:["1","0"],edge:["1","0"],
   verge:["1","0"],blades:["1","0"],water:["1","0"],lake:["1","0"],wetGrain:["1","0"],impacts:["1","0"],clouds:["1","0"],horizon:["1","0"],
   bank:["1","0"],shelf:["1","0"],weather:["damp","mist","shower"],sectors:["1","0"],
   cutface:["1","0"],mirror:["1","0"],foliage:["1","0"],tips:["1","0"],grain:["1","0"],
-  flank:["1","0"],asphalt:["1","0"],rain:["1","0"],horizon2:["1","0"],horizon3:["1","0"],horizon4:["1","0"],horizonCache:["1","0"],branchcut:["1","0"],ink:["1","0"],rim:["1","0"],sprays:["1","0"],ridgeHedge:["1","0"],meadow:["1","0"],meadowSoft:["1","0"],hollow:["1","0"],wire:["1","0"],shoulder2:["1","0"],shoulder:["1","0"],landmark:["1","0"],footing:["1","0"],threshold:["1","0"],glass:["1","0"],gain:["1","0"],brush:["1","0"],soilface:["1","0"],autumnVista:["1","0"],autumnZones:["1","0"],autumn:["1","0"],atlasEdges:["1","0"],cardEdges:["1","0"],wetAprons:["1","0"],second:["1","0"],stand:["1","0"],runoff:["1","0"],mikuni:["1","0"],mikuniChip:["1","0"],
+  flank:["1","0"],asphalt:["1","0"],rain:["1","0"],horizon2:["1","0"],horizon3:["1","0"],horizon4:["1","0"],horizonCache:["1","0"],filmEdges:["1","0"],matGap:["1","0"],cast:["1","0"],course:["1","0"],branchcut:["1","0"],ink:["1","0"],rim:["1","0"],sprays:["1","0"],ridgeHedge:["1","0"],meadow:["1","0"],meadowSoft:["1","0"],hollow:["1","0"],wire:["1","0"],shoulder2:["1","0"],shoulder:["1","0"],landmark:["1","0"],footing:["1","0"],threshold:["1","0"],glass:["1","0"],gain:["1","0"],brush:["1","0"],soilface:["1","0"],autumnVista:["1","0"],autumnZones:["1","0"],autumn:["1","0"],atlasEdges:["1","0"],cardEdges:["1","0"],wetAprons:["1","0"],second:["1","0"],stand:["1","0"],runoff:["1","0"],mikuni:["1","0"],mikuniChip:["1","0"],
   hakone:["1","0"],plinth:["1","0"],toe:["1","0"],relief:["1","0"],litter:["1","0"],stone:["1","0"],rubble:["1","0"],ledge:["1","0"],terrace:["1","0"],returnTrees:["1","0"],crest:["1","0"],round:["1","0"],aggregate:["1","0"],small:["1","0"],
   cloudDome:["0","1"],cloudLight:["0","1"],soil:["0","1"],radiance:["0","1"],trim:["0","1"],damped:["0","1"],roll:["0","1"],taper:["0","1"],canopy:["0","1"],canopyFine:["0","1"],reliefFine:["0","1"],reliefJoin:["0","1"],reliefEdge:["0","1"],litterFine:["0","1"],feather:["0","1","2"],cover:["0","1","2"],tufts:["1","0"],fineTufts:["1","0"],understory:["1","0"],wetTips:["1","0"],cycle:["1","0"],front:["1","0"],veil:["1","0"],valley:["1","0"]
 };

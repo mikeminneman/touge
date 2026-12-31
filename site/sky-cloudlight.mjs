@@ -30,7 +30,7 @@ export function cloudField(rgba){
     const a=mix(mix(alpha[p+l],alpha[p+h],u-i),mix(alpha[q+l],alpha[q+h],u-i),v-j)/255;
     return mix(a,smooth(.07,.96,a),.52)*smooth(.083,.248,elevation);
   }
-  return {sample,bytes:alpha.byteLength};
+  return {sample,bytes:alpha.byteLength,copyAlpha:()=>alpha.slice()};
 }
 
 // Low-pass the aperture before sampling the coarser receiver grid. The centre

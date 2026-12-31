@@ -28,7 +28,7 @@ The sweep produces 1,088 local JPEGs and a report under `.work/skyline/lab/sweep
 ## Which switches to use
 
 * **V9** keeps the same root records on both halves. **Detailed** compares against the older scene. Select **Candidate** for timing a single scene.
-* [Sun angle](SKY_SHADOW.md), [wind](SKY_WIND.md) and leaf lighting operate independently. Pause wind before copying a link to repeat a moment. The three sun directions are studies, not an ephemeris.
+* [Sun angle](SKY_SHADOW.md), [wind](SKY_WIND.md) and leaf lighting operate independently. Copy view records the clock and opens the link paused. The [July afternoon](SKY_JULY.md) direction uses the project date and location. The other light settings remain illustrative.
 * The [staggered bamboo](SKY_BAMBOO.md) changes 51,530 profiles when the optional layer is included. It retains 829 original shapes at sightline-sensitive locations. The final road and raised target comparisons match the control at both tested widths. The thicket option still has its own pre-existing longer-range holds.
 * The [ground trial](SKY_VERGE.md) leaves the Nagao hollow and approach untreated. Much more texture is visible at Hakone. The small grass blade experiment only draws on existing near mats. Its first pass is subtle, with substantial near geometry cost.
 * [Hills and lake](SKY_DISTANCE.md) separate the ridges and add a wind pattern to the water. [Summer clouds](SKY_CLOUD.md) use one baked field with three illumination channels. Across seven camera positions and three sun settings the lower half of every frame was unchanged by the cloud switch.

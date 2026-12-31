@@ -8,7 +8,7 @@ import {cloudy} from "./sky-atmosphere.mjs";
 import {directional} from "./sky-shadow.mjs";
 
 test("radiance uses the same incoming direction as the shadow pass",()=>{
-  for(const mode of ["","overhead","low"]){
+  for(const mode of ["","overhead","low","july"]){
     const sun=sunVector(mode);
     assert.ok(Math.abs(Math.hypot(...sun)-1)<1e-12);
     if(mode)assert.deepEqual(sun,solarFrame([217,-8200,51],mode).basis.slice(6));
@@ -19,7 +19,7 @@ test("radiance uses the same incoming direction as the shadow pass",()=>{
 });
 
 test("direct sky integration converges with no orientation seam at zenith",()=>{
-  for(const mode of ["","overhead","low"]){
+  for(const mode of ["","overhead","low","july"]){
     const {pixels,width,height}=skyTable(mode);
     assert.deepEqual([width,height,pixels.length],[128,160,81920]);
     const fine=skyTable(mode,108).pixels;

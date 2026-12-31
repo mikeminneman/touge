@@ -22,6 +22,7 @@ uniform vec2 focal;
 uniform sampler2D photo,rangeMap;
 uniform bool ranges;
 uniform float strength;
+uniform float edgeFade;
 out vec4 frag;
 ${noise}
 ${runoffGLSL}
@@ -135,7 +136,18 @@ void main(){
   factor*=hit.z*(1.-smoothstep(59.,102.,dist))*smoothstep(2.,15.,span);
   vec3 base=texelFetch(photo,ivec2(gl_FragCoord.xy),0).rgb;
   vec3 reference=mix(base,vec3(.55,.60,.64),.25+.39*f);
-  frag=vec4(base+factor*(c-reference),1.);
+  vec3 result=base+factor*(c-reference);
+  if(edgeFade<0.){
+    frag=vec4(result,1.);
+  }else{
+    // Only road samples pass the depth test. Writing a resolved photo here
+    // would count the adjacent stripe again. Apply the change to each
+    // destination sample, using minimum opacity for a negative component.
+    vec3 delta=clamp(result,0.,1.)-base;
+    vec3 need=-delta/max(base,vec3(1./255.));
+    float alpha=clamp(max(need.r,max(need.g,need.b)),0.,1.);
+    frag=vec4(max(delta+alpha*base,vec3(0.)),alpha)*edgeFade;
+  }
 }`;
 
 export function mirrorRanges(tile,view){
@@ -197,7 +209,7 @@ export function createMirror(gl){
     }
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
   }
-  function draw(view,tiles,report,{strength=0,depth=true,runoff=false,wetGrain=false,impact=null}={}){
+  function draw(view,tiles,report,{strength=0,depth=true,runoff=false,wetGrain=false,edges=false,impact=null}={}){
     report.mirror=false;
     report.mirrorTriangles=report.mirrorCalls=0;
     report.mirrorBytes=bytes();
@@ -223,7 +235,7 @@ export function createMirror(gl){
     // snapshot differs from individual MSAA samples along road boundaries.
     // Blend back to the destination samples as the film disappears.
     const fade=strength<.10?strength/.10:1;
-    const blendState=fade<1?[
+    const blendState=edges||fade<1?[
       gl.getParameter(gl.BLEND_COLOR),
       gl.getParameter(gl.BLEND_SRC_RGB),gl.getParameter(gl.BLEND_DST_RGB),
       gl.getParameter(gl.BLEND_SRC_ALPHA),gl.getParameter(gl.BLEND_DST_ALPHA),
@@ -236,7 +248,7 @@ export function createMirror(gl){
     try{
       if(!program){
         program=compileScene(gl,vertex,wetGrainMirror(fragment));
-        const names="eye forward right up focal photo rangeMap ranges strength runoffStudy wetGrain impactLive impactMap impactCentre impactDrift";
+        const names="eye forward right up focal photo rangeMap ranges strength edgeFade runoffStudy wetGrain impactLive impactMap impactCentre impactDrift";
         u=Object.fromEntries(names.split(" ").map(k=>[k,gl.getUniformLocation(program,k)]));
         gl.uniform1i(u.photo,0);
         gl.uniform1i(u.rangeMap,1);
@@ -256,6 +268,7 @@ export function createMirror(gl){
       for(const k of ["eye","forward","right","up"])gl.uniform3fv(u[k],view[k]);
       gl.uniform2f(u.focal,1/view.tx,1/view.ty);
       gl.uniform1f(u.strength,strength);
+      gl.uniform1f(u.edgeFade,edges?fade*fade*(3-2*fade):-1);
       gl.uniform1i(u.runoffStudy,+!!runoff);
       gl.uniform1i(u.wetGrain,+!!wetGrain);
       gl.uniform1i(u.impactLive,+!!impact);
@@ -274,8 +287,11 @@ export function createMirror(gl){
       if(blendState){
         gl.enable(gl.BLEND);
         gl.blendEquationSeparate(gl.FUNC_ADD,gl.FUNC_ADD);
-        gl.blendColor(0,0,0,fade*fade*(3-2*fade));
-        gl.blendFuncSeparate(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA,gl.ZERO,gl.ONE);
+        if(edges)gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
+        else{
+          gl.blendColor(0,0,0,fade*fade*(3-2*fade));
+          gl.blendFuncSeparate(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA,gl.ZERO,gl.ONE);
+        }
       }else if(blend)gl.disable(gl.BLEND);
       for(const [array,ranges] of visibleParts){
         gl.bindVertexArray(array);

@@ -75,6 +75,8 @@ export function viewState(query,hasStudy,hasHabitat=false){
     botany:hasStudy&&q.get("botany")==="1",
     ref:hasStudy&&q.get("ref")==="v9"?"v9":"base",
     leaf:hasStudy&&q.get("leaf")==="1",
+    matGap:hasStudy&&q.get("matGap")==="1",
+    cast:hasStudy&&q.get("cast")==="1"&&q.get("distance")==="1"&&q.get("cloudDome")==="1",
     distance:hasStudy&&q.get("distance")==="1",
     water:hasStudy&&q.get("water")==="1",
     lake:hasStudy&&q.get("water")==="1"&&q.get("lake")==="1",
@@ -105,6 +107,7 @@ export function viewState(query,hasStudy,hasHabitat=false){
     sectors:hasStudy&&(q.get("sectors")==="1"||q.get("hakone")==="1"),
     hakone:hasStudy&&q.get("hakone")==="1",
     crest:hasStudy&&q.get("crest")==="1",
+    course:hasStudy&&q.get("asphalt")==="1"&&q.get("course")==="1",
     ink:hasStudy&&q.get("ink")==="1",
     rim:hasStudy&&q.get("rim")==="1",
     returnTrees:hasStudy&&q.get("returnTrees")==="1",
@@ -145,6 +148,7 @@ export function viewState(query,hasStudy,hasHabitat=false){
     wetAprons:hasStudy&&q.get("wetAprons")==="1",
     runoff:hasStudy&&q.get("runoff")==="1",
     impacts:hasStudy&&q.get("impacts")==="1"&&q.get("mirror")==="1"&&q.get("rain")==="1"&&q.get("weather")==="shower",
+    filmEdges:hasStudy&&q.get("mirror")==="1"&&q.get("filmEdges")==="1",
     mirror:hasStudy&&q.get("mirror")==="1",
     rain:hasStudy&&q.get("rain")==="1"&&q.get("weather")==="shower",
     cycle:hasStudy&&q.get("cycle")==="1"&&q.get("weather")==="shower",
@@ -159,7 +163,7 @@ export function viewState(query,hasStudy,hasHabitat=false){
     sprays:hasStudy&&q.get("sprays")==="1",
     ridgeHedge:hasStudy&&q.get("sprays")!=="1"&&q.get("ridgeHedge")==="1",
     edge:hasStudy&&q.get("sprays")!=="1"&&q.get("edge")==="1"&&q.get("ridgeHedge")!=="1",
-    sun:hasStudy&&["overhead","low"].includes(q.get("sun"))?q.get("sun"):"",
+    sun:hasStudy&&["overhead","low","july"].includes(q.get("sun"))?q.get("sun"):"",
     wind:hasStudy?num("wind",0,0,1):0,phase:num("phase",0,0,64),
     animate:hasStudy&&!q.has("phase")&&(num("wind",0,0,1)>0||((q.get("rain")==="1"||q.get("cycle")==="1")&&q.get("weather")==="shower")),
     habitat:hasHabitat&&q.get("habitat")==="thickets"&&!["before","bare"].includes(wanted),
@@ -171,6 +175,11 @@ export function viewState(query,hasStudy,hasHabitat=false){
     small:hasStudy&&q.get("small")==="1",
     aggregate:hasStudy&&q.get("aggregate")==="1",
     shadows:q.get("shade")!=="0",resolution:num("width",1440,720,2560)};
+}
+// Clock time is omitted from live navigation. A shared snapshot needs
+// an explicit phase, even if the weather loop happens to be at zero.
+export function snapshotURL(state){
+  return viewURL({...state,animate:false});
 }
 export function viewURL(state){
   const q=new URLSearchParams();
@@ -189,6 +198,8 @@ export function viewURL(state){
   if(state.botany)q.set("botany","1");
   if(state.ref==="v9")q.set("ref","v9");
   if(state.leaf)q.set("leaf","1");
+  if(state.matGap)q.set("matGap","1");
+  if(state.cast&&state.distance&&state.cloudDome&&state.clouds&&state.cloudLight)q.set("cast","1");
   if(state.distance)q.set("distance","1");
   if(state.water)q.set("water","1");
   if(state.water&&state.lake)q.set("lake","1");
@@ -220,6 +231,7 @@ export function viewURL(state){
   if(state.sectors)q.set("sectors","1");
   if(state.hakone)q.set("hakone","1");
   if(state.crest)q.set("crest","1");
+  if(state.course&&state.asphalt)q.set("course","1");
   if(state.ink)q.set("ink","1");
   if(state.rim)q.set("rim","1");
   if(state.returnTrees)q.set("returnTrees","1");
@@ -262,6 +274,7 @@ export function viewURL(state){
   if(state.meadow)q.set("meadow","1");
   if(state.meadow&&state.meadowSoft)q.set("meadowSoft","1");
   if(state.valley&&state.weather==="mist")q.set("valley","1");
+  if(state.mirror&&state.filmEdges)q.set("filmEdges","1");
   if(state.mirror)q.set("mirror","1");
   if(state.mirror&&state.impacts&&state.rain&&state.weather==="shower")q.set("impacts","1");
   if(state.rain&&state.weather==="shower")q.set("rain","1");

@@ -2,7 +2,9 @@
 // owns the complete local scene. The left-hand map remains untouched.
 const span=120, depth=256, block=64;
 const degrees=Math.PI/180;
-const presets=new Map([["overhead",[150,68]],["low",[110,26]]]);
+const presets=new Map([["overhead",[150,68]],["low",[110,26]],
+  // Skyline, 15 July 2025 at 16:30 JST. Grid north, geometric solar centre.
+  ["july",[277.2058446741921,28.135192531766926]]]);
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 
 // Clockwise azimuth from north, elevation above the horizon. Fixed axes
@@ -84,6 +86,7 @@ float sunVisible(vec3 p,vec3 normal,float d,bool card){
 `;
 
 const ground=`
+ vec3 surfaceGain=vec3(1.);
  if(solarTrial()&&slot!=21){
    // The preview works in display RGB. Keep an ambient sky contribution
    // even when the complete disk is occluded. Preserve distant material
@@ -94,6 +97,7 @@ const ground=`
    vec3 gain=skyLight+beam*(max(0.,direct)*shade);
    if(slot==38||slot==15)gain=mix(vec3(.997,1.,1.012),gain,.48);
    else if(slot>=16)gain=mix(vec3(1.),gain,.78);
+   surfaceGain=gain;
    rgb*=gain;
  }else `;
 
@@ -170,6 +174,10 @@ export function directional(vertex,fragment,kind,ownLeaf=true){
     fragment=insert(fragment,"visibility(xyz+norm*.058,xyz-eye)",
       "solarTrial()?sunVisible(xyz,norm,dist,false):");
     fragment=insert(fragment,"rgb*=brightness*mix(vec3(.58,.67,.78),vec3(1.),shade);",ground);
+    // Reconstructed paint and asphalt must use the same incident light
+    // as the adjacent road when the wet material mixes them again.
+    if(fragment.includes("inkAmount"))fragment=insert(fragment,
+      "inkGrey=weatherLight(", "if(solarTrial())illumination=surfaceGain;\n     ");
   }else{
     fragment=insert(fragment,"if(leaf.a<(sward?.1:natural?.29:.46))discard;",alphaTest);
     fragment=insert(fragment,"visibility(xyz+lightAxis*.095,v)",

@@ -2,6 +2,14 @@
 
 The [local gallery](http://127.0.0.1:8711/sky-review.html) compares the same driving position on both shoulders. Drag the divider across the image or use the comparison button to see a whole frame. The route strip has a left row above a right row. Left and right arrows step 50 m. Up and down switch shoulders. The location, side and comparison survive a page reload.
 
+## Current paired sweep
+
+[Dry vs storm at 4.4 km](http://127.0.0.1:8711/sky-review.html?pass=latest#4400-R) shows Ridge drive and Moving storm at the same station. Choose [V9 vs dry](http://127.0.0.1:8711/sky-review.html?pass=ridge#8340-L) or [V9 vs storm](http://127.0.0.1:8711/sky-review.html?pass=rainy#11450-L) for the respective original view. The earlier [weather comparison](http://127.0.0.1:8711/sky-review.html?pass=weather#11450-L) keeps its original settings.
+
+The [capture ledger](SKY_PAIR.md) covers all 544 positions. It records a second storm exposure for both halves at 1,300 m right. The archive control there differed in one 8 × 8 block on the first pass. At that camera the two storm images matched exactly. All selected V9 images match the historical control files. The gallery remains usable with the original captures alone. When the ledger names a repeat, the loader requires one canonical camera, a distinct repeat run, the original run identity, a changed control and both selected image hashes. A malformed record leaves the earlier comparisons available.
+
+Use **Explore July at 16:30 JST in 3D** on a current pair to inspect the bend under the [afternoon sun](SKY_JULY.md). That link carries the timed position, shoulder angle, pitch, eye height, lateral offset, 94° field of view and seven-second daylight phase into the live scene. The July rendering is separate from the two archived renders.
+
 ## Choosing a comparison
 
 Each optional button appears only after its full sweep is available. Every pass has its own V9 reference at the same camera. This lets a wet road, the sky and the slope beyond a bend change together without mixing captures from different sessions.

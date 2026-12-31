@@ -24,6 +24,65 @@ export const snapshots=Object.freeze({
   tour:tourBase+"&wind=0.25&width=982&phase=7",
   storm:tourBase+"&weather=shower&front=1&veil=1&cycle=1&rain=1&mirror=1&runoff=1&wetAprons=1&wind=0.65&width=982&phase=10"
 });
+// Frozen alongside the earlier captures. A later change to a live preset
+// must never relabel an archived image or change its linked camera.
+const addedPath=root+"sky-pair/";
+const currentBase=tourBase+"&landmark=1&gain=1&glass=1&lake=1&soilface=1&rim=1&brush=1&threshold=1&footing=1&ink=1&cast=1&course=1";
+export const latestSettings=Object.freeze({
+  ridge:currentBase+"&wind=0.25&width=982&phase=7",
+  rainy:currentBase+"&weather=shower&front=1&veil=1&cycle=1&rain=1&mirror=1&runoff=1&wetAprons=1&wetGrain=1&impacts=1&filmEdges=1&wind=0.65&width=982&phase=10"
+});
+export const earlierPin="9b061f426e0ecbdfaf3021e65abc88f183a1f3715f4ea7fa27c8350176db73f6";
+const combined=["latest","ridge","rainy"];
+const pairNames={ridge:"tour",rainy:"storm"};
+const isWeather=mode=>mode==="latest"||mode==="weather";
+const receiptHashes=["primary","fallback","primaryControl","fallbackControl","primaryCandidate","fallbackCandidate"];
+const isDigest=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
+function checkRerun(index,rows){
+  if(!Object.hasOwn(index,"rerun"))return;
+  const r=index.rerun;
+  if(!r||typeof r!=="object"||Array.isArray(r)||Object.keys(r).length!==receiptHashes.length+1||
+     !Object.hasOwn(r,"file")||!receiptHashes.every(k=>Object.hasOwn(r,k)&&isDigest(r[k]))||
+     r.primary!==index.runs.rainy||Object.values(index.runs).includes(r.fallback)||
+     r.primaryControl===r.fallbackControl)throw Error("Invalid rerun receipt");
+  // The primary candidate is recorded for audit. Only the repeated pair
+  // is selected for this camera, so check both of its image digests.
+  const matches=rows.filter(row=>r.file===row.m+"-"+row.side+".jpg");
+  if(matches.length!==1||matches[0].storm.images[0]!=="v9/"+r.fallbackControl+".jpg"||
+     matches[0].rainy.images[0]!==matches[0].storm.images[0]||
+     matches[0].rainy.images[1]!=="lab/"+r.fallbackCandidate+".jpg")
+    throw Error("Unmatched rerun camera or images");
+}
+export function addPairs(rows,index,hash){
+  if(hash!==earlierPin||index.parent!==hash||index.schema!==1||
+     index.control!=="fb16ee2a6eb64389104ea90506624cf9659ac975854082bb333393a409a9ed03"||
+     !matchedWeather(rows)||index.rows?.length!==544||
+     Object.keys(index.runs||{}).sort().join()!=="rainy,ridge")
+    throw Error("Unmatched gallery");
+  for(const [key,query] of Object.entries(latestSettings)){
+    if(index[key+"Query"]!==query||!isDigest(index.runs[key]))
+      throw Error("Unexpected gallery settings");
+  }
+  const joined=rows.map((row,i)=>{
+    const next=index.rows[i];
+    if(row.side!==next.side||row.m!==next.m)throw Error("Changed camera");
+    for(const [key,ref] of Object.entries(pairNames)){
+      const a=next[key],b=row[ref];
+      if(!validPair(a?.images)||a.images[0]!==b.images[0]||
+         a.changed!==(a.images[0].slice(3)!==a.images[1].slice(4))||
+         !["count","crests","extended"].every(k=>a[k]===b[k]))
+        throw Error("Changed planting or unmatched control");
+    }
+    return {...row,ridge:next.ridge,rainy:next.rainy};
+  });
+  checkRerun(index,joined);
+  return joined;
+}
+export function photos(row,mode){
+  if(mode==="latest")return [row.ridge.images[1],row.rainy.images[1]];
+  if(mode==="weather")return [row.tour.images[1],row.storm.images[1]];
+  return (row[mode]||row).images;
+}
 const modern=["tour","storm"];
 const options={
   drive:["Daylight"],
@@ -76,15 +135,17 @@ export function matchedWeather(rows){
     ["count","crests","extended"].every(k=>a[k]===b[k]));
 }
 export function comparison(rows,requested){
+  if(combined.includes(requested)&&rows[0]?.ridge&&rows[0]?.rainy)return requested;
   if(requested==="weather"&&matchedWeather(rows))return "weather";
   return followups.includes(requested)&&rows[0]?.[requested]?requested:"trial";
 }
 export function explore(mode,m,side){
-  const weather=mode==="weather";
-  if(weather)mode="storm";
-  const query=new URLSearchParams(snapshots[mode]||
+  const weather=isWeather(mode);
+  if(weather)mode=mode==="latest"?"rainy":"storm";
+  const afternoon=mode==="july";
+  const query=new URLSearchParams(afternoon?"scene=july&phase=7":latestSettings[mode]||snapshots[mode]||
     "ref=v9&woods=1&fields=1&paving=1&"+options[mode][1]);
-  query.set("mode",weather?"after":"split");
+  query.set("mode",weather||afternoon?"after":"split");
   query.set("m",m);
   query.set("yaw",side==="R"?31:-31);
   query.set("pitch",-7);
@@ -94,6 +155,8 @@ export function explore(mode,m,side){
   return "growth.html?"+query;
 }
 export function metric(mode,alt){
+  if(mode==="latest")return "Ridge drive at 7 s and Moving storm at 10 s. Drag to see the changing light, rain and road reflections at this position.";
+  if(mode==="ridge"||mode==="rainy")return (mode==="ridge"?"Ridge drive at 7 s":"Moving storm at 10 s")+" with "+alt.count.toLocaleString("en-US")+" extra plants submitted for drawing.";
   if(mode==="weather")return "Daylight at 7 s and a passing storm at 10 s. The rain reaches different sections at different times. Both views use the same camera and planting.";
   if(!alt)return "High sun, broader hedges, light through leaves and revised water and hills.";
   const equal=alt.changed?"":" The two images are identical.";
@@ -167,7 +230,7 @@ function render(rows,atlas){
   const controls=[...document.querySelectorAll("[data-mode]")];
   for(const b of controls){
     const name=b.dataset.mode;
-    b.hidden=name==="weather"?!matchedWeather(rows):name!=="trial"&&!rows[0][name];
+    b.hidden=combined.includes(name)?!rows[0].ridge:name==="weather"?!matchedWeather(rows):name!=="trial"&&!rows[0][name];
     b.onclick=()=>{mode=name;go(current,true)};
   }
   const checked=rows.filter(r=>r.review).length;
@@ -187,15 +250,15 @@ function render(rows,atlas){
     current=index;
     const ticket=++token;
     const {m,side,section,review:r}=rows[index];
-    const weather=mode==="weather";
-    const alt=rows[index][weather?"storm":mode];
-    const captures=row=>weather?[row.tour.images[1],row.storm.images[1]]:(row[mode]||row).images;
-    const images=captures(rows[index]);
+    const weather=isWeather(mode),latest=combined.includes(mode);
+    const alt=rows[index][weather?(latest?"rainy":"storm"):mode];
+    const folder=latest?addedPath:path;
+    const images=photos(rows[index],mode);
     for(const b of controls)b.setAttribute("aria-pressed",b.dataset.mode===mode);
     const change=findChange(rows,index,mode);
     $("changed").hidden=change===null;$("changed").onclick=()=>go(change);
     $("stamp-left").textContent=weather?"Dry":"V9";
-    $("stamp-right").textContent=weather?"Storm":options[mode][0];
+    $("stamp-right").textContent=weather?"Storm":mode==="ridge"?"Ridge drive":mode==="rainy"?"Moving storm":options[mode][0];
     $("split").setAttribute("aria-label",weather?"Reveal more daylight":"Reveal more of the original scene");
     reveal(+$("split").value);
     $("metric").textContent=metric(mode,alt);
@@ -211,9 +274,11 @@ function render(rows,atlas){
     $("note").textContent=r?.note||"Both frames are ready. The section review is still in progress.";
     $("action").textContent=r?.action||"";
     $("dry").hidden=!weather;
-    if(weather)$("dry").href=explore("tour",m,side).replace("mode=split","mode=after");
+    if(weather)$("dry").href=explore(latest?"ridge":"tour",m,side).replace("mode=split","mode=after");
     $("drive").textContent=weather?"Explore the storm in 3D ↗":"Explore this view in 3D ↗";
     $("drive").href=explore(mode,m,side);
+    $("afternoon").hidden=!latest;
+    if(latest)$("afternoon").href=explore("july",m,side);
     $("audit").href="growth-atlas.html#"+m/50+"-"+index%2+"-0-0-1";
     const issue=nextIssue(rows,index);
     $("flag").hidden=issue===null;$("flag").onclick=()=>go(issue);
@@ -221,14 +286,14 @@ function render(rows,atlas){
     $("busy").hidden=false;$("busy").textContent="Loading the matching pair…";
     try{
       const pair=await Promise.all(images.map(async name=>{
-        const img=new Image();img.src=path+name;await img.decode();
+        const img=new Image();img.src=folder+name;await img.decode();
         if(img.naturalWidth!==982||img.naturalHeight!==552)throw Error("Unmatched size");
         return img;
       }));
       if(ticket!==token)return;
       pair.forEach((img,i)=>{const old=$(i?"trial":"base");img.id=old.id;img.alt=$(i?"stamp-right":"stamp-left").textContent+" at "+m+" metres, "+side;img.draggable=false;old.replaceWith(img)});
       $("busy").hidden=true;
-      if(rows[index+2])for(const name of captures(rows[index+2]))new Image().src=path+name;
+      if(rows[index+2])for(const name of photos(rows[index+2],mode))new Image().src=folder+name;
     }catch{if(ticket===token)$("busy").textContent="Pair unavailable. Rebuild the local sweep."}
   }
   $("split").oninput=()=>reveal(+$("split").value);
@@ -253,7 +318,21 @@ function render(rows,atlas){
 async function get(url){
   const res=await fetch(url,{cache:"no-store"});if(!res.ok)throw Error("Missing private review");return res.json();
 }
-if(typeof document!=="undefined")Promise.all([get(path+"index.json").then(check),get(root+"growth/atlas.json").then(prepare)])
+async function gallery(){
+  const res=await fetch(path+"index.json",{cache:"no-store"});
+  if(!res.ok)throw Error("Missing private review");
+  const raw=await res.arrayBuffer(),rows=check(JSON.parse(new TextDecoder().decode(raw)));
+  if(!matchedWeather(rows))return rows;
+  try{
+    const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",raw));
+    const hash=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+    if(hash===earlierPin)return addPairs(rows,await get(addedPath+"index.json"),hash);
+  }catch(error){
+    console.warn("Showing the earlier captures only.",error.message);
+  }
+  return rows;
+}
+if(typeof document!=="undefined")Promise.all([gallery(),get(root+"growth/atlas.json").then(prepare)])
   .then(([rows,atlas])=>render(rows,atlas)).catch(error=>{
     $("counts").textContent="Matching local data is required. Run python -m scripts.sky_review.";
     console.error(error);

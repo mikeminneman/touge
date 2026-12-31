@@ -460,7 +460,7 @@
     "4.287": "done",
     "4.288": "done",
     "4.289": "done",
-    "4.290": "active",
+    "4.290": "done",
     "4.291": "done",
     "4.292": "done",
     "4.293": "done",
@@ -483,11 +483,26 @@
     "4.310": "done",
     "4.311": "done",
     "4.312": "done",
-    "4.313": "active",
-    "4.314": "active",
-    "4.315": "active"
+    "4.313": "done",
+    "4.314": "done",
+    "4.315": "done",
+    "4.316": "done",
+    "4.317": "done",
+    "4.318": "done",
+    "4.319": "active",
+    "4.320": "done",
+    "4.321": "done",
+    "4.322": "done",
+    "4.323": "done",
+    "4.324": "done"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-31",
+      "title": "Whole-route comparisons and July afternoon · 4.313–321",
+      "text": "Both shoulders compares dry and storm views at 544 cameras, with links to the same angle in July light. All 352 moving frames repeated exactly in the comparison between July and Low east. Revised wet paint reduced strong flashes from 240 to 69 across 679 problem spots. Some storm repeats still vary by one colour level. These are browser studies. Three grass models still need a working native export path."
+    },
     {
       "milestone": 4,
       "date": "2026-12-31",
@@ -1508,8 +1523,8 @@
       "label": "Drive the scenery preview",
       "src": "growth.html?scene=tour&m=4400&yaw=31&pitch=-7&fov=94",
       "requires": "generated/projects/skyline/growth/lab-crest.json",
-      "tasks": ["4.250", "4.251", "4.254", "4.255", "4.256", "4.257", "4.258", "4.261", "4.262", "4.263", "4.264", "4.265", "4.266", "4.267", "4.269", "4.271", "4.272", "4.275", "4.280", "4.281", "4.282", "4.283", "4.285", "4.286", "4.287", "4.288", "4.291", "4.293", "4.294", "4.300", "4.301", "4.305", "4.306", "4.307", "4.308", "4.309", "4.310", "4.311", "4.312", "4.313", "4.314", "4.315"],
-      "caption": "Choose Ridge drive, Autumn, Valley mist, Late light or Moving storm. Press Driver to face the road, then Drive. Split keeps V9 on the left. The scenery lab includes a setting search and separate controls for the unverified roadside shapes."
+      "tasks": ["4.250", "4.251", "4.254", "4.255", "4.256", "4.257", "4.258", "4.261", "4.262", "4.263", "4.264", "4.265", "4.266", "4.267", "4.269", "4.271", "4.272", "4.275", "4.280", "4.281", "4.282", "4.283", "4.285", "4.286", "4.287", "4.288", "4.290", "4.291", "4.293", "4.294", "4.300", "4.301", "4.305", "4.306", "4.307", "4.308", "4.309", "4.310", "4.311", "4.312", "4.313", "4.314", "4.315", "4.316", "4.318", "4.319", "4.320", "4.321", "4.322", "4.323", "4.324"],
+      "caption": "Choose Ridge drive, July at 16:30 JST, Low east, Autumn, Valley mist or Moving storm. Press Driver to face the road, then Drive. Split keeps V9 on the left. The scenery lab includes a setting search and separate controls for the unverified roadside shapes."
     },
     {
       "milestone": 4,
@@ -1545,10 +1560,10 @@
       "order": 0.468,
       "title": "Both sides of the Skyline",
       "label": "Compare the route",
-      "src": "sky-review.html?pass=weather#11450-L",
-      "requires": "generated/projects/skyline/sky-review/index.json",
-      "tasks": ["4.235", "4.236", "4.237", "4.238", "4.239", "4.240", "4.241", "4.242", "4.248", "4.270", "4.274", "4.298", "4.299"],
-      "caption": "Drag across the image to compare daylight and rain in 544 views. Choose Tour or Storm to compare either with V9. Switch shoulders or step 50 m at a time. Six section reviews flag protected openings and ground issues. Earlier passes are still available."
+      "src": "sky-review.html?pass=latest#11450-L",
+      "requires": "generated/projects/skyline/sky-pair/index.json",
+      "tasks": ["4.235", "4.236", "4.237", "4.238", "4.239", "4.240", "4.241", "4.242", "4.248", "4.270", "4.274", "4.298", "4.299", "4.317"],
+      "caption": "Drag across the image to compare daylight and rain in 544 views. Choose V9 vs dry or V9 vs storm to see the original. Switch shoulders or step 50 m at a time. Six section reviews flag protected openings and ground issues. Earlier passes are still available."
     },
     {
       "milestone": 4,

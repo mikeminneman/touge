@@ -53,7 +53,7 @@
 <summary>Scenery lab <span id="lab-summary">Compare the same planting in different light</span></summary>
 <div class="lab-controls">
 <label>Compare with <select id="ref"><option value="base">Detailed 4.201</option><option value="v9">V9</option></select></label>
-<label>Sun <select id="sun"><option value="">Original</option><option value="overhead">High</option><option value="low">Low</option></select></label>
+<label>Sun <select id="sun"><option value="">Original</option><option value="overhead">High</option><option value="low">Low east</option><option value="july">July · 16:30 JST</option></select></label>
 <label>Weather <select id="weather"><option value="">Dry</option><option value="damp">Clearing rain</option><option value="mist">Low cloud</option><option value="shower">Rain cloud</option></select></label>
 <label>Wind <input id="wind" type="range" min="0" max="1" step=".05"><output id="windOut"></output></label>
 </div>
@@ -69,7 +69,7 @@
 <summary><span>Sky and clouds</span><small></small></summary>
 <div class="lab-items">
 <div class="lab-option"><label><input type="checkbox" id="clouds">Summer clouds</label>
-<p id="clouds-detail" hidden>A fixed cloud field lit from the selected sun angle. This experiment changes the sky only.</p>
+<p id="clouds-detail" hidden>The same summer clouds lit from the selected sun direction. July uses the Skyline sun on 15 July 2025 at 16:30 JST.</p>
 </div>
 <div class="lab-option"><label><input type="checkbox" id="radiance">Sky scattering</label>
 </div>
@@ -77,6 +77,8 @@
 </div>
 <div class="lab-option"><label><input type="checkbox" id="cloudDome">Keep cloud shapes near the horizon</label>
 </div>
+<div class="lab-option"><label><input type="checkbox" id="cast">Cloud shade on distant hills</label>
+<p id="cast-detail" hidden>Follow the overhead cloud layer across distant slopes. Enables the cloud dome and layered hills.</p></div>
 <div class="lab-option"><label><input type="checkbox" id="distance">Layered hills</label>
 </div>
 <div class="lab-option"><label><input type="checkbox" id="lake">Shore reflections</label>
@@ -108,6 +110,8 @@
 <p>Falling drops disturb the reflected view on exposed wet asphalt.</p></div>
 <div class="lab-option"><label><input type="checkbox" id="wetGrain">Wet asphalt texture</label>
 <p>Keep the grain of the road through a thin layer of water and soften bright glints.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="filmEdges">Wet marking edges</label>
+<p id="filmEdges-detail" hidden>Keep paint out of the neighbouring reflection. Uses wet reflections when the road is damp.</p></div>
 <div class="lab-option"><label><input type="checkbox" id="mirror">Wet reflections</label>
 <p id="mirror-detail" hidden></p>
 </div>
@@ -144,6 +148,8 @@
 </div>
 <div class="lab-option"><label>Ground mats <select id="feather"><option value="0">Original</option><option value="1">Pressed</option><option value="2">Soft edges</option></select></label>
 </div>
+<div class="lab-option"><label><input type="checkbox" id="matGap">Hide three ground-cover models</label>
+<p id="matGap-detail" hidden>Compare the main proposal without Skirt, Leaf and Straw while their Rally assets remain untested. Extra section plants stay visible. This is a browser comparison.</p></div>
 <div class="lab-option"><label><input type="checkbox" id="tufts">Mixed grass tufts</label>
 </div>
 <div class="lab-option"><label><input type="checkbox" id="fineTufts">Swept blades</label>
@@ -264,6 +270,8 @@
 <div class="lab-option"><label><input type="checkbox" id="stand">Wooded slopes at 4 km</label>
 <p id="stand-detail" hidden>Survey heights guide the colour of distant stands across terrain boundaries at 4–4.4 km. The number of trees stays the same.</p>
 </div>
+<div class="lab-option"><label><input type="checkbox" id="course">Road grain through bends</label>
+<p id="course-detail" hidden>Subtle variations in the asphalt follow the road and fade into the distance. Wear and edge dust are illustrative.</p></div>
 <div class="lab-option"><label><input type="checkbox" id="ink">Distant white lines</label>
 <p id="ink-detail" hidden>Estimate the visible paint fraction along straight, continuous lines. Nearby markings and junctions retain their original sampling.</p></div>
 <div class="lab-option"><label><input type="checkbox" id="rim">Hillside seams</label>
@@ -310,7 +318,7 @@
 </div>
 </details>
 </div>
-<p id="lab-help">The right side of Split shows the selected experiments. Bank effects use field colour. Lake slopes use woodland light and the near ridge. Pause wind before copying a view. Select Candidate to time a single scene.</p>
+<p id="lab-help">The right side of Split shows the selected experiments. Bank effects use field colour. Lake slopes use woodland light and the near ridge. Copy view saves this moment with motion paused in the link. Select Candidate to time a single scene.</p>
 </details>
 <section id="decisions" hidden>
 <div class="fields"><b>First pass</b><select id="filter" aria-label="Decision filter"><option value="all">All decisions</option></select>

@@ -86,3 +86,13 @@ For browser QA use +31° yaw, −7° pitch, 81° horizontal FOV, 1.4 m eye heigh
 ## Interleaved timing
 
 Eight rounds at each of six fixed views gave 192 timed draws in one warm context. Three views showed a difference and three were controls. Among the 24 blocks with visible changes, the median paired GPU increase was 0.061 ms. The 95th percentile of individual draw times increased from 5.77 to 6.71 ms. At 4,405 m the two draw orders disagreed by over 1 ms. The three empty views had a 0.019 ms median paired increase. This sample supports keeping the option available for review. It cannot establish an in-game frame cost.
+
+## High-speed check on the updated Ridge drive
+
+Seven clips at 100 km/h and 60 samples per second each covered 15 consecutive positions with a 31° yaw and a −7° pitch. Four clips activated the treatment. The 3,428 m clip joins the three earlier test bends. The three inactive controls were centred at 330, 7,495 and 13,550 m. All 60 active views repeated exactly. The motion detector raised no local warnings. The largest additional local change was 0.231 near 3,995 m. This test is too short to decide whether the treatment is preferable across the whole drive.
+
+One of 210 initial comparisons failed. At 327.222 m the red channel of pixel (607, 261) changed from 80 to 79 in the first repeat and stayed there for the third read. No cable was selected at that pose. An independent projection put the nearest projected quad box at least 11.98 px from the pixel centre. All 210 settled comparisons, 14 split comparisons and their 14 settled repeats matched. The failed first comparison remains in the report. Leave the cable treatment optional.
+
+```powershell
+node scripts/sky_motion.mjs --name wire-final --base 'scene=tour' --variant 'wire=1' --at 330,3428,3995,4405,4445,7495,13550 --frames 15 --fps 60 --speed 100 --yaw 31 --pitch=-7 --phase 7 --advance --settled
+```

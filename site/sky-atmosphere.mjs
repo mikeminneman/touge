@@ -1,5 +1,7 @@
 // The summer atlas occupies unit zero only during the sky pass. The terrain
 // rebinds its own material on the first draw, even if all other studies are off.
+import {julyCloud} from "./sky-july.mjs";
+import {castFrame} from "./sky-cast.mjs";
 import {cloudField,cloudLightFrame,cloudSkyGLSL,cloudDomeFrame,cloudDomeGLSL} from "./sky-cloudlight.mjs";
 import {radianceShader} from "./sky-radiance.mjs";
 import {cloudShader} from "./sky-cloud.mjs";
@@ -35,30 +37,57 @@ void main(){`).replace("result=vec4(sky,1.);",`
 export function atmosphere(gl,meta,program){
   const enabled=gl.getUniformLocation(program,"clouds"),mode=gl.getUniformLocation(program,"skyMode");
   const t=gl.TEXTURE_2D;
-  let handle,field;
-  function bind(){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(t,handle)}
-  async function load(){
-    if(handle)return 0;
+  let handle,field,july,loading,loadingJuly;
+  function bind(tex){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(t,tex)}
+  function upload(pixels,two){
+    const tex=gl.createTexture();
+    check(tex,"Cloud texture unavailable");
+    bind(tex);
+    gl.texImage2D(t,0,two?gl.RG8:gl.RGBA8,2048,512,0,two?gl.RG:gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.REPEAT);
+    gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    return tex;
+  }
+  async function summer(){
     const response=await fetch(root+"lab-cloud.json",{cache:"no-store"});
     check(response.ok,"Missing summer sky. Rebuild this study.");
     const doc=await response.json();
     checkCloud(doc,meta);
     const bytes=new Uint8Array(await packet(doc.mask));
     field=cloudField(bytes);
-    handle=gl.createTexture();bind();
-    gl.texImage2D(t,0,gl.RGBA8,2048,512,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
-    gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.REPEAT);
-    gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-    gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    handle=upload(bytes,false);
     return doc.mask.bytes;
   }
+  async function late(){
+    const {data,bytes}=await julyCloud(file,field.copyAlpha());
+    july=upload(data,true);
+    return bytes;
+  }
+  async function load(sun){
+    let bytes=0;
+    if(!handle){
+      if(loading)await loading;
+      else try{bytes=await (loading=summer());}finally{loading=null;}
+    }
+    if(sun==="july"&&!july){
+      if(loadingJuly)await loadingJuly;
+      else try{bytes+=await (loadingJuly=late());}finally{loadingJuly=null;}
+    }
+    return bytes;
+  }
   function apply(state,fallback){
-    if(state.clouds){check(handle,"Missing cloud texture");bind()}
+    const tex=state.sun==="july"?july:handle;
+    if(state.clouds){check(tex,"Missing cloud texture");bind(tex)}
     else{gl.activeTexture(gl.TEXTURE0);gl.bindTexture(t,fallback)}
     gl.uniform1i(enabled,+!!state.clouds);
-    gl.uniform1i(mode,state.sun==="low"?2:state.sun==="overhead"?1:0);
+    gl.uniform1i(mode,state.sun==="july"?3:state.sun==="low"?2:state.sun==="overhead"?1:0);
   }
-  const frame=(eye,axis,state,cycle)=>(state.cloudDome?cloudDomeFrame:cloudLightFrame)(field,eye,axis,state,cycle);
-  return {load,apply,frame};
+  const frame=(eye,axis,state,cycle)=>castFrame(field,axis,state,
+    (state.cloudDome?cloudDomeFrame:cloudLightFrame)(field,eye,axis,state,cycle));
+  return {load,apply,frame,
+    get resident(){return (handle?4194304+field.bytes:0)+(july?2097152:0);},
+    dispose(){if(handle)gl.deleteTexture(handle);if(july)gl.deleteTexture(july);handle=field=july=null;}
+  };
 }

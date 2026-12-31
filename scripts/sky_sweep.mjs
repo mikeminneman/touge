@@ -7,7 +7,7 @@ import {createHash} from "node:crypto";
 import {mkdirSync,existsSync,writeFileSync,renameSync,readFileSync,readdirSync,realpathSync} from "node:fs";
 import {localFiles} from "./sky_compare.mjs";
 import {initialView} from "../site/sky-scenes.mjs";
-import {snapshots} from "../site/sky-review.mjs";
+import {snapshots,latestSettings} from "../site/sky-review.mjs";
 import {length} from "../site/growth-model.mjs";
 
 const project=resolve(dirname(fileURLToPath(import.meta.url)),"..");
@@ -26,6 +26,7 @@ function store(path,body){
   renameSync(temp,path);
 }
 export function sweepQuery(run){
+  if(Object.hasOwn(latestSettings,run))return latestSettings[run];
   if(run==="daylight")return snapshots.drive;
   if(Object.hasOwn(snapshots,run))return snapshots[run];
   if(!["light","horizon","horizon2","horizon3","sectors"].includes(run))throw Error("Unknown sweep");
@@ -76,7 +77,7 @@ async function main(){
   const dest=join(project,".work","skyline","lab",label);
   if(existsSync(dest))throw Error("Review folder already exists");
   const run=process.argv[3]||"light";
-  const query=sweepQuery(run),driver=["drive","tour","storm"].includes(run);
+  const query=sweepQuery(run),driver=["drive","tour","storm","ridge","rainy"].includes(run);
   const smoke=process.argv[4]==="--smoke";
   if(process.argv.length>(smoke?5:4))throw Error("Unknown sweep option");
   const flags=run!=="light"?[{mode:"split",ref:"v9",split:100},{mode:"after"}]:

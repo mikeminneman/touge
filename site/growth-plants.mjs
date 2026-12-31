@@ -112,10 +112,10 @@ export function selection(view,root,i,shadow=false,ranges=[],natural=false,radiu
 
 export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null,allLevels=false,ridgeRows=null,cuts=null){
   const bins=Array.from({length:ridgeRows?105:crownIndex?(allLevels?99:87):holds?81:75},()=>({count:0,data:new Float32Array(16*64),version:0}));
-  let lastKey,lastSeasons,total;
-  function gather(view,tiles,shadow,natural=false,key,seasonRows=null){
+  let lastKey,lastSeasons,lastGap,total;
+  function gather(view,tiles,shadow,natural=false,key,seasonRows=null,omitMats=false){
     const seasons=shadow?null:seasonRows;
-    if(key!==undefined&&key===lastKey&&lastSeasons===seasons)return total;
+    if(key!==undefined&&key===lastKey&&lastSeasons===seasons&&omitMats===lastGap)return total;
     let n=0;
     for(const b of bins){b.count=0;b.version++;}
     for(const tile of tiles){
@@ -129,7 +129,8 @@ export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null,a
       const frozen=freezeWind?windPins.get(tile.record?.file):null;
       for(let i=0;i<data.length;i+=16){
         let index=selection(view,data,i,shadow,ranges,natural,tile.bounds?.radii[i/16]);
-        if(index<0)continue;
+        // Skip just the registered 26–28 models before shadows and near tufts.
+        if(index<0||(omitMats&&index>=42&&index<=50))continue;
         const sourceRow=tile.sourceRows?.[i/16]??i/16;
         if(holds&&index>=36&&index<42&&!keep?.has(sourceRow))index+=ridge?.has(sourceRow)?63:39;
         if(crownIndex&&natural&&!shadow&&index>=51&&index<=68&&(allLevels||index%3===0)){
@@ -155,7 +156,7 @@ export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null,a
         b.count++;n++;
       }
     }
-    lastKey=key;lastSeasons=seasons;total=n;
+    lastKey=key;lastSeasons=seasons;lastGap=omitMats;total=n;
     return n;
   }
   return {bins,gather};

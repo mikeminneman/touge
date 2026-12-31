@@ -21,12 +21,14 @@ import {litterMap,litterBytes} from "./sky-litter.mjs";
 import {vergeMap} from "./sky-verge.mjs";
 import {atmosphere,cloudy} from "./sky-atmosphere.mjs";
 import {mikuniMap} from "./sky-mikuni.mjs";
+import {courseMap} from "./sky-course.mjs";
 import {inkMap} from "./sky-ink.mjs";
 import {rimStudy} from "./sky-rim.mjs";
 import {horizonCache} from "./sky-horizon-cache.mjs";
 import {horizonV4} from "./sky-horizon-v4.mjs";
 import {horizon,horizonV2,horizonV3} from "./sky-horizon.mjs";
 import {sectors} from "./sky-sectors.mjs";
+import {bindCast} from "./sky-cast.mjs";
 import {branchcutRows} from "./sky-branchcut.mjs";
 import {sprayShapes} from "./sky-sprays.mjs";
 import {root as growthRoot} from "./growth-model.mjs";
@@ -63,7 +65,7 @@ const originalSun=[.29,-.51,.805].map(x=>x/Math.hypot(.29,-.51,.805));
 function program(gl,vs,fs,units={}){
   const p=compileScene(gl,vs,fs);
   const names="eye forward right up focal depthOnly lightOrigin divider shadows aa sward clearRidge natural woodland fields paving nearRidge scatterLeaves foliageSun distanceStudy vergeStudy waterStudy fineBlades bankStudy shelfStudy weatherMode cutfaceStudy foliageStudy";
-  const extras=" atlasEdges coverMode cardEdges wetAprons thresholdStudy footingStudy glassStudy gainStudy brushStudy inkStudy soilfaceStudy lakeStudy wetGrain autumnVistaStudy secondStudy standStudy meadowStudy meadowSoft runoffStudy mikuniStudy mikuniChip finerBank warmerTips asphaltStudy flankStudy roundFlank smallLeaves aggregateStudy tuftStudy understoryStudy wetTips featherMode litterStudy reliefStudy reliefFine reliefJoin litterFine soilStudy";
+  const extras=" atlasEdges coverMode cardEdges wetAprons thresholdStudy footingStudy glassStudy gainStudy brushStudy courseStudy inkStudy soilfaceStudy lakeStudy wetGrain autumnVistaStudy secondStudy standStudy meadowStudy meadowSoft runoffStudy mikuniStudy mikuniChip finerBank warmerTips asphaltStudy flankStudy roundFlank smallLeaves aggregateStudy tuftStudy understoryStudy wetTips featherMode litterStudy reliefStudy reliefFine reliefJoin litterFine soilStudy";
   const u=Object.fromEntries((names+extras).split(" ").map(k=>[k,gl.getUniformLocation(p,k)]));
   for(const [key,no] of Object.entries(units))gl.uniform1i(gl.getUniformLocation(p,key),no);
   return {p,u};
@@ -76,6 +78,7 @@ function set(gl,program,view,lighting,depthOnly){
   bindVeil(gl,program.p,lighting.veil);
   bindMist(gl,program.p,lighting.mist);
   bindCloudLight(gl,program.p,lighting.cloudLight);
+  bindCast(gl,program.p,lighting.cloudLight);
   const u=program.u;
   for(const k of ["eye","forward","right","up"])gl.uniform3fv(u[k],view[k]);
   gl.uniform2f(u.focal,1/view.tx,1/view.ty);
@@ -101,6 +104,7 @@ function set(gl,program,view,lighting,depthOnly){
   gl.uniform1i(u.waterStudy,+lighting.water);
   gl.uniform1i(u.glassStudy,+!!lighting.glass);
   gl.uniform1i(u.gainStudy,+!!lighting.gain);
+  gl.uniform1i(u.courseStudy,+!!lighting.course);
   gl.uniform1i(u.inkStudy,+!!lighting.ink);
   gl.uniform1i(u.brushStudy,+!!lighting.brush);
   gl.uniform1i(u.soilfaceStudy,+!!lighting.soilface);
@@ -240,6 +244,7 @@ export async function engine(canvas,meta,notify,fail,status){
   const surround=horizonCache(gl,meta,notify,fail);
   let far=whole;
   const additions=sectors(meta);
+  const course=courseMap(gl,meta);
   const ink=inkMap(gl,meta);
   const rim=rimStudy(meta,(raw,cell)=>geometry(gl,raw,cell));
   const wall=wallStudy(meta,(raw,cell)=>geometry(gl,raw,cell));
@@ -464,7 +469,7 @@ export async function engine(canvas,meta,notify,fail,status){
     const plants=layers.get(name);
     let tiles=layer===7?light.hollow:layer===6?light.crest:layer===5?light.sections:layer===2&&light.benchPlants?light.benchPlants:stream.active[layer];
     if(layer===2&&!cast&&light.returnTrees)tiles=distant.tiles(view.eye,tiles);
-    const count=plants.gather(view,tiles,cast,light.trees,light.pose,light.seasonRows);
+    const count=plants.gather(view,tiles,cast,light.trees,light.pose,light.seasonRows,layer===2&&light.matGap);
     if(!count)return;
     set(gl,foliage,view,light,cast);
     gl.uniform1i(foliage.u.featherMode,layer===2?light.feather:0);
@@ -549,7 +554,7 @@ export async function engine(canvas,meta,notify,fail,status){
       const proposed=index===1||light.reference;
       light.solar=index===1?solar:null;
       const id=[key,scene===lab.scene,mode==="bare"?"bare":proposed?light.habitat?"study":"full":"base",
-        light.solar?.key??light.center.join("/"),index===1?light.bamboo:"",index===1&&light.branchcut,
+        light.solar?.key??light.center.join("/"),index===1?light.bamboo:"",index===1&&light.branchcut,index===1&&light.matGap,
           index===1?windKey(light.wind):"",!!light.sections,light.hakone,light.plinth,light.toe,light.stone,light.rubble,light.ledge,light.terrace,light.feather===2].join("/");
       if(target.key===id)continue;
       gl.bindFramebuffer(gl.FRAMEBUFFER,target.fb);
@@ -651,6 +656,8 @@ export async function engine(canvas,meta,notify,fail,status){
     light.asphalt=proposed&&!reference&&!!state.asphalt;
     light.flank=proposed&&!reference&&!!state.flank;
     light.round=light.flank&&!!state.round;
+    light.course=light.asphalt&&!!state.course;
+    if(light.course)course.attach(light.terrain);
     light.aggregate=light.asphalt&&!!state.aggregate;
     light.canopy=proposed&&!reference&&state.trees&&!!state.canopy;
     light.canopyFine=light.canopy&&!!state.canopyFine;
@@ -660,6 +667,8 @@ export async function engine(canvas,meta,notify,fail,status){
     light.feather=proposed&&!reference?(state.feather||0):0;
     light.understory=proposed&&!reference&&!!state.understory;
     light.wetTips=light.understory&&!!state.wetTips;
+    light.matGap=proposed&&!reference&&!!state.matGap;
+    if(light.matGap)light.pose+="/mat-gap";
     light.tufts=proposed&&!reference&&!!state.tufts;
     light.fineTufts=light.tufts&&!!state.fineTufts;
     light.roll=light.fineTufts&&!!state.roll;
@@ -717,7 +726,7 @@ export async function engine(canvas,meta,notify,fail,status){
     report.calls++;
     if(light.wire)wire.begin(view,width,height);
     paint(view,false);
-    report.resident+=ink.resident+rim.bytes+threshold.resident+landmark.resident+autumnVista.resident+(autumnMap?52761:0)+daylight.resident+drainage.resident+litterResident+mikuniResident+relief.resident+reliefEdge.resident+stand.resident+second.resident;
+    report.resident+=clouds.resident+course.resident+ink.resident+rim.bytes+threshold.resident+landmark.resident+autumnVista.resident+(autumnMap?52761:0)+daylight.resident+drainage.resident+litterResident+mikuniResident+relief.resident+reliefEdge.resident+stand.resident+second.resident;
     report.resident+=1398100*cutface.filter(Boolean).length;
     if(state.mode!=="bare"){
       grow(view,1,false);
@@ -747,7 +756,7 @@ export async function engine(canvas,meta,notify,fail,status){
     const reflectOnce=impact=>{
       reflected=true;
       mirror??=createMirror(gl);
-      mirror.draw(view,light.terrain,report,{strength,runoff:light.runoff,wetGrain:light.wetGrain,impact});
+      mirror.draw(view,light.terrain,report,{strength,runoff:light.runoff,wetGrain:light.wetGrain,edges:!!state.filmEdges,impact});
     };
     const drops=falling&&reflectable&&state.impacts;
     if(reflectable&&!drops)reflectOnce(null);
@@ -788,15 +797,15 @@ export async function engine(canvas,meta,notify,fail,status){
   }
   const loads={landmark:landmark.load,autumnVista:autumnVista.load,wire:wire.load,shoulder:shoulder.load,shoulder2:shoulder2.load,autumn:()=>0,autumnZones:loadAutumn,stand:stand.load,second:second.load,runoff:drainage.load,woods:optional.load,fields:field,paving:stations.load,threshold:threshold.load,mikuni:mikuni.load,botany:botany.load,verge:verge.load,clouds:clouds.load,
     hakone:loadHakone,plinth:wall.load,toe:toe.load,relief:relief.load,reliefEdge:reliefEdge.load,litter:litter.load,stone:stone.load,rubble:rubble.load,ledge:ledge.load,terrace:terrace.load,returnTrees:distant?.load,hollow:hollow.load,crest:crest.load,
-    bamboo:()=>shrubLoad("bamboo"),broad:()=>shrubLoad("broad"),edge:()=>shrubLoad("edge"),ridgeHedge:()=>shrubLoad("ridgeHedge"),sprays:()=>shrubLoad("sprays"),horizon:whole.load,horizon2:masked.load,horizon3:guarded.load,horizon4:curtain.load,horizonCache:surround.load,rim:rim.load,ink:ink.load,branchcut:loadCuts,sectors:additions.load};
+    bamboo:()=>shrubLoad("bamboo"),broad:()=>shrubLoad("broad"),edge:()=>shrubLoad("edge"),ridgeHedge:()=>shrubLoad("ridgeHedge"),sprays:()=>shrubLoad("sprays"),horizon:whole.load,horizon2:masked.load,horizon3:guarded.load,horizon4:curtain.load,horizonCache:surround.load,rim:rim.load,ink:ink.load,course:course.load,branchcut:loadCuts,sectors:additions.load};
   async function loadStudy(key,state){
-    const bytes=await loads[key](state.ridge);
-    if(key==="ink"||key==="rim"||key==="threshold"||key==="landmark"||key==="autumnVista"||key==="hollow"||key==="shoulder"||key==="shoulder2"||key==="autumnZones"||key==="relief"||key==="reliefEdge"||key==="runoff"||key==="second"||key==="stand")stream.stats.transferred+=bytes;
+    const bytes=await loads[key](key==="clouds"?state.sun:state.ridge);
+    if(key==="clouds"||key==="course"||key==="ink"||key==="rim"||key==="threshold"||key==="landmark"||key==="autumnVista"||key==="hollow"||key==="shoulder"||key==="shoulder2"||key==="autumnZones"||key==="relief"||key==="reliefEdge"||key==="runoff"||key==="second"||key==="stand")stream.stats.transferred+=bytes;
     else if(key==="mikuni"){stream.stats.transferred+=bytes;mikuniResident=896*1280;}
     else if(key==="litter"){stream.stats.transferred+=bytes;litterResident=litterBytes;}
     else if(key!=="sectors")staticBytes+=bytes;
     else stream.stats.transferred+=bytes;
     return optional.ridge;
   }
-  return {draw,path,stream,gl,aa,available,loadStudy,dispose(){try{ink.dispose();rim.dispose();}finally{wire.dispose();}}};
+  return {draw,path,stream,gl,aa,available,loadStudy,dispose(){try{clouds.dispose();ink.dispose();rim.dispose();}finally{wire.dispose();}}};
 }

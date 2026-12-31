@@ -9,7 +9,7 @@ const width=128,rows=80;
 const wavelengths=[.68,.55,.44],beta=wavelengths.map(x=>.00124062*x**-4);
 const white=[1.02,1,.925];
 const altitude=[8,1.2];
-const presets=["","overhead","low"];
+const presets=["","overhead","low","july"];
 export function sunVector(mode){
   if(!presets.includes(mode))throw Error("Unknown sky preset");
   if(mode)return solarFrame([0,0,0],mode).basis.slice(6);

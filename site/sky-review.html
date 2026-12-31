@@ -25,7 +25,12 @@
 <div class="desk">
 <div class="primary">
 <div class="modes" id="modes" role="group" aria-label="Comparison">
-<button hidden data-mode="weather">Dry vs storm</button>
+<div class="new-passes">
+<button hidden data-mode="latest">Dry vs storm</button>
+<button hidden data-mode="ridge">V9 vs dry</button>
+<button hidden data-mode="rainy">V9 vs storm</button>
+</div>
+<button hidden data-mode="weather">Earlier weather</button>
 <button data-mode="trial" aria-pressed="true">First trial</button>
 <button hidden data-mode="drive">Daylight</button>
 <button hidden data-mode="tour">Tour</button>
@@ -54,11 +59,12 @@
 <div class="info" aria-live="polite"><strong id="kind"></strong><p id="note"></p><p id="action"></p></div>
 <div class="numbers"><div class="kicker">V9 · gaps by distance</div><div id="bands"></div>
 <small>Share of visible sample points with no low plant in reach. Leaves can leave smaller gaps inside a plant’s footprint.</small></div>
-<div class="open"><a hidden id="dry">Explore daylight in 3D ↗</a><a id="drive">Explore this view in 3D ↗</a><a id="audit">Check the ground samples →</a></div>
+<div class="open"><a hidden id="dry">Explore daylight in 3D ↗</a><a id="drive">Explore this view in 3D ↗</a><a hidden id="afternoon">Explore July at 16:30 JST in 3D ↗</a><a id="audit">Check the ground samples →</a></div>
 <button id="flag" hidden>Next flagged view →</button>
 </aside>
 </div>
 <details><summary>What this review covers</summary>
+<p>Dry vs storm compares Ridge drive at 7 seconds with Moving storm at 10 seconds. Use V9 vs dry or V9 vs storm for the same road with the earlier surfaces and plants on the left. Earlier weather keeps the first Tour and Storm pair available. The July link opens the same camera with afternoon light in the live preview. It leaves the two gallery photos unchanged.</p>
 <p>When available, Tour shows the daylight ride at 7 seconds and Storm shows the weather at 10 seconds. Each uses its own V9 comparison at the same camera position. The 3D link opens that angle and phase with a movable divider. The distant tree count includes existing trees drawn farther away. No extra roots are planted for those trees.</p>
 <p>One camera looks along each shoulder every 50 timed metres. The final section is just under 47 m long. This is a screening pass. Tight bends and hidden surfaces need closer inspection. Each frame uses the main planting, a 1.4 m eye height, a 94° field of view and the same driver seat. It excludes the optional thickets. Sky gaps or missing vegetation remain visible in the original pairs, even after later work.</p>
 <p>Review notes reflect the first sweep. Each later comparison has its own matched V9 frame. The same camera may show slight rendering or compression differences between sessions. Next change skips pairs whose image files are identical. A plant submitted for drawing can sit behind another plant or hillside. The pictures are private WebGL previews with simplified trees, separate from the installed game.</p></details>

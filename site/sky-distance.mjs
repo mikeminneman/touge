@@ -43,7 +43,7 @@ vec3 skyDistance(vec3 original,vec3 source,vec3 pt,vec3 normal,float d,vec2 char
 
   // Sunlit facets and broad, world-stationary breaks in cloud light.
   float pool=noise(pt.xy/983.)-.5;
-  float local=clamp(.324*side+.165*pool,-.102,.145);
+  float local=clamp(.324*side+.165*pool+castFold(pt,d,side),-.102,.145);
   land+=vec3(.99,.95,.80)*local+max(local,0.)*vec3(.21,.13,-.11);
   land=mix(land,vec3(.220,.238,.317)+.51*(y-.25)+.61*local,.76*farMountain);
 

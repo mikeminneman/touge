@@ -3,6 +3,16 @@ import {createHash} from "node:crypto";
 import test from "node:test";
 import {check,address,nextIssue,comparison,explore,metric,findChange,driveSettings,snapshots} from "./sky-review.mjs";
 import {viewState} from "./growth-model.mjs";
+import {initialView} from "./sky-scenes.mjs";
+
+test("The live July link keeps all 544 gallery cameras and the daylight phase",()=>{
+  for(let m=0;m<13600;m+=50)for(const side of ["L","R"]){
+    const link=explore("july",m,side);
+    const state=initialView(link.split("?")[1],true,false);
+    assert.deepEqual([state.sun,state.mode,state.phase,state.m,state.yaw,state.pitch,state.height,state.lateral,state.fov],
+      ["july","after",7,m,side==="R"?31:-31,-7,1.4,-1.45,94]);
+  }
+});
 
 const digest="0".repeat(64);
 function sample(){
@@ -152,4 +162,105 @@ test("direct daylight to storm wipe requires all matching control cameras and re
   assert.equal(q.get("weather"),"shower");
   assert.equal(q.get("phase"),"10");
   assert.equal(q.get("yaw"),"31");
+});
+
+import {addPairs,photos,latestSettings,earlierPin} from "./sky-review.mjs";
+import {sceneOptions} from "./sky-scenes.mjs";
+import {sweepQuery} from "../scripts/sky_sweep.mjs";
+
+function paired(){
+  const doc=sample(),index={schema:1,control:doc.control,parent:earlierPin,runs:{ridge:digest,rainy:digest},
+    ridgeQuery:latestSettings.ridge,rainyQuery:latestSettings.rainy,rows:[]};
+  for(const r of doc.rows){
+    const old={images:r.images,count:22,changed:false,extended:2,crests:1};
+    r.tour=r.storm=old;
+    const fresh=letter=>({...old,images:[r.images[0],"lab/"+letter.repeat(64)+".jpg"],changed:true});
+    index.rows.push({m:r.m,side:r.side,ridge:fresh("a"),rainy:fresh("b")});
+  }
+  return [doc.rows,index];
+}
+test("The latest sweep retains every original camera and both archived weather comparisons",()=>{
+  const [old,doc]=paired();
+  const rows=addPairs(old,doc,earlierPin);
+  for(const key of ["ridge","rainy"]){
+    assert.equal(sweepQuery(key),latestSettings[key]);
+    const dry=key==="ridge";
+    assert.equal(latestSettings[key],sceneOptions(dry?"tour":"storm")+"&width=982&phase="+(dry?7:10));
+    const view=viewState(new URL(explore(key,13550,"L"),"http://localhost/").searchParams,true,false);
+    assert.ok(view.asphalt&&view.cast&&view.course&&view.ink&&!view.matGap);
+    assert.equal(view.filmEdges,key==="rainy");
+    assert.equal(view.mode,"split");
+  }
+  for(const mode of ["ridge","rainy","latest"]){
+    assert.equal(comparison(rows,mode),mode);
+    assert.equal(comparison(old,mode),"trial");
+  }
+  for(const [i,row] of rows.entries()){
+    assert.equal(old[i].rainy,undefined);
+    assert.deepEqual(photos(row,"latest"),[row.ridge.images[1],row.rainy.images[1]]);
+    assert.deepEqual(photos(row,"weather"),[row.tour.images[1],row.storm.images[1]]);
+  }
+  const q=new URL(explore("latest",11450,"L"),"http://localhost/").searchParams;
+  assert.equal(q.get("phase"),"10");assert.equal(q.get("mode"),"after");
+  assert.equal(q.get("yaw"),"-31");assert.equal(q.get("filmEdges"),"1");
+});
+
+test("Missing photos, changed controls, planting or weather phases leave the earlier gallery alone",()=>{
+  for(const breakIt of [
+    d=>d.rows.pop(),d=>d.rows[543].side="L",d=>d.rainyQuery+="&phase=6",
+    d=>d.rows[20].ridge.count++,d=>d.rows[7].rainy.extended++,
+    d=>d.rows[51].rainy.images[0]="v9/"+"5".repeat(64)+".jpg",
+    d=>d.rows[45].ridge.images[1]="../outside",d=>delete d.runs.ridge,d=>d.control=digest
+  ]){
+    const [rows,doc]=paired();breakIt(doc);
+    assert.throws(()=>addPairs(rows,doc,earlierPin));
+    assert.equal(comparison(rows,"weather"),"weather");
+    assert.equal(comparison(rows,"latest"),"trial");
+  }
+});
+
+function repeated(i){
+  const [rows,doc]=paired(),row=doc.rows[i];
+  const control="1".repeat(64),candidate="2".repeat(64);
+  rows[i].storm.images[0]="v9/"+control+".jpg";
+  row.ridge.images[0]=row.rainy.images[0]=rows[i].storm.images[0];
+  row.rainy.images[1]="lab/"+candidate+".jpg";
+  doc.runs.ridge="3".repeat(64);
+  doc.rerun={file:row.m+"-"+row.side+".jpg",primary:doc.runs.rainy,fallback:"4".repeat(64),
+    primaryControl:"5".repeat(64),fallbackControl:control,
+    primaryCandidate:"6".repeat(64),fallbackCandidate:candidate};
+  return [rows,doc];
+}
+
+test("A repeat identifies one whole storm pair by camera, even when candidate bytes agree",()=>{
+  for(const i of [0,53,543]){
+    const [rows,doc]=repeated(i);
+    if(i===53)doc.rerun.primaryCandidate=doc.rerun.fallbackCandidate;
+    const result=addPairs(rows,doc,earlierPin);
+    assert.deepEqual(photos(result[i],"rainy"),[rows[i].storm.images[0],"lab/"+doc.rerun.fallbackCandidate+".jpg"]);
+    assert.equal(comparison(result,"latest"),"latest");
+    assert.equal(comparison(rows,"latest"),"trial");
+  }
+});
+
+test("Reject a malformed receipt or mismatched repeat without changing the earlier gallery",()=>{
+  const [rows,valid]=repeated(53);
+  const reject=rerun=>{
+    assert.throws(()=>addPairs(rows,{...valid,rerun},earlierPin),/rerun/);
+    assert.equal(comparison(rows,"weather"),"weather");
+    assert.equal(comparison(rows,"latest"),"trial");
+    assert.equal(rows[53].rainy,undefined);
+  };
+  const r=valid.rerun;
+  for(const value of [undefined,null,[],{},true,"", {...r,side:"R"}])reject(value);
+  for(const key of Object.keys(r)){
+    const partial={...r};delete partial[key];reject(partial);
+    for(const bad of [[r[key]],"x".repeat(64),"a".repeat(63)])reject({...r,[key]:bad});
+  }
+  for(const patch of [
+    {primary:valid.runs.ridge},{fallback:r.primary},{fallback:valid.runs.ridge},
+    {file:"../"+r.file},{file:"0"+r.file},{file:"1300-L.jpg"},{file:"13600-R.jpg"},
+    {primaryControl:r.fallbackControl},{fallbackControl:"7".repeat(64)},
+    {fallbackCandidate:r.primaryCandidate},{fallbackCandidate:"a".repeat(64)}
+  ])reject({...r,...patch});
 });

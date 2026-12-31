@@ -11,6 +11,7 @@ import {thresholdShader} from "./sky-threshold.mjs";
 import {plazaShader} from "./growth-paving.mjs";
 import {leafVertex,leafFragment} from "./sky-leaf.mjs";
 import {windGLSL} from "./sky-wind.mjs";
+import {castShader} from "./sky-cast.mjs";
 import {distanceShader} from "./sky-distance.mjs";
 import {soilShader} from "./sky-soil.mjs";
 import {vergeShader} from "./sky-verge.mjs";
@@ -33,6 +34,7 @@ import {pavementWeather} from "./sky-weather.mjs";
 import {veiledAirShader as airShader} from "./sky-veil.mjs";
 import {cutfaceShader,cutfaceShaderFine,cutfaceShaderSmall} from "./sky-cutface.mjs";
 import {foliageShader,foliageShaderFine} from "./sky-foliage.mjs";
+import {courseShader,courseVertex} from "./sky-course.mjs";
 import {inkShader} from "./sky-ink.mjs";
 import {asphaltShader} from "./sky-asphalt.mjs";
 import {flankShader,flankShaderFine} from "./sky-flank.mjs";
@@ -126,7 +128,9 @@ out vec4 pixel;
 ${receiver}
 ${haze}
 ${noise}
-${trial?`${distanceShader}
+${trial?`${cloudLightGLSL}
+${castShader}
+${distanceShader}
 ${waterShader}
 uniform bool lakeStudy;
 ${lakeShader}
@@ -138,7 +142,6 @@ ${wetGrainPavement(pavementWeather)}
 ${trial?`${vergeShader}
 uniform bool soilStudy;
 ${soilShader}
-${cloudLightGLSL}
 ${bankShader}
 uniform bool soilfaceStudy,glassStudy,gainStudy;
 ${soilfaceShader}
@@ -159,6 +162,7 @@ ${reliefShader}
 ${reliefShaderFine}
 uniform bool reliefFine,reliefJoin;
 ${asphaltShader}
+${courseShader}
 ${inkShader}
 ${flankShader}
 ${flankShaderFine.replace("vec3 skyFlank(","vec3 skyFlankFine(")}
@@ -309,6 +313,7 @@ ${trial?` if(asphaltStudy&&gl_FragCoord.x>=divider){
      float chip=noise(xyz.xy*68.)-.47;
      rgb=mix(rgb,original,.33)+detail*(vec3(.029*chip)+.10*(original-oldMean));
    }
+   if(courseStudy&&(slot==2||slot==11))rgb=courseSurface(rgb,xyz,norm,slot,uv,shares.r,dist,pixelStep);
  }
  if(inkStudy&&(slot==2||slot==6||slot==11)&&gl_FragCoord.x>=divider)
    rgb=inkSurface(rgb,xyz,norm,dist,pixelStep);
@@ -346,7 +351,7 @@ ${trial?` if(distanceStudy&&slot==38&&gl_FragCoord.x>=divider&&dist>230.)
  }
 `:""}}`;
 }
-export const groundVertex=runoffVertex(archiveGroundVertex);
+export const groundVertex=courseVertex(runoffVertex(archiveGroundVertex));
 export const groundFragment=groundFragmentSource(true);
 
 function plantVertexSource(trial){
