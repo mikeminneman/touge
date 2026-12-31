@@ -447,8 +447,8 @@
     "4.274": "done",
     "4.275": "done",
     "4.276": "done",
-    "4.277": "active",
-    "4.278": "active",
+    "4.277": "done",
+    "4.278": "done",
     "4.279": "done",
     "4.280": "done",
     "4.281": "done",
@@ -457,12 +457,18 @@
     "4.284": "done",
     "4.285": "done",
     "4.286": "done",
-    "4.287": "active",
-    "4.288": "active",
-    "4.289": "active",
+    "4.287": "done",
+    "4.288": "done",
+    "4.289": "done",
     "4.290": "active",
-    "4.291": "active",
-    "4.292": "active"
+    "4.291": "done",
+    "4.292": "active",
+    "4.293": "done",
+    "4.294": "done",
+    "4.295": "active",
+    "4.296": "active",
+    "4.297": "done",
+    "4.298": "done"
   },
   "updates": [
     {
@@ -1485,8 +1491,21 @@
       "label": "Drive the scenery preview",
       "src": "growth.html?scene=tour&m=4400&yaw=31&pitch=-7&fov=94",
       "requires": "generated/projects/skyline/growth/lab-crest.json",
-      "tasks": ["4.250", "4.251", "4.254", "4.255", "4.256", "4.257", "4.258", "4.261", "4.262", "4.263", "4.264", "4.265", "4.266", "4.267", "4.269", "4.271", "4.272", "4.275", "4.280", "4.281", "4.282", "4.283", "4.285", "4.286"],
-      "caption": "Choose Ridge drive, Late light or Moving storm. Press Driver to face the road, then Drive. Split keeps V9 on the left. The scenery lab includes a setting search and separate controls for the unverified roadside shapes."
+      "tasks": ["4.250", "4.251", "4.254", "4.255", "4.256", "4.257", "4.258", "4.261", "4.262", "4.263", "4.264", "4.265", "4.266", "4.267", "4.269", "4.271", "4.272", "4.275", "4.280", "4.281", "4.282", "4.283", "4.285", "4.286", "4.287", "4.288", "4.291", "4.293", "4.294"],
+      "caption": "Choose Ridge drive, Autumn, Late light or Moving storm. Press Driver to face the road, then Drive. Split keeps V9 on the left. The scenery lab includes a setting search and separate controls for the unverified roadside shapes."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "key": "sky-autumn",
+      "short": "Autumn",
+      "order": 0.4665,
+      "title": "Autumn woodland",
+      "label": "Compare forest colours",
+      "src": "growth.html?scene=autumn&m=2000&yaw=31&pitch=-7&fov=94&phase=7",
+      "requires": "generated/projects/skyline/growth/lab-autumn.json",
+      "tasks": ["4.289"],
+      "caption": "Select Ridge drive and Autumn from the same seat. The colour study preserves mapped conifer stands and softens the change on bamboo. The original summer canopy stays in place."
     },
     {
       "milestone": 4,
@@ -1509,10 +1528,10 @@
       "order": 0.468,
       "title": "Both sides of the Skyline",
       "label": "Compare the route",
-      "src": "sky-review.html?pass=drive#3450-R",
+      "src": "sky-review.html?pass=tour#10200-L",
       "requires": "generated/projects/skyline/sky-review/index.json",
-      "tasks": ["4.235", "4.236", "4.237", "4.238", "4.239", "4.240", "4.241", "4.242", "4.248", "4.270", "4.274"],
-      "caption": "Compare the fixed daylight pass with V9 every 50 m on both sides. The six section reviews identify thin cover, protected openings and geometry issues. The original sweep and individual experiments remain available."
+      "tasks": ["4.235", "4.236", "4.237", "4.238", "4.239", "4.240", "4.241", "4.242", "4.248", "4.270", "4.274", "4.298"],
+      "caption": "Choose Tour or Storm to compare the same 544 views with V9. Switch shoulders or step 50 m at a time. Six section reviews flag protected openings and ground issues. Earlier passes are still available."
     },
     {
       "milestone": 4,

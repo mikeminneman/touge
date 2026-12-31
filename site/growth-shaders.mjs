@@ -15,6 +15,7 @@ import {vergeShader} from "./sky-verge.mjs";
 import {waterShader} from "./sky-water.mjs";
 import {litterShader,litterShaderFine} from "./sky-litter.mjs";
 import {bankShader} from "./sky-bank.mjs";
+import {secondShader} from "./sky-second.mjs";
 import {standShader} from "./sky-stand.mjs";
 import {reliefShader,reliefShaderFine} from "./sky-relief.mjs";
 import {shelfShader} from "./sky-shelf.mjs";
@@ -29,6 +30,7 @@ import {understoryGLSL,understoryFine} from "./sky-understory.mjs";
 import {meadowVertex,meadowFragment} from "./sky-meadow.mjs";
 import {coverVertex,coverFragment} from "./sky-cover.mjs";
 import {featherVertex,featherFragment} from "./sky-feather.mjs";
+import {seasonVertex,seasonFragment} from "./sky-season.mjs";
 import {rollGLSL} from "./sky-roll.mjs";
 import {tuftGLSL} from "./sky-tufts.mjs";
 
@@ -132,6 +134,8 @@ uniform bool litterFine;
 ${cutfaceShader}
 ${cutfaceShaderFine}
 ${cutfaceShaderSmall}
+uniform bool secondStudy;
+${secondShader}
 uniform bool standStudy;
 ${standShader}
 uniform bool reliefStudy;
@@ -295,6 +299,8 @@ ${trial?` if(distanceStudy&&slot==38&&gl_FragCoord.x>=divider&&dist>230.)
  }
  if(standStudy&&gl_FragCoord.x>=divider&&(slot==1||slot==12||slot==38))
    pixel.rgb=skyStand(pixel.rgb,xyz,norm,dist,slot,foliageSun);
+ if(secondStudy&&gl_FragCoord.x>=divider&&(slot==1||slot==12||slot==38))
+   pixel.rgb=skySecond(pixel.rgb,xyz,norm,dist,slot,foliageSun);
  if(waterStudy&&slot==21&&gl_FragCoord.x>=divider)
    pixel.rgb=skyWater(pixel.rgb,xyz,dist,foliageSun);
  if(weatherMode>0&&gl_FragCoord.x>=divider){
@@ -337,6 +343,8 @@ ${meadowVertex}
 uniform bool meadowSoft;
 // Mark actual branch triangles before MSAA can extrapolate UVs past a blade tip.
 flat out int hasBark;
+flat out highp ivec2 atlasTile;
+${seasonVertex}
 `:""}void main(){
  float seed=root.w;
  float d=length(root.xyz-eye);
@@ -344,6 +352,8 @@ flat out int hasBark;
  bool tree=type.z>1.5;
 ${trial?` vec3 stem=fineBlades&&tuftStudy?rollPosition(point,rollOffset,d):point;
  hasBark=tile.y<0.?1:0;
+ seasonRoot(root,model);
+ atlasTile=sward&&!fineBlades&&model>=0&&model<8?ivec2(floor(2.*tile)):ivec2(-1);
  featherRoot(stem,sz,model,fineBlades);
  coverRoot(featherLocal,stem,sz,model,fineBlades,seed);
  float r=abs(sz.w);
@@ -432,11 +442,15 @@ ${featherFragment}
 ${coverFragment}
 ${meadowFragment}
 flat in int hasBark;
+flat in highp ivec2 atlasTile;
+uniform bool atlasEdges;
+${seasonFragment}
 uniform bool cardEdges;
 `:""}void main(){
  vec3 v=xyz-eye;
 ${trial?` vec4 leaf=fineBlades?vec4(.357,.409,.158,1.):uv.y<0.?vec4(.254,.206,.153,1.):sward?texture(blades,uv):texture(leaves,uv);
  if(cardEdges&&!fineBlades&&uv.y<0.&&hasBark==0)discard;
+ if(atlasEdges&&atlasTile.x>=0&&any(notEqual(floor(2.*uv),vec2(atlasTile))))discard;
  leaf.a=featherAlpha(leaf.a,uv,xyz);
  leaf.a=coverAlpha(leaf.a,uv,featherLocal);
 `:` vec4 leaf=uv.y<0.?vec4(.254,.206,.153,1.):sward?texture(blades,uv):texture(leaves,uv);
@@ -460,7 +474,8 @@ ${trial?`   wrinkle=dot(fold.xy*2.-1.,vec2(.69,.71));
 `:""}   float specular=texture(spec,uv).r*(1.-fold.a);
    rgb=rgb*(1.+dot(fold.xy*2.-1.,vec2(-.11,.13)))+vec3(.12,.105,.09)*specular;
  }else if(uv.y>=0.)rgb/=max(.03,leaf.a);
- vec3 shade=natural&&uv.y>=.75?vec3(.77,.81,.84):vec3(.57,.68,.76);
+${trial?` if(gl_FragCoord.x>=divider)rgb=seasonColour(rgb,uv,leaf.rgb);
+`:""} vec3 shade=natural&&uv.y>=.75?vec3(.77,.81,.84):vec3(.57,.68,.76);
 ${trial?` if(scatterLeaves&&gl_FragCoord.x>=divider&&uv.y>=0.&&(!natural||uv.y<.75)){
    rgb=transmitted(rgb*colour*tone,normalize(v),light,wrinkle);
  }else

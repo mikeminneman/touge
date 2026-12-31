@@ -402,6 +402,12 @@ export const milestones = [
             ["4.290", "Check high-speed road paint and cable motion through bends"],
             ["4.291", "Review repeated hedge silhouettes beyond the middle three kilometres"],
             ["4.292", "Replay close and distant scenery through all six sections in both types of weather"],
+            ["4.293", "Join woodland shading on the middle hillside and check the 7.5 km return"],
+            ["4.294", "Extend the thin verge treatment with direct ground observations"],
+            ["4.295", "Check how valley mist changes with camera elevation and sunlight"],
+            ["4.296", "Check measured distant broadleaf stands against the autumn canopy"],
+            ["4.297", "Compare cable smoothing costs using alternating views"],
+            ["4.298", "Build a full daylight and storm gallery with repeatable camera positions"],
           ]],
           ["Publish the Skyline case study", [
             ["4.203", "Pack the terrain illustration, elevation explorer and shoulder experiment"],

@@ -74,7 +74,7 @@ async function start(){
  if(state.grain)state.cutface=true;
  if(!state.ridge)state.shelf=false;
  for(const [effect,source] of Object.entries(dependencies))if(state[effect])state[source]=true;
- for(const key of ["woods","fields","paving","mikuni","runoff","stand","botany","verge","clouds","horizon","horizon2","horizon3","horizon4","horizonCache","sectors","hakone","plinth","toe","litter","relief","reliefEdge","stone","rubble","ledge","terrace","crest","returnTrees"]){
+ for(const key of ["hollow","wire","shoulder","shoulder2","autumn","autumnZones","woods","fields","paving","mikuni","runoff","stand","second","botany","verge","clouds","horizon","horizon2","horizon3","horizon4","horizonCache","sectors","hakone","plinth","toe","litter","relief","reliefEdge","stone","rubble","ledge","terrace","crest","returnTrees"]){
    const control=$(key),label=$(key+"-detail"),caption=label.textContent;
    const allowed=key==="woods"||(key==="botany"?!!meta.hedges:!!meta.ticket);
    async function toggle(enabled){
@@ -122,7 +122,7 @@ async function start(){
        state.litterFine=state.litter=$("litter").checked=false;
        $("litter-detail").hidden=true;
      }
-     const exclusive=[["plinth","toe"],["stone","rubble","ledge","terrace"]].find(group=>group.includes(key));
+     const exclusive=[["shoulder","shoulder2"],["autumn","autumnZones"],["plinth","toe"],["stone","rubble","ledge","terrace"]].find(group=>group.includes(key));
      if(state[key]&&exclusive)for(const other of exclusive){
        if(other===key)continue;
        state[other]=$(other).checked=false;
@@ -142,8 +142,8 @@ async function start(){
    };
  }
  for(const [effect,source] of Object.entries(dependencies))if(!state[source])state[effect]=false;
- const labChecks=["leaf","distance","water","blades","bank","shelf","mirror","rain","cutface","foliage","tips","grain","asphalt","flank","small","aggregate","tufts","fineTufts","round","cycle","understory","wetTips","canopy","canopyFine","reliefFine","reliefJoin","litterFine","taper","roll","trim","radiance","soil","cloudLight","cloudDome","mikuniChip","meadow","meadowSoft","wetAprons","cardEdges","front","veil"];
- const hedgeKeys=["bamboo","broad","edge","ridgeHedge"];
+ const labChecks=["leaf","distance","water","blades","bank","shelf","mirror","rain","cutface","foliage","tips","grain","asphalt","flank","small","aggregate","tufts","fineTufts","round","cycle","understory","wetTips","canopy","canopyFine","reliefFine","reliefJoin","litterFine","taper","roll","trim","radiance","soil","cloudLight","cloudDome","mikuniChip","meadow","meadowSoft","wetAprons","atlasEdges","cardEdges","front","veil"];
+ const hedgeKeys=["bamboo","broad","edge","ridgeHedge","sprays"];
  async function changeHedge(key){
    const select=$("hedge"),caption=$("hedge-detail");
    select.disabled=true;
@@ -151,7 +151,7 @@ async function start(){
      if(key)await app.loadStudy(key,state);
      for(const name of hedgeKeys)state[name]=name===key;
      caption.hidden=!key;
-     caption.textContent=(key==="edge"||key==="ridgeHedge"?"829":"2,692")+" shrubs keep the original shape to protect road views. Counts include the optional thicket study.";
+     caption.textContent=(key==="edge"||key==="ridgeHedge"||key==="sprays"?"829":"2,692")+" shrubs keep the original shape to protect road views. Counts include the optional thicket study.";
    }catch(e){
      caption.hidden=false;caption.textContent=e.message;
    }finally{
@@ -251,7 +251,7 @@ async function start(){
      state.hakone&&"Hakone",state.crest&&"Crest",state.ledge&&"Surveyed ledge",state.terrace&&"Both ledges",state.returnTrees&&"Far treeline",state.rubble&&"Reshaped bank",state.stone&&"Stone trial",state.relief&&"Distant fields",state.litter&&"Leaf litter",state.toe&&"Wall toe",state.plinth&&"Wall base",state.cycle&&"Weather cycle",state.tufts&&(state.fineTufts?"Swept blades":"Tufts"),state.understory&&"Leaf moisture",state.canopy&&"Branching",state.feather&&"Ground blend",
      state.mirror&&"Reflections",state.asphalt&&"Asphalt",state.cutface&&(state.grain?"Fine bank relief":"Bank relief"),state.foliage&&(state.tips?"Warm tips":"Crown light"),
      state.distance&&"Layered hills",state.water&&"Lake",state.verge&&"Verge",state.bamboo&&"Hedges",state.broad&&"Broad hedge",
-     state.ridgeHedge&&"Ridge shrubs",state.cardEdges&&"Clean edges",state.cover&&"Grass bases",state.meadow&&"Meadows",state.stand&&"Wooded slopes",state.runoff&&"Drainage",state.wetAprons&&"Wet parking",state.front&&"Moving rain",state.veil&&"Valley haze",
+     state.hollow&&"Nagao exception",state.shoulder2&&"Surveyed verge",state.shoulder&&"Verge blend",state.wire&&"Cable edges",state.sprays&&"Varied shrubs",state.ridgeHedge&&"Ridge shrubs",state.autumnZones&&"Autumn woodland",state.autumn&&"Autumn",state.atlasEdges&&"Grass tiles",state.cardEdges&&"Clean edges",state.cover&&"Grass bases",state.meadow&&"Meadows",state.stand&&"Wooded slopes",state.second&&"Middle hillside",state.runoff&&"Drainage",state.wetAprons&&"Wet parking",state.front&&"Moving rain",state.veil&&"Valley haze",
      state.edge&&"Staggered hedge",state.blades&&"Fine grass",state.wind&&"Wind "+Math.round(100*state.wind)+"%"].filter(Boolean);
    $("light-study").hidden=!meta.proposal;
    $("lab-summary").textContent=effects.length>4?effects.slice(0,3).join(" · ")+" · +"+(effects.length-3)+" more":effects.join(" · ")||"Compare the same planting in different light";
@@ -291,7 +291,7 @@ async function start(){
      }
      $("hedge").value=profile||"";
      $("hedge-detail").hidden=!profile;
-     if(profile)$("hedge-detail").textContent=(state.edge||state.ridgeHedge?"829":"2,692")+" shrubs keep the original shape to protect road views, including the optional thickets.";
+     if(profile)$("hedge-detail").textContent=(state.edge||state.ridgeHedge||state.sprays?"829":"2,692")+" shrubs keep the original shape to protect road views, including the optional thickets.";
      caption.hidden=true;
      $("light-study").open=false;
      breezeTime=0;viewUI();invalidate();sync();
@@ -403,9 +403,9 @@ async function start(){
      b.setAttribute("aria-pressed",b.dataset.mode===state.mode);
    }
    $("first").textContent=comparing()?(state.sectors||state.crest?"V9 · original planting":"V9 · same roots"):lab&&state.mode==="after"?(scenes.find(s=>s.key===selected)?.title||"Scenery lab"):selected==="v9"?"V9":modeLabels[state.mode];
-   $("second").textContent=lab?"Scenery lab":"Candidate";
+   $("candidate-stamp").textContent=lab?"Scenery lab":"Candidate";
    $("first").dataset.kind=state.mode;
-   for(const id of ["second","divider","split-row"])$(id).hidden=state.mode!=="split";
+   for(const id of ["candidate-stamp","divider","split-row"])$(id).hidden=state.mode!=="split";
    document.documentElement.style.setProperty("--split",state.split+"%");
    $("split").value=state.split;
  }
@@ -515,6 +515,7 @@ async function start(){
      if(playing||bench||moving()&&!document.hidden)invalidate();
    }catch(err){fail(err);}
  }
+ window.addEventListener("pagehide",e=>{if(!e.persisted)app.dispose?.();});
  document.addEventListener("visibilitychange",()=>{breezeTime=0;if(!document.hidden&&moving())invalidate();});
  for(const [i,[name,m]] of stations.entries())$("station").add(new Option(name+" · "+number(Math.round(m))+" m",i));
  $("station").add(new Option("Jump to…",""),0);

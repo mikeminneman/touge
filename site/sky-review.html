@@ -27,6 +27,8 @@
 <div class="modes" id="modes" role="group" aria-label="Comparison">
 <button data-mode="trial" aria-pressed="true">First trial</button>
 <button hidden data-mode="drive">Daylight</button>
+<button hidden data-mode="tour">Tour</button>
+<button hidden data-mode="storm">Storm</button>
 <button hidden data-mode="sectors">Planting</button>
 <button hidden data-mode="horizon">Distant terrain</button>
 <button hidden data-mode="horizon3">Wider horizon</button>
@@ -44,7 +46,7 @@
 <input id="split" type="range" min="0" max="100" step=".1" value="50" aria-label="Reveal more of the original scene">
 <div id="busy">Loading the matching pair…</div>
 </figure>
-<div class="legend"><span id="metric"></span> Drag to compare. Use ← → to move 50 m and ↑ ↓ to switch sides.</div>
+<div class="legend"><span id="metric" aria-live="polite"></span> Drag to compare. Use ← → to move 50 m and ↑ ↓ to switch sides.</div>
 </div>
 <aside>
 <div class="kicker" id="sector"></div><h2 id="section"></h2>
@@ -56,6 +58,7 @@
 </aside>
 </div>
 <details><summary>What this review covers</summary>
+<p>When available, Tour shows the daylight ride at 7 seconds and Storm shows the weather at 10 seconds. Each uses its own V9 comparison at the same camera position. The 3D link opens that angle and phase with a movable divider. The distant tree count includes existing trees drawn farther away. No extra roots are planted for those trees.</p>
 <p>One camera looks along each shoulder every 50 timed metres. The final section is just under 47 m long. This is a screening pass. Tight bends and hidden surfaces need closer inspection. Each frame uses the main planting, a 1.4 m eye height, a 94° field of view and the same driver seat. It excludes the optional thickets. Sky gaps or missing vegetation remain visible in the original pairs, even after later work.</p>
 <p>Review notes reflect the first sweep. Each later comparison has its own matched V9 frame. The same camera may show slight rendering or compression differences between sessions. Next change skips pairs whose image files are identical. A plant submitted for drawing can sit behind another plant or hillside. The pictures are private WebGL previews with simplified trees, separate from the installed game.</p></details>
 </div>

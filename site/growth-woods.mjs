@@ -38,13 +38,15 @@ export function forestAtlas(shore,ridge,width=672,height=608){
 function texture(gl,unit,w,h,channels,data){
   const t=gl.TEXTURE_2D;
   gl.activeTexture(gl.TEXTURE0+unit);
-  gl.bindTexture(t,gl.createTexture());
+  const tex=gl.createTexture();
+  gl.bindTexture(t,tex);
   gl.texImage2D(t,0,channels===1?gl.R8:gl.RGBA8,w,h,0,
     channels===1?gl.RED:gl.RGBA,gl.UNSIGNED_BYTE,data);
   gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  return tex;
 }
 
 // A short-range, world-aligned contact field on the actual terrain. The
@@ -78,7 +80,7 @@ export function footprint(pixels,layer,x,y){
 
 export function study(gl,meta){
   // Complete sampler bindings even with the optional study switched off.
-  texture(gl,11,1,1,4,new Uint8Array([0,128,0,0]));
+  let ashi=texture(gl,11,1,1,4,new Uint8Array([0,128,0,0]));
   for(const unit of [12,13])texture(gl,unit,side,side,1,null);
   let buffer,key,ridgeState="off";
   const load=async(includeRidge)=>{
@@ -106,7 +108,9 @@ export function study(gl,meta){
         ridgeState="invalid";
       }
     }
-    texture(gl,11,...record.size,4,atlas??forestAtlas(shore));
+    const previous=ashi;
+    ashi=texture(gl,11,...record.size,4,atlas??forestAtlas(shore));
+    gl.deleteTexture(previous);
     buffer=new Uint8Array(side*side);
     return bytes;
   };
@@ -129,5 +133,5 @@ export function study(gl,meta){
     }
     send(13);
   }
-  return {load,project,get ridge(){return ridgeState;}};
+  return {load,project,get ashi(){return ashi;},get ridge(){return ridgeState;}};
 }

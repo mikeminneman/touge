@@ -227,3 +227,55 @@ def test_rubble_draw_reader_checks_material_bounds_and_complete_indices():
     cell["parts"][0][-1] = 7
     with pytest.raises(ValueError):
         list(trial._draws(raw, cell))
+
+
+def test_start_mats_require_both_disjoint_sweep_proofs_and_keep_legacy_hold():
+    rows = [
+        [
+            f"hollow-{n}",
+            "touge_mat_skirt",
+            -180,
+            925,
+            216,
+            0,
+            0,
+            0,
+            1,
+            0.15,
+            0.5,
+            0.16,
+            0.14,
+            0.12,
+            "grass",
+            "mow",
+        ]
+        for n in range(33)
+    ]
+    proofs = [
+        {
+            "id": r[0],
+            "status": "separate preview only",
+            "ordinary_guard": False,
+            "approach_sweep_margin_m": [0.1, 0.01],
+            "bound_top_m": 0.13,
+        }
+        for r in rows
+    ]
+    cells = trial.hollow_cells(rows, proofs)
+    assert list(cells) == [(-2, -2)]
+    assert all(raw[30:32] == bytes((26, 0)) for raw in cells[(-2, -2)])
+    for override in (
+        {"status": "approved"},
+        {"id": "hollow-999"},
+        {"ordinary_guard": True},
+        {"bound_top_m": 0.1401},
+        {"approach_sweep_margin_m": [0.05]},
+        {"approach_sweep_margin_m": [0.03, 0.0]},
+        {"approach_sweep_margin_m": [-0.01, 0.1]},
+    ):
+        bad = copy.deepcopy(proofs)
+        bad[3].update(override)
+        with pytest.raises(ValueError):
+            trial.hollow_cells(rows, bad)
+    with pytest.raises(ValueError):
+        trial.hollow_cells(rows[1:], proofs)

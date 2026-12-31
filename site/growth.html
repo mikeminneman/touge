@@ -18,7 +18,7 @@
 </section>
 <section id="frame">
 <canvas id="view" width="1280" height="720" tabindex="0" aria-label="Skyline driver’s view. Drag to look around or press W and S to travel."></canvas>
-<div id="stamps"><span id="first">4.201</span><span id="second" hidden>Candidate</span></div>
+<div id="stamps"><span id="first">4.201</span><span id="candidate-stamp" hidden>Candidate</span></div>
 <span id="habitat-stamp" hidden>Measured thickets · Check Fuji view</span>
 <div id="divider" hidden><b>‹ ›</b></div>
 <div id="wait" role="status">Reading the local stage…</div>
@@ -149,7 +149,7 @@
 <details class="lab-set">
 <summary><span>Hedges and trees</span><small></small></summary>
 <div class="lab-items">
-<div class="lab-option"><label>Hedges <select id="hedge"><option value="">Original</option><option value="bamboo">Irregular</option><option value="broad">Broad</option><option value="edge">Staggered</option><option value="ridgeHedge">Ridge variation at 4–7 km</option></select></label>
+<div class="lab-option"><label>Hedges <select id="hedge"><option value="">Original</option><option value="bamboo">Irregular</option><option value="broad">Broad</option><option value="edge">Staggered</option><option value="ridgeHedge">Ridge variation at 4–7 km</option><option value="sprays">Varied stands across the route</option></select></label>
 <p id="hedge-detail" hidden></p>
 </div>
 <div class="lab-option"><label><input type="checkbox" id="leaf">Through-leaf light</label>
@@ -175,6 +175,22 @@
 </div>
 <div class="lab-option"><label><input type="checkbox" id="wetTips">Wet tips</label>
 </div>
+<div class="lab-option"><label><input type="checkbox" id="second">Blend the middle hillside</label>
+<p id="second-detail" hidden>Continue the measured woodland colour across the distant terrain join near 7.5–8.9 km.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="shoulder">Blend the roadside strip</label>
+<p id="shoulder-detail" hidden>Carry the neighbouring soil colour into surveyed verge gaps. Turnouts and the three wall study cells stay as recorded.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="shoulder2">Extend the verge blend</label>
+<p id="shoulder2-detail" hidden>Use the closer ground survey along 8.27 km of matched edges across both shoulders. The pavement stays unchanged.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="wire">Smooth cable edges</label>
+<p id="wire-detail" hidden>Estimate coverage of thin rails as they cross pixels. Uses the original cable positions.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="hollow">Nagao start exception</label>
+<p id="hollow-detail" hidden>Review only. These 33 static grass patches are inside the protected start area. The depression and possible crossing remain unresolved.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="autumn">Early autumn foliage</label>
+<p id="autumn-detail" hidden>Vary the colour of stands and low plants while keeping the pines green. Seasonal study using the summer canopy.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="autumnZones">Autumn by forest type</label>
+<p id="autumnZones-detail" hidden>Keep mapped conifer stands green. Reduce colour shifts in bamboo and areas without clear habitat evidence.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="atlasEdges">Isolate grass textures</label>
+<p>Keep neighbouring grass patterns off the tips of thin blades.</p></div>
 <div class="lab-option"><label><input type="checkbox" id="cardEdges">Clean grass and leaf edges</label>
 </div>
 <div class="lab-option"><label><input type="checkbox" id="bank">Bank soil</label>

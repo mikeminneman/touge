@@ -9,36 +9,91 @@ const letter=m=>"ABCDEF"[sectors.findIndex(x=>x>m)-1];
 const end=(m)=>Math.min(13596.883,m+50);
 // Match drive01 even if later daylight presets change.
 export const driveSettings="mode=after&ref=v9&trees=1&woods=1&fields=1&paving=1&air=1&shade=1&radiance=1&clouds=1&water=1&distance=1&leaf=1&edge=1&bank=1&shelf=1&sectors=1&cutface=1&grain=1&small=1&foliage=1&tips=1&flank=1&round=1&hakone=1&verge=1&soil=1&roll=1&litter=1&litterFine=1&relief=1&reliefFine=1&feather=2&crest=1&asphalt=1&aggregate=1&tufts=1&fineTufts=1&understory=1&wetTips=1&wind=0.25&width=982&phase=7";
-const driver=new URLSearchParams(driveSettings);
-for(const k of ["mode","ref","woods","fields","paving"])driver.delete(k);
+// These captured URLs must stay independent of the live scene presets.
+const tourBase=
+  "mode=after&ref=v9&trees=1&woods=1&fields=1&paving=1&air=1&shade=1&radiance=1&"+
+  "clouds=1&water=1&distance=1&leaf=1&sprays=1&bank=1&shelf=1&sectors=1&"+
+  "cutface=1&grain=1&small=1&foliage=1&tips=1&flank=1&round=1&hakone=1&verge=1&"+
+  "soil=1&roll=1&litter=1&litterFine=1&relief=1&reliefFine=1&feather=2&crest=1&"+
+  "asphalt=1&aggregate=1&tufts=1&fineTufts=1&understory=1&wetTips=1&cover=1&"+
+  "cardEdges=1&cloudDome=1&cloudLight=1&horizonCache=1&reliefJoin=1&stand=1&"+
+  "returnTrees=1&meadowSoft=1&meadow=1&mikuni=1&mikuniChip=1&trim=1&canopy=1&"+
+  "canopyFine=1&second=1&shoulder2=1&atlasEdges=1";
+export const snapshots=Object.freeze({
+  drive:driveSettings,
+  tour:tourBase+"&wind=0.25&width=982&phase=7",
+  storm:tourBase+"&weather=shower&front=1&veil=1&cycle=1&rain=1&mirror=1&runoff=1&wetAprons=1&wind=0.65&width=982&phase=10"
+});
+const modern=["tour","storm"];
 const options={
-  drive:["Daylight",driver.toString()],
+  drive:["Daylight"],
+  tour:["Tour"],
+  storm:["Storm"],
   trial:["Trial","broad=1&leaf=1&sun=overhead&water=1&distance=1"],
   sectors:["Planting","sectors=1"],
   horizon:["Distant terrain","horizon=1"],
   horizon2:["Visible terrain","horizon2=1"],
   horizon3:["Wider horizon","horizon3=1"]
 };
+const followups=Object.keys(options).filter(k=>k!=="trial");
 const validPair=images=>Array.isArray(images)&&images.length===2&&
   /^v9\/[a-f0-9]{64}\.jpg$/.test(images[0])&&/^lab\/[a-f0-9]{64}\.jpg$/.test(images[1]);
 
 export function check(doc){
   if(doc.schema!==1||doc.rows?.length!==544||doc.control!=="fb16ee2a6eb64389104ea90506624cf9659ac975854082bb333393a409a9ed03"||
       !/^[0-9a-f]{64}$/.test(doc.sweep)) throw Error("Unexpected scene");
-  if(doc.runs?.drive&&doc.driveQuery!==driveSettings)throw Error("Invalid driver settings");
+  const names=Object.keys(doc.runs||{});
+  for(const name of names){
+    if(!followups.includes(name)||!/^[a-f0-9]{64}$/.test(doc.runs[name]))throw Error("Invalid follow-up");
+    if((modern.includes(name)||name==="drive")&&(!snapshots[name]||doc[name+"Query"]!==snapshots[name]))
+      throw Error("Invalid driver settings");
+  }
   doc.rows.forEach(({side,m,section,images,review:r},i)=>{
     if(side!=="LR"[i%2]||m!==50*Math.floor(i/2)||section!==letter(m)||!validPair(images))
       throw Error("Unexpected pair");
-    for(const [name,pin] of Object.entries(doc.runs||{})){
+    for(const name of followups){
       const alt=doc.rows[i][name];
-      if(!["sectors","horizon","horizon2","horizon3","drive"].includes(name)||!/^[a-f0-9]{64}$/.test(pin)||
-        !validPair(alt?.images)||!Number.isSafeInteger(alt.count)||alt.count<0||
+      if(!names.includes(name)){
+        if(alt!==undefined)throw Error("Unregistered follow-up");
+        continue;
+      }
+      if(!validPair(alt?.images)||!Number.isSafeInteger(alt.count)||alt.count<0||
         alt.changed!==(alt.images[0].slice(3)!==alt.images[1].slice(4)))throw Error("Invalid follow-up");
+      if(modern.includes(name)&&(!Number.isSafeInteger(alt.extended)||alt.extended<0||alt.extended>192||
+        !Number.isSafeInteger(alt.crests)||alt.crests<0||alt.crests>54||alt.extended+alt.crests>alt.count))
+        throw Error("Invalid tree counts");
     }
     if(r!==null&&(!Object.hasOwn(kinds,r.kind)||![0,1,2,3].includes(r.priority)||
        ![r.action,r.note].every(x=>typeof x==="string"&&x.trim().length)))throw Error("Invalid observation");
   });
   return doc.rows;
+}
+export function comparison(rows,requested){
+  return followups.includes(requested)&&rows[0]?.[requested]?requested:"trial";
+}
+export function explore(mode,m,side){
+  const query=new URLSearchParams(snapshots[mode]||
+    "ref=v9&woods=1&fields=1&paving=1&"+options[mode][1]);
+  query.set("mode","split");
+  query.set("m",m);
+  query.set("yaw",side==="R"?31:-31);
+  query.set("pitch",-7);
+  query.set("fov",94);
+  query.set("height",1.4);
+  query.set("side",-1.45);
+  return "growth.html?"+query;
+}
+export function metric(mode,alt){
+  if(!alt)return "High sun, broader hedges, light through leaves and revised water and hills.";
+  const equal=alt.changed?"":" The two images are identical.";
+  if(modern.includes(mode)){
+    const label=mode==="tour"?"Tour · daylight at 7 s":"Storm · rain at 10 s";
+    const nearby=alt.count-alt.extended-alt.crests;
+    return label+" · Extra plants in this frame · "+nearby.toLocaleString("en-US")+
+      " along the route, "+alt.crests+" on the crest, "+alt.extended+" distant trees."+equal;
+  }
+  return alt.count.toLocaleString("en-US")+(mode==="drive"?" extra plants with the combined lighting and surface detail":
+    mode==="sectors"?" extra plants":" extra terrain triangles")+" submitted."+equal;
 }
 export function address(hash){
   const match=/^#(\d{1,5})-([LR])$/.exec(hash);
@@ -97,7 +152,7 @@ function reveal(cut){
 function render(rows,atlas){
   let current=-1,token=0;
   const requested=new URLSearchParams(location.search).get("pass");
-  let mode=["sectors","horizon","horizon2","horizon3","drive"].includes(requested)&&rows[0][requested]?requested:"trial";
+  let mode=comparison(rows,requested);
   const controls=[...document.querySelectorAll("[data-mode]")];
   for(const b of controls){
     const name=b.dataset.mode;
@@ -105,7 +160,7 @@ function render(rows,atlas){
     b.onclick=()=>{mode=name;go(current,true)};
   }
   const checked=rows.filter(r=>r.review).length;
-  $("counts").textContent=checked+" of 544 reviewed · "+rows.filter(r=>r.review?.priority>=2).length+" flagged";
+  $("counts").textContent="First sweep · "+checked+" of 544 reviewed · "+rows.filter(r=>r.review?.priority>=2).length+" flagged";
   $("complete").value=checked;
   $("content").hidden=false;
   for(const [i,start] of sectors.slice(0,-1).entries()){
@@ -126,9 +181,7 @@ function render(rows,atlas){
     const change=findChange(rows,index,mode);
     $("changed").hidden=change===null;$("changed").onclick=()=>go(change);
     $("stamp-right").textContent=options[mode][0];
-    $("metric").textContent=!alt?"High sun, broader hedges, light through leaves and revised water and hills.":
-      (alt.count.toLocaleString("en-US")+(mode==="drive"?" extra plants with the combined lighting and surface detail":mode==="sectors"?" extra plants":" extra terrain triangles")+" submitted."+
-      (alt.changed?"":" The two images are identical."));
+    $("metric").textContent=metric(mode,alt);
     const right=side==="R";
     history.replaceState(null,"",location.pathname+(mode==="trial"?"":"?pass="+mode)+"#"+m+"-"+side);
     $("km").textContent=distance(m)+" km";
@@ -140,7 +193,7 @@ function render(rows,atlas){
     $("kind").textContent=r?(alt?"First review · ":"")+kinds[r.kind]+[""," · Reviewed"," · Check"," · Priority"][r.priority]:"Awaiting review";
     $("note").textContent=r?.note||"Both frames are ready. The section review is still in progress.";
     $("action").textContent=r?.action||"";
-    $("drive").href="growth.html?ref=v9&mode=split&woods=1&fields=1&paving=1&"+options[mode][1]+"&m="+m+"&yaw="+(right?31:-31)+"&pitch=-7&fov=94";
+    $("drive").href=explore(mode,m,side);
     $("audit").href="growth-atlas.html#"+m/50+"-"+index%2+"-0-0-1";
     const issue=nextIssue(rows,index);
     $("flag").hidden=issue===null;$("flag").onclick=()=>go(issue);

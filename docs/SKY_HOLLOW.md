@@ -51,3 +51,7 @@ uv run --frozen pytest -q tests/test_sky_hollow.py tests/test_growth_species_sta
 uv run --frozen python -m integrations.sky_hollow_review
 uv run --frozen python -m integrations.sky_hollow_check
 ```
+
+## Driver review
+
+A fixed wind of zero and a 94° lens exposed the original approach from timed 0 through 60 m at 12 forward and 8 reverse positions. Switching back restored every pixel in all 20 cases. At 0 m all 33 patches were submitted, with 665 changed pixels. At 8 m forward there were 3,399 changes. The reverse view at 32 m changed 2,466 pixels. The depression is still clearly visible and the adjacent grass reads as short rows. The effect ends by 43 m looking forward. Keep this as an optional comparison only. The separate Nagao drainage question stays open. Survey stationing on that project differs from the connected stage clock.

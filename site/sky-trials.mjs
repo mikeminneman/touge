@@ -9,6 +9,7 @@ const sectorA="d0fe5d47b449035b7879bfb076cb20cceebb35b790d01265fe51892af8c9bf5c.
 const kit="a61268af4f9309cf339c324ea1a798b14b9d480aa9703081dc1faefb2d2ad73e";
 const pins={
   "ridge-hedge":"7825a7c6c454e87aeeffa00e2088ba3fd4e79445f0949cea20635d30fca65b69",
+  second:"9d9860ffdca6ee4ad0644f90407e579d623b04ba766c70d31dff8a1ff6642842",
   stand:"17b8ead8536cc698e6401f92b3cb1b90313256337f31efb329e58d5cac87eec0",
   terrace:"e3b0230969d3a7ede35487e00a0966efb78bf1f19b07eb8f71b890d2dd76f575",
   bench:"5dc888deb69b5030572867d02d7518709134ea8ca220641c62e6ca63ba94004a",
@@ -17,6 +18,7 @@ const pins={
   toe:"fa4fc39ee3be53508ef182aa2c094083a7d5a1b8a890e7d672da0fc328036a61",
   rubble:"7cf2f586f8867eafe48187dc0126325092ba51d23fb6a7eae07ee47c14fc378e",
   stone:"f490c96f63fbb55b0203eb4960d1a6e9e7891950c8859c361a055b54a27133f5",
+  hollow:"41ebc8f1753052a6607e173da379c63de670b0c37b05ad65cc63b4574aeb4de3",
   crest:"e1a26224bf3c82f473a84d3c8ba6a33ded3e72238579b477d85b44fc877c6dca",
   hakone:"4c435ae218b54d49d86f3d1a684feb3db13f8402f70ec2ff5cf3779e5754ecba",
   plinth:"1833f2c7c00110e2c19a2c67579cee087810ac4e94c9cd8afa036b81559ba46e"
@@ -199,14 +201,50 @@ export function crestStudy(meta,offset){
   return {fade,load,at,get resident(){return resident}};
 }
 
+// A historic start exclusion remains active. These 33 low mats are a
+// read-only visibility experiment and must never enter the ordinary plan.
+export function checkHollow(meta,doc){
+  const record=doc.cells?.[0];
+  check(meta.id==="bceeb93f22d4a11d"&&doc.frame===meta.frame&&
+    doc.parent==="fb16ee2a6eb64389104ea90506624cf9659ac975854082bb333393a409a9ed03"&&
+    doc.audit==="32e9edcbf172890a34954d8d1ad71dc364e8a78b2cec695e186ecba06b245cbc"&&
+    doc.ledger==="b1fbc3f1c77e7dfe51cf84b52688ae000e33a6d08ce0dbec5992478b93ec733b"&&
+    doc.preview_only===true&&doc.default===false&&doc.warning?.includes("unresolved")&&
+    meta.models[26]==="touge_mat_skirt"&&doc.cells?.length===1&&record?.n===33&&
+    record.file==="70aef395054fe6d2ed49dab846f34e23892d26d1fc84fe61320f0c4722af2d8e.bin"&&
+    record.trees===false&&record.size===1188&&same(record.xy,[-2,-2])&&record.reach===105,
+    "Unregistered Nagao exception");
+  return record;
+}
+export function hollowStudy(meta){
+  let tile;
+  async function load(){
+    if(tile)return 0;
+    const record=checkHollow(meta,await receipt("hollow"));
+    const data=roots(await packet(record),record,1,false,[],true);
+    for(let i=0;i<data.length;i+=16){
+      check(data[i+13]===26&&data[i+14]===0&&data[i+12]<=.14,
+        "Invalid start grass profile");
+    }
+    tile={record,data,bounds:rootBounds(data),box:packInfo(record)};
+    return record.bytes;
+  }
+  function at(eye){
+    check(tile,"Load the Nagao study first");
+    tile.dist=sideDistance(eye[0],eye[1],tile.box);
+    return tile.dist<=105?[tile]:[];
+  }
+  return {load,at,get resident(){return tile?tile.data.byteLength+tile.bounds.radii.byteLength:0;}};
+}
+
 export function reliefMap(gl,meta,name="relief"){
-  const local=name==="stand",w=local?320:768,h=local?448:768;
+  const other=name==="second",local=other||name==="stand",w=other?288:local?320:768,h=other?384:local?448:768;
   check(local||name==="relief"||name==="relief-edge","Unknown relief source");
   let texture,inFlight;
   async function prepare(){
     const doc=await receipt(name);
     check(meta.id==="bceeb93f22d4a11d"&&doc.mesh===meta.mesh&&doc.frame===meta.frame&&
-      same(doc.origin,local?[-64,-4832]:[-5760,-11920])&&same(doc.size,[w,h])&&doc.cell===(local?4:20)&&
+      same(doc.origin,other?[832,-6704]:local?[-64,-4832]:[-5760,-11920])&&same(doc.size,[w,h])&&doc.cell===(local?4:20)&&
       doc.packet.size===w*h*2,"Unregistered distant hill mask");
     const data=await packet(doc.packet),t=gl.TEXTURE_2D;
     const previous=gl.getParameter(gl.TEXTURE_BINDING_2D),tex=gl.createTexture();

@@ -28,8 +28,8 @@ h1,h2{margin:2px 0 0;font:normal clamp(28px,3vw,44px)/1.09 Georgia,serif;letter-
 aside{padding-top:4px}.info,.numbers,.open{border-top:1px solid var(--line);padding:12px 0}.info p{margin:5px 0}#action{color:var(--green);font-weight:600}
 #bands{margin:8px 0}.band{display:grid;grid-template-columns:64px 1fr 47px;gap:9px;align-items:center;padding:2px 0;font-size:12px;font-variant-numeric:tabular-nums}.band b{text-align:right}.band span{background:#dce2da;height:6px}.band i{display:block;height:100%;background:var(--accent)}
 .open{display:grid;gap:7px}.open a{font-weight:600}
-.modes{display:flex;gap:3px;margin-bottom:9px;flex-wrap:wrap}.modes button{font-size:13px}#changed{margin-left:auto;border-color:transparent;color:var(--green);text-decoration:underline;background:none}
-#metric{font-weight:600}
+.modes{display:flex;gap:4px;margin-bottom:9px;flex-wrap:wrap}.modes button{font-size:13px;padding-inline:9px}#changed{margin-left:auto;border-color:transparent;color:var(--green);text-decoration:underline;background:none}
+#metric{display:block;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;margin-bottom:2px}
 @media(max-width:590px){.modes button{font-size:11px;padding:5px 4px}}
 details{margin:12px 0}summary{cursor:pointer;font-weight:650}footer{border-top:1px solid var(--line);border-bottom:0}
 @media(max-width:850px){.desk{display:block}.title{margin:10px auto}.status{width:100%}aside{margin-top:14px}.route{padding:6px}.tools{margin-bottom:6px}#sectors button span{display:none}}

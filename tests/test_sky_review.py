@@ -2,6 +2,7 @@
 
 import copy
 import json
+from hashlib import sha256
 
 import pytest
 
@@ -206,3 +207,189 @@ def test_daylight_rejects_drift_in_crest_tuft_or_plant_accounting():
         with pytest.raises(ValueError, match="driver population"):
             review.cameras(doc, "drive")
         row[key] = old
+
+
+def touring(option):
+    doc = report()
+    doc["length"] = 13596.883177445034
+    doc["flags"] = [{"mode": "split", "ref": "v9", "split": 100}, {"mode": "after"}]
+    doc["query"] = review.QUERIES[option]
+    for name in ("woods", "surface", "hardstanding", "ridge"):
+        doc["sources"][name + ".json"] = name
+    for name in (*review.DRIVE_PACKS, *review.TOUR_PACKS):
+        doc["sources"]["lab-" + name + ".json"] = "lab-" + name
+    doc["sources"][review.SPRAYS + ".bin"] = review.SPRAYS
+    if option == "storm":
+        doc["sources"]["lab-runoff.json"] = "lab-runoff"
+    for frame in doc["frames"]:
+        a, b = frame["views"]
+        for v in (a, b):
+            v.update(
+                added=0,
+                crests=0,
+                tufts=0,
+                rolled=0,
+                branches=0,
+                extended=0,
+                plants=[15, 17],
+                strata=[[9, 1, 5], [4, 2, 11]],
+                sha256="a" * 64,
+            )
+        b.update(
+            added=9,
+            crests=54,
+            tufts=180,
+            rolled=140,
+            branches=5,
+            extended=192,
+            plants=[15, 272],
+            strata=[[9, 1, 5], [13, 2, 257]],
+            sha256="b" * 64,
+        )
+    return doc
+
+
+@pytest.mark.parametrize("option", ["tour", "storm"])
+def test_gallery_keeps_versioned_query_and_complete_source_registration(
+    monkeypatch, option
+):
+    monkeypatch.setattr(review, "sha", lambda path: path.stem)
+    doc = touring(option)
+    review.validated(doc, option)
+    expected = {
+        "tour": "e50e7881cd191a3d609a0f75f9ee3724202f36abe9d4cc2dedc22323c958d293",
+        "storm": "fe7f2177f22580d14360ad62124e93c5e95df1c6043aaa98324246393b353fd7",
+    }
+    assert sha256(doc["query"].encode()).hexdigest() == expected[option]
+    phase = "7" if option == "tour" else "10"
+    assert doc["query"].endswith("&width=982&phase=" + phase)
+    for query in (
+        doc["query"].replace("phase=" + phase, "phase=0"),
+        doc["query"] + "&phase=" + phase,
+        doc["query"].replace("returnTrees=1", "returnTrees=0"),
+        review.QUERIES["tour" if option == "storm" else "storm"],
+    ):
+        with pytest.raises(ValueError, match="Changed gallery"):
+            review.validated({**doc, "query": query}, option)
+    for name in doc["sources"]:
+        with pytest.raises(ValueError, match="packet|pack"):
+            review.validated(
+                {**doc, "sources": {**doc["sources"], name: "bad"}}, option
+            )
+    with pytest.raises(ValueError, match="control"):
+        review.validated({**doc, "flags": [{"mode": "after"}] * 2}, option)
+    with pytest.raises(ValueError, match="Incomplete"):
+        review.validated({**doc, "frames": doc["frames"][:8]}, option)
+
+
+@pytest.mark.parametrize("option", ["tour", "storm"])
+def test_gallery_accounts_for_distant_trees_and_reused_roots(option):
+    doc = touring(option)
+    a, b = doc["frames"][0]["views"]
+    review.cameras(doc, option)
+    for which, key, value in (
+        (a, "extended", 1),
+        (a, "branches", 1),
+        (a, "extended", False),
+        (b, "extended", 193),
+        (b, "extended", 191),
+        (b, "extended", -1),
+        (b, "extended", 192.0),
+        (b, "branches", 263),
+        (b, "branches", -1),
+        (b, "branches", True),
+        (b, "crests", 55),
+        (b, "rolled", 181),
+        (b, "plants", [16, 272]),
+        (b, "strata", [[9, 1, 5], [14, 2, 256]]),
+        (b, "strata", [[9, 1, 5], [12, 3, 257.0]]),
+        (b, "strata", [[9, 1, 5], [13, 2, 257, 0]]),
+    ):
+        old = which[key]
+        which[key] = value
+        with pytest.raises(ValueError, match="driver population"):
+            review.cameras(doc, option)
+        which[key] = old
+    b.update(extended=0, plants=[15, 80], strata=[[9, 1, 5], [13, 2, 65]])
+    review.cameras(doc, option)
+    del b["extended"]
+    with pytest.raises(ValueError, match="driver population"):
+        review.cameras(doc, option)
+
+
+def test_gallery_indexes_both_optional_pairs_alongside_an_older_run(
+    tmp_path, monkeypatch
+):
+    """Tiny placeholders exercise index construction without any user captures."""
+    target = tmp_path / "gallery"
+    frame = b"\xff\xd8previous\xff\xd9"
+    lab = b"\xff\xd8candidate\xff\xd9"
+    packs = {None: report(), "tour": touring("tour"), "storm": touring("storm")}
+    sector = report()
+    sector.update(
+        query="mode=after&width=982&woods=1&fields=1&paving=1&sectors=1",
+        flags=packs["tour"]["flags"],
+    )
+    sector["sources"]["lab-sectors.json"] = "lab-sectors"
+    for row in sector["frames"]:
+        for v in row["views"]:
+            v.update(added=0, plants=[15, 17], strata=[[9, 1, 5], [4, 2, 11]])
+    packs["sectors"] = sector
+    paths = {}
+    for name, doc in packs.items():
+        path = tmp_path / (name or "sweep")
+        path.mkdir()
+        paths[name] = path
+        for row in doc["frames"]:
+            a, b = row["views"]
+            a["sha256"] = sha256(frame).hexdigest()
+            b["sha256"] = sha256(frame if name == "sectors" else lab).hexdigest()
+        (path / "report.json").write_text(json.dumps(doc), encoding="utf-8")
+    original = review.sha
+    monkeypatch.setattr(
+        review,
+        "sha",
+        lambda path: path.stem if path.parent == review.gv.SITE else original(path),
+    )
+    monkeypatch.setattr(
+        review.gv,
+        "checked",
+        lambda path, digest: frame if digest == sha256(frame).hexdigest() else lab,
+    )
+    src = paths.pop(None)
+    review.build(src, target, {}, paths)
+    data = json.loads((target / "index.json").read_bytes())
+    assert data["driveQuery"] is None
+    assert data["runs"] == {
+        key: original(path / "report.json") for key, path in paths.items()
+    }
+    assert len(data["rows"]) == 544
+    assert all(
+        row["sectors"]["count"] == 0 and not row["sectors"]["changed"]
+        for row in data["rows"]
+    )
+    for name in ("tour", "storm"):
+        assert data[name + "Query"] == review.QUERIES[name]
+        assert all(
+            (row[name]["count"], row[name]["extended"], row[name]["crests"])
+            == (255, 192, 54)
+            for row in data["rows"]
+        )
+    original_index = (target / "index.json").read_bytes()
+    assert review.retain(tmp_path, target / "index.json", {}) == paths
+    assert (
+        review.retain(tmp_path, target / "index.json", {"tour": paths["tour"]}) == paths
+    )
+    for v in packs["storm"]["frames"][0]["views"]:
+        v["guide"] += 0.02
+    (paths["storm"] / "report.json").write_text(
+        json.dumps(packs["storm"]), encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="Missing earlier sweep"):
+        review.retain(tmp_path, target / "index.json", {"tour": paths["tour"]})
+    with pytest.raises(ValueError, match="Changed guide"):
+        review.build(src, target, {}, {"storm": paths["storm"]})
+    (paths["storm"] / "report.json").rename(paths["storm"] / "sample.json")
+    with pytest.raises(FileNotFoundError):
+        review.build(src, target, {}, paths)
+    assert original_index == (target / "index.json").read_bytes()

@@ -174,3 +174,36 @@ test("the Nagao pine keeps the original shape at every distance without holding 
   }
   assert.equal(driveTrimIndex(60,"unknown",14),-1);
 });
+
+test("forest zones follow source rows and invalidate a stationary bin without mutating source or shadow data",()=>{
+  const data=Float32Array.of(12,0,0,.35,0,0,0,1,1,1,1,1,2,17,2,-1);
+  const original=data.slice(),tile={data,record:{file:"stand"},sourceRows:[3]};
+  const view={eye:[0,0,0],forward:[1,0,0],right:[0,1,0],up:[0,0,1],tx:1,ty:1};
+  const zones=new Map([["stand",Uint8Array.of(1,2,3,4)]]);
+  const group=makeBins();
+  for(const [shadow,map,value] of [[false,null,2],[false,zones,2.25],[false,null,2],[true,zones,2]]){
+    assert.equal(group.gather(view,[tile],shadow,true,shadow?"depth":"same",map),1);
+    const visible=group.bins.find(b=>b.count);
+    assert.equal(visible.data[14],value);
+    assert.deepEqual(data,original);
+  }
+});
+
+test("the grass guard owns a single UV quadrant only on the eight indexed plant models",()=>{
+  assert.match(plantVertex,/sward&&!fineBlades&&model>=0&&model<8\?ivec2\(floor\(2\.\*tile\)\):ivec2\(-1\)/);
+  assert.match(plantFragment,/atlasTile\.x>=0&&any\(notEqual\(floor\(2\.\*uv\),vec2\(atlasTile\)\)\)/);
+  assert.ok(plantFragment.indexOf("if(atlasEdges")<plantFragment.indexOf("leaf.a=featherAlpha"));
+  assert.ok(plantFragment.indexOf("rgb=seasonColour")>plantFragment.indexOf("if(depthOnly)"));
+});
+
+test("new visual studies are distinct from archived and ordinary scene settings",()=>{
+  for(const key of ["wire","shoulder","sprays","atlasEdges","autumn","autumnZones"]){
+    const option=key+"=1";
+    const state=viewState(option,true,true);
+    assert.equal(state[key],true,key);
+    assert.equal(viewState(option,false,false)[key],false,key);
+    assert.ok(viewURL(state).includes(option));
+  }
+  assert.throws(()=>query("sprays=1&edge=1"));
+  assert.throws(()=>query("autumn=1&autumnZones=1"));
+});

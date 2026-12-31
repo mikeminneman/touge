@@ -111,15 +111,17 @@ export function selection(view,root,i,shadow=false,ranges=[],natural=false,radiu
 
 export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null,allLevels=false,ridgeRows=null){
   const bins=Array.from({length:ridgeRows?105:crownIndex?(allLevels?99:87):holds?81:75},()=>({count:0,data:new Float32Array(16*64),version:0}));
-  let lastKey,total;
-  function gather(view,tiles,shadow,natural=false,key){
-    if(key!==undefined&&key===lastKey)return total;
+  let lastKey,lastSeasons,total;
+  function gather(view,tiles,shadow,natural=false,key,seasonRows=null){
+    const seasons=shadow?null:seasonRows;
+    if(key!==undefined&&key===lastKey&&lastSeasons===seasons)return total;
     let n=0;
     for(const b of bins){b.count=0;b.version++;}
     for(const tile of tiles){
       if(tile.bounds&&!shadow&&view.clip&&!visible(tile.bounds.box,view.clip))continue;
       if(tile.bounds&&shadow&&tile.dist>170)continue;
       const data=tile.data;
+      const zones=seasons?.get(tile.record.file);
       const keep=holds?.get(tile.record.file);
       const ridge=ridgeRows?.get(tile.record.file);
       const frozen=freezeWind?windPins.get(tile.record?.file):null;
@@ -140,11 +142,14 @@ export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null,a
         for(let j=0;j<16;j++)b.data[16*b.count+j]=data[i+j];
         // Use the sign bit only in the GPU copy. The immutable tile stays
         // unsigned for culling, the root ledger and the ground shade mask.
+        // GPU copy only. The integer part still describes the tree layer.
+        // Compact return packets use the corresponding parent row.
+        if(zones&&data[i+14]===2)b.data[16*b.count+14]=2+zones[sourceRow]/16;
         if(frozen?.has(sourceRow))b.data[16*b.count+11]*=-1;
         b.count++;n++;
       }
     }
-    lastKey=key;total=n;
+    lastKey=key;lastSeasons=seasons;total=n;
     return n;
   }
   return {bins,gather};

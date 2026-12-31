@@ -32,6 +32,77 @@ CREST = "a12df4a4fe8ef7e8841589dbdc38ec8749bbeb6864bd04f574c1e46abcb8e658"
 CREST_REPORT = "fe609b97ebeda42c2c4a7266e7397834edd514aa9aad4123ab7f8ab77f52df17"
 
 
+HOLLOW = "9b0bbf5ab8e837f090a370f4bef38f12fc6c821da0c66dd6aff91289d225e872"
+HOLLOW_LEDGER = "b1fbc3f1c77e7dfe51cf84b52688ae000e33a6d08ce0dbec5992478b93ec733b"
+HOLLOW_AUDIT = "32e9edcbf172890a34954d8d1ad71dc364e8a78b2cec695e186ecba06b245cbc"
+
+
+def hollow_cells(rows, ledger):
+    """Keep the historic approach warning attached to every exceptional row."""
+    _require(len(rows) == len(ledger) == 33, "Incomplete Nagao trial")
+    seen = set()
+    groups = {}
+    for row, proof in zip(rows, ledger, strict=True):
+        uid = row[0]
+        _require(
+            uid.startswith("hollow-")
+            and uid not in seen
+            and proof["id"] == uid
+            and proof["status"] == "separate preview only"
+            and proof["ordinary_guard"] is False
+            and min(proof["approach_sweep_margin_m"]) > 0
+            and len(proof["approach_sweep_margin_m"]) == 2
+            and 0 < proof["bound_top_m"] <= 0.14
+            and row[1] == "touge_mat_skirt"
+            and row[14:] == ["grass", "mow"],
+            "Unregistered start exception",
+        )
+        seen.add(uid)
+        raw = gv.encode_patch(row)
+        cell = tuple(math.floor(v / 128) for v in struct.unpack_from("<ff", raw))
+        groups.setdefault(cell, []).append(raw)
+    return groups
+
+
+def hollow(meta):
+    home = LAB / "hollow/trial"
+    audit = json.loads(gv.checked(home / "receipt.json", HOLLOW_AUDIT))
+    _require(
+        audit["batch_sha256"] == HOLLOW
+        and audit["ledger_sha256"] == HOLLOW_LEDGER
+        and audit["default"] is False
+        and audit["preview_only"] is True
+        and audit["height_max_m"] <= 0.14
+        and audit["count"] == 33,
+        "Missing start exception audit",
+    )
+    rows = list(map(json.loads, gv.checked(home / "plants.jsonl", HOLLOW).splitlines()))
+    ledger = list(
+        map(
+            json.loads,
+            gv.checked(home / "exceptions.jsonl", HOLLOW_LEDGER).splitlines(),
+        )
+    )
+    groups = hollow_cells(rows, ledger)
+    cells = []
+    for xy, items in sorted(groups.items()):
+        rec = gv.publish(b"".join(items), compress=True)
+        cells.append(dict(rec, xy=xy, n=len(items), trees=False, reach=105))
+    return manifest(
+        "hollow",
+        {
+            "parent": CONTROL,
+            "frame": meta["frame"],
+            "audit": HOLLOW_AUDIT,
+            "ledger": HOLLOW_LEDGER,
+            "warning": audit["warning"],
+            "preview_only": True,
+            "default": False,
+            "cells": cells,
+        },
+    )
+
+
 def crest_cells(rows):
     """Partition the rounded positions the same way as the client."""
     ids = set()
@@ -546,6 +617,10 @@ def bench(meta, *, terrace=False):
 
 RIDGE_KIT = "7699d4e536645745f59616250fb779cc170afe01a42cfc8333f0f8091beedd68"
 RIDGE_SELECT = "f7293b2e4e8d0e3733e86d001394fdb5dc3af2348819c0f8b467e166e180725e"
+SHOULDER2 = "77838e2bcf6c2aa720d9bac00c02a61c6019502e7c5ef98ee449e3b2e57ff1ab"
+SHOULDER = "6de2e16175a618a2b813a2eb8948c87e123a1fbad41af3ee650c1380a8f53c58"
+AUTUMN = "f9a122814fcd83568faa1fbe6b147cac6da072f0130ea2f5d30195b238cd4e3d"
+SECOND = "9d9860ffdca6ee4ad0644f90407e579d623b04ba766c70d31dff8a1ff6642842"
 STAND = "17b8ead8536cc698e6401f92b3cb1b90313256337f31efb329e58d5cac87eec0"
 
 
@@ -587,9 +662,13 @@ def ridge_hedge(meta):
 
 
 def material(meta, name, src, pin):
-    data = gv.checked(
-        src / ("lab-litter.json" if name == "litter" else name + ".json"), pin
-    )
+    sidecars = {
+        "litter": "lab-litter.json",
+        "autumn": "lab-autumn.json",
+        "shoulder": "index.json",
+        "shoulder2": "index.json",
+    }
+    data = gv.checked(src / sidecars.get(name, name + ".json"), pin)
     doc = json.loads(data)
     _require(all(doc[k] == meta[k] for k in ("mesh", "frame")), "Wrong material frame")
     if name == "litter":
@@ -597,6 +676,37 @@ def material(meta, name, src, pin):
         _require(
             packet["size"] == 2048**2 and doc["id"] == meta["id"],
             "Unmatched litter texture",
+        )
+    elif name in {"autumn", "shoulder", "shoulder2"}:
+        packet = doc["packet"]
+        _require(doc["control"] == meta["id"], "Unexpected parent viewer")
+        if name == "autumn":
+            _require(
+                doc["files"] == 541 and packet["size"] == 52761,
+                "Unexpected autumn registration",
+            )
+        else:
+            rows, cells, count = (
+                (50020, 119, 43085) if name == "shoulder" else (67888, 125, 58113)
+            )
+            _require(
+                doc["slot"] == 12
+                and doc["stride"] == 16
+                and doc["vertexStride"] == 28
+                and doc["rows"] == rows
+                and len(doc["cells"]) == cells
+                and packet["size"] == count * 16
+                and doc["origin"] == meta["origin"],
+                "Unexpected shoulder registration",
+            )
+    elif name == "second":
+        packet = doc["packet"]
+        _require(
+            doc["cell"] == 4
+            and doc["origin"] == [832, -6704]
+            and doc["size"] == [288, 384]
+            and packet["size"] == 288 * 384 * 2,
+            "Incorrect secondary forest extent",
         )
     elif name == "stand":
         packet = doc["packet"]
@@ -634,11 +744,18 @@ def main():
         "hakone": hakone,
         "plinth": plinth,
         "crest": crest,
+        "hollow": hollow,
         "stone": stone,
         "rubble": rubble,
         "bench": bench,
         "terrace": lambda meta: bench(meta, terrace=True),
         "ridge-hedge": ridge_hedge,
+        "autumn": lambda meta: material(meta, "autumn", LAB / "season", AUTUMN),
+        "shoulder2": lambda meta: material(
+            meta, "shoulder2", LAB / "shoulder2", SHOULDER2
+        ),
+        "shoulder": lambda meta: material(meta, "shoulder", LAB / "shoulder", SHOULDER),
+        "second": lambda meta: material(meta, "second", LAB / "relief/second", SECOND),
         "stand": lambda meta: material(meta, "stand", LAB / "relief/stands", STAND),
         "toe": toe,
         "relief": lambda meta: material(meta, "relief", LAB / "relief", RELIEF),

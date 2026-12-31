@@ -120,7 +120,15 @@ export function viewState(query,hasStudy,hasHabitat=false){
     weather:hasStudy&&weatherModes.includes(q.get("weather"))?q.get("weather"):"",
     meadow:hasStudy&&(q.get("meadow")==="1"||q.get("meadowSoft")==="1"),
     meadowSoft:hasStudy&&q.get("meadowSoft")==="1",
+    second:hasStudy&&q.get("second")==="1",
     stand:hasStudy&&q.get("stand")==="1",
+    hollow:hasStudy&&q.get("hollow")==="1",
+    shoulder2:hasStudy&&q.get("shoulder2")==="1",
+    shoulder:hasStudy&&q.get("shoulder2")!=="1"&&q.get("shoulder")==="1",
+    wire:hasStudy&&q.get("wire")==="1",
+    autumnZones:hasStudy&&q.get("autumnZones")==="1",
+    autumn:hasStudy&&q.get("autumn")==="1"&&q.get("autumnZones")!=="1",
+    atlasEdges:hasStudy&&q.get("atlasEdges")==="1",
     cardEdges:hasStudy&&q.get("cardEdges")==="1",
     wetAprons:hasStudy&&q.get("wetAprons")==="1",
     runoff:hasStudy&&q.get("runoff")==="1",
@@ -131,10 +139,11 @@ export function viewState(query,hasStudy,hasHabitat=false){
     front:hasStudy&&q.get("front")==="1"&&q.get("cycle")==="1"&&q.get("weather")==="shower",
     cutface:hasStudy&&q.get("cutface")==="1",
     foliage:hasStudy&&q.get("foliage")==="1",
-    bamboo:hasStudy&&q.get("bamboo")==="1"&&q.get("broad")!=="1"&&q.get("edge")!=="1"&&q.get("ridgeHedge")!=="1",
-    broad:hasStudy&&q.get("broad")==="1"&&q.get("edge")!=="1"&&q.get("ridgeHedge")!=="1",
-    ridgeHedge:hasStudy&&q.get("ridgeHedge")==="1",
-    edge:hasStudy&&q.get("edge")==="1"&&q.get("ridgeHedge")!=="1",
+    bamboo:hasStudy&&q.get("sprays")!=="1"&&q.get("bamboo")==="1"&&q.get("broad")!=="1"&&q.get("edge")!=="1"&&q.get("ridgeHedge")!=="1",
+    broad:hasStudy&&q.get("sprays")!=="1"&&q.get("broad")==="1"&&q.get("edge")!=="1"&&q.get("ridgeHedge")!=="1",
+    sprays:hasStudy&&q.get("sprays")==="1",
+    ridgeHedge:hasStudy&&q.get("sprays")!=="1"&&q.get("ridgeHedge")==="1",
+    edge:hasStudy&&q.get("sprays")!=="1"&&q.get("edge")==="1"&&q.get("ridgeHedge")!=="1",
     sun:hasStudy&&["overhead","low"].includes(q.get("sun"))?q.get("sun"):"",
     wind:hasStudy?num("wind",0,0,1):0,phase:num("phase",0,0,64),
     animate:hasStudy&&!q.has("phase")&&(num("wind",0,0,1)>0||((q.get("rain")==="1"||q.get("cycle")==="1")&&q.get("weather")==="shower")),
@@ -211,7 +220,15 @@ export function viewURL(state){
   if(state.bank)q.set("bank","1");
   if(state.shelf)q.set("shelf","1");
   if(state.weather)q.set("weather",state.weather);
+  if(state.second)q.set("second","1");
   if(state.stand)q.set("stand","1");
+  if(state.hollow)q.set("hollow","1");
+  if(state.shoulder2)q.set("shoulder2","1");
+  if(state.shoulder)q.set("shoulder","1");
+  if(state.wire)q.set("wire","1");
+  if(state.autumnZones)q.set("autumnZones","1");
+  if(state.autumn)q.set("autumn","1");
+  if(state.atlasEdges)q.set("atlasEdges","1");
   if(state.cardEdges)q.set("cardEdges","1");
   if(state.wetAprons)q.set("wetAprons","1");
   if(state.runoff)q.set("runoff","1");
@@ -235,6 +252,7 @@ export function viewURL(state){
   if(state.aggregate)q.set("aggregate","1");
   if(state.bamboo)q.set("bamboo","1");
   if(state.broad)q.set("broad","1");
+  if(state.sprays)q.set("sprays","1");
   if(state.ridgeHedge)q.set("ridgeHedge","1");
   else if(state.edge)q.set("edge","1");
   if(state.sun)q.set("sun",state.sun);

@@ -228,7 +228,7 @@ export function combine(run,control,trial){
     if(!passed){row.failed++;faults.push(label);}
   }
   const cleanSplit=value=>value?.left===0&&value.right===0;
-  const placementChanges=run.changes.some(key=>["habitat","sectors","crest","trees","canopy","bamboo","broad","edge","hakone"].includes(key));
+  const placementChanges=run.changes.some(key=>["habitat","sectors","crest","trees","canopy","bamboo","broad","edge","hakone","hollow"].includes(key));
   for(const [id,{poses,centre}] of run.clips.entries()){
     const a=control.samples[id],b=trial.samples[id];
     for(const side of [a,b])for(const row of side.results)if(row.packed){

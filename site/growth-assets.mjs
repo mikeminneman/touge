@@ -112,7 +112,7 @@ export function unpack(buffer,record){
   return {vertices,indices,parts};
 }
 
-export function geometry(gl,raw,record){
+export function geometry(gl,raw,record,cacheShoulder=false){
   const {vertices,indices,parts}=unpack(raw,record);
   const vao=gl.createVertexArray(),vbo=gl.createBuffer(),ibo=gl.createBuffer();
   gl.bindVertexArray(vao);
@@ -125,7 +125,15 @@ export function geometry(gl,raw,record){
     gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,k,type,norm,28,at);
   }
   gl.bindVertexArray(null);
-  return {vao,record,parts,dispose(){gl.deleteVertexArray(vao);gl.deleteBuffer(vbo);gl.deleteBuffer(ibo);}};
+  let shoulder=null;
+  if(cacheShoulder){
+    let offset=0;
+    for(const [slot,count] of record.parts){
+      if(slot===12){shoulder=vertices.slice(offset,offset+count*28);break;}
+      offset+=count*28;
+    }
+  }
+  return {vao,record,parts,vertexBuffer:vbo,shoulder,dispose(){gl.deleteVertexArray(vao);gl.deleteBuffer(vbo);gl.deleteBuffer(ibo);}};
 }
 
 // The page never waits for all 13.6 km. Read a ring ahead, retain a wider
@@ -161,7 +169,7 @@ export function streaming(gl,meta,notify,fail){
       packet(row.record).then(raw=>{
         stats.transferred+=row.record.bytes;stats.requests++;
         if(row.dist>row.range+70||dead)return;
-        if(row.layer===0)row.geo=geometry(gl,raw,row.record);
+        if(row.layer===0)row.geo=geometry(gl,raw,row.record,!!meta.ticket);
         else if(row.layer===3)row.geo=uploadPoints(gl,raw,row.record,diagnostics);
         else{
           const ranges=row.layer===4?meta.habitat.ranges:row.layer===2?meta.proposal.ranges:[];
@@ -170,7 +178,7 @@ export function streaming(gl,meta,notify,fail){
           row.bounds=rootBounds(row.data);
         }
         row.ready=true;
-        row.bytes=row.data?row.data.byteLength+row.bounds.radii.byteLength:raw.byteLength;
+        row.bytes=row.data?row.data.byteLength+row.bounds.radii.byteLength:raw.byteLength+(row.geo?.shoulder?.byteLength||0);
         stats.resident+=row.bytes;
         stats.version++;
       }).catch(err=>{dead=true;fail(err);}).finally(()=>{

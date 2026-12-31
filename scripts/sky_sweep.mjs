@@ -4,7 +4,7 @@ import {fileURLToPath} from "node:url";
 import {dirname,join,resolve} from "node:path";
 import {homedir} from "node:os";
 import {createHash} from "node:crypto";
-import {mkdirSync,existsSync,writeFileSync,renameSync} from "node:fs";
+import {mkdirSync,existsSync,writeFileSync,renameSync,readFileSync,readdirSync,realpathSync} from "node:fs";
 import {localFiles} from "./sky_compare.mjs";
 import {initialView,sceneOptions} from "../site/sky-scenes.mjs";
 import {length} from "../site/growth-model.mjs";
@@ -24,6 +24,23 @@ function store(path,body){
   writeFileSync(temp,body);
   renameSync(temp,path);
 }
+export function sweepQuery(run){
+  const name=run==="drive"?"daylight":run;
+  if(["daylight","tour","storm"].includes(name))
+    return sceneOptions(name)+"&width=982&phase="+(name==="storm"?10:7);
+  if(!["light","horizon","horizon2","horizon3","sectors"].includes(run))throw Error("Unknown sweep");
+  return "mode=after&width=982&woods=1&fields=1&paving=1&"+(run==="light"?"broad":run)+"=1";
+}
+function frozenSources(site){
+  const source=new Map();
+  for(const name of readdirSync(site)){
+    if(!/^(?:[a-zA-Z][a-zA-Z0-9_-]*\.m?js|growth\.(html|css))$/.test(name))continue;
+    const path=join(site,name);
+    if(dirname(realpathSync(path))!==realpathSync(site))throw Error("Non-local viewer source");
+    source.set(name,readFileSync(path));
+  }
+  return source;
+}
 async function capture({at,flags}){
   const a=window.sweep,gl=a.app.gl;
   Object.assign(a.state,at);
@@ -40,7 +57,13 @@ async function capture({at,flags}){
     if(info.pending||gl.getError()!==gl.NO_ERROR)throw Error("Incomplete camera render");
     const jpeg=gl.canvas.toDataURL("image/jpeg",.93).split(",")[1];
     if(!jpeg)throw Error("Empty driver view");
-    result.push({jpeg,plants:info.plants,strata:info.strata,guide:info.guide,triangles:info.triangles,added:info.additions||0,
+    let extended=0;
+    if(a.returnAudit&&state.mode==="after"){
+      const view=a.cameraFor(a.app.path,state,gl.canvas.width/gl.canvas.height);
+      if(view.guide!==info.guide)throw Error("Eye moved during extended-tree audit");
+      extended=a.countReturn(view,a.returnAudit.tiles(view.eye,[]));
+    }
+    result.push({jpeg,extended,plants:info.plants,strata:info.strata,guide:info.guide,triangles:info.triangles,added:info.additions||0,
       calls:info.calls,resident:info.resident,transferred:info.transferred,horizon:info.horizonTriangles||0,crests:info.crests||0,rolled:info.rolled||0,branches:info.branches||0,
       w:gl.canvas.width,h:gl.canvas.height,tufts:info.tufts||0});
   }
@@ -53,7 +76,9 @@ async function main(){
   const dest=join(project,".work","skyline","lab",label);
   if(existsSync(dest))throw Error("Review folder already exists");
   const run=process.argv[3]||"light";
-  if(!["light","horizon","horizon2","horizon3","sectors","drive"].includes(run))throw Error("Unknown sweep");
+  const query=sweepQuery(run),driver=["drive","tour","storm"].includes(run);
+  const smoke=process.argv[4]==="--smoke";
+  if(process.argv.length>(smoke?5:4))throw Error("Unknown sweep option");
   const flags=run!=="light"?[{mode:"split",ref:"v9",split:100},{mode:"after"}]:
     [{leaf:false,distance:false,water:false,broad:false,sun:""},
     {leaf:true,distance:true,water:true,broad:true,sun:"overhead"}];
@@ -67,33 +92,42 @@ async function main(){
     args:["--enable-gpu","--use-angle=d3d11","--ignore-gpu-blocklist","--disable-background-networking",
       "--disable-background-timer-throttling","--disable-renderer-backgrounding"]});
   const errors=[],sources={},frames=[];
-  const srv=await localFiles(join(project,"site"),new Map(),new Map(),sources,errors);
+  const site=join(project,"site");
+  const srv=await localFiles(site,new Map(),frozenSources(site),sources,errors);
   try{
     const page=await browser.newPage({viewport:{width:1050,height:780},extraHTTPHeaders:{"x-sky-preview":srv.key}});
     page.on("pageerror",e=>errors.push(e.message));
     page.on("console",m=>{if(m.type()==="error")errors.push(m.text().slice(0,240));});
-    const query=run==="drive"?sceneOptions("daylight")+"&width=982&phase=7":"mode=after&width=982&woods=1&fields=1&paving=1&"+(run==="light"?"broad":run)+"=1";
     await page.goto(srv.local+"/growth.html?"+query);
-    const settings=run==="drive"?initialView(query,true,true):null;
+    const settings=driver?initialView(query,true,true):null;
     const id=await page.evaluate(async ({run,settings})=>{
       const a=window.sweep=await (await import("./growth.mjs")).ready;
       if(settings)for(const [key,value] of Object.entries(settings)){
         if(a?.state[key]!==value)throw Error("Inactive study "+key);
       }
-      if(!a||!a.state[run==="light"?"broad":run==="drive"?"sectors":run]||!a.state.woods||!a.state.paving||!a.state.fields||a.state.habitat)
+      if(!a||!a.state[run==="light"?"broad":settings?"sectors":run]||!a.state.woods||!a.state.paving||!a.state.fields||a.state.habitat)
         throw Error("Study input unavailable");
+      if(a.state.returnTrees){
+        const {returnStudy}=await import("./sky-return.mjs");
+        const {viewpoint}=await import("./growth-model.mjs");
+        const {extendedCrowns}=await import("./sky-motion-model.mjs");
+        a.returnAudit=returnStudy(a.meta,63);
+        await a.returnAudit.load();
+        a.cameraFor=viewpoint;
+        a.countReturn=extendedCrowns;
+      }
       return a.meta.id;
     },{run,settings});
     if(id!=="bceeb93f22d4a11d")throw Error("Different base registration");
     const report={id,query,flags,length,version:browser.version(),frames,sources};
-    for(const m of positions()){
+    for(const m of smoke?[0,4400,8950,13150]:positions()){
       for(const side of ["L","R"]){
         const at=camera(m,side),file=m+"-"+side+".jpg";
         const pair=await page.evaluate(capture,{at,flags});
         if(errors.length)throw Error(errors.join("\n"));
         const expected=pair[0].plants.slice();
-        if(run==="sectors"||run==="drive")expected[1]+=pair[1].added+pair[1].crests;
-        if(run==="drive"&&(pair[0].added||pair[0].crests||pair[0].tufts||pair[0].branches||pair[0].rolled))
+        if(run==="sectors"||driver)expected[1]+=pair[1].added+pair[1].crests+pair[1].extended;
+        if(driver&&(pair[0].extended||pair[0].added||pair[0].crests||pair[0].tufts||pair[0].branches||pair[0].rolled))
           throw Error("Contaminated reference");
         if(JSON.stringify(expected)!==JSON.stringify(pair[1].plants))throw Error("Changed roots at "+m);
         const views=pair.map(({jpeg,...info},i)=>{
@@ -108,6 +142,12 @@ async function main(){
         store(join(dest,"progress.json"),JSON.stringify(report));
         console.log(frames.length,m,new Date().toISOString());
       }
+    }
+    if(smoke){
+      if(frames.length!==8||driver&&run!=="drive"&&!frames.some(f=>f.views[1].extended>0))throw Error("Insufficient test coverage");
+      store(join(dest,"sample.json"),JSON.stringify(report));
+      console.log("Sample complete",frames.length);
+      return;
     }
     if(frames.length!==544)throw Error("Incomplete sweep");
     store(join(dest,"report.json"),JSON.stringify(report));
