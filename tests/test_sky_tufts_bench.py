@@ -62,6 +62,8 @@ def test_deny_extra_shifts_stale_seed_horizontal_move_and_unknown_output():
     doc["patched_sha256"] = hashlib.sha256(rows.tobytes()).hexdigest()
     _, changed = bench.attributes(meta, record, raw, doc)
     assert np.all(changed["xyz"][:, 2] == -0.125)
+    with pytest.raises(ValueError, match="rows"):
+        bench.attributes(meta, record, raw, doc, terrace=True)
     for edit in [
         {"row": 9414},
         {"seed": 9525},
@@ -72,3 +74,10 @@ def test_deny_extra_shifts_stale_seed_horizontal_move_and_unknown_output():
         bad = {**doc, "rows": [{**doc["rows"][0], **edit}, *doc["rows"][1:]]}
         with pytest.raises(ValueError):
             bench.attributes(meta, record, raw, bad)
+
+
+def test_extended_proof_has_separate_pins_and_leaves_stationary_rows():
+    assert bench.TERRACE != bench.INDEX
+    assert len(bench.EXTENDED) == 39 and len(bench.ROWS) == 30
+    assert set(bench.EXTENDED) - set(bench.ROWS) == {*range(9314, 9321), 9322, 9440}
+    assert set(bench.EXTENDED).isdisjoint({9321, 9414, 9478, 9525})

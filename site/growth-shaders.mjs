@@ -3,6 +3,8 @@
 import {receiver} from "./fuji-shadow.js";
 import {noise} from "./art-pass-shaders.mjs";
 import {fieldShader} from "./growth-surface.mjs";
+import {runoffVertex,runoffGLSL} from "./sky-runoff.mjs";
+import {apronGLSL} from "./sky-apron.mjs";
 import {mikuniShader} from "./sky-mikuni.mjs";
 import {plazaShader} from "./growth-paving.mjs";
 import {leafVertex,leafFragment} from "./sky-leaf.mjs";
@@ -13,15 +15,19 @@ import {vergeShader} from "./sky-verge.mjs";
 import {waterShader} from "./sky-water.mjs";
 import {litterShader,litterShaderFine} from "./sky-litter.mjs";
 import {bankShader} from "./sky-bank.mjs";
+import {standShader} from "./sky-stand.mjs";
 import {reliefShader,reliefShaderFine} from "./sky-relief.mjs";
 import {shelfShader} from "./sky-shelf.mjs";
 import {cloudLightGLSL} from "./sky-cloudlight.mjs";
-import {airShader,pavementWeather} from "./sky-weather.mjs";
+import {pavementWeather} from "./sky-weather.mjs";
+import {veiledAirShader as airShader} from "./sky-veil.mjs";
 import {cutfaceShader,cutfaceShaderFine,cutfaceShaderSmall} from "./sky-cutface.mjs";
 import {foliageShader,foliageShaderFine} from "./sky-foliage.mjs";
 import {asphaltShader} from "./sky-asphalt.mjs";
 import {flankShader,flankShaderFine} from "./sky-flank.mjs";
 import {understoryGLSL,understoryFine} from "./sky-understory.mjs";
+import {meadowVertex,meadowFragment} from "./sky-meadow.mjs";
+import {coverVertex,coverFragment} from "./sky-cover.mjs";
 import {featherVertex,featherFragment} from "./sky-feather.mjs";
 import {rollGLSL} from "./sky-roll.mjs";
 import {tuftGLSL} from "./sky-tufts.mjs";
@@ -44,7 +50,7 @@ vec4 project(vec3 p){
   return vec4(vec2(dot(v,right),dot(v,up))*focal,.24-z,z);
 }
 `;
-export const groundVertex=`#version 300 es
+const archiveGroundVertex=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
@@ -112,6 +118,7 @@ ${trial?`${distanceShader}
 ${waterShader}
 ${shelfShader}
 ${airShader}
+${runoffGLSL}
 ${pavementWeather}
 `:""}${fieldShader}
 ${trial?`${vergeShader}
@@ -125,6 +132,8 @@ uniform bool litterFine;
 ${cutfaceShader}
 ${cutfaceShaderFine}
 ${cutfaceShaderSmall}
+uniform bool standStudy;
+${standShader}
 uniform bool reliefStudy;
 ${reliefShader}
 ${reliefShaderFine}
@@ -134,7 +143,8 @@ ${flankShader}
 ${flankShaderFine.replace("vec3 skyFlank(","vec3 skyFlankFine(")}
 `:""}${plazaShader}${trial?`
 uniform bool mikuniStudy,mikuniChip;
-${mikuniShader}`:""}
+${mikuniShader}
+${apronGLSL}`:""}
 vec3 rockTone(vec3 normal){
  vec3 w=pow(abs(normal),vec3(3.5));
  w/=max(.01,dot(w,vec3(1.)));
@@ -283,14 +293,17 @@ ${trial?` if(distanceStudy&&slot==38&&gl_FragCoord.x>=divider&&dist>230.)
    bool detail=reliefJoin&&all(greaterThanEqual(uv,vec2(.625,.125)))&&all(lessThanEqual(uv,vec2(.875,.375)));
    pixel.rgb=reliefFine?skyReliefFine(pixel.rgb,xyz,norm,dist,detail?vec2(0.):uv,foliageSun):skyRelief(pixel.rgb,xyz,norm,dist,uv,foliageSun);
  }
+ if(standStudy&&gl_FragCoord.x>=divider&&(slot==1||slot==12||slot==38))
+   pixel.rgb=skyStand(pixel.rgb,xyz,norm,dist,slot,foliageSun);
  if(waterStudy&&slot==21&&gl_FragCoord.x>=divider)
    pixel.rgb=skyWater(pixel.rgb,xyz,dist,foliageSun);
  if(weatherMode>0&&gl_FragCoord.x>=divider){
    vec3 lit=weatherLight(pixel.rgb,shade);
-   pixel.rgb=weatherPath(rainSurface(lit,xyz,norm,xyz-eye,shade,pixelStep),xyz-eye);
+   pixel.rgb=weatherPath(apronWeather(lit,xyz,norm,xyz-eye,shade,pixelStep),xyz-eye);
  }
 `:""}}`;
 }
+export const groundVertex=runoffVertex(archiveGroundVertex);
 export const groundFragment=groundFragmentSource(true);
 
 function plantVertexSource(trial){
@@ -319,13 +332,20 @@ layout(location=7) in vec3 rollOffset;
 ${rollGLSL}
 ${tuftGLSL}
 ${featherVertex}
+${coverVertex}
+${meadowVertex}
+uniform bool meadowSoft;
+// Mark actual branch triangles before MSAA can extrapolate UVs past a blade tip.
+flat out int hasBark;
 `:""}void main(){
  float seed=root.w;
  float d=length(root.xyz-eye);
  int model=int(type.y+.5);
  bool tree=type.z>1.5;
 ${trial?` vec3 stem=fineBlades&&tuftStudy?rollPosition(point,rollOffset,d):point;
+ hasBark=tile.y<0.?1:0;
  featherRoot(stem,sz,model,fineBlades);
+ coverRoot(featherLocal,stem,sz,model,fineBlades,seed);
  float r=abs(sz.w);
 `:` float r=sz.w;
 `} float h=type.x;
@@ -370,6 +390,8 @@ ${trial?` growthProfile(xyz-root.xyz,r,h,tree,seed);
    tone*=mix(.61,1.31,tip)*weight;
  }
  vec3 still=xyz;
+ if(meadowSoft)meadowRootSoft(root,stem,sz,type,sward);
+ else meadowRoot(root,stem,sz,type,sward);
  if(sz.w>0.)xyz=skyWind(xyz,root,stem,tile,sz,type);
  if(tuftStudy&&fineBlades)xyz=tuftLimit(still,xyz,sz);
 `:""} vec2 range=tree?vec2(500.,700.):model>=26?vec2(70.,105.):model>=24?vec2(140.,205.):type.z>.5?vec2(160.,240.):sward?vec2(100.,150.):vec2(110.,155.);
@@ -407,10 +429,16 @@ ${understoryGLSL}
 ${understoryFine}
 uniform bool wetTips;
 ${featherFragment}
+${coverFragment}
+${meadowFragment}
+flat in int hasBark;
+uniform bool cardEdges;
 `:""}void main(){
  vec3 v=xyz-eye;
 ${trial?` vec4 leaf=fineBlades?vec4(.357,.409,.158,1.):uv.y<0.?vec4(.254,.206,.153,1.):sward?texture(blades,uv):texture(leaves,uv);
+ if(cardEdges&&!fineBlades&&uv.y<0.&&hasBark==0)discard;
  leaf.a=featherAlpha(leaf.a,uv,xyz);
+ leaf.a=coverAlpha(leaf.a,uv,featherLocal);
 `:` vec4 leaf=uv.y<0.?vec4(.254,.206,.153,1.):sward?texture(blades,uv):texture(leaves,uv);
 `} if(depthOnly){
    if(leaf.a<(sward?.1:natural?.29:.46))discard;
@@ -442,6 +470,8 @@ ${trial?` if(foliageStudy&&natural&&uv.y>=0.&&uv.y<.75&&gl_FragCoord.x>=divider)
  if(understoryStudy&&sward&&!natural&&gl_FragCoord.x>=divider)
    rgb=wetTips?understoryFine(rgb,v,direct,wrinkle,fineBlades):understory(rgb,v,direct,wrinkle,fineBlades);
  rgb=featherColour(rgb,light,uv,xyz);
+ if(gl_FragCoord.x>=divider)rgb=meadowColour(rgb,light,uv);
+ if(gl_FragCoord.x>=divider)rgb=coverColour(rgb,light,uv,featherLocal);
 `:""} pixel=vec4(atmosphere(rgb,length(v)),aa?cover:1.);${trial?`
  if(weatherMode>0&&gl_FragCoord.x>=divider)
    pixel.rgb=weatherPath(weatherLight(pixel.rgb,light),v);`:""}
@@ -451,5 +481,5 @@ export const plantFragment=plantFragmentSource(true);
 
 // Keep the archived V9 program text identical even when an experiment
 // would otherwise shift vertex interpolation by a fraction of a pixel.
-export const control={groundVertex,groundFragment:groundFragmentSource(false),
+export const control={groundVertex:archiveGroundVertex,groundFragment:groundFragmentSource(false),
   plantVertex:plantVertexSource(false),plantFragment:plantFragmentSource(false)};

@@ -14,7 +14,7 @@ import zlib
 import numpy as np
 
 from scripts import growth_view as gv
-from scripts.sky_lab import CONTROL, LAB, manifest
+from scripts.sky_lab import CONTROL, EDGE_HOLDS, EDGE_KIT, LAB, manifest, validate_holds
 from touge.acr import _require
 
 HAKONE = "a61268af4f9309cf339c324ea1a798b14b9d480aa9703081dc1faefb2d2ad73e"
@@ -442,12 +442,15 @@ def toe(meta):
 
 
 BENCH = "f03a9e764509a36225396e6a824a6e04ebb1a3606bccf273850ddd586b5d76ce"
+TERRACE = "3aaa6a2c28092509dcaa3e9b5199a676cda104cf1bfcfd8fd731cdbaa03f1f61"
+TERRACE_EXTRA = (*range(9314, 9321), 9322, 9440)
 BENCH_ROWS = (7290, 7335, *range(9391, 9414), *range(9473, 9478))
 BENCH_PLANTS = "582a60b7598ae74d0ba1a9555d92cc998b871e282f39619c708b518650643cd5.bin"
 
 
-def verify_bench_roots(doc, original):
-    """The geometry study may only lower the named 30 existing mat pivots."""
+def verify_bench_roots(doc, original, *, terrace=False):
+    """Limit lowering to the registered mat pivots on each shelf."""
+    allowed = sorted((*BENCH_ROWS, *TERRACE_EXTRA)) if terrace else BENCH_ROWS
     _require(
         doc["version"] == 1
         and doc["layer"] == "proposal"
@@ -460,7 +463,7 @@ def verify_bench_roots(doc, original):
         "Unexpected proposal source",
     )
     patched = bytearray(original)
-    for i, row in zip(BENCH_ROWS, doc["rows"], strict=True):
+    for i, row in zip(allowed, doc["rows"], strict=True):
         x, y, old = struct.unpack_from("<fff", original, 36 * i)
         model, seed = struct.unpack_from("<BxI", original, 36 * i + 30)
         _require(
@@ -470,7 +473,7 @@ def verify_bench_roots(doc, original):
             and model in (26, 28)
             and model == row["model"]
             and seed == row["seed"]
-            and 0 < old - row["z"] <= 0.50
+            and 0 < old - row["z"] <= (0.70 if terrace and i in TERRACE_EXTRA else 0.50)
             and float(np.float32(row["z"])) == row["z"],
             "Mismatched bench mat",
         )
@@ -481,9 +484,15 @@ def verify_bench_roots(doc, original):
     )
 
 
-def bench(meta):
-    home = LAB / "civil-edge/bench"
-    doc = json.loads(gv.checked(home / "index.json", BENCH))
+def bench(meta, *, terrace=False):
+    name = "terrace" if terrace else "bench"
+    home = LAB / "civil-edge" / name
+    doc = json.loads(gv.checked(home / "index.json", TERRACE if terrace else BENCH))
+    layout = (
+        {1: (13790, 49335), 12: (9950, 28935), 13: (1021, 2346)}
+        if terrace
+        else {1: (12468, 44478), 12: (7162, 19140)}
+    )
     gv.checked(home / "survey.json", doc["survey_sha256"])
     moves = json.loads(gv.checked(home / "roots.json", doc["roots_sha256"]))
     prior = home.parent / "rubble"
@@ -492,8 +501,8 @@ def bench(meta):
     base = next(row for row in meta["terrain"] if row["id"] == "25_-66")
     cell = item["cell"]
     _require(
-        item["group"] == "bench_hypothesis"
-        and item["slots"] == [1, 12, 30, 31, 34]
+        item["group"] == name + "_hypothesis"
+        and item["slots"] == [*layout, 30, 31, 34]
         and item["key"] == cell["id"] == base["id"]
         and base["file"] == item["original"] + ".bin"
         and cell["box"] == base["box"]
@@ -510,20 +519,71 @@ def bench(meta):
         k, v, f = a
         slot, u, idx = b
         _require(k == slot, "Unexpected shelf material")
-        if slot in (1, 12):
-            expected = (12468, 44478) if k == 1 else (7162, 19140)
-            _require((len(u), len(idx)) == expected, "Wrong shelf geometry")
+        if slot in layout:
+            _require((len(u), len(idx)) == layout[slot], "Wrong shelf geometry")
         else:
             _require(
                 v.tobytes() == u.tobytes() and f.tobytes() == idx.tobytes(),
                 "Changed a fixed shelf surface",
             )
     rec = next(row for row in meta["proposal"]["cells"] if row["file"] == BENCH_PLANTS)
-    verify_bench_roots(moves, unpacked(gv.SITE, rec))
+    verify_bench_roots(moves, unpacked(gv.SITE, rec), terrace=terrace)
+    if terrace:
+        source = home.parent / "bench"
+        previous_doc = json.loads(gv.checked(source / "index.json", BENCH))
+        original = json.loads(
+            gv.checked(source / "roots.json", previous_doc["roots_sha256"])
+        )
+        _require(
+            [r for r in moves["rows"] if r["row"] in BENCH_ROWS] == original["rows"],
+            "Changed eastern ledge",
+        )
     _require(
         gv.publish(new, compress=True)["file"] == cell["file"], "Different shelf packet"
     )
-    return manifest("bench", {**doc, "moves": moves})
+    return manifest(name, {**doc, "moves": moves})
+
+
+RIDGE_KIT = "7699d4e536645745f59616250fb779cc170afe01a42cfc8333f0f8091beedd68"
+RIDGE_SELECT = "f7293b2e4e8d0e3733e86d001394fdb5dc3af2348819c0f8b467e166e180725e"
+STAND = "17b8ead8536cc698e6401f92b3cb1b90313256337f31efb329e58d5cac87eec0"
+
+
+def ridge_hedge(meta):
+    home = LAB / "bamboo/ridge"
+    select = json.loads(gv.checked(home / "select.json", RIDGE_SELECT))
+    holds = json.loads(gv.checked(home.parent / "edge-screen/holds.json", EDGE_HOLDS))
+    gv.checked(
+        home / "receipt.json",
+        "74536ddfd7821d114f78be9e06765b5d26188f615b83a4e63090a28c1d8caa62",
+    )
+    _require(
+        select["v9_sha256"] == CONTROL
+        and select["kit_sha256"] == RIDGE_KIT
+        and select["edge_sha256"] == EDGE_KIT
+        and select["holds_sha256"] == EDGE_HOLDS,
+        "Different ridge registration",
+    )
+    rows = select["packets"]
+    validate_holds(meta, rows, 6865)
+    _require(
+        len(rows) == 42
+        and all(
+            set(indices).isdisjoint(holds["packets"].get(name, ()))
+            for name, indices in rows.items()
+        ),
+        "A held shrub would change",
+    )
+    kit = gv.read_kit(home / "kit", RIDGE_KIT, ("Bamboo", "Coppice"))
+    _require(kit["maps"] == meta["hedges"]["maps"], "Changed hedge material")
+    return manifest(
+        "ridge-hedge",
+        {
+            "kit": RIDGE_KIT,
+            "lod": kit["lod"],
+            "include": gv.publish(gv.encode(rows), compress=True),
+        },
+    )
 
 
 def material(meta, name, src, pin):
@@ -537,6 +597,15 @@ def material(meta, name, src, pin):
         _require(
             packet["size"] == 2048**2 and doc["id"] == meta["id"],
             "Unmatched litter texture",
+        )
+    elif name == "stand":
+        packet = doc["packet"]
+        _require(
+            doc["cell"] == 4
+            and doc["origin"] == [-64, -4832]
+            and doc["size"] == [320, 448]
+            and packet["size"] == 320 * 448 * 2,
+            "Unexpected stand coverage",
         )
     else:
         packet = doc["packet"]
@@ -568,6 +637,9 @@ def main():
         "stone": stone,
         "rubble": rubble,
         "bench": bench,
+        "terrace": lambda meta: bench(meta, terrace=True),
+        "ridge-hedge": ridge_hedge,
+        "stand": lambda meta: material(meta, "stand", LAB / "relief/stands", STAND),
         "toe": toe,
         "relief": lambda meta: material(meta, "relief", LAB / "relief", RELIEF),
         "relief-edge": lambda meta: material(

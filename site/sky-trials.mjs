@@ -2,11 +2,15 @@
 import {root,check,packet,roots,rootBounds,packInfo,sideDistance} from "./growth-model.mjs";
 import {matching} from "./art-stream.mjs";
 import {authoringMesh} from "./growth-plants.mjs";
+import {hedgeHolds} from "./sky-bamboo.mjs";
 import {sectorDigest} from "./sky-sectors.mjs";
 
 const sectorA="d0fe5d47b449035b7879bfb076cb20cceebb35b790d01265fe51892af8c9bf5c.bin";
 const kit="a61268af4f9309cf339c324ea1a798b14b9d480aa9703081dc1faefb2d2ad73e";
 const pins={
+  "ridge-hedge":"7825a7c6c454e87aeeffa00e2088ba3fd4e79445f0949cea20635d30fca65b69",
+  stand:"17b8ead8536cc698e6401f92b3cb1b90313256337f31efb329e58d5cac87eec0",
+  terrace:"e3b0230969d3a7ede35487e00a0966efb78bf1f19b07eb8f71b890d2dd76f575",
   bench:"5dc888deb69b5030572867d02d7518709134ea8ca220641c62e6ca63ba94004a",
   "relief-edge":"f07e00ced94dd49b2b1e7c1e0fb35a84221e5754c7b44170297c64e47b8c659a",
   relief:"49b17a5f2b8dd6441432248c0dde3972b54d68be5d5825982c275651b0d7fc58",
@@ -29,6 +33,21 @@ async function receipt(name){
 // All rows outside A keep their own models. Only 24/25 can change within A.
 const allRows=Object.freeze({has:()=>true});
 export const hakoneHolds=Object.freeze({get:file=>file===sectorA?null:allRows});
+export async function ridgeShapes(meta,edge,upload){
+  const doc=await receipt("ridge-hedge");
+  check(meta.id==="bceeb93f22d4a11d"&&doc.kit==="7699d4e536645745f59616250fb779cc170afe01a42cfc8333f0f8091beedd68",
+    "Unregistered ridge shrubs");
+  const read=async rec=>JSON.parse(new TextDecoder().decode(await packet(rec)));
+  const [meshes,include]=await Promise.all([read(doc.lod),read(doc.include)]);
+  const ridgeRows=hedgeHolds(meta,include,6865);
+  check(ridgeRows.size===42&&meshes.length===2&&meshes.every(lod=>lod.length===3),"Missing ridge detail");
+  for(const [file,rows] of ridgeRows){
+    const held=edge.holds.get(file);
+    if(held)for(const row of rows)check(!held.has(row),"Protected shrub in the ridge layer");
+  }
+  return {...edge,ridgeRows,alternate:meshes.flat().map(mesh=>upload(authoringMesh(mesh))),
+    bytes:doc.lod.bytes+doc.include.bytes};
+}
 export async function hakoneShapes(meta,upload){
   const doc=await receipt("hakone");
   check(meta.id==="bceeb93f22d4a11d"&&doc.packet===sectorA&&doc.kit===kit&&doc.sectors===sectorDigest,
@@ -57,21 +76,26 @@ export function checkWall(meta,doc,toe=false){
 const benchPacket="582a60b7598ae74d0ba1a9555d92cc998b871e282f39619c708b518650643cd5.bin";
 const benchRows=[7290,7335,...Array.from({length:23},(_,i)=>9391+i),9473,9474,9475,9476,9477];
 
-// Only this optional surface has matching vertical changes to the vegetation.
+const extraRows=[9314,9315,9316,9317,9318,9319,9320,9322,9440];
+const terraceRows=[...benchRows,...extraRows].sort((a,b)=>a-b);
+const terraceParts={1:[13790,49335],12:[9950,28935],13:[1021,2346]};
+
+// Each optional surface carries its own matched vegetation heights.
 // The active V9 buffer and its wind, range and seed fields stay immutable.
-export function setBenchHeight(data,rows){
-  check(data.length===10505*16&&rows.length===benchRows.length,"Wrong bench plant count");
+export function setBenchHeight(data,rows,terrace=false){
+  const allowed=terrace?terraceRows:benchRows;
+  check(data.length===10505*16&&rows.length===allowed.length,"Wrong bench plant count");
   const copy=data.slice();
   for(const [j,r] of rows.entries()){
     const i=16*r.row;
-    check(r.row===benchRows[j]&&r.x===data[i]&&r.y===data[i+1]&&r.old===data[i+2]&&
+    check(r.row===allowed[j]&&r.x===data[i]&&r.y===data[i+1]&&r.old===data[i+2]&&
       Math.fround(r.seed/4294967296)===data[i+3]&&[26,28].includes(r.model)&&r.model===data[i+13]&&
-      Math.fround(r.z)===r.z&&r.old>r.z&&r.old-r.z<=.5,"Unexpected shelf anchor");
+      Math.fround(r.z)===r.z&&r.old>r.z&&r.old-r.z<=(terrace&&extraRows.includes(r.row)?.7:.5),"Unexpected shelf anchor");
     copy[i+2]=r.z;
   }
   return copy;
 }
-function benchLayer(meta,doc){
+function benchLayer(meta,doc,terrace){
   const m=doc.moves;
   check(m?.file===benchPacket&&m.stride===36&&m.count===10505&&same(m.cell,[25,-66])&&
     m.layer==="proposal"&&m.control===meta.id&&m.frame===meta.frame&&m.mesh===meta.mesh&&
@@ -80,26 +104,27 @@ function benchLayer(meta,doc){
   return tiles=>tiles.map(tile=>{
     if(tile.record.file!==benchPacket)return tile;
     if(!cache.has(tile.data)){
-      const data=setBenchHeight(tile.data,m.rows);
+      const data=setBenchHeight(tile.data,m.rows,terrace);
       cache.set(tile.data,{data,bounds:rootBounds(data)});
     }
     return {...tile,...cache.get(tile.data)};
   });
 }
-export function checkStone(meta,doc,split=false,bench=false){
+export function checkStone(meta,doc,split=false,bench=false,terrace=false){
   const base=meta.terrain.find(row=>row.id==="25_-66");
   const {key,cell,original,slots,group}=doc.cells[0];
   const parts=base?.parts.slice(0,-2).map(row=>{
     const [k,vertices,n,...bounds]=row;
+    if(terrace&&terraceParts[k])return [k,...terraceParts[k],...bounds];
     if(!split||![1,12].includes(k))return row;
     if(bench)return [k,k===1?12468:7162,k===1?44478:19140,...bounds];
     return [k,vertices+(k===1?2655:965),n+(k===1?10239:3489),...bounds];
   });
   check(doc.cells.length===1&&doc.control===meta.id&&doc.control==="bceeb93f22d4a11d"&&
     doc.version===1&&doc.vertexStride===28&&doc.cell===128&&doc.frame===meta.frame&&
-    doc.mesh===meta.mesh&&same(doc.origin,meta.origin)&&group===(bench?"bench_hypothesis":split?"rubble_hypothesis":"stone_hypothesis")&&
+    doc.mesh===meta.mesh&&same(doc.origin,meta.origin)&&group===(terrace?"terrace_hypothesis":bench?"bench_hypothesis":split?"rubble_hypothesis":"stone_hypothesis")&&
     base?.file===original+".bin"&&base.id===key&&cell.id===key&&same(cell.box,base.box)&&
-    same(slots,split?[1,12,30,31,34]:[30,31,34])&&same(parts,cell.parts.slice(0,-1))&&
+    same(slots,terrace?[1,12,13,30,31,34]:split?[1,12,30,31,34]:[30,31,34])&&same(parts,cell.parts.slice(0,-1))&&
     same(base.parts.slice(-2).map(p=>p.slice(0,3)),[[31,1568,2352],[34,768,1152]])&&
     same(cell.parts.at(-1).slice(0,3),[30,19866,19866]),"Unregistered southern stone trial");
 }
@@ -113,9 +138,9 @@ export function wallStudy(meta,upload,name="plinth"){
   }
   async function prepare(){
     const doc=await receipt(name);
-    if(name==="bench"){
-      checkStone(meta,doc,true,true);
-      adjust=benchLayer(meta,doc);
+    if(name==="bench"||name==="terrace"){
+      checkStone(meta,doc,true,true,name==="terrace");
+      adjust=benchLayer(meta,doc,name==="terrace");
     }else if(name==="stone"||name==="rubble")checkStone(meta,doc,name==="rubble");
     else checkWall(meta,doc,name==="toe");
     const data=await Promise.all(doc.cells.map(({cell})=>packet(cell)));
@@ -175,20 +200,21 @@ export function crestStudy(meta,offset){
 }
 
 export function reliefMap(gl,meta,name="relief"){
-  check(name==="relief"||name==="relief-edge","Unknown relief source");
+  const local=name==="stand",w=local?320:768,h=local?448:768;
+  check(local||name==="relief"||name==="relief-edge","Unknown relief source");
   let texture,inFlight;
   async function prepare(){
     const doc=await receipt(name);
     check(meta.id==="bceeb93f22d4a11d"&&doc.mesh===meta.mesh&&doc.frame===meta.frame&&
-      same(doc.origin,[-5760,-11920])&&same(doc.size,[768,768])&&doc.cell===20&&
-      doc.packet.size===768*768*2,"Unregistered distant hill mask");
+      same(doc.origin,local?[-64,-4832]:[-5760,-11920])&&same(doc.size,[w,h])&&doc.cell===(local?4:20)&&
+      doc.packet.size===w*h*2,"Unregistered distant hill mask");
     const data=await packet(doc.packet),t=gl.TEXTURE_2D;
     const previous=gl.getParameter(gl.TEXTURE_BINDING_2D),tex=gl.createTexture();
     try{
       check(tex,"Relief texture unavailable");
       gl.bindTexture(t,tex);
-      gl.texStorage2D(t,1,gl.RG8,768,768);
-      gl.texSubImage2D(t,0,0,0,768,768,gl.RG,gl.UNSIGNED_BYTE,new Uint8Array(data));
+      gl.texStorage2D(t,1,gl.RG8,w,h);
+      gl.texSubImage2D(t,0,0,0,w,h,gl.RG,gl.UNSIGNED_BYTE,new Uint8Array(data));
       for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(t,k,gl.CLAMP_TO_EDGE);
       for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(t,k,gl.LINEAR);
       check(gl.getError()===gl.NO_ERROR,"Relief texture transfer failed");
@@ -199,7 +225,7 @@ export function reliefMap(gl,meta,name="relief"){
   }
   return {
     get texture(){return texture},
-    get resident(){return texture?768*768*2:0},
+    get resident(){return texture?w*h*2:0},
     load(){
       if(texture)return Promise.resolve(0);
       inFlight??=prepare().catch(e=>{inFlight=null;throw e;});

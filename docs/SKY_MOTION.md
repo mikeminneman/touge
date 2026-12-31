@@ -64,3 +64,11 @@ The private CPU test checks the approved path digest and compares 40,791 poses s
 $env:TOUGE_DAMPING_REPLAY='1'
 node --test site/sky-damping.test.mjs
 ```
+
+## Comparing longer visibility
+
+When a scene extends the draw distance of a selected tree, compare its added submissions against the exact original row and fade at that eye position. The first checker treated a changed count as a placement mismatch. The revised checker reconstructs expected far crowns from their packet and compares that delta independently of actual submitted counts. A camera move can change the visible subset even though all roots stay fixed.
+
+The 135-pose return replay matched all predicted counts. The 330 entries and exits across 126 steps all had the culled crown beyond the frame boundary. The original geometry and the added crowns both moved across the screen quickly at 4,445 m. Check very thin skyline detail at full size as well as in thumbnails.
+
+The first Ridge drive comparison with Daylight covered 20 locations, 11 moving frames each, both scenes. All 440 first and 440 settled repeats and both sets of 40 split checks passed. Median GPU time rose from 5.19 to 6.58 ms in this headless browser sample. The two 95th percentiles were 9.55 and 10.4 ms. These figures exclude initial loading and cannot predict game frame time.

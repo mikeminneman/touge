@@ -1,5 +1,5 @@
 // Shared, deterministic review math. Metres are timed drive distances, not guide stations.
-import {length,viewState} from "./growth-model.mjs";
+import {length,viewState,visibleRoot} from "./growth-model.mjs";
 import {sceneOptions} from "./sky-scenes.mjs";
 import {query,timing} from "./sky-compare-model.mjs";
 
@@ -59,7 +59,7 @@ const inputs=(raw,overlay=false)=>{
     }
     const flag=boolean.has(key)&&!["animate","habitat","shadows"].includes(key);
     check((flag||key==="shade")?["0","1"].includes(val):
-      ["sun","weather","wind","habitat"].includes(key)||key==="feather"&&["0","1","2"].includes(val)||
+      ["sun","weather","wind","habitat"].includes(key)||["feather","cover"].includes(key)&&["0","1","2"].includes(val)||
       key==="mode"&&val==="after"||key==="ref"&&val==="v9",
       "Unregistered or reserved switch "+key);
     options.set(key,val);
@@ -68,7 +68,7 @@ const inputs=(raw,overlay=false)=>{
 };
 function scene(params,first){
   const q=new URLSearchParams(query(params.toString()));
-  const dependencies={mikuniChip:"mikuni",cloudDome:"cloudLight",cloudLight:"clouds",reliefEdge:"reliefJoin",reliefJoin:"reliefFine",reliefFine:"relief",litterFine:"litter",litter:"fields",trim:"canopyFine",taper:"canopyFine",canopyFine:"canopy",canopy:"trees",roll:"fineTufts",small:"grain",grain:"cutface",cutface:"fields",bank:"fields",round:"flank",flank:"woods",
+  const dependencies={meadowSoft:"meadow",mikuniChip:"mikuni",cloudDome:"cloudLight",cloudLight:"clouds",reliefEdge:"reliefJoin",reliefJoin:"reliefFine",reliefFine:"relief",litterFine:"litter",litter:"fields",trim:"canopyFine",taper:"canopyFine",canopyFine:"canopy",canopy:"trees",roll:"fineTufts",small:"grain",grain:"cutface",cutface:"fields",bank:"fields",round:"flank",flank:"woods",
     shelf:"woods",tips:"foliage",aggregate:"asphalt",fineTufts:"tufts",wetTips:"understory",hakone:"sectors"};
   for(const [child,parent] of Object.entries(dependencies))if(q.get(child)==="1"){
     check(q.get(parent)!=="0",child+" requires "+parent);q.set(parent,"1");
@@ -88,6 +88,35 @@ export function scenes({base="",variant,candidate},first){
   const control=scene(a,first),trial=scene(b,first);
   const changes=Object.keys(control.state).filter(k=>control.state[k]!==trial.state[k]);
   return {control,trial,changes};
+}
+
+// Replay the 192 registered crowns independently of stream residency and
+// draw bins. Only the distance between the two far limits can add a draw.
+export function extendedCrowns(view,templates){
+  let count=0;
+  for(const {data,bounds} of templates)for(let i=0;i<data.length;i+=16){
+    const x=data[i]-view.eye[0],y=data[i+1]-view.eye[1],z=data[i+2]-view.eye[2];
+    const r2=x*x+y*y+z*z;
+    if(r2<=1100*1100||r2>2140*2140)continue;
+    check(data[i+14]===2,"Non-tree in the extended range");
+    if(visibleRoot(view,x,y,z,bounds.radii[i/16]))count++;
+  }
+  check(count<=192,"Extended count exceeds the registered set");
+  return count;
+}
+
+// Remove only the independently predicted far tree count. Every other
+// stratum, near and middle level, and non-proposal count must still agree.
+export function matchingPlants(a,b){
+  function ordinary({plants,lods,strata,extraCrowns=0}){
+    check(Number.isInteger(extraCrowns)&&extraCrowns>=0&&extraCrowns<=192,"Invalid extended count");
+    if(!extraCrowns)return [plants,lods,strata];
+    check([plants[1],lods[1][2],strata[1][2]].every(n=>n>=extraCrowns),"Missing crown draws");
+    const p=plants.slice(),l=lods.map(r=>r.slice()),s=strata.map(r=>r.slice());
+    p[1]-=extraCrowns;l[1][2]-=extraCrowns;s[1][2]-=extraCrowns;
+    return [p,l,s];
+  }
+  return JSON.stringify(ordinary(a))===JSON.stringify(ordinary(b));
 }
 
 // Pixel coordinates exported in reading order. Exact checks always use the full framebuffer.

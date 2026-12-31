@@ -125,7 +125,7 @@ export function geometry(gl,raw,record){
     gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,k,type,norm,28,at);
   }
   gl.bindVertexArray(null);
-  return {vao,parts,dispose(){gl.deleteVertexArray(vao);gl.deleteBuffer(vbo);gl.deleteBuffer(ibo);}};
+  return {vao,record,parts,dispose(){gl.deleteVertexArray(vao);gl.deleteBuffer(vbo);gl.deleteBuffer(ibo);}};
 }
 
 // The page never waits for all 13.6 km. Read a ring ahead, retain a wider

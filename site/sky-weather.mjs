@@ -84,8 +84,21 @@ vec3 rainSurface(vec3 rgb,vec3 pos,vec3 normal,vec3 ray,float beam,mat2 stepXY){
   vec2 p=pos.xy;
   float pools=noise(p*.47)*.48+noise(p*.183)*.31+.21*noise(p*1.4);
   float aggregate=.56*(noise(p*6.7)-.5)*mid+.44*(noise(p*37.8)-.5)*fine;
+  float pocket=0.;
+  if(runoffStudy){
+    float filmAmount=cycling()?cycleWeather.z:weatherMode==1?.55/.82:1.;
+    vec2 filmData=runoffWater(pools,filmAmount,aggregate);
+    pools=filmData.x;
+    pocket=filmData.y;
+  }
   if(cycling()&&cycleWeather.w<1.)
     damp=.91*residualWater(cycleWeather.w,beam,pools,aggregate);
+  if(runoffStudy){
+    float transport=runoffSignal.x-128./255.;
+    damp=min(.99,damp*(1.+min(0.,transport)*.61+max(0.,transport)*.16));
+    aggregate*=1.-.87*pocket;
+    if(pocket>0.)normal=normalize(mix(normal,vec3(0.,0.,sign(normal.z)),.96*pocket));
+  }
   float wet=smoothstep(.11,.986,damp*.45+pools*.67+.35*aggregate);
   float facing=clamp(abs(dot(normal,normalize(ray))),0.,1.);
   float fresnel=.023+.977*pow(1.-facing,5.);
@@ -98,6 +111,7 @@ vec3 rainSurface(vec3 rgb,vec3 pos,vec3 normal,vec3 ray,float beam,mat2 stepXY){
   vec3 film=weatherAir()*(.28+.60*skyAccess+.11*aggregate);
   float breakup=.80+.20*mid*noise(p*1.83);
   float reflection=reflectivity*breakup*(paint?.41:1.);
+  if(runoffStudy)reflection*=1.+.27*pocket;
   return mix(rgb,mix(diffuse,film,reflection),1.-smoothstep(180.,510.,d));
 }
 `;

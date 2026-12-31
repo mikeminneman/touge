@@ -34,3 +34,25 @@ test("a missing registration and legacy links bypass the scene shortcuts",()=>{
   }
   assert.deepEqual(initialView("scene=mist",false,false),viewState("",false,false));
 });
+
+import {matchSetting} from "./sky-controls.mjs";
+test("the three extended drives agree on coverage, while the storm alone wets the road",()=>{
+  const camera=initialView("scene=daylight&m=8968&yaw=32&pitch=-8",true);
+  for(const key of ["tour","storm","sunset"]){
+    const scene=recallView(key,camera,true);
+    assert.equal(activeScene(scene),key);
+    for(const name of ["returnTrees","horizonCache","reliefJoin","trim","meadowSoft","cardEdges","stand","cloudDome"])
+      assert.ok(scene[name],name);
+    assert.equal(scene.cover,1);
+    for(const name of ["front","veil","cycle","mirror","wetAprons","runoff","rain"])assert.equal(scene[name],key==="storm");
+    assert.equal(scene.yaw,32);
+    assert.ok(!scene.animate&&!scene.terrace&&!scene.ledge&&!scene.rubble&&!scene.toe);
+  }
+  for(const key of ["front","veil","cycle","returnTrees","horizonCache","trim","cardEdges"])assert.ok(!camera[key]);
+});
+test("the lab search matches words in any order without interpreting a regular expression",()=>{
+  assert.ok(matchSetting("   Rain   MOVING ","Moving weather and rain"));
+  assert.ok(matchSetting("","Anything"));
+  assert.ok(!matchSetting("[","Anything"));
+  assert.ok(!matchSetting("rain sunshine","Moving weather and rain"));
+});

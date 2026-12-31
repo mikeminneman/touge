@@ -3,7 +3,7 @@
 import {cloudField,cloudLightFrame,cloudSkyGLSL,cloudDomeFrame,cloudDomeGLSL} from "./sky-cloudlight.mjs";
 import {radianceShader} from "./sky-radiance.mjs";
 import {cloudShader} from "./sky-cloud.mjs";
-import {airShader,skyWeather} from "./sky-weather.mjs";
+import {veiledAirShader as airShader,veiledSkyWeather as skyWeather} from "./sky-veil.mjs";
 import {root,check,packet} from "./growth-model.mjs";
 
 const bake="2d7be60c07ea30d0fcebc2f67b9f0696c1b60b6bab81f80affb7adda0f032ca3";

@@ -93,3 +93,9 @@ At the Fuji opening, the plane produced long diagonal streaks. The dome kept the
 | Low | 0.458 | 0.776 | 0.443 | 3.78 | 14.99 at pose 12 |
 
 The final two columns compare stationary and dome images over all 23 poses in 8-bit RGB levels, averaging the bottom 188 rows. This includes every visible surface in those rows. Under low sun, the mean drop was zero at 8,340 m, 6.28 at 8,767 m and 9.68 at 10,270 m. These stills favour the dome for cloud shape. Moving views, split consistency and GPU timings require separate checks.
+
+## Moving comparison
+
+The private `domemotion` pass compared the same fixed sky and dome at 12 clip centres using wind 0.25, a simulated 72 km/h and 20 Hz. Each clip advanced through the 64-second wrap. Both sets of 312 repeated-frame checks and both sets of 24 centre-frame split checks were exact. The 143 accepted timing samples per side recorded median and 95th percentile GPU times of 5.08 and 8.04 ms for the fixed sky, and 4.75 and 7.81 ms for the dome. These measurements cover a single serialized run. They cannot establish a speed improvement.
+
+The [motion review](SKY_MOTION.md) retained 35 local difference flags and one camera curvature flag near Minami. The centres of 26 flagged tiles pointed high enough to sample cloud. At 8,340 m all 12 local flags followed a cloud along the upper row as the car turned. At the flagged locations the camera ray rotated 1.85–2.03° per metre. Holding that world direction fixed between consecutive poses, the change in dome lookup direction never exceeded 0.0072° there. Over all 12 clips the largest change in CPU direct beam at the driver's eye under the original sun was 0.000053 per metre. These results support keeping the sky registration unchanged. The outliers remain in the report for review, particularly the effects of moving road shadows and silhouettes. The clips do not cover every bend or lighting preset.

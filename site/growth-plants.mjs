@@ -109,8 +109,8 @@ export function selection(view,root,i,shadow=false,ranges=[],natural=false,radiu
   return 3*shape+(shadow&&tree?1:lod);
 }
 
-export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null,allLevels=false){
-  const bins=Array.from({length:crownIndex?(allLevels?99:87):holds?81:75},()=>({count:0,data:new Float32Array(16*64),version:0}));
+export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null,allLevels=false,ridgeRows=null){
+  const bins=Array.from({length:ridgeRows?105:crownIndex?(allLevels?99:87):holds?81:75},()=>({count:0,data:new Float32Array(16*64),version:0}));
   let lastKey,total;
   function gather(view,tiles,shadow,natural=false,key){
     if(key!==undefined&&key===lastKey)return total;
@@ -121,13 +121,15 @@ export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null,a
       if(tile.bounds&&shadow&&tile.dist>170)continue;
       const data=tile.data;
       const keep=holds?.get(tile.record.file);
+      const ridge=ridgeRows?.get(tile.record.file);
       const frozen=freezeWind?windPins.get(tile.record?.file):null;
       for(let i=0;i<data.length;i+=16){
         let index=selection(view,data,i,shadow,ranges,natural,tile.bounds?.radii[i/16]);
         if(index<0)continue;
-        if(holds&&index>=36&&index<42&&!keep?.has(i/16))index+=39;
+        const sourceRow=tile.sourceRows?.[i/16]??i/16;
+        if(holds&&index>=36&&index<42&&!keep?.has(sourceRow))index+=ridge?.has(sourceRow)?63:39;
         if(crownIndex&&natural&&!shadow&&index>=51&&index<=68&&(allLevels||index%3===0)){
-          const alternate=crownIndex(index,tile.record.file,i/16);
+          const alternate=crownIndex(index,tile.record.file,sourceRow);
           if(alternate>=0)index=81+alternate;
         }
         const b=bins[index];
@@ -138,7 +140,7 @@ export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null,a
         for(let j=0;j<16;j++)b.data[16*b.count+j]=data[i+j];
         // Use the sign bit only in the GPU copy. The immutable tile stays
         // unsigned for culling, the root ledger and the ground shade mask.
-        if(frozen?.has(i/16))b.data[16*b.count+11]*=-1;
+        if(frozen?.has(sourceRow))b.data[16*b.count+11]*=-1;
         b.count++;n++;
       }
     }

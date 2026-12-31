@@ -34,7 +34,10 @@ test("actual directional plant shaders still use four material and two shadow sa
   const bindings=[...f.matchAll(/uniform\s+(?:highp\s+)?sampler\w+\s+([^;]+);/g)]
     .flatMap(group=>group[1].split(",").map(name=>name.trim()));
   assert.deepEqual(bindings.sort(),["baseShade","blades","detail","leaves","spec","trialShade"]);
-  assert.equal(v.match(/^(?:flat )?out /gm).length,8);
+  assert.equal(v.match(/^(?:flat )?out /gm).length,10);
+  assert.match(v,/flat out int hasBark;/);
+  assert.match(f,/flat in int hasBark;/);
+  assert.match(v,/out .*meadowBand;/);
   assert.match(v,/out highp vec4 featherLocal;/);
   assert.match(f,/in highp vec4 featherLocal;/);
   for(const source of [v,f]){

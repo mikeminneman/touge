@@ -110,11 +110,18 @@ h1{font-size:24px}.bar .pair{gap:4px}button,select,#m{font-size:13px;padding-inl
 #telemetry{margin-left:0}.play{margin-top:10px}#run{min-width:72px}#m{width:78px}.expanded #frame{width:100%;height:min(130vw,calc(100svh - 255px));min-height:220px}}
 @media(max-width:470px){header{flex-wrap:wrap}header nav{flex-wrap:wrap;gap:6px 12px;margin-left:0;justify-content:space-between;width:100%}}
 
-.lab-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:10px 12px}
-.lab-grid fieldset{min-width:0;margin:0;border:1px solid #c0d0c4;border-radius:6px;padding:6px 12px 10px;background:#f6f7f0}
-.lab-grid label{display:flex;gap:6px;align-items:center;min-height:27px}
-.lab-grid legend{padding:0 6px;font-weight:650}
-.lab-grid select{height:30px;min-width:0}
+.lab-tools{display:flex;gap:8px;align-items:center;padding:8px 12px 0}
+#lab-search{width:min(24rem,50%);min-width:0;border:1px solid #b5c8be;border-radius:5px;padding:7px 10px}
+#lab-toggle{margin-left:auto;font-size:13px;white-space:nowrap}
+.lab-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:7px 10px;padding:10px 12px}
+.lab-set{min-width:0;border:1px solid #c0d0c4;border-radius:6px;background:#f6f7f0}
+.lab-set summary small{float:right;color:var(--green);font-weight:500;font-size:12px}
+.lab-set[open] summary{border-bottom:1px solid var(--rule)}
+.lab-items{padding:6px 10px}
+.lab-grid label{display:flex;gap:6px;align-items:center;min-height:30px}
+.lab-grid select{height:30px;min-width:0;max-width:70%}
+#light-study .lab-set p{line-height:1.4;margin:3px 3px 9px 24px}
+@media(max-width:480px){.lab-tools{flex-wrap:wrap}.lab-tools label{width:100%}#lab-search{flex:1}.lab-grid label{min-height:38px}}
 #timeline{display:grid;grid-template-columns:minmax(0,auto) 1fr auto;align-items:center;gap:6px 14px;padding:10px 13px;font-size:13px}
 #timeline output{font-variant-numeric:tabular-nums;min-width:223px}
 #timeline small{grid-column:1/-1;font-size:12px;color:var(--muted)}
@@ -127,6 +134,9 @@ h1{font-size:24px}.bar .pair{gap:4px}button,select,#m{font-size:13px;padding-inl
 #scenes strong{text-transform:uppercase;letter-spacing:.12em;font-size:11px;color:var(--muted)}
 #looks button{padding:6px 13px;font-size:13px}
 #looks [data-scene="v9"]{border-style:dashed}
+#looks :is([data-scene=tour],[data-scene=sunset],[data-scene=storm]):not([aria-pressed=true]){border-color:#779f88;background:#e4f0e5;color:#104936}
+#looks button:hover{border-color:var(--green)}
+@media(min-width:791px) and (max-width:1160px){#looks{flex:1}#looks button{padding-inline:9px}}
 #animate{margin-inline-start:auto}
 #animate:disabled{display:none}
 #scene-status{font-size:12px;color:var(--muted)}

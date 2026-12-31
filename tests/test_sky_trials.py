@@ -148,10 +148,16 @@ def test_stone_transaction_requires_both_disputed_streams_and_equal_road():
         )
 
 
-def test_bench_accepts_only_named_vertical_changes_in_registered_order():
+@pytest.mark.parametrize("terrace", [False, True])
+def test_bench_accepts_only_named_vertical_changes_in_registered_order(terrace):
+    accepted = (
+        sorted((*trial.BENCH_ROWS, *trial.TERRACE_EXTRA))
+        if terrace
+        else trial.BENCH_ROWS
+    )
     raw = bytearray(10505 * 36)
     rows = []
-    for i in trial.BENCH_ROWS:
+    for i in accepted:
         struct.pack_into("<fff", raw, i * 36, 3319, -8411, 3)
         struct.pack_into("<BxI", raw, i * 36 + 30, 26, i * 17)
         rows.append(
@@ -166,7 +172,7 @@ def test_bench_accepts_only_named_vertical_changes_in_registered_order():
             }
         )
     updated = raw.copy()
-    for i in trial.BENCH_ROWS:
+    for i in accepted:
         struct.pack_into("<f", updated, i * 36 + 8, 2.75)
     doc = {
         "version": 1,
@@ -179,7 +185,13 @@ def test_bench_accepts_only_named_vertical_changes_in_registered_order():
         "raw_sha256": hashlib.sha256(raw).hexdigest(),
         "patched_sha256": hashlib.sha256(updated).hexdigest(),
     }
-    trial.verify_bench_roots(doc, raw)
+
+    def verify(moves):
+        trial.verify_bench_roots(moves, raw, terrace=terrace)
+
+    verify(doc)
+    with pytest.raises(ValueError):
+        trial.verify_bench_roots(doc, raw, terrace=not terrace)
     for key, value in (
         ("row", 7335),
         ("seed", 0),
@@ -192,11 +204,11 @@ def test_bench_accepts_only_named_vertical_changes_in_registered_order():
         bad = copy.deepcopy(doc)
         bad["rows"][0][key] = value
         with pytest.raises(ValueError):
-            trial.verify_bench_roots(bad, raw)
+            verify(bad)
     with pytest.raises(ValueError):
-        trial.verify_bench_roots({**doc, "rows": rows[1:]}, raw)
+        verify({**doc, "rows": rows[1:]})
     with pytest.raises(ValueError):
-        trial.verify_bench_roots({**doc, "patched_sha256": doc["raw_sha256"]}, raw)
+        verify({**doc, "patched_sha256": doc["raw_sha256"]})
     assert hashlib.sha256(raw).hexdigest() == doc["raw_sha256"]
 
 

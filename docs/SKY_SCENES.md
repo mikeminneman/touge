@@ -18,3 +18,11 @@ Use the split view with V9 selected to check the same camera twice. A copied lin
 The [section review](SKY_LAB.md) records the problem on each shoulder. The [motion checks](SKY_MOTION.md) hold the camera path and speed constant. Frame counts and triangle counts help compare drawing cost. Loading, readback and offline checks affect timing. These are local WebGL measurements.
 
 The driving scenes use the [finer grass](SKY_TUFTS.md) and [soft edges](SKY_FEATHER.md), the revised [ridge and crown colours](SKY_FOLIAGE.md), the [weather response of the low plants](SKY_UNDERSTORY.md) and [fine asphalt](SKY_ASPHALT.md). They retain the old hollow warning and the protected view across Minami. The [wall and stone alternatives](SKY_CIVIL_EDGE.md) have separate switches because the visible bank and collision can disagree. New tree shapes also require a check at each distance transition.
+
+## Ridge drive, late light and a moving storm
+
+Open [Ridge drive at 4.4 km](http://127.0.0.1:8711/growth.html?scene=tour&m=4400&yaw=31&pitch=-7&fov=94), [Late light at the start](http://127.0.0.1:8711/growth.html?scene=sunset&m=80) or [Moving storm over Lake Ashi](http://127.0.0.1:8711/growth.html?scene=storm&m=13540&yaw=-50&pitch=-7&phase=14). These settings use the original driving cameras. You can still select V9 or Daylight for comparison.
+
+Ridge drive combines the [stand and treeline](SKY_STAND.md), [soft meadow colour](SKY_MEADOW.md), [grass foot](SKY_COVER.md), [leaf edge correction](SKY_CARD_EDGES.md) and [horizon cache](SKY_HORIZON_CACHE.md). The extra trees on the far return have the same roots as before and remain visible farther away. The cache can increase initial loading time when jumping to a new view.
+
+The moving storm uses a shared clock for the [rain front](SKY_FRONT.md), road water, reflections and [distant rain](SKY_VEIL.md). Pick the same phase and two stations to see the shower arrive at different points along the road. [Runoff](SKY_RUNOFF.md) varies across the road and the parking areas. This is an original local rendering experiment. It makes no change to vehicle grip or the game's weather.

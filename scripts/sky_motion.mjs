@@ -8,7 +8,7 @@ import {fileURLToPath} from "node:url";
 import {parseArgs} from "node:util";
 import {deflateRawSync,inflateRawSync} from "node:zlib";
 import {localFiles} from "./sky_compare.mjs";
-import {clips,scenes,scoreClip} from "../site/sky-motion-model.mjs";
+import {clips,scenes,scoreClip,matchingPlants} from "../site/sky-motion-model.mjs";
 import {timing} from "../site/sky-compare-model.mjs";
 
 const project=resolve(dirname(fileURLToPath(import.meta.url)),"..");
@@ -50,9 +50,15 @@ async function initialise(expected){
 }
 
 async function recordClip({poses,debug,settled}){
-  const {splitMismatch,repeatMismatch,luminance}=await import("./sky-motion-model.mjs");
+  const {splitMismatch,repeatMismatch,luminance,extendedCrowns}=await import("./sky-motion-model.mjs");
   const {viewpoint}=await import("./growth-model.mjs");
   const a=window.motionReview,{gl,stream,path}=a.app;
+  if(a.state.returnTrees&&!a.returnAudit){
+    const {returnStudy}=await import("./sky-return.mjs");
+    const table=returnStudy(a.meta,63);
+    await table.load();
+    a.returnAudit=table;
+  }
   const next=()=>new Promise(requestAnimationFrame);
   const thumbnail=document.createElement("canvas");
   thumbnail.width=360;thumbnail.height=203;
@@ -167,7 +173,8 @@ async function recordClip({poses,debug,settled}){
     const [cells,rawSha,repeatSha,thirdSha]=await Promise.all([digest(new TextEncoder().encode(JSON.stringify(files))),
       digest(raw),copy&&digest(copy),third&&digest(third)]);
     if(forensics)forensics.thirdSha=thirdSha;
-    results.push({...info,m:state.m,phase:state.phase,projection,w,h,rawSha,repeatSha,cpu,gpu:null,retries,
+    const extraCrowns=state.returnTrees?extendedCrowns(v,a.returnAudit.tiles(v.eye,[])):0;
+    results.push({...info,extraCrowns,m:state.m,phase:state.phase,projection,w,h,rawSha,repeatSha,cpu,gpu:null,retries,
       settledSha:settled?thirdSha:null,settledInstability,settledSplit,
       luma,jpeg,instability,forensics,split,cells,packets:files.map(f=>f.length),origin:initial.origin,version:initial.version,glError:false});
   }
@@ -239,7 +246,7 @@ export function combine(run,control,trial){
       if(!run.changes.length&&run.settled)
         audit("identicalSettled",centre+" #"+i+" unequal settled scenes",
           a.results[i].repeatSha===b.results[i].repeatSha&&a.results[i].settledSha===b.results[i].settledSha);
-      if(!placementChanges&&["plants","lods","strata"].some(k=>JSON.stringify(a.results[i][k])!==JSON.stringify(b.results[i][k])))
+      if(!placementChanges&&!matchingPlants(a.results[i],b.results[i]))
         faults.push(centre+" #"+i+" unrelated planting change");
       for(const [side,record] of [["control",a.results[i]],["trial",b.results[i]]]){
         const label=centre+" #"+i+" "+side;

@@ -4,6 +4,7 @@ Read the separate control and proposal packets in east, north, up metres.
 Only the road probe uses absolute survey Z. No geometry or viewer writes.
 """
 
+import argparse
 import hashlib
 import json
 import subprocess
@@ -20,9 +21,12 @@ from touge.project import sha
 BASE = sky_tufts.LAB.parent / "civil-edge/bench"
 INDEX = "f03a9e764509a36225396e6a824a6e04ebb1a3606bccf273850ddd586b5d76ce"
 ROWS = [7290, 7335, *range(9391, 9414), *range(9473, 9478)]
+EXTENDED = sorted([*ROWS, *range(9314, 9321), 9322, 9440])
+TERRACE = "3aaa6a2c28092509dcaa3e9b5199a676cda104cf1bfcfd8fd731cdbaa03f1f61"
 
 
-def attributes(meta, record, raw, doc):
+def attributes(meta, record, raw, doc, terrace=False):
+    expected = EXTENDED if terrace else ROWS
     _require(
         doc["frame"] == meta["frame"]
         and doc["mesh"] == meta["mesh"]
@@ -36,7 +40,7 @@ def attributes(meta, record, raw, doc):
         "Wrong bench registration",
     )
     _require(
-        [p["row"] for p in doc["rows"]] == ROWS
+        [p["row"] for p in doc["rows"]] == expected
         and hashlib.sha256(raw).hexdigest() == doc["raw_sha256"],
         "Wrong bench rows",
     )
@@ -49,7 +53,7 @@ def attributes(meta, record, raw, doc):
             old["xyz"].astype(float).tolist() == [r["x"], r["y"], r["old"]]
             and old["seed"] == r["seed"]
             and old["model"] == r["model"]
-            and 0 < r["old"] - r["z"] <= 0.50
+            and 0 < r["old"] - r["z"] <= (0.70 if terrace else 0.50)
             and r["model"] in (26, 28),
             "Changed bench transform",
         )
@@ -58,10 +62,10 @@ def attributes(meta, record, raw, doc):
         hashlib.sha256(after.tobytes()).hexdigest() == doc["patched_sha256"],
         "Unknown bench differences",
     )
-    return before[ROWS], after[ROWS]
+    return before[expected], after[expected]
 
 
-def ground(folder, cell):
+def ground(folder, cell, terrace=False):
     data = wind.packet(folder, cell)
     faces = []
     at = 0
@@ -70,7 +74,7 @@ def ground(folder, cell):
         ix = np.frombuffer(data, "<u4", k, at + p.nbytes).reshape(-1, 3)
         _require((p["slot"] == slot).all() and ix.max() < n, "Wrong bench slot")
         at += p.nbytes + ix.nbytes
-        if slot in (1, 12):
+        if slot in (1, 12) or (terrace and slot == 13):
             faces.append(p["xyz"][ix])
     _require(at == len(data), "Extra bytes in bench")
     return np.concatenate(faces).astype(float)
@@ -116,11 +120,12 @@ def contacts(query, points, rows, ids):
     }
 
 
-def neighbours(control, trial, rows):
+def neighbours(control, trial, rows, terrace=False):
     """Extra unshifted roots reaching changed parent triangles in this packet."""
     saved = {p.tobytes() for p in trial}
     missing = np.stack([p for p in control if p.tobytes() not in saved])
-    _require(len(missing) == 331, "Unknown bench change")
+    _require(len(missing) == (697 if terrace else 331), "Unknown bench change")
+    expected = EXTENDED if terrace else ROWS
     area = sh.union_all(sh.polygons(missing[:, :, :2]))
     distance = sh.distance(sh.points(rows["xyz"][:, :2]), area)
     ids = np.flatnonzero(
@@ -128,15 +133,15 @@ def neighbours(control, trial, rows):
         & (distance <= rows["size"][:, 3].astype(float) + 0.075)
     )
     _require(
-        len(ids) == 44
-        and set(ROWS) <= set(ids)
+        len(ids) == (55 if terrace else 44)
+        and set(expected) <= set(ids)
         and set(rows["model"][ids]) == {26, 28},
         "Changed nearby grass",
     )
-    return np.setdiff1d(ids, ROWS)
+    return np.setdiff1d(ids, expected)
 
 
-def assets(meta, record):
+def assets(meta, record, terrace=False):
     lod = (
         json.loads(wind.packet(wind.WEB, meta["lod"]))
         + [None] * 18
@@ -152,7 +157,9 @@ def assets(meta, record):
             )
         )
         _require(
-            set(result["held"].get(record["file"], [])).isdisjoint(ROWS)
+            set(result["held"].get(record["file"], [])).isdisjoint(
+                EXTENDED if terrace else ROWS
+            )
             and all(m not in (26, 28) for m, _ in result["extra"]),
             "Frozen bench roots",
         )
@@ -178,40 +185,49 @@ def assets(meta, record):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--terrace",
+        action="store_true",
+        help="Use the second registered 39-plant/three-surface trial",
+    )
+    terrace = parser.parse_args().terrace
+    source_dir = BASE.parent / "terrace" if terrace else BASE
+    expected = TERRACE if terrace else INDEX
     _require(
-        sha(BASE / "index.json") == INDEX
+        sha(source_dir / "index.json") == expected
         and sha(wind.WEB / "index.json") == wind.PROFILE["index"],
         "Unregistered trial",
     )
-    bench = json.loads((BASE / "index.json").read_bytes())
+    bench = json.loads((source_dir / "index.json").read_bytes())
     meta = json.loads((wind.WEB / "index.json").read_bytes())
     _require(
-        sha(BASE / "roots.json") == bench["roots_sha256"]
-        and sha(BASE / "survey.json") == bench["survey_sha256"],
+        sha(source_dir / "roots.json") == bench["roots_sha256"]
+        and sha(source_dir / "survey.json") == bench["survey_sha256"],
         "Changed trial registration",
     )
-    doc = json.loads((BASE / "roots.json").read_bytes())
+    doc = json.loads((source_dir / "roots.json").read_bytes())
     record = next(c for c in meta["proposal"]["cells"] if c["file"] == doc["file"])
     raw = wind.packet(wind.WEB, record)
-    before, after = attributes(meta, record, raw, doc)
+    before, after = attributes(meta, record, raw, doc, terrace)
     original = np.frombuffer(raw, wind.INSTANCE)
     (patch,) = bench["cells"]
     control = next(c for c in meta["terrain"] if c["id"] == patch["key"])
     _require(control["file"][:64] == patch["original"], "Wrong bench parent")
-    source = ground(wind.WEB, control)
-    trial = ground(BASE, patch["cell"])
-    adjacent = neighbours(source, trial, original)
+    source = ground(wind.WEB, control, terrace)
+    trial = ground(source_dir, patch["cell"], terrace)
+    adjacent = neighbours(source, trial, original, terrace)
     old = sampler(source)
     new = sampler(trial)
-    report = {"study": INDEX, "roots": bench["roots_sha256"], "variants": {}}
+    report = {"study": expected, "roots": bench["roots_sha256"], "variants": {}}
     eyes, count = wind.endpoints(wind.LAB / "probe", wind.PROFILE, False)
     report.update(open_lines=len(eyes), total_lines=count)
     up = meta["origin"][2]
-    for model, variants, rest in assets(meta, record):
+    for model, variants, rest in assets(meta, record, terrace):
         chosen = after["model"] == model
         others = adjacent[original["model"][adjacent] == model]
         rows = after[chosen]
-        ids = np.asarray(ROWS)[chosen]
+        ids = np.asarray(EXTENDED if terrace else ROWS)[chosen]
         # Use the union of the original and moved boxes, including wind
         # and all joint positions. No line is removed for camera distance.
         centre = rows["xyz"].astype(float)
@@ -283,7 +299,7 @@ def main():
                     )
                     _require(not possible.any(), "Open control road ray at bench")
             print(key, info["after"], "road candidates", len(hits), flush=True)
-    target = sky_tufts.LAB / "bench.json"
+    target = sky_tufts.LAB / ("terrace.json" if terrace else "bench.json")
     target.parent.mkdir(exist_ok=True, parents=True)
     target.write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf8", newline="\n"

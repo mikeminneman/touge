@@ -20,17 +20,23 @@ import {litterMap,litterBytes} from "./sky-litter.mjs";
 import {vergeMap} from "./sky-verge.mjs";
 import {atmosphere,cloudy} from "./sky-atmosphere.mjs";
 import {mikuniMap} from "./sky-mikuni.mjs";
+import {horizonCache} from "./sky-horizon-cache.mjs";
 import {horizonV4} from "./sky-horizon-v4.mjs";
 import {horizon,horizonV2,horizonV3} from "./sky-horizon.mjs";
 import {sectors} from "./sky-sectors.mjs";
+import {runoffMap} from "./sky-runoff.mjs";
 import {weatherCode} from "./sky-weather.mjs";
 import {createCutfaceTexture} from "./sky-cutface.mjs";
 import {createMirror} from "./sky-mirror.mjs";
 import {createRain,rainExposure} from "./sky-rain.mjs";
 import {bindCloudLight} from "./sky-cloudlight.mjs";
 import {bindCycle,cycleFrame} from "./sky-cycle.mjs";
-import {wallStudy,hakoneShapes,crestStudy,reliefMap} from "./sky-trials.mjs";
-import {canopyTrim,canopyTrimIndex} from "./sky-canopy-trim.mjs";
+import {bindVeil,veilFrame} from "./sky-veil.mjs";
+import {frontFrame} from "./sky-front.mjs";
+import {returnStudy} from "./sky-return.mjs";
+import {wallStudy,ridgeShapes,hakoneShapes,crestStudy,reliefMap} from "./sky-trials.mjs";
+import {driveTrimIndex} from "./sky-transition.mjs";
+import {canopyTrim} from "./sky-canopy-trim.mjs";
 import {radiance} from "./sky-radiance.mjs";
 import {canopyTaper} from "./sky-canopy-taper.mjs";
 import {rollStudy} from "./sky-roll.mjs";
@@ -43,7 +49,7 @@ const originalSun=[.29,-.51,.805].map(x=>x/Math.hypot(.29,-.51,.805));
 function program(gl,vs,fs,units={}){
   const p=compileScene(gl,vs,fs);
   const names="eye forward right up focal depthOnly lightOrigin divider shadows aa sward clearRidge natural woodland fields paving nearRidge scatterLeaves foliageSun distanceStudy vergeStudy waterStudy fineBlades bankStudy shelfStudy weatherMode cutfaceStudy foliageStudy";
-  const extras=" mikuniStudy mikuniChip finerBank warmerTips asphaltStudy flankStudy roundFlank smallLeaves aggregateStudy tuftStudy understoryStudy wetTips featherMode litterStudy reliefStudy reliefFine reliefJoin litterFine soilStudy";
+  const extras=" coverMode cardEdges wetAprons standStudy meadowStudy meadowSoft runoffStudy mikuniStudy mikuniChip finerBank warmerTips asphaltStudy flankStudy roundFlank smallLeaves aggregateStudy tuftStudy understoryStudy wetTips featherMode litterStudy reliefStudy reliefFine reliefJoin litterFine soilStudy";
   const u=Object.fromEntries((names+extras).split(" ").map(k=>[k,gl.getUniformLocation(p,k)]));
   for(const [key,no] of Object.entries(units))gl.uniform1i(gl.getUniformLocation(p,key),no);
   return {p,u};
@@ -53,6 +59,7 @@ function set(gl,program,view,lighting,depthOnly){
   gl.useProgram(program.p);
   bindSolar(gl,program.p,lighting.solar);
   bindCycle(gl,program.p,lighting.cycle);
+  bindVeil(gl,program.p,lighting.veil);
   bindCloudLight(gl,program.p,lighting.cloudLight);
   const u=program.u;
   for(const k of ["eye","forward","right","up"])gl.uniform3fv(u[k],view[k]);
@@ -80,6 +87,9 @@ function set(gl,program,view,lighting,depthOnly){
   gl.uniform1i(u.bankStudy,+lighting.bank);
   gl.uniform1i(u.shelfStudy,+lighting.shelf);
   gl.uniform1i(u.weatherMode,lighting.weather);
+  gl.uniform1i(u.wetAprons,+!!lighting.wetAprons);
+  gl.uniform1i(u.standStudy,+!!lighting.stand);
+  gl.uniform1i(u.runoffStudy,+!!lighting.runoff);
   gl.uniform1i(u.cutfaceStudy,+lighting.cutface);
   gl.uniform1i(u.foliageStudy,+lighting.foliage);
   gl.uniform1i(u.finerBank,+lighting.grain);
@@ -179,13 +189,16 @@ export async function engine(canvas,meta,notify,fail,status){
     scene:program(gl,...directional(groundVertex,groundFragment,"ground"),groundUnits),
     foliage:program(gl,...directional(plantVertex,plantFragment,"plant"),plantUnits),
     sky:program(gl,...directional(skyVertex,cloudy(skyFragment),"sky"),{cloudMap:0,radianceTable:8})};
+  const drainage=runoffMap(gl,meta);
   const clouds=atmosphere(gl,meta,lab.sky.p),daylight=radiance(gl,lab.sky.p);
   const whole=horizon(gl,meta,notify,fail),masked=horizonV2(gl,meta,notify,fail);
   const guarded=horizonV3(gl,meta,notify,fail),curtain=horizonV4(gl,meta,notify,fail);
+  const surround=horizonCache(gl,meta,notify,fail);
   let far=whole;
   const additions=sectors(meta);
   const wall=wallStudy(meta,(raw,cell)=>geometry(gl,raw,cell));
   const toe=wallStudy(meta,(raw,cell)=>geometry(gl,raw,cell),"toe");
+  const terrace=wallStudy(meta,(raw,cell)=>geometry(gl,raw,cell),"terrace");
   const ledge=wallStudy(meta,(raw,cell)=>geometry(gl,raw,cell),"bench");
   const rubble=wallStudy(meta,(raw,cell)=>geometry(gl,raw,cell),"rubble");
   const stone=wallStudy(meta,(raw,cell)=>geometry(gl,raw,cell),"stone");
@@ -200,6 +213,8 @@ export async function engine(canvas,meta,notify,fail,status){
   const ranges=[...meta.proposal?.ranges||[],...meta.habitat?.ranges||[]];
   const crest=crestStudy(meta,ranges.length);
   if(ranges.length<64)ranges.push(crest.fade);
+  const distant=ranges.length<64?returnStudy(meta,ranges.length):null;
+  if(distant)ranges.push(distant.fade);
   if(ranges.length)for(const {foliage} of [original,lab]){
     gl.useProgram(foliage.p);
     gl.uniform2fv(gl.getUniformLocation(foliage.p,"fades[0]"),ranges.flat());
@@ -214,6 +229,12 @@ export async function engine(canvas,meta,notify,fail,status){
   }
   async function shrubLoad(id){
     if(shrubs.has(id))return 0;
+    if(id==="ridgeHedge"){
+      const bytes=await shrubLoad("edge");
+      const ridge=await ridgeShapes(meta,shrubs.get("edge"),mesh=>upload(gl,mesh));
+      shrubs.set(id,ridge);
+      return bytes+ridge.bytes;
+    }
     const variant=await hedgeOption(meta,id,mesh=>upload(gl,mesh));
     shrubs.set(id,variant);
     return variant.bytes;
@@ -223,6 +244,7 @@ export async function engine(canvas,meta,notify,fail,status){
   const field=fieldMap(gl,meta);
   const stations=stationsMap(gl,meta,scene.p,lab.scene.p),mikuni=mikuniMap(gl,meta);
   const verge=vergeMap(gl,meta);
+  const stand=reliefMap(gl,meta,"stand");
   const relief=reliefMap(gl,meta),reliefEdge=reliefMap(gl,meta,"relief-edge");
   const litter=litterMap(gl,meta);
   let litterResident=0,mikuniResident=0;
@@ -287,7 +309,18 @@ export async function engine(canvas,meta,notify,fail,status){
     if(light.litter)litter.bind();
     else if(light.verge)verge.bind();
     set(gl,scene,view,light,cast);
-    let last=-1;
+    let last=-1,forestRebound=false;
+    function bindSlot(slot){
+      // The soil branch skips the atlas. Vista skips the close forest texture.
+      // Shadow passes and all other materials use the original bindings.
+      const study=light.stand&&!cast;
+      const replace=study&&slot===38;
+      if(forestRebound!==replace){
+        bind(gl,3,replace?stand.texture:maps.forest);
+        forestRebound=replace;
+      }
+      bind(gl,0,study&&(slot===1||slot===12)?stand.texture:maps[slot]||maps.rock);
+    }
     const [x,y]=view.eye;
     for(const tile of light.terrain){
       if(cast&&tile.sky)continue;
@@ -315,7 +348,7 @@ export async function engine(canvas,meta,notify,fail,status){
               if(part.slot===38)bind(gl,10,light.reliefMap.texture);
               else if(last===38&&light.cutface)bind(gl,10,cutface[+light.grain]);
             }
-            bind(gl,0,maps[part.slot]||maps.rock);last=part.slot;
+            bindSlot(part.slot);last=part.slot;
           }
         }
         n+=part.count;
@@ -324,8 +357,9 @@ export async function engine(canvas,meta,notify,fail,status){
     }
     if(light.horizon&&!cast)far.draw(view,report,slot=>{
       if(light.relief&&slot===38)bind(gl,10,light.reliefMap.texture);
-      bind(gl,0,maps[slot]||maps.rock);
+      bindSlot(slot);
     });
+    if(forestRebound)bind(gl,3,maps.forest);
   }
   function grow(view,layer,cast){
     const option=layer===5&&light.hakone?"hakone":(layer===2||layer===4)&&light.bamboo;
@@ -335,20 +369,26 @@ export async function engine(canvas,meta,notify,fail,status){
     const fine=branching&&light.canopyFine,taper=fine&&light.taper,trim=fine&&light.trim;
     const crowns=crownSets[trim?3:taper?2:+fine];
     const name=(cast?-layer:layer)+(hedge?option:"")+(freeze?"trial":"")+(trim?"trim":taper?"taper":fine?"canopyFine":branching?"canopy":"");
-    if(!layers.has(name))layers.set(name,makeBins(ranges,hedge?.holds,freeze,trim?canopyTrimIndex:fine?canopyFineIndex:branching?canopyIndex:null,trim));
+    if(!layers.has(name))layers.set(name,makeBins(ranges,hedge?.holds,freeze,trim?driveTrimIndex:fine?canopyFineIndex:branching?canopyIndex:null,trim,hedge?.ridgeRows));
     const plants=layers.get(name);
-    const tiles=layer===6?light.crest:layer===5?light.sections:layer===2&&light.ledge?light.benchPlants:stream.active[layer];
+    let tiles=layer===6?light.crest:layer===5?light.sections:layer===2&&light.benchPlants?light.benchPlants:stream.active[layer];
+    if(layer===2&&!cast&&light.returnTrees)tiles=distant.tiles(view.eye,tiles);
     const count=plants.gather(view,tiles,cast,light.trees,light.pose);
     if(!count)return;
     set(gl,foliage,view,light,cast);
     gl.uniform1i(foliage.u.featherMode,layer===2?light.feather:0);
+    gl.uniform1i(foliage.u.coverMode,layer===2&&!cast?light.cover:0);
+    gl.uniform1i(foliage.u.cardEdges,+(light.cardEdges&&!cast));
+    gl.uniform1i(foliage.u.meadowSoft,+light.meadowSoft);
+    gl.uniform1i(foliage.u.meadowStudy,+(light.meadow&&!cast&&(layer===2||layer===4||layer===5)));
     bindWind(gl,foliage.p,layer===1||layer>=5?null:light.wind,cast);
     gl.uniform1i(foliage.u.aa,+aa);
     if(aa&&!cast)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     let material=null;
     for(const [i,b] of plants.bins.entries()){
       if(!b.count)continue;
-      const binding=i>=81?51+(i-81)%6*3+Math.floor((i-81)/6):i>=75?i-39:i;
+      const extraHedge=i>=99,treeOverride=i>=81&&!extraHedge;
+      const binding=extraHedge?i-63:treeOverride?51+(i-81)%6*3+Math.floor((i-81)/6):i>=75?i-39:i;
       const source=materials[binding];
       if(source!==material){
         bind(gl,8,light.botany?botany.colour(source):source.color);
@@ -356,14 +396,14 @@ export async function engine(canvas,meta,notify,fail,status){
         material=source;
       }
       const detailed=binding>=speciesFirst*3;
-      bind(gl,7,i>=81&&fine?fineWoodland:detailed?woodland:leaves);
+      bind(gl,7,treeOverride&&fine?fineWoodland:detailed?woodland:leaves);
       gl.uniform1i(foliage.u.sward,+(i<24||i>=36&&!detailed));
       gl.uniform1i(foliage.u.natural,+detailed);
-      if(i>=81){
+      if(treeOverride){
         crowns[i-81]??=upload(gl,trim?canopyTrim(Math.floor(binding/3),binding%3):(taper?canopyTaper:fine?canopyFine:canopy)(binding/3));
         report.branches=(report.branches||0)+b.count;
       }
-      const draw=i>=81?crowns[i-81]:i>=75?hedge.shapes[i-75]:shapes[i];
+      const draw=extraHedge?hedge.alternate[i-99]:treeOverride?crowns[i-81]:i>=75?hedge.shapes[i-75]:shapes[i];
       report.triangles+=draw(b,report);report.calls++;
       if(!cast){
         const k=layer===4?2:layer>=5?1:layer-1;
@@ -416,7 +456,7 @@ export async function engine(canvas,meta,notify,fail,status){
       light.solar=index===1?solar:null;
       const id=[key,scene===lab.scene,mode==="bare"?"bare":proposed?light.habitat?"study":"full":"base",
         light.solar?.key??light.center.join("/"),index===1?light.bamboo:"",
-          index===1?windKey(light.wind):"",!!light.sections,light.hakone,light.plinth,light.toe,light.stone,light.rubble,light.ledge,light.feather===2].join("/");
+          index===1?windKey(light.wind):"",!!light.sections,light.hakone,light.plinth,light.toe,light.stone,light.rubble,light.ledge,light.terrace,light.feather===2].join("/");
       if(target.key===id)continue;
       gl.bindFramebuffer(gl.FRAMEBUFFER,target.fb);
       gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -437,11 +477,11 @@ export async function engine(canvas,meta,notify,fail,status){
     bind(gl,1,shadow[0].tex);bind(gl,2,shadow[light.reference?0:1].tex);
   }
   function experiment(s){
-    return !!(s.mikuni||s.soil||s.radiance||s.wind||s.leaf||s.sun||s.relief||s.litter||s.verge||s.water||s.distance||s.blades||s.tufts||s.feather||s.understory||s.bamboo||s.broad||s.edge||s.clouds||s.bank||s.shelf||s.weather||s.cutface||s.foliage||s.asphalt||s.flank);
+    return !!(s.cover||s.cardEdges||s.stand||s.meadow||s.mikuni||s.soil||s.radiance||s.wind||s.leaf||s.sun||s.relief||s.litter||s.verge||s.water||s.distance||s.blades||s.tufts||s.feather||s.understory||s.bamboo||s.broad||s.edge||s.ridgeHedge||s.clouds||s.bank||s.shelf||s.weather||s.cutface||s.foliage||s.asphalt||s.flank);
   }
-  function reflection(state){
+  function reflection(state,cycle){
     if(!state.mirror)return 0;
-    if(state.weather==="shower"&&state.cycle)return cycleFrame(state.phase??0,state.wind??0).mirror;
+    if(state.weather==="shower"&&state.cycle)return cycle?.mirror??0;
     return state.weather==="damp"?.55:state.weather==="shower"?.82:0;
   }
   function pass(state,clip=null,reference=false){
@@ -461,20 +501,25 @@ export async function engine(canvas,meta,notify,fail,status){
     light.crest=proposed&&!reference&&state.crest?crest.at(view.eye):null;
     light.hakone=!!light.sections&&!!state.hakone;
     light.plinth=proposed&&!reference&&!!state.plinth;
-    light.ledge=proposed&&!reference&&!!state.ledge;
+    light.returnTrees=proposed&&!reference&&!!state.returnTrees;
+    light.terrace=proposed&&!reference&&!!state.terrace;
+    light.ledge=proposed&&!reference&&!!state.ledge&&!light.terrace;
     // Plant bins and tuft/strand buffers can outlive a stationary comparison.
     if(light.ledge)light.pose+="/ledge";
-    light.benchPlants=light.ledge?ledge.plants(stream.active[2]):null;
-    light.rubble=proposed&&!reference&&!!state.rubble&&!light.ledge;
-    light.stone=proposed&&!reference&&!!state.stone&&!light.rubble&&!light.ledge;
+    if(light.terrace)light.pose+="/terrace";
+    if(light.returnTrees)light.pose+="/return";
+    const shelf=light.terrace?terrace:light.ledge?ledge:null;
+    light.benchPlants=shelf?shelf.plants(stream.active[2]):null;
+    light.rubble=proposed&&!reference&&!!state.rubble&&!shelf;
+    light.stone=proposed&&!reference&&!!state.stone&&!light.rubble&&!shelf;
     light.toe=proposed&&!reference&&!!state.toe;
     light.terrain=light.toe?toe.replace(stream.active[0]):light.plinth?wall.replace(stream.active[0]):stream.active[0];
     if(light.stone)light.terrain=stone.replace(light.terrain);
     if(light.rubble)light.terrain=rubble.replace(light.terrain);
-    if(light.ledge)light.terrain=ledge.replace(light.terrain);
-    const selected=state.horizon4?curtain:state.horizon3?guarded:state.horizon2?masked:whole;
+    if(shelf)light.terrain=shelf.replace(light.terrain);
+    const selected=state.horizonCache?surround:state.horizon4?curtain:state.horizon3?guarded:state.horizon2?masked:whole;
     if(far!==selected){far.update(null);far=selected;}
-    const horizonEnabled=!!(state.horizon||state.horizon2||state.horizon3||state.horizon4);
+    const horizonEnabled=!!(state.horizon||state.horizon2||state.horizon3||state.horizon4||state.horizonCache);
     light.horizon=proposed&&!reference&&horizonEnabled;
     if(horizonEnabled)far.update(stream.origin,view.guide,stream.active[0],view);
     else far.update(null);
@@ -493,7 +538,12 @@ export async function engine(canvas,meta,notify,fail,status){
     light.bank=proposed&&!reference&&!!state.bank;
     light.shelf=proposed&&!reference&&!!state.shelf;
     light.weather=proposed&&!reference?weatherCode(state.weather):0;
-    light.cycle=light.weather===3&&state.cycle?cycleFrame(state.phase??0,state.wind??0):null;
+    const wetRoad=proposed&&!reference&&["shower","damp"].includes(state.weather);
+    light.wetAprons=!!state.wetAprons&&wetRoad;
+    light.runoff=!!state.runoff&&wetRoad;
+    if(light.runoff)drainage.attach(light.terrain);
+    light.cycle=light.weather===3&&state.cycle?
+      (state.front?frontFrame(state.phase??0,state.wind??0,view.eye):cycleFrame(state.phase??0,state.wind??0)):null;
     light.cutface=proposed&&!reference&&!!state.cutface&&!!state.fields;
     light.foliage=proposed&&!reference&&!!state.foliage;
     light.small=light.cutface&&!!state.small;
@@ -515,21 +565,27 @@ export async function engine(canvas,meta,notify,fail,status){
     light.fineTufts=light.tufts&&!!state.fineTufts;
     light.roll=light.fineTufts&&!!state.roll;
     light.blades=proposed&&!reference&&!!state.blades;
-    light.bamboo=proposed&&!reference?(state.edge?"edge":state.broad?"broad":state.bamboo?"bamboo":""):"";
+    light.bamboo=proposed&&!reference?(state.ridgeHedge?"ridgeHedge":state.edge?"edge":state.broad?"broad":state.bamboo?"bamboo":""):"";
     light.solar=proposed&&!reference?solarFrame(view.eye,state.sun,SIDE):null;
     light.sunAxis=light.solar?.basis.slice(6)??originalSun;
+    light.veil=state.veil&&state.front?veilFrame(light.cycle,view.eye,light.sunAxis):null;
     light.cloudLight=proposed&&!reference&&state.cloudLight&&state.clouds
       ?clouds.frame(view.eye,light.sunAxis,state,light.cycle):null;
     light.fields=proposed&&!!state.fields;
     light.paving=proposed&&!!state.paving;
     light.mikuni=proposed&&!reference&&!!state.mikuni;
+    light.stand=proposed&&!reference&&!!state.stand;
+    light.meadow=proposed&&!reference&&!!state.meadow;
+    light.cover=proposed&&!reference?state.cover||0:0;
+    light.cardEdges=proposed&&!reference&&!!state.cardEdges;
+    light.meadowSoft=light.meadow&&!!state.meadowSoft;
     light.mikuniChip=!!state.mikuniChip;
     light.botany=!!state.botany;
     light.nearRidge=proposed&&!!state.ridge&&optional.ridge==="on";
     if(state.woods)optional.project(light,stream,state.mode);
     report={calls:0,maps:0,uploads:0,blocked:stream.blocked||far.blocked,triangles:0,plants:[0,0],lods:[[0,0,0],[0,0,0]],strata:[[0,0,0],[0,0,0]],
-      guide:view.guide,lighting:light.enabled,resident:stream.stats.resident+staticBytes+whole.resident+masked.resident+guarded.resident+curtain.resident+additions.resident+crest.resident,
-      transferred:stream.stats.transferred+staticBytes+whole.transferred+masked.transferred+guarded.transferred+curtain.transferred,pending:stream.pending+far.pending};
+      guide:view.guide,lighting:light.enabled,resident:stream.stats.resident+staticBytes+whole.resident+masked.resident+guarded.resident+curtain.resident+surround.resident+additions.resident+crest.resident+(distant?.resident||0),
+      transferred:stream.stats.transferred+staticBytes+whole.transferred+masked.transferred+guarded.transferred+curtain.transferred+surround.transferred,pending:stream.pending+far.pending};
     if(habitat){report.plants.push(0);report.lods.push([0,0,0]);report.strata.push([0,0,0]);}
     if(!light.enabled){bind(gl,1,dummy.tex);bind(gl,2,dummy.tex);}
     castSun(view,state.mode);
@@ -545,7 +601,7 @@ export async function engine(canvas,meta,notify,fail,status){
     gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
     report.calls++;
     paint(view,false);
-    report.resident+=daylight.resident+litterResident+mikuniResident+relief.resident+reliefEdge.resident;
+    report.resident+=daylight.resident+drainage.resident+litterResident+mikuniResident+relief.resident+reliefEdge.resident+stand.resident;
     report.resident+=1398100*cutface.filter(Boolean).length;
     if(state.mode!=="bare"){
       grow(view,1,false);
@@ -561,16 +617,17 @@ export async function engine(canvas,meta,notify,fail,status){
         if(!clip)gl.disable(gl.SCISSOR_TEST);
       }
     }
-    if(proposed&&!reference&&reflection(state)){
+    const strength=reflection(state,light.cycle);
+    if(proposed&&!reference&&strength){
       mirror??=createMirror(gl);
-      mirror.draw(view,light.terrain,report,{strength:reflection(state)});
+      mirror.draw(view,light.terrain,report,{strength,runoff:light.runoff});
     }
     report.resident+=mirror?.resident||0;
     if(proposed&&!reference&&state.rain&&state.weather==="shower"){
       const previous=state.driving?viewpoint(path,{...state,m:Math.max(0,state.m-state.speed/3.6*rainExposure)},width/height):view;
       rain??=createRain(gl);
       rain.draw(view,light.terrain,report,{phase:state.phase??0,wind:state.wind??0,
-        strength:light.cycle?.rain??1,previous,version:stream.stats.version+"/"+light.plinth+"/"+light.toe+"/"+light.stone+"/"+light.rubble+"/"+light.ledge});
+        strength:light.cycle?.rain??1,previous,version:stream.stats.version+"/"+light.plinth+"/"+light.toe+"/"+light.stone+"/"+light.rubble+"/"+light.ledge+"/"+light.terrace});
     }
     report.resident+=rain?.resident||0;
     if(evidence){
@@ -582,7 +639,7 @@ export async function engine(canvas,meta,notify,fail,status){
     return report;
   }
   function draw(state){
-    if(state.mode!=="split"||(state.ref!=="v9"&&!experiment(state)&&!state.horizon&&!state.horizon2&&!state.horizon3&&!state.horizon4&&!state.sectors&&!state.crest&&!state.stone&&!state.rubble&&!state.ledge&&!state.canopy&&!state.toe&&!state.plinth))return pass(state);
+    if(state.mode!=="split"||(state.ref!=="v9"&&!experiment(state)&&!state.horizon&&!state.horizon2&&!state.horizon3&&!state.horizon4&&!state.horizonCache&&!state.sectors&&!state.crest&&!state.stone&&!state.rubble&&!state.ledge&&!state.terrace&&!state.returnTrees&&!state.canopy&&!state.toe&&!state.plinth))return pass(state);
     // Both halves share one selection of cells, camera and plant bins.
     // Each side needs its own complete shadow map before screen clipping.
     const cut=Math.round(canvas.width*state.split*.01);
@@ -591,19 +648,19 @@ export async function engine(canvas,meta,notify,fail,status){
     const same=state.ref==="v9",left=same?variant:{...state,mode:"before"};
     if(cut===canvas.width)return pass(left,null,same);
     // Reflections must sample the entire wet frame. Clip the dry draw last.
-    const wet=reflection(state)||(state.rain&&state.weather==="shower");
+    const wet=state.weather==="shower"&&(state.mirror||state.rain)||state.weather==="damp"&&state.mirror;
     const first=wet?pass(variant):pass(left,[0,cut],same);
     const second=wet?pass(left,[0,cut],same):pass(variant,[cut,canvas.width-cut]);
     const [result,old]=wet?[first,second]:[second,first];
     for(const key of ["triangles","calls","uploads","maps"])result[key]+=old[key];
     return result;
   }
-  const loads={woods:optional.load,fields:field,paving:stations.load,mikuni:mikuni.load,botany:botany.load,verge:verge.load,clouds:clouds.load,
-    hakone:loadHakone,plinth:wall.load,toe:toe.load,relief:relief.load,reliefEdge:reliefEdge.load,litter:litter.load,stone:stone.load,rubble:rubble.load,ledge:ledge.load,crest:crest.load,
-    bamboo:()=>shrubLoad("bamboo"),broad:()=>shrubLoad("broad"),edge:()=>shrubLoad("edge"),horizon:whole.load,horizon2:masked.load,horizon3:guarded.load,horizon4:curtain.load,sectors:additions.load};
+  const loads={stand:stand.load,runoff:drainage.load,woods:optional.load,fields:field,paving:stations.load,mikuni:mikuni.load,botany:botany.load,verge:verge.load,clouds:clouds.load,
+    hakone:loadHakone,plinth:wall.load,toe:toe.load,relief:relief.load,reliefEdge:reliefEdge.load,litter:litter.load,stone:stone.load,rubble:rubble.load,ledge:ledge.load,terrace:terrace.load,returnTrees:distant?.load,crest:crest.load,
+    bamboo:()=>shrubLoad("bamboo"),broad:()=>shrubLoad("broad"),edge:()=>shrubLoad("edge"),ridgeHedge:()=>shrubLoad("ridgeHedge"),horizon:whole.load,horizon2:masked.load,horizon3:guarded.load,horizon4:curtain.load,horizonCache:surround.load,sectors:additions.load};
   async function loadStudy(key,state){
     const bytes=await loads[key](state.ridge);
-    if(key==="relief"||key==="reliefEdge")stream.stats.transferred+=bytes;
+    if(key==="relief"||key==="reliefEdge"||key==="runoff"||key==="stand")stream.stats.transferred+=bytes;
     else if(key==="mikuni"){stream.stats.transferred+=bytes;mikuniResident=896*1280;}
     else if(key==="litter"){stream.stats.transferred+=bytes;litterResident=litterBytes;}
     else if(key!=="sectors")staticBytes+=bytes;

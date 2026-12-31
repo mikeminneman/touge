@@ -1,4 +1,5 @@
-import {root,check,length,verify,stations,viewURL,stationRow,showHabitat} from "./growth-model.mjs";
+import {root,check,length,verify,stations,viewURL,stationRow,showHabitat,viewpoint} from "./growth-model.mjs";
+import {labControls} from "./sky-controls.mjs";
 import {activeScene,initialView,recallView,scenes} from "./sky-scenes.mjs";
 import {clamp} from "./stage-model.mjs";
 import {engine} from "./growth-render.mjs";
@@ -52,6 +53,7 @@ function evidence(meta,report,state){
 }
 import {weatherCode,weatherLabel} from "./sky-weather.mjs";
 import {cycleFrame} from "./sky-cycle.mjs";
+import {frontFrame} from "./sky-front.mjs";
 async function start(){
  const response=await fetch(root+"index.json",{cache:"no-store"});
  check(response.ok,"Build the local vegetation comparison first.");
@@ -72,7 +74,7 @@ async function start(){
  if(state.grain)state.cutface=true;
  if(!state.ridge)state.shelf=false;
  for(const [effect,source] of Object.entries(dependencies))if(state[effect])state[source]=true;
- for(const key of ["woods","fields","paving","mikuni","botany","verge","clouds","horizon","horizon2","horizon3","horizon4","sectors","hakone","plinth","toe","litter","relief","reliefEdge","stone","rubble","ledge","crest"]){
+ for(const key of ["woods","fields","paving","mikuni","runoff","stand","botany","verge","clouds","horizon","horizon2","horizon3","horizon4","horizonCache","sectors","hakone","plinth","toe","litter","relief","reliefEdge","stone","rubble","ledge","terrace","crest","returnTrees"]){
    const control=$(key),label=$(key+"-detail"),caption=label.textContent;
    const allowed=key==="woods"||(key==="botany"?!!meta.hedges:!!meta.ticket);
    async function toggle(enabled){
@@ -120,7 +122,7 @@ async function start(){
        state.litterFine=state.litter=$("litter").checked=false;
        $("litter-detail").hidden=true;
      }
-     const exclusive=[["plinth","toe"],["stone","rubble","ledge"]].find(group=>group.includes(key));
+     const exclusive=[["plinth","toe"],["stone","rubble","ledge","terrace"]].find(group=>group.includes(key));
      if(state[key]&&exclusive)for(const other of exclusive){
        if(other===key)continue;
        state[other]=$(other).checked=false;
@@ -130,7 +132,7 @@ async function start(){
        state.hakone=$("hakone").checked=false;
        $("hakone-detail").hidden=true;
      }
-     if(state[key]&&key.startsWith("horizon"))for(const other of ["horizon","horizon2","horizon3","horizon4"]){
+     if(state[key]&&key.startsWith("horizon"))for(const other of ["horizon","horizon2","horizon3","horizon4","horizonCache"]){
        if(other===key)continue;
        state[other]=$(other).checked=false;
        $(other+"-detail").hidden=true;
@@ -140,8 +142,8 @@ async function start(){
    };
  }
  for(const [effect,source] of Object.entries(dependencies))if(!state[source])state[effect]=false;
- const labChecks=["leaf","distance","water","blades","bank","shelf","mirror","rain","cutface","foliage","tips","grain","asphalt","flank","small","aggregate","tufts","fineTufts","round","cycle","understory","wetTips","canopy","canopyFine","reliefFine","reliefJoin","litterFine","taper","roll","trim","radiance","soil","cloudLight","cloudDome","mikuniChip"];
- const hedgeKeys=["bamboo","broad","edge"];
+ const labChecks=["leaf","distance","water","blades","bank","shelf","mirror","rain","cutface","foliage","tips","grain","asphalt","flank","small","aggregate","tufts","fineTufts","round","cycle","understory","wetTips","canopy","canopyFine","reliefFine","reliefJoin","litterFine","taper","roll","trim","radiance","soil","cloudLight","cloudDome","mikuniChip","meadow","meadowSoft","wetAprons","cardEdges","front","veil"];
+ const hedgeKeys=["bamboo","broad","edge","ridgeHedge"];
  async function changeHedge(key){
    const select=$("hedge"),caption=$("hedge-detail");
    select.disabled=true;
@@ -149,7 +151,7 @@ async function start(){
      if(key)await app.loadStudy(key,state);
      for(const name of hedgeKeys)state[name]=name===key;
      caption.hidden=!key;
-     caption.textContent=(key==="edge"?"829":"2,692")+" shrubs keep the original shape to protect road views. Counts include the optional thicket study.";
+     caption.textContent=(key==="edge"||key==="ridgeHedge"?"829":"2,692")+" shrubs keep the original shape to protect road views. Counts include the optional thicket study.";
    }catch(e){
      caption.hidden=false;caption.textContent=e.message;
    }finally{
@@ -232,33 +234,35 @@ async function start(){
  function timeline(){
    $("timeline").hidden=!state.cycle;
    if(!state.cycle)return;
-   const w=cycleFrame(state.phase,state.wind);
+   const w=state.front?frontFrame(state.phase,state.wind,viewpoint(app.path,state,1).eye):cycleFrame(state.phase,state.wind);
    $("phase").value=state.phase;
-   $("phaseOut").textContent=w.minute.toFixed(1)+" min · Rain "+Math.round(w.rain*100)+"% · Film "+Math.round(w.film*100)+"%";
+   $("phaseOut").textContent=(state.front?"Local ":"")+w.minute.toFixed(1)+" min · Rain "+Math.round(w.rain*100)+"% · Film "+Math.round(w.film*100)+"%";
  }
  $("phase").oninput=()=>{
    if(bench){timeline();return;}
    state.animate=false;state.phase=+$("phase").value;
    breezeTime=0;modeUI();sync();invalidate();
  };
+ const countOptions=labControls($("light-study"));
  function labUI(){
    const effects=[state.sun&& (state.sun==="low"?"Low sun":"High sun"),state.clouds&&"Clouds",state.leaf&&"Leaf light",
-     state.horizon&&"Distant terrain",state.horizon2&&"Visible terrain",state.horizon3&&"Wider horizon",state.horizon4&&"Hills around the view",state.shelf&&"Lake slopes",state.bank&&"Bank soil",state.weather&&weatherLabel[weatherCode(state.weather)],
+     state.horizon&&"Distant terrain",state.horizon2&&"Visible terrain",state.horizon3&&"Wider horizon",state.horizonCache&&"All directions",state.horizon4&&"Hills around the view",state.shelf&&"Lake slopes",state.bank&&"Bank soil",state.weather&&weatherLabel[weatherCode(state.weather)],
      state.sectors&&"Section planting",state.flank&&"Fuji slope",state.rain&&"Falling rain",
-     state.hakone&&"Hakone",state.crest&&"Crest",state.ledge&&"Surveyed ledge",state.rubble&&"Reshaped bank",state.stone&&"Stone trial",state.relief&&"Distant fields",state.litter&&"Leaf litter",state.toe&&"Wall toe",state.plinth&&"Wall base",state.cycle&&"Weather cycle",state.tufts&&(state.fineTufts?"Swept blades":"Tufts"),state.understory&&"Leaf moisture",state.canopy&&"Branching",state.feather&&"Ground blend",
+     state.hakone&&"Hakone",state.crest&&"Crest",state.ledge&&"Surveyed ledge",state.terrace&&"Both ledges",state.returnTrees&&"Far treeline",state.rubble&&"Reshaped bank",state.stone&&"Stone trial",state.relief&&"Distant fields",state.litter&&"Leaf litter",state.toe&&"Wall toe",state.plinth&&"Wall base",state.cycle&&"Weather cycle",state.tufts&&(state.fineTufts?"Swept blades":"Tufts"),state.understory&&"Leaf moisture",state.canopy&&"Branching",state.feather&&"Ground blend",
      state.mirror&&"Reflections",state.asphalt&&"Asphalt",state.cutface&&(state.grain?"Fine bank relief":"Bank relief"),state.foliage&&(state.tips?"Warm tips":"Crown light"),
      state.distance&&"Layered hills",state.water&&"Lake",state.verge&&"Verge",state.bamboo&&"Hedges",state.broad&&"Broad hedge",
+     state.ridgeHedge&&"Ridge shrubs",state.cardEdges&&"Clean edges",state.cover&&"Grass bases",state.meadow&&"Meadows",state.stand&&"Wooded slopes",state.runoff&&"Drainage",state.wetAprons&&"Wet parking",state.front&&"Moving rain",state.veil&&"Valley haze",
      state.edge&&"Staggered hedge",state.blades&&"Fine grass",state.wind&&"Wind "+Math.round(100*state.wind)+"%"].filter(Boolean);
    $("light-study").hidden=!meta.proposal;
    $("lab-summary").textContent=effects.length>4?effects.slice(0,3).join(" · ")+" · +"+(effects.length-3)+" more":effects.join(" · ")||"Compare the same planting in different light";
    $("weather-detail").hidden=!state.weather;
-   for(const k of ["sun","ref","wind","weather","feather"])$(k).value=state[k];
+   for(const k of ["sun","ref","wind","weather","feather","cover"])$(k).value=state[k];
    for(const k of labChecks)$(k).checked=state[k];
    $("shelf").disabled=!state.ridge;
    $("windOut").value=Math.round(state.wind*100)+"%";
    $("animate").disabled=!state.wind&&!state.rain&&!state.cycle;
    $("animate").textContent=(state.animate?"Pause ":"Play ")+(state.cycle?"cycle":state.rain?(state.wind?"motion":"rain"):"wind");
-   timeline();
+   countOptions();timeline();
    return effects.length>0;
  }
  if((labUI()||comparing())&&!activeScene(state))$("light-study").open=true;
@@ -276,7 +280,8 @@ async function start(){
      const next=recallView(key,state,reduced.matches);
      const packetKeys=Object.keys(optionalLoads).filter(k=>next[k]);
      for(const k of packetKeys)await app.loadStudy(k,next);
-     if(next.edge)await app.loadStudy("edge",next);
+     const profile=hedgeKeys.find(k=>next[k]);
+     if(profile)await app.loadStudy(profile,next);
      if(bench)throw Error("Wait for the measurement to finish.");
      // Keep changes to the camera made while preparing the optional layers.
      Object.assign(state,recallView(key,state,reduced.matches));
@@ -284,9 +289,9 @@ async function start(){
        $(k).checked=state[k];
        $(k+"-detail").hidden=!state[k];
      }
-     $("hedge").value=state.edge?"edge":"";
-     $("hedge-detail").hidden=!state.edge;
-     if(state.edge)$("hedge-detail").textContent="829 shrubs keep the original shape to protect road views, including the optional thickets.";
+     $("hedge").value=profile||"";
+     $("hedge-detail").hidden=!profile;
+     if(profile)$("hedge-detail").textContent=(state.edge||state.ridgeHedge?"829":"2,692")+" shrubs keep the original shape to protect road views, including the optional thickets.";
      caption.hidden=true;
      $("light-study").open=false;
      breezeTime=0;viewUI();invalidate();sync();
@@ -306,7 +311,7 @@ async function start(){
    $("scenes").hidden=false;
  }
 
- for(const k of ["ref","sun","wind","animate","weather","feather",...labChecks]){
+ for(const k of ["ref","sun","wind","animate","weather","feather","cover",...labChecks]){
    const change=async()=>{
      if(bench){labUI();return;}
      const source=dependencies[k];
@@ -325,7 +330,9 @@ async function start(){
        state.wind=speed;
      }else if($(k).type==="checkbox")state[k]=$(k).checked;
      else state[k]=$(k).value;
-     if(k==="feather")state.feather=+state.feather;
+     if(k==="meadowSoft"&&state.meadowSoft)state.meadow=true;
+     if(!state.meadow)state.meadowSoft=false;
+     if(k==="feather"||k==="cover")state[k]=+state[k];
      if(k==="cloudDome"&&state.cloudDome)state.cloudLight=true;
      if(!state.cloudLight)state.cloudDome=false;
      if(k==="reliefJoin"&&state.reliefJoin)state.reliefFine=true;
@@ -343,11 +350,15 @@ async function start(){
      if(k==="ref")state.mode="split";
      if(!["split","after"].includes(state.mode))state.mode="after";
      if(k==="distance"&&state.distance)state.air=$("air").checked=true;
-     if((k==="rain"&&state.rain)||(k==="cycle"&&state.cycle)){
+     if(k==="veil"&&state.veil)state.front=true;
+     if((k==="front"||k==="veil")&&state.front)state.cycle=true;
+     if((k==="rain"&&state.rain)||((k==="cycle"||k==="front"||k==="veil")&&state.cycle)){
        state.weather="shower";
        if(!reduced.matches)state.animate=true;
      }
      if(k==="weather"&&state.weather!=="shower")state.cycle=state.rain=false;
+     if(!state.cycle)state.front=false;
+     if(!state.front)state.veil=false;
      if(!state.rain&&!state.wind&&!state.cycle)state.animate=false;
      if(k==="wetTips"&&state.wetTips)state.understory=true;
      if(k==="understory"&&!state.understory)state.wetTips=false;
@@ -423,7 +434,7 @@ async function start(){
    $("telemetry").textContent=number(report.triangles)+" triangles · "+number(report.calls)+" draws";
    $("mirror-detail").hidden=!state.mirror;
    $("rain-detail").hidden=!state.rain;
-   $("rain-detail").textContent=report.rain?"Drops stop at roofs and exposed surfaces. Pause motion before copying a view.":state.cycle?"Rain falls between minutes 6 and 22. Check how long the surface stays dark after the shower.":"Falling rain requires the Rain cloud candidate and depth support.";
+   $("rain-detail").textContent=report.rain?"Drops stop at roofs and exposed surfaces. Pause motion before copying a view.":state.front?"Rain falls between local minutes 6 and 22. The slider shows the shared time.":state.cycle?"Rain falls between minutes 6 and 22. Check how long the surface stays dark after the shower.":"Falling rain requires the Rain cloud candidate and depth support.";
    $("mirror-detail").textContent=report.mirror==="traced"?"Wet asphalt reflects the visible scene using camera depth. Objects outside the frame are absent.":
      report.mirror==="projected"?"Using a projected scene reflection. Depth tracing is unavailable.":
      ["shower","damp"].includes(state.weather)?"No wet asphalt in the candidate view.":"Select Clearing rain or Rain cloud to see reflections.";

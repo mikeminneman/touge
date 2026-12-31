@@ -105,3 +105,72 @@ test("optional surface and sky controls keep dependencies after sharing a link",
   for(const s of ["ledge=1&rubble=1","ledge=1&stone=1","horizon2=1&horizon4=1"])
     assert.throws(()=>query(s));
 });
+
+import {makeBins} from "./growth-plants.mjs";
+import {plantFragment,plantVertex} from "./growth-shaders.mjs";
+
+test("the terrace adds only nine western rows and keeps the eastern limits",()=>{
+  const data=new Float32Array(10505*16);
+  const rows=[7290,7335,9314,9315,9316,9317,9318,9319,9320,9322,...Array.from({length:23},(_,i)=>i+9391),9440,9473,9474,9475,9476,9477].map(row=>{
+    const seed=row*13;
+    data.set([3319,-8411,-4,seed/4294967296],row*16);data[row*16+13]=26;
+    return {row,seed,model:26,x:3319,y:-8411,old:-4,z:row===9314?-4.6875:-4.25};
+  });
+  const before=data.slice(),trial=setBenchHeight(data,rows,true);
+  assert.equal(trial.filter((v,i)=>v!==before[i]).length,39);
+  assert.deepEqual(data,before);
+  assert.throws(()=>setBenchHeight(data,rows));
+  for(const [j,change] of [[0,{z:-4.6875}],[2,{z:-4.75}],[2,{row:9321}],[3,{model:25}]]){
+    const copy=rows.slice();copy[j]={...copy[j],...change};
+    assert.throws(()=>setBenchHeight(data,copy,true));
+  }
+});
+
+test("the ridge selector honours original rows, shadow holds and fallbacks",()=>{
+  const data=new Float32Array(16*3),record={file:"tile"};
+  const tile={data,record,sourceRows:Uint32Array.of(19,27,49)};
+  for(let i=0;i<3;i++){
+    data[i*16]=3;data[i*16+8]=1;data[i*16+13]=24;data[i*16+15]=-1;
+  }
+  const view={eye:[0,0,0],forward:[1,0,0],right:[0,1,0],up:[0,0,1],tx:1,ty:1};
+  const held=new Map([["tile",new Set([19])]]),selected=new Map([["tile",new Set([19,49])]]);
+  const group=makeBins([],held,false,null,false,selected);
+  for(const cast of [true,false]){
+    assert.equal(group.gather(view,[tile],cast),3);
+    for(const i of [36,75,99])assert.equal(group.bins[i].count,1);
+  }
+});
+
+test("only interpolated false bark is removed, leaving branches, tufts and shadows",()=>{
+  assert.match(plantVertex,/flat out int hasBark;/);
+  assert.match(plantVertex,/hasBark=tile\.y<0\.\?1:0;/);
+  assert.match(plantFragment,/flat in int hasBark;/);
+  assert.match(plantFragment,/if\(cardEdges&&!fineBlades&&uv\.y<0\.&&hasBark==0\)discard;/);
+  assert.ok(plantFragment.indexOf("hasBark==0")<plantFragment.indexOf("if(depthOnly)"));
+});
+
+test("the new individual toggles survive shared links and cannot displace controls",()=>{
+  const keys=["cover","horizonCache","returnTrees","cardEdges","meadowSoft","meadow","front","runoff","wetAprons","stand","ridgeHedge","terrace"];
+  const settings=keys.map(k=>k+"=1").join("&")+"&weather=shower&cycle=1";
+  query(settings);
+  const chosen=viewState(settings+"&stone=1&rubble=1&ledge=1&horizon4=1",true);
+  const link=viewURL(chosen),restored=viewState(link,true),held=viewState(link,false);
+  for(const key of keys){assert.ok(restored[key],key);assert.ok(!held[key],key);}
+  for(const key of ["stone","rubble","ledge","horizon4"])assert.ok(!restored[key]);
+  assert.equal(viewState("front=1&weather=shower",true).front,false);
+  for(const wrong of ["front=1","terrace=1&ledge=1","horizon4=1&horizonCache=1","ridgeHedge=1&edge=1","cover=3"])
+    assert.throws(()=>query(wrong));
+});
+
+import {canopyTrimIndex} from "./sky-canopy-trim.mjs";
+import {driveTrimIndex} from "./sky-transition.mjs";
+
+test("the Nagao pine keeps the original shape at every distance without holding its neighbours",()=>{
+  const file="0762acabe86e64fd14685ffb0055e768deb817642c5d798a3ace953becdbe373.bin";
+  for(const index of [60,61,62]){
+    assert.ok(canopyTrimIndex(index,file,14)>=0);
+    assert.equal(driveTrimIndex(index,file,14),-1);
+    for(const row of [12,13,15,16])assert.equal(driveTrimIndex(index,file,row),canopyTrimIndex(index,file,row));
+  }
+  assert.equal(driveTrimIndex(60,"unknown",14),-1);
+});

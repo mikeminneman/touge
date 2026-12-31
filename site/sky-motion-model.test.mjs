@@ -214,3 +214,23 @@ test("sustained routes unpack only one clip at a time and reject unexpected plan
   assert.match(receipt.faults[0],/unrelated planting/);
   assert.ok(!JSON.stringify(receipt.captures).includes('"packed"'));
 });
+
+import {extendedCrowns,matchingPlants} from "./sky-motion-model.mjs";
+
+test("only visible crowns newly inside the longer far range can change the counted plants",()=>{
+  const view={eye:[0,0,0],forward:[1,0,0],right:[0,1,0],up:[0,0,1],tx:1,ty:1};
+  const data=new Float32Array(16*6);
+  [1100,1101,2140,2141,1200,-1350].forEach((x,k)=>{data[k*16]=x;data[k*16+14]=2;});
+  data[16*4+1]=1250;
+  const compact={data,bounds:{radii:new Float64Array(6).fill(1)}};
+  assert.equal(extendedCrowns(view,[compact]),2);
+  data[30]=1;
+  assert.throws(()=>extendedCrowns(view,[compact]));
+  const base={plants:[4,2],lods:[[1,1,2],[1,0,1]],strata:[[0,1,3],[1,0,1]]};
+  const trial={plants:[4,4],lods:[[1,1,2],[1,0,3]],strata:[[0,1,3],[1,0,3]],extraCrowns:2};
+  assert.ok(matchingPlants(base,trial)&&matchingPlants(trial,base));
+  assert.ok(!matchingPlants(base,{...trial,extraCrowns:1}));
+  assert.ok(!matchingPlants(base,{...trial,lods:[[1,1,2],[0,1,3]]}));
+  assert.ok(!matchingPlants(base,{...trial,strata:[[0,1,3],[0,1,3]]}));
+  assert.throws(()=>matchingPlants(base,{...trial,extraCrowns:193}));
+});

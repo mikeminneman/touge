@@ -444,13 +444,25 @@
     "4.271": "done",
     "4.272": "done",
     "4.273": "done",
-    "4.274": "active",
-    "4.275": "active",
-    "4.276": "active",
+    "4.274": "done",
+    "4.275": "done",
+    "4.276": "done",
     "4.277": "active",
     "4.278": "active",
-    "4.279": "active",
-    "4.280": "active"
+    "4.279": "done",
+    "4.280": "done",
+    "4.281": "done",
+    "4.282": "done",
+    "4.283": "done",
+    "4.284": "done",
+    "4.285": "done",
+    "4.286": "done",
+    "4.287": "active",
+    "4.288": "active",
+    "4.289": "active",
+    "4.290": "active",
+    "4.291": "active",
+    "4.292": "active"
   },
   "updates": [
     {
@@ -1469,12 +1481,12 @@
       "key": "sky-drive",
       "short": "Drive",
       "order": 0.466,
-      "title": "Skyline in five conditions",
+      "title": "Ridge drive and changing weather",
       "label": "Drive the scenery preview",
-      "src": "growth.html?scene=daylight&m=3430&yaw=33&pitch=2",
+      "src": "growth.html?scene=tour&m=4400&yaw=31&pitch=-7&fov=94",
       "requires": "generated/projects/skyline/growth/lab-crest.json",
-      "tasks": ["4.250", "4.251", "4.254", "4.255", "4.256", "4.257", "4.258", "4.261", "4.262", "4.263", "4.264", "4.265", "4.266", "4.267", "4.269", "4.271", "4.272", "4.275", "4.280"],
-      "caption": "Choose a scene and press Drive. Switch to V9 for the previous planting and lighting. Drag the shower timeline to pause. In Split the right half shows the active scene. All changes are local to this preview."
+      "tasks": ["4.250", "4.251", "4.254", "4.255", "4.256", "4.257", "4.258", "4.261", "4.262", "4.263", "4.264", "4.265", "4.266", "4.267", "4.269", "4.271", "4.272", "4.275", "4.280", "4.281", "4.282", "4.283", "4.285", "4.286"],
+      "caption": "Choose Ridge drive, Late light or Moving storm. Press Driver to face the road, then Drive. Split keeps V9 on the left. The scenery lab includes a setting search and separate controls for the unverified roadside shapes."
     },
     {
       "milestone": 4,
@@ -1484,10 +1496,10 @@
       "order": 0.467,
       "title": "A shower over the pass",
       "label": "Compare road conditions",
-      "src": "growth.html?scene=shower&m=5700&yaw=-16&pitch=-6&mode=split&phase=15",
+      "src": "growth.html?scene=storm&m=9537&yaw=-19&pitch=-12&mode=split&phase=10",
       "requires": "generated/projects/skyline/growth/index.json",
-      "tasks": ["4.243", "4.244", "4.245", "4.246", "4.247", "4.249", "4.250", "4.251"],
-      "caption": "Dry on the left. The right shows a wet surface, cloud cover and bank relief. Select Candidate to play the storm from this bend. Only the browser rendering changes."
+      "tasks": ["4.243", "4.244", "4.245", "4.246", "4.247", "4.249", "4.250", "4.251", "4.276", "4.284"],
+      "caption": "Dry on the left. The moving shower reaches this bend before Hakone. Select Candidate and play the cycle to watch the reflections recede as the road dries. Grip stays unchanged."
     },
     {
       "milestone": 4,

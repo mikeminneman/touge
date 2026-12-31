@@ -162,7 +162,15 @@ def test_shader_composition_preserves_reference_and_single_film():
     assert (
         compact.index(call)
         < compact.index("rgb*=brightness")
-        < compact.index("rainSurface(lit")
+        < compact.index(
+            "weatherPath(apronWeather(lit,xyz,norm,xyz-eye,shade,pixelStep),xyz-eye)"
+        )
     )
+    # The survey-only apron treatment receives the same single baseline
+    # surface evaluation. The road and the apron must never get two films.
+    assert compact.count("apronWeather(") == 2  # declaration and one call
+    assert compact.count("rainSurface(") == 2
+    assert "vec3original=rainSurface(rgb,pos,normal,ray,beam,pixelStep);" in compact
+    assert "apronWeather(" not in base
     assert "boolpaint=slot==6;" in compact
     assert "boolasphalt=slot==2||slot==11;" in compact

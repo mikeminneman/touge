@@ -5,6 +5,7 @@ import {noise} from "./art-pass-shaders.mjs";
 import {compileScene} from "./stage-render.js";
 import {groundVertex,groundFragment} from "./growth-shaders.mjs";
 import {directional} from "./sky-shadow.mjs";
+import {runoffGLSL} from "./sky-runoff.mjs";
 
 // Match the main vertex stage exactly. Even a mathematically equivalent
 // projection can round differently and produce EQUAL-test bands under MSAA.
@@ -21,6 +22,7 @@ uniform bool ranges;
 uniform float strength;
 out vec4 frag;
 ${noise}
+${runoffGLSL}
 
 vec2 screen(vec3 p,float z) {
   return .5+.5*focal*vec2(dot(p,right),dot(p,up))/max(.001,z);
@@ -86,8 +88,17 @@ void main(){
   float mid=1.-smoothstep(.11,.48,footprint);
   float pools=.48*noise(p*.47)+.31*noise(p*.183)+.21*noise(p*1.4);
   float aggregate=.56*(noise(p*6.7)-.5)*mid+.44*(noise(p*37.8)-.5)*near;
+  float pocket=0.;
+  if(runoffStudy){
+    vec2 filmData=runoffWater(pools,strength/.82,aggregate);
+    pools=filmData.x;
+    pocket=filmData.y;
+    aggregate*=1.-.87*pocket;
+    if(pocket>0.)N=normalize(mix(N,vec3(0.,0.,1.),.96*pocket));
+  }
   float wet=smoothstep(.11,.986,strength*.49+pools*.67+.35*aggregate);
   float grain=.58*(noise(p*1.45)-.5)+.42*aggregate;
+  if(runoffStudy)grain*=1.-.87*pocket;
   vec3 rayIn=normalize(v);
   float facing=clamp(-dot(N,rayIn),0.,1.);
   if(facing<.001)discard;
@@ -103,6 +114,7 @@ void main(){
   vec2 along=projected/max(1.,span);
   vec2 across=vec2(-along.y,along.x);
   float rough=(1.02-.57*wet)*(.82+.41*mid*noise(p*2.15));
+  if(runoffStudy)rough*=1.-.69*pocket;
   vec2 blur=along*min(span*.24,rough*size.y*.041)/size;
   vec2 side=across*max(1.,rough*size.y*.0043)/size;
   vec3 c=texture(photo,hit.xy).rgb*.24;
@@ -112,6 +124,7 @@ void main(){
   float f=.025+.975*pow(1.-facing,5.);
   float breakup=clamp(.74+.48*grain+.90*mid*aggregate+.38*(pools-.5),.18,1.);
   float factor=(.156+.86*f)*strength*wet*breakup;
+  if(runoffStudy)factor*=1.+.16*pocket;
   factor*=hit.z*(1.-smoothstep(59.,102.,dist))*smoothstep(2.,15.,span);
   vec3 base=texelFetch(photo,ivec2(gl_FragCoord.xy),0).rgb;
   vec3 reference=mix(base,vec3(.55,.60,.64),.25+.39*f);
@@ -177,7 +190,7 @@ export function createMirror(gl){
     }
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
   }
-  function draw(view,tiles,report,{strength=0,depth=true}={}){
+  function draw(view,tiles,report,{strength=0,depth=true,runoff=false}={}){
     report.mirror=false;
     report.mirrorTriangles=report.mirrorCalls=0;
     report.mirrorBytes=bytes();
@@ -215,7 +228,7 @@ export function createMirror(gl){
     try{
       if(!program){
         program=compileScene(gl,vertex,fragment);
-        const names="eye forward right up focal photo rangeMap ranges strength";
+        const names="eye forward right up focal photo rangeMap ranges strength runoffStudy";
         u=Object.fromEntries(names.split(" ").map(k=>[k,gl.getUniformLocation(program,k)]));
         gl.uniform1i(u.photo,0);
         gl.uniform1i(u.rangeMap,1);
@@ -235,6 +248,7 @@ export function createMirror(gl){
       for(const k of ["eye","forward","right","up"])gl.uniform3fv(u[k],view[k]);
       gl.uniform2f(u.focal,1/view.tx,1/view.ty);
       gl.uniform1f(u.strength,strength);
+      gl.uniform1i(u.runoffStudy,+!!runoff);
       gl.uniform1i(u.ranges,+(depth&&!!fb));
       gl.depthMask(false);
       gl.depthFunc(gl.EQUAL);
