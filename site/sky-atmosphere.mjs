@@ -1,6 +1,7 @@
 // The summer atlas occupies unit zero only during the sky pass. The terrain
 // rebinds its own material on the first draw, even if all other studies are off.
 import {cloudShader} from "./sky-cloud.mjs";
+import {airShader,skyWeather} from "./sky-weather.mjs";
 import {root,check,packet} from "./growth-model.mjs";
 
 const bake="2d7be60c07ea30d0fcebc2f67b9f0696c1b60b6bab81f80affb7adda0f032ca3";
@@ -18,8 +19,11 @@ uniform bool clouds;
 uniform sampler2D cloudMap;
 uniform int skyMode;
 ${cloudShader}
+${airShader}
+${skyWeather}
 void main(){`).replace("result=vec4(sky,1.);",`
   if(clouds&&gl_FragCoord.x>=divider)sky=skyCloud(sky,d,skyMode);
+  if(weatherMode>0&&gl_FragCoord.x>=divider)sky=weatherSky(sky,d);
   result=vec4(sky,1.);`);
 }
 export function atmosphere(gl,meta,program){

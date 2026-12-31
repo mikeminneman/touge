@@ -35,3 +35,34 @@ The sweep produces 1,088 local JPEGs and a report under `.work/skyline/lab/sweep
 * Ten combined views matched separate control and candidate draws pixel for pixel on both sides of a 41% split, including the older Detailed comparison. This is a local WebGL result. Game materials, lighting and performance still need a separate native evaluation.
 
 All lab switches default off. The application does not rewrite the signed placement files, road, collision or manual overrides. Keep all generated images, plant data, survey inputs and game references private.
+
+
+## Recheck both shoulders
+
+The six reviewers worked in timed metres. Each owner checked both shoulders and a shared boundary. Follow the separate guides for [Nagao and Hakone](SECTOR_A.md), [the northern woods](SECTOR_B.md), [Shakushi](SECTOR_C.md), [the middle pullouts](SECTOR_D.md), [Lake View](SECTOR_E.md) and [the southern ridge](SECTOR_F.md) to reproduce the evidence before joining it. The fifth study ends at 11,300 m. The last uses a surface response with no new roots.
+
+| Section | Timed start | New plants |
+| --- | ---: | ---: |
+| A | 0 | 721 |
+| B | 2,200 | 1,363 |
+| C | 4,500 | 1,865 |
+| D | 6,800 | 4,469 |
+| E | 9,050 | 5,403 |
+| F | 11,300 | 0 |
+
+Once the local sources have been prepared, run the following from the checkout. Choose unused sweep folder names and pass the same names to the publisher. The first sweep uses the existing V9 study and the lab lighting. Each follow-up captures a fresh control at each camera and varies one feature.
+
+```powershell
+& .work/tools/uv.exe run --offline --frozen python -m scripts.sky_sectors
+node scripts/sky_sweep.mjs horizon01 horizon
+node scripts/sky_sweep.mjs sections03 sectors
+& .work/tools/uv.exe run --offline --frozen python -m scripts.sky_review --horizon horizon01 --sectors sections03
+```
+
+The join rechecks source hashes, section ownership, model, role, unique IDs and the packed pivot positions against all V9 groups, including optional thickets. The nearest older root was 0.289 m away. The minimum between additions was 0.367 m. The 13,821 records travel as a separate static overlay. The original V9 plants and their warnings are retained. The density graph and decision dots describe the earlier placement work.
+
+[Planting](http://127.0.0.1:8711/sky-review.html?pass=sectors#450-L) submitted extras at 387 of the 544 cameras. 350 JPEG pairs differed. At 982 × 552, the median pair had only 34 pixels with an absolute difference of at least 12 in one channel. 85 pairs had over 1,000 such pixels. Compression, shadows and occlusion affect this diagnostic. It measures visible change, not improvement or area covered. The row of isolated shrubs on the ridge at 450 m needs more work. The six original raised-target checks retained all 1,114 visible targets through 40 m at widths of 982 and 2,150 pixels in both the strict and optional studies. This sample does not certify visibility throughout every bend.
+
+[Distant terrain](http://127.0.0.1:8711/sky-review.html?pass=horizon#4600-R) submits more ground at 175 cameras. 83 views change. This closes the large sky wedges, but small openings remain at 4,000 and 4,550 m on the right. The peak additional draw is 535,449 triangles. Keep the [first streaming trial](SKY_HORIZON.md) optional.
+
+The [weather study](SKY_WEATHER.md) is a separate comparison. Switch to dry before judging sightlines. The bank experiments operate on existing mixed ground and grass, with protected areas around the start, both stations, the layby, finish and stop. Where the terrain is steep, soil and leaf shading can reach areas excluded from actual planting. The masks confer no new permission to place plants.

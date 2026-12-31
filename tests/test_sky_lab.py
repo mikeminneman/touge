@@ -99,3 +99,40 @@ def test_sky_bake_is_independently_registered(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="projection"):
         lab.clouds(tmp_path)
     assert lab.sha(tmp_path / "lab-cloud.json") == output
+
+
+def test_horizon_cannot_substitute_a_different_terrain_packet(monkeypatch, tmp_path):
+    import json
+
+    site = tmp_path / "site"
+    site.mkdir()
+    monkeypatch.setattr(lab.gv, "SITE", site)
+    monkeypatch.setattr(lab.gv, "PRIVATE", tmp_path)
+    meta = {
+        "id": "a",
+        "frame": "b",
+        "mesh": "c",
+        "drive": {"file": "d"},
+        "terrain": [{"id": "sky", "file": "s"}, {"id": "0_1", "file": "t"}],
+    }
+    doc = {
+        "index": lab.CONTROL,
+        "id": "a",
+        "frame": "b",
+        "mesh": "c",
+        "sky": "s",
+        "drive": "d",
+        "adjacent": [[] for _ in range(282)],
+        "near_end": 1220,
+        "tiles": [{"id": "0_1", "source": "t"}],
+    }
+    source = tmp_path / "in"
+    source.mkdir()
+    f = source / "lab-horizon.json"
+    f.write_text(json.dumps(doc))
+    monkeypatch.setattr(lab, "HORIZON", lab.sha(f))
+    assert lab.horizon(meta, source) == lab.sha(f)
+    meta["terrain"][1]["file"] = "new"
+    with pytest.raises(ValueError, match="Wrong original"):
+        lab.horizon(meta, source)
+    assert (site / f.name).read_bytes() == f.read_bytes()

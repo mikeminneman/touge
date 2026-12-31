@@ -24,6 +24,12 @@
 </section>
 <div class="desk">
 <div class="primary">
+<div class="modes" id="modes" role="group" aria-label="Comparison">
+<button data-mode="trial" aria-pressed="true">First trial</button>
+<button hidden data-mode="sectors">Planting</button>
+<button hidden data-mode="horizon">Distant terrain</button>
+<button hidden id="changed">Next change →</button>
+</div>
 <div class="tools"><button id="back" aria-label="Previous 50 metres">←</button><b id="km"></b><button id="next" aria-label="Next 50 metres">→</button>
 <div class="sides"><button id="left">Left</button><button id="right">Right</button></div>
 <button id="flip">Show trial</button></div>
@@ -35,12 +41,12 @@
 <input id="split" type="range" min="0" max="100" step=".1" value="50" aria-label="Reveal more of the original scene">
 <div id="busy">Loading the matching pair…</div>
 </figure>
-<div class="legend">Drag to compare the same plants under high sun with broader hedges, light through leaves and revised water and hills. Use ← → to move 50 m and ↑ ↓ to switch sides.</div>
+<div class="legend"><span id="metric"></span> Drag to compare. Use ← → to move 50 m and ↑ ↓ to switch sides.</div>
 </div>
 <aside>
 <div class="kicker" id="sector"></div><h2 id="section"></h2>
 <div class="info" aria-live="polite"><strong id="kind"></strong><p id="note"></p><p id="action"></p></div>
-<div class="numbers"><div class="kicker">Main proposal · gaps by distance</div><div id="bands"></div>
+<div class="numbers"><div class="kicker">V9 · gaps by distance</div><div id="bands"></div>
 <small>Share of visible sample points with no low plant in reach. Leaves can leave smaller gaps inside a plant’s footprint.</small></div>
 <div class="open"><a id="drive">Explore this view in 3D ↗</a><a id="audit">Check the ground samples →</a></div>
 <button id="flag" hidden>Next flagged view →</button>
@@ -48,7 +54,7 @@
 </div>
 <details><summary>What this review covers</summary>
 <p>One camera looks along each shoulder every 50 timed metres. The final section is just under 47 m long. This is a screening pass. Tight bends and hidden surfaces need closer inspection. Each frame uses the main planting, a 1.4 m eye height, a 94° field of view and the same driver seat. It excludes the optional thickets. Sky gaps or missing vegetation remain visible in the original pairs, even after later work.</p>
-<p>Review notes reflect visual judgment and local survey evidence. A higher priority means a closer look is warranted. The pictures are private WebGL previews with simplified trees, separate from the installed game.</p></details>
+<p>Review notes reflect the first sweep. Each later comparison has its own matched V9 frame. The same camera may show slight rendering or compression differences between sessions. Next change skips pairs whose image files are identical. A plant submitted for drawing can sit behind another plant or hillside. The pictures are private WebGL previews with simplified trees, separate from the installed game.</p></details>
 </div>
 </main>
 <footer>Shizuoka Prefecture FY2019 via AIGID · Ministry of the Environment vegetation map 2024 · Copernicus Sentinel data, 2023 · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></footer>

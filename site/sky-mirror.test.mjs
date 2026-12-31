@@ -1,0 +1,123 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {createMirror,mirrorRanges} from "./sky-mirror.mjs";
+
+const view={eye:[0,0,921],right:[1,0,0],up:[0,0,1],forward:[0,1,0],tx:1,ty:.5,clip:[]};
+function part(slot,first,x=0){
+  return {slot,first,count:3,box:[first,3,x,0,920,x+1,10,922]};
+}
+
+test("Wet pass picks only close asphalt parts without bridging a paint gap",()=>{
+  const tile={dist:0,geo:{parts:[part(2,0),part(11,3),part(3,6),part(2,9),part(6,12),part(2,15,110)]}};
+  assert.deepEqual(mirrorRanges(tile,view),[[0,6],[9,3]]);
+  assert.deepEqual(mirrorRanges({...tile,dist:120},view),[]);
+  assert.deepEqual(mirrorRanges({...tile,sky:true},view),[]);
+  assert.deepEqual(mirrorRanges(tile,{...view,clip:[[1,0,0,-130,5,6,7]]}),[]);
+});
+
+test("Inactive comparison never touches the graphics context or old frame",()=>{
+  const gl={drawingBufferWidth:1024,drawingBufferHeight:576};
+  const mirror=createMirror(gl),report={};
+  for(const strength of [0,NaN,-1,1.1]){
+    mirror.draw(view,[],report,{strength});
+    assert.equal(report.mirror,false);
+    assert.equal(report.mirrorCalls,0);
+  }
+  mirror.dispose();
+});
+
+test("Clip protects a reference half and forbids sampling a partial frame",()=>{
+  const gl={drawingBufferWidth:1024,drawingBufferHeight:576,
+    isContextLost:()=>false,SCISSOR_TEST:3,isEnabled:k=>k===3};
+  const mirror=createMirror(gl),report={};
+  mirror.draw(view,[],report,{strength:.82});
+  assert.equal(report.mirror,false);
+  assert.equal(report.mirrorCalls,0);
+});
+
+// A strict state machine instead of an emulated rasterizer. The actual
+// projection and coverage were exercised separately in WebGL 2 on the laptop.
+function mock({depth=24,stencil=8,complete=true}={}){
+  const active=new Set(["DEPTH_TEST","BLEND"]),bindings=new Map([[0,10],[1,11]]);
+  const parameters={CURRENT_PROGRAM:21,VERTEX_ARRAY_BINDING:22,ACTIVE_TEXTURE:9,
+    DEPTH_WRITEMASK:true,DEPTH_FUNC:"GEQUAL",READ_FRAMEBUFFER_BINDING:null,
+    DRAW_FRAMEBUFFER_BINDING:null,DEPTH_BITS:depth,STENCIL_BITS:stencil};
+  const calls={copies:0,blits:0,draws:0,freed:0};
+  const noop=()=>{};
+  const gl={
+    calls,drawingBufferWidth:320,drawingBufferHeight:180,
+    TEXTURE0:0,TEXTURE1:1,TEXTURE_BINDING_2D:"TEX",BLEND:"BLEND",
+    SCISSOR_TEST:"SCISSOR_TEST",DEPTH_TEST:"DEPTH_TEST",EQUAL:"EQUAL",
+    FRAMEBUFFER_COMPLETE:0,DEPTH_BUFFER_BIT:256,NEAREST:9728,
+    isContextLost:()=>false,isEnabled:x=>active.has(x),
+    enable:x=>active.add(x),disable:x=>active.delete(x),
+    depthMask:x=>parameters.DEPTH_WRITEMASK=x,depthFunc:x=>parameters.DEPTH_FUNC=x,
+    getParameter:k=>k==="TEX"?bindings.get(parameters.ACTIVE_TEXTURE):parameters[k],
+    activeTexture:x=>parameters.ACTIVE_TEXTURE=x,
+    bindTexture:(_,v)=>bindings.set(parameters.ACTIVE_TEXTURE,v),
+    bindFramebuffer:(_,v)=>parameters.DRAW_FRAMEBUFFER_BINDING=v,
+    useProgram:x=>parameters.CURRENT_PROGRAM=x,
+    bindVertexArray:x=>parameters.VERTEX_ARRAY_BINDING=x,
+    createProgram:()=>25,createShader:()=>26,createTexture:()=>27,createFramebuffer:()=>28,
+    getShaderParameter:()=>true,getProgramParameter:()=>true,
+    checkFramebufferStatus:()=>complete?0:1,
+    deleteTexture:()=>calls.freed++,
+    copyTexSubImage2D:()=>calls.copies++,
+    blitFramebuffer(...args){
+      assert.equal(parameters.DRAW_FRAMEBUFFER_BINDING,28);
+      assert.deepEqual(args.slice(0,4),args.slice(4,8));
+      assert.deepEqual(args.slice(-2),[256,9728]);
+      calls.blits++;
+    },
+    drawElements(){
+      assert.equal(parameters.DRAW_FRAMEBUFFER_BINDING,null);
+      assert.equal(parameters.DEPTH_WRITEMASK,false);
+      assert.equal(parameters.DEPTH_FUNC,"EQUAL");
+      assert.equal(active.has("BLEND"),false);
+      calls.draws++;
+    },
+    state:()=>JSON.stringify([parameters,[...active],[...bindings]])
+  };
+  for(const k of Object.keys(parameters))gl[k]=k;
+  for(const k of ["shaderSource","compileShader","attachShader","deleteShader",
+    "linkProgram","getUniformLocation","uniform1i","uniform3fv","uniform2f","uniform1f",
+    "texStorage2D","texParameteri","drawBuffers","framebufferTexture2D",
+    "deleteFramebuffer","deleteProgram"])gl[k]=noop;
+  return gl;
+}
+
+const tile={dist:0,geo:{vao:35,parts:[part(2,0),part(11,3),part(6,6),part(2,9)]}};
+
+test("Resolve only a confirmed D24S8 format and preserve all original bindings",()=>{
+  for(const config of [{},{stencil:0},{depth:16},{complete:false},{depth:0}]){
+    const gl=mock(config),mirror=createMirror(gl),before=gl.state();
+    const stats={triangles:6,calls:5};
+    mirror.draw(view,[tile],stats,{strength:.82});
+    const trace=config.stencil!==0&&config.depth===undefined&&config.complete!==false;
+    const skip=config.depth===0;
+    assert.equal(stats.mirror,skip?false:trace?"traced":"projected");
+    assert.equal(gl.state(),before);
+    assert.equal(gl.calls.blits,+trace);
+    assert.equal(gl.calls.copies,+!skip);
+    assert.equal(stats.triangles,skip?6:9);
+    assert.equal(stats.calls,skip?5:7);
+    assert.equal(gl.calls.draws,skip?0:2);
+    assert.equal(mirror.resident,skip?0:320*180*(trace?8:4));
+    assert.equal(stats.mirrorBytes,mirror.resident);
+    mirror.dispose();
+    assert.equal(mirror.resident,0);
+  }
+});
+
+test("A surface resize releases the previous pair and a failed draw restores state",()=>{
+  const gl=mock(),mirror=createMirror(gl),before=gl.state();
+  mirror.draw(view,[tile],{triangles:0,calls:0},{strength:.55});
+  gl.drawingBufferHeight=200;
+  gl.drawElements=()=>{throw Error("test draw failure");};
+  assert.throws(()=>mirror.draw(view,[tile],{},{strength:.82}),/test draw failure/);
+  assert.equal(gl.state(),before);
+  assert.equal(gl.calls.freed,2);
+  assert.equal(mirror.resident,320*200*8);
+  mirror.dispose();
+  assert.equal(gl.calls.freed,4);
+});

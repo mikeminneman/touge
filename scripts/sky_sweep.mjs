@@ -29,9 +29,9 @@ async function capture({at,flags}){
   a.invalidate();
   for(let i=0;i<900;i++){
     await new Promise(requestAnimationFrame);
-    if(i>0&&!a.app.stream.pending)break;
+    if(i>0&&!a.app.stream.pending&&!a.report?.pending)break;
   }
-  if(a.app.stream.pending||gl.isContextLost())throw Error("Unfinished view");
+  if(a.report.pending||a.app.stream.pending||gl.isContextLost())throw Error("Unfinished view");
   const result=[];
   for(const options of flags){
     const state={...a.state,...options};
@@ -39,7 +39,8 @@ async function capture({at,flags}){
     if(info.pending||gl.getError()!==gl.NO_ERROR)throw Error("Incomplete camera render");
     const jpeg=gl.canvas.toDataURL("image/jpeg",.93).split(",")[1];
     if(!jpeg)throw Error("Empty driver view");
-    result.push({jpeg,plants:info.plants,strata:info.strata,guide:info.guide,
+    result.push({jpeg,plants:info.plants,strata:info.strata,guide:info.guide,triangles:info.triangles,added:info.additions||0,
+      calls:info.calls,resident:info.resident,transferred:info.transferred,horizon:info.horizonTriangles||0,
       w:gl.canvas.width,h:gl.canvas.height,tufts:info.tufts||0});
   }
   return result;
@@ -50,7 +51,10 @@ async function main(){
   if(!/^[a-z][a-z0-9-]{0,31}$/.test(label))throw Error("Use a new short local review name");
   const dest=join(project,".work","skyline","lab",label);
   if(existsSync(dest))throw Error("Review folder already exists");
-  const flags=[{leaf:false,distance:false,water:false,broad:false,sun:""},
+  const run=process.argv[3]||"light";
+  if(!["light","horizon","sectors"].includes(run))throw Error("Unknown sweep");
+  const flags=run!=="light"?[{mode:"split",ref:"v9",split:100},{mode:"after"}]:
+    [{leaf:false,distance:false,water:false,broad:false,sun:""},
     {leaf:true,distance:true,water:true,broad:true,sun:"overhead"}];
   const folders=["v9","lab"];
   for(const folder of folders)mkdirSync(join(dest,folder),{recursive:true});
@@ -67,14 +71,14 @@ async function main(){
     const page=await browser.newPage({viewport:{width:1050,height:780},extraHTTPHeaders:{"x-sky-preview":srv.key}});
     page.on("pageerror",e=>errors.push(e.message));
     page.on("console",m=>{if(m.type()==="error")errors.push(m.text().slice(0,240));});
-    const query="mode=after&width=982&woods=1&fields=1&paving=1&broad=1";
+    const query="mode=after&width=982&woods=1&fields=1&paving=1&"+(run==="light"?"broad":run)+"=1";
     await page.goto(srv.local+"/growth.html?"+query);
-    const id=await page.evaluate(async()=>{
+    const id=await page.evaluate(async run=>{
       const a=window.sweep=await (await import("./growth.mjs")).ready;
-      if(!a||!a.state.broad||!a.state.woods||!a.state.paving||!a.state.fields||a.state.habitat)
+      if(!a||!a.state[run==="light"?"broad":run]||!a.state.woods||!a.state.paving||!a.state.fields||a.state.habitat)
         throw Error("Study input unavailable");
       return a.meta.id;
-    });
+    },run);
     if(id!=="bceeb93f22d4a11d")throw Error("Different base registration");
     const report={id,query,flags,length,version:browser.version(),frames,sources};
     for(const m of positions()){
@@ -82,7 +86,9 @@ async function main(){
         const at=camera(m,side),file=m+"-"+side+".jpg";
         const pair=await page.evaluate(capture,{at,flags});
         if(errors.length)throw Error(errors.join("\n"));
-        if(JSON.stringify(pair[0].plants)!==JSON.stringify(pair[1].plants))throw Error("Changed roots at "+m);
+        const expected=pair[0].plants.slice();
+        if(run==="sectors")expected[1]+=pair[1].added;
+        if(JSON.stringify(expected)!==JSON.stringify(pair[1].plants))throw Error("Changed roots at "+m);
         const views=pair.map(({jpeg,...info},i)=>{
           const bytes=Buffer.from(jpeg,"base64");
           if(bytes.length<2000||bytes[0]!==255||bytes[1]!==216)throw Error("Unexpected camera format");

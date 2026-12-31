@@ -1,7 +1,9 @@
 """Publish the private matched sweep, joining independently delivered sector notes."""
 
+import argparse
 import hashlib
 import json
+import re
 
 from scripts import growth_view as gv
 from scripts.sky_lab import CONTROL, LAB
@@ -61,7 +63,26 @@ def reviews(home):
     return notes
 
 
-def validated(report):
+def validated(report, option=None):
+    if option:
+        _require(option in ("horizon", "sectors"), "Unknown follow-up")
+        source = "lab-" + option + ".json"
+        _require(
+            report["id"] == "bceeb93f22d4a11d"
+            and report["sources"]["index.json"] == CONTROL
+            and report["sources"][source] == sha(gv.SITE / source)
+            and report["query"]
+            == "mode=after&width=982&woods=1&fields=1&paving=1&" + option + "=1"
+            and report["flags"]
+            == [{"mode": "split", "ref": "v9", "split": 100}, {"mode": "after"}],
+            "Mismatched second pass",
+        )
+    else:
+        baseline(report)
+    cameras(report, option)
+
+
+def baseline(report):
     _require(
         report["id"] == "bceeb93f22d4a11d"
         and report["sources"]["index.json"] == CONTROL
@@ -85,6 +106,9 @@ def validated(report):
         and report["query"] == "mode=after&width=982&woods=1&fields=1&paving=1&broad=1",
         "Mismatched V9 and experiment",
     )
+
+
+def cameras(report, option=None):
     seen = set()
     for frame in report["frames"]:
         m, side = frame["m"], frame["side"]
@@ -105,6 +129,21 @@ def validated(report):
             "Unmatched cameras",
         )
         a, b = frame["views"]
+        if option == "sectors":
+            extra = b["added"]
+            _require(
+                type(extra) is int
+                and 0 <= extra
+                and a["added"] == 0
+                and len(b["plants"]) == 2
+                and b["plants"] == [a["plants"][0], a["plants"][1] + extra]
+                and b["strata"][0] == a["strata"][0]
+                and len(b["strata"]) == 2
+                and sum(b["strata"][1]) == sum(a["strata"][1]) + extra
+                and (extra or a["sha256"] == b["sha256"]),
+                "Changes outside additions",
+            )
+            a = {**a, "plants": b["plants"], "strata": b["strata"]}
         _require(
             (a["w"], a["h"]) == (982, 552)
             and all(
@@ -116,9 +155,9 @@ def validated(report):
     _require(seen == EXPECTED, "Incomplete review sweep")
 
 
-def build(src, dest, notes):
+def collect(src, dest, notes, option=None):
     report = json.loads((src / "report.json").read_bytes())
-    validated(report)
+    validated(report, option)
     records = []
     for group in ("lab", "v9"):
         (dest / group).mkdir(parents=True, exist_ok=True)
@@ -143,11 +182,32 @@ def build(src, dest, notes):
                 "review": notes.get(pair),
             }
         )
+        if option:
+            a, b = frame["views"]
+            records[-1].update(
+                count=b["horizon" if option == "horizon" else "added"],
+                changed=a["sha256"] != b["sha256"],
+            )
+    return records
+
+
+def build(src, dest, notes, runs=None):
+    records = collect(src, dest, notes)
+    pins = {}
+    for key, path in (runs or {}).items():
+        compare = collect(path, dest, notes, key)
+        for row, new in zip(records, compare, strict=True):
+            _require(
+                (row["m"], row["side"]) == (new["m"], new["side"]), "Unmatched address"
+            )
+            row[key] = {k: new[k] for k in ("count", "changed", "images")}
+        pins[key] = sha(path / "report.json")
     payload = gv.encode(
         {
             "schema": 1,
             "control": CONTROL,
             "sweep": sha(src / "report.json"),
+            "runs": pins,
             "rows": records,
         }
     )
@@ -158,9 +218,19 @@ def build(src, dest, notes):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--horizon")
+    parser.add_argument("--sectors")
+    runs = {}
+    for key, label in vars(parser.parse_args()).items():
+        if label:
+            _require(
+                re.fullmatch(r"[a-z][a-z0-9-]{0,31}", label), "Use a local sweep name"
+            )
+            runs[key] = LAB / label
     notes = reviews(LAB / "sectors")
     print(
-        build(LAB / "sweep", TARGET, notes),
+        build(LAB / "sweep", TARGET, notes, runs),
         len(notes),
         "reviewed",
         len(EXPECTED),

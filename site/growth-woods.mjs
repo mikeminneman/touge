@@ -116,7 +116,7 @@ export function study(gl,meta){
   }
   function project(light,stream,mode){
     const [x,y]=light.center;
-    const id=[x,y,stream.stats.version,light.habitat,mode==="bare"].join("/");
+    const id=[x,y,stream.stats.version,light.habitat,mode==="bare",!!light.sections].join("/");
     if(!buffer||key===id)return;
     key=id;
     buffer.fill(0);
@@ -125,6 +125,7 @@ export function study(gl,meta){
     if(mode!=="bare"){
       footprint(buffer,stream.active[2],x,y);
       if(light.habitat)footprint(buffer,stream.active[4],x,y);
+      if(light.sections)footprint(buffer,light.sections,x,y);
     }
     send(13);
   }

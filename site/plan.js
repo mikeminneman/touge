@@ -352,6 +352,18 @@ export const milestones = [
             ["4.244", "Test original clouds against three sun angles along the route"],
             ["4.245", "Compare exposed soil and leaf litter on steep banks"],
             ["4.246", "Test a damp road and lower cloud in matching driver views"],
+            ["4.247", "Compare wet reflections and check split views for leaks"],
+            ["4.248", "Combine five planting passes and verify every join and both resolutions"],
+            ["4.249", "Retain bright leaf detail while cooling yellow crowns"],
+            ["4.250", "Check moving rain, roof shelter and splashes in the preview"],
+            ["4.251", "Test asphalt grain and paint in dry and wet light"],
+          ]],
+          ["Problems found in the section review", [
+            ["4.252", "Check buried cables and exposed wall feet against the original survey"],
+            ["4.253", "Close remaining horizon gaps and measure the extra draw cost"],
+            ["4.254", "Break up the row of isolated shrubs above the Hakone buildings"],
+            ["4.255", "Match the wooded slope below Fuji with the available survey"],
+            ["4.256", "Check the combined effects on both shoulders and in motion"],
           ]],
           ["Publish the Skyline case study", [
             ["4.203", "Pack the terrain illustration, elevation explorer and shoulder experiment"],

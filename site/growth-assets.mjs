@@ -197,6 +197,8 @@ export function streaming(gl,meta,notify,fail){
     publish();run();
   }
   return {update,attach,active,stats,
+    // Keep near and far ownership on the same 12 m refresh cadence.
+    get origin(){return last;},
     get pending(){return running+waiting.length;},
     get blocked(){
       return !!(running+waiting.length)&&rows.some(r=>!r.ready&&r.dist<=Math.min(r.range,r.layer===0?205:98));

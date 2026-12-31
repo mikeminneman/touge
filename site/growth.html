@@ -43,10 +43,23 @@
 <div class="lab-controls">
 <label>Compare with <select id="ref"><option value="base">Detailed 4.201</option><option value="v9">V9 · same plants</option></select></label>
 <label>Sun <select id="sun"><option value="">Original</option><option value="overhead">High</option><option value="low">Low</option></select></label>
+<label>Weather <select id="weather"><option value="">Dry</option><option value="damp">Clearing rain</option><option value="mist">Low cloud</option><option value="shower">Rain cloud</option></select></label>
 <label><input type="checkbox" id="leaf">Through-leaf light</label>
 <label><input type="checkbox" id="distance">Layered hills</label>
 <label><input type="checkbox" id="water">Lake ripples</label>
 <label><input type="checkbox" id="clouds">Summer clouds</label>
+<label><input type="checkbox" id="horizon">Keep distant terrain</label>
+<label><input type="checkbox" id="sectors">Section planting</label>
+<label><input type="checkbox" id="bank">Bank soil</label>
+<label><input type="checkbox" id="shelf">Lake slopes</label>
+<label><input type="checkbox" id="flank">Slope below Fuji</label>
+<label><input type="checkbox" id="cutface">Bank relief</label>
+<label><input type="checkbox" id="grain">Sharper bank leaves</label>
+<label><input type="checkbox" id="asphalt">Asphalt grain</label>
+<label><input type="checkbox" id="mirror">Wet reflections</label>
+<label><input type="checkbox" id="rain">Falling rain</label>
+<label><input type="checkbox" id="foliage">Cool tree crowns</label>
+<label><input type="checkbox" id="tips">Warm highlights</label>
 <label><input type="checkbox" id="blades">Fine grass</label>
 <label><input type="checkbox" id="verge">Verge texture</label>
 <label>Hedges <select id="hedge"><option value="">Original</option><option value="bamboo">Irregular</option><option value="broad">Broad</option><option value="edge">Staggered</option></select></label>
@@ -55,8 +68,13 @@
 </div>
 <p id="verge-detail" hidden>Nagao start and Hakone service bank only. The possible drainage hollow at 21 m and its approach are still under review and are excluded.</p>
 <p id="hedge-detail" hidden></p>
+<p id="sectors-detail" hidden>13,821 additional plants under review across sections A–E. They retain their original shapes and stay still in wind. The split view shows them on the right. Section F uses the shelf material study.</p>
 <p id="clouds-detail" hidden>A fixed cloud field lit from the selected sun angle. This experiment changes the sky only.</p>
-<p id="lab-help">In Split, V9 uses the same placements on both sides. The right side shows the selected experiments. Pause the wind to save a single moment with Copy view. Use Candidate for single-view performance.</p>
+<p id="weather-detail" hidden>Lighting, visibility and surface appearance only. The preview does not simulate grip or drainage. Use Dry to assess unobstructed views.</p>
+<p id="mirror-detail" hidden></p>
+<p id="rain-detail" hidden></p>
+<p id="horizon-detail" hidden>Draw existing distant terrain beyond 1,220 m where the preview would otherwise unload it. Allow extra streaming time when jumping between bends.</p>
+<p id="lab-help">The right side of Split shows the selected experiments. Bank effects use field colour. Lake slopes use woodland light and the near ridge. Pause wind before copying a view. Select Candidate to time a single scene.</p>
 </details>
 <section id="decisions" hidden>
 <div class="fields"><b>First pass</b><select id="filter" aria-label="Decision filter"><option value="all">All decisions</option></select>

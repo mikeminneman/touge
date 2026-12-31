@@ -12,6 +12,7 @@ from touge.project import sha
 
 LAB = gv.PRIVATE.parent / "lab"
 CONTROL = "fb16ee2a6eb64389104ea90506624cf9659ac975854082bb333393a409a9ed03"
+HORIZON = "cd2db6648a5e565c3fe3d6c6387f92b12b16574e1b8caecc4bbd60abfee5a2da"
 CLOUD = "2d7be60c07ea30d0fcebc2f67b9f0696c1b60b6bab81f80affb7adda0f032ca3"
 VERGE = "c451bc1f72edf91ab69723471f5a8153d8329f6e76133d4308564050971d5bd7"
 STRICT_KIT = "1fa6f336f30084f144591a648860b91c7c27e8e0a46daac5f08ebfdd2503da0e"
@@ -128,15 +129,41 @@ def clouds(src: Path) -> str:
     return manifest("cloud", {"bake": CLOUD, "mask": stamp})
 
 
+def horizon(meta: dict, src: Path) -> str:
+    """Publish only an address list. Every source still belongs to V9."""
+    target = gv.SITE / "lab-horizon.json"
+    data = gv.checked(src / target.name, HORIZON)
+    doc = json.loads(data)
+    files = {r["id"]: r["file"] for r in meta["terrain"]}
+    _require(
+        doc["index"] == CONTROL
+        and doc["id"] == meta["id"]
+        and doc["mesh"] == meta["mesh"]
+        and doc["frame"] == meta["frame"]
+        and doc["drive"] == meta["drive"]["file"]
+        and doc["sky"] == files["sky"]
+        and doc["near_end"] == 1220
+        and len(doc["adjacent"]) == 282
+        and all(files.get(r["id"]) == r["source"] for r in doc["tiles"]),
+        "Wrong original terrain for horizon",
+    )
+    tmp = gv.PRIVATE / (target.name + ".tmp")
+    tmp.write_bytes(data)
+    tmp.replace(target)
+    return sha(target)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    options = ["verge", "cloud", *KITS]
+    options = ["verge", "cloud", "horizon", *KITS]
     parser.add_argument("study", choices=[*options, "all"])
     args = parser.parse_args()
     control = json.loads(gv.checked(gv.SITE / "index.json", CONTROL))
     for name in options if args.study == "all" else [args.study]:
         if name == "cloud":
             digest = clouds(LAB / "cloud" / "review")
+        elif name == "horizon":
+            digest = horizon(control, LAB / "sectors/b/horizon/original02")
         elif name == "verge":
             digest = verge(control, LAB / "verge")
         else:

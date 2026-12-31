@@ -22,7 +22,7 @@ const pins={
   "surface.json":"816d8528d09363ee56717357311ccc7ab3c2060c81860e9a361fe7ef8d143d87",
   "woods.json":"9b0fd3972577cd19ee0ff38c547345e932381856d0ff17b9b071e92477763c77"
 };
-const studies=new Set(["lab-verge.json","lab-bamboo.json","lab-broad.json","lab-edge.json","lab-cloud.json"]);
+const studies=new Set(["lab-verge.json","lab-bamboo.json","lab-broad.json","lab-edge.json","lab-cloud.json","lab-horizon.json","lab-sectors.json"]);
 const sha=bytes=>createHash("sha256").update(bytes).digest("hex");
 const check=(ok,what)=>{if(!ok)throw Error(what);};
 const types={".mjs":"text/javascript",".js":"text/javascript",".html":"text/html",".css":"text/css",".json":"application/json"};

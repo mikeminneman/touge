@@ -9,6 +9,13 @@ import {windGLSL} from "./sky-wind.mjs";
 import {distanceShader} from "./sky-distance.mjs";
 import {vergeShader} from "./sky-verge.mjs";
 import {waterShader} from "./sky-water.mjs";
+import {bankShader} from "./sky-bank.mjs";
+import {shelfShader} from "./sky-shelf.mjs";
+import {airShader,pavementWeather} from "./sky-weather.mjs";
+import {cutfaceShader,cutfaceShaderFine} from "./sky-cutface.mjs";
+import {foliageShader,foliageShaderFine} from "./sky-foliage.mjs";
+import {asphaltShader} from "./sky-asphalt.mjs";
+import {flankShader} from "./sky-flank.mjs";
 
 const camera=`
 uniform vec3 eye,forward,right,up;
@@ -75,6 +82,11 @@ uniform sampler2D maskAshi,contactOld,contactNew;
 uniform bool woodland,nearRidge;
 ${trial?`uniform bool distanceStudy;
 uniform bool waterStudy;
+uniform bool shelfStudy;
+uniform bool cutfaceStudy;
+uniform bool finerBank;
+uniform bool asphaltStudy;
+uniform bool flankStudy;
 uniform vec3 foliageSun;
 `:""}in vec3 xyz,n;
 in vec2 uv;
@@ -86,8 +98,16 @@ ${haze}
 ${noise}
 ${trial?`${distanceShader}
 ${waterShader}
+${shelfShader}
+${airShader}
+${pavementWeather}
 `:""}${fieldShader}
 ${trial?`${vergeShader}
+${bankShader}
+${cutfaceShader}
+${cutfaceShaderFine}
+${asphaltShader}
+${flankShader}
 `:""}${plazaShader}
 vec3 rockTone(vec3 normal){
  vec3 w=pow(abs(normal),vec3(3.5));
@@ -99,7 +119,8 @@ void main(){
  vec3 norm=length(n)>.001?normalize(n):vec3(0.,0.,1.);
  float dist=length(xyz-eye);
  float direct=dot(norm,lightAxis);
- float shade=visibility(xyz+norm*.058,xyz-eye);
+ float shade=visibility(xyz+norm*.058,xyz-eye);${trial?`
+ shade=coveredSun(shade);`:""}
  float brightness=.61+.42*max(0.,direct);
  float stand=0.;
 ${trial?` vec3 distanceSource=vec3(0.);
@@ -122,7 +143,12 @@ ${trial?` vec3 distanceSource=vec3(0.);
    rgb*=.79+.35*region+.13*speck;
    if(fields&&(slot==1||slot==12)&&gl_FragCoord.x>=divider&&dist<540.){
      float cover=1.-smoothstep(.08,.60,max(shares.r,shares.a));
-     rgb=floorTint(rgb,xyz.xy,dist,cover);
+     rgb=floorTint(rgb,xyz.xy,dist,cover);${trial?`
+     if(bankStudy)rgb=bankTint(rgb,xyz,norm,shares.a,cover,dist,pixelStep);
+     if(cutfaceStudy){
+       if(finerBank)rgb=cutFaceFine(rgb,xyz,norm,foliageSun,xyz-eye,dist,cover,pixelStep);
+       else rgb=cutFace(rgb,xyz,norm,foliageSun,xyz-eye,dist,cover,pixelStep);
+     }`:""}
    }
 ${trial?`   if(vergeStudy&&(slot==1||slot==12)&&dist<36.&&gl_FragCoord.x>=divider)
      rgb=vergeDetail(rgb,xyz.xy,pixelStep,dist);
@@ -197,12 +223,22 @@ ${trial?`   distanceSource=rgb;
      brightness=.71+.34*max(0.,direct);
    }
  }
- rgb*=brightness*mix(vec3(.58,.67,.78),vec3(1.),shade);
+${trial?` if(asphaltStudy&&gl_FragCoord.x>=divider)
+   rgb=asphaltDetail(rgb,xyz,norm,slot,dist,pixelStep);
+`:""} rgb*=brightness*mix(vec3(.58,.67,.78),vec3(1.),shade);
  pixel=vec4(atmosphere(rgb,dist)+stand*vec3(.938,1.,.845),1.);
 ${trial?` if(distanceStudy&&slot==38&&gl_FragCoord.x>=divider&&dist>230.)
    pixel.rgb=skyDistance(pixel.rgb,distanceSource,xyz,norm,dist,uv,foliageSun);
+ if(flankStudy&&woodland&&slot==38&&gl_FragCoord.x>=divider)
+   pixel.rgb=skyFlank(pixel.rgb,xyz,norm,dist,foliageSun);
+ if(shelfStudy&&woodland&&nearRidge&&slot==38&&gl_FragCoord.x>=divider)
+   pixel.rgb=sectorFShelf(pixel.rgb,xyz,norm,dist,uv,foliageSun);
  if(waterStudy&&slot==21&&gl_FragCoord.x>=divider)
    pixel.rgb=skyWater(pixel.rgb,xyz,dist,foliageSun);
+ if(weatherMode>0&&gl_FragCoord.x>=divider){
+   vec3 lit=weatherLight(pixel.rgb,shade);
+   pixel.rgb=weatherPath(rainSurface(lit,xyz,norm,xyz-eye,shade,pixelStep),xyz-eye);
+ }
 `:""}}`;
 }
 export const groundFragment=groundFragmentSource(true);
@@ -302,6 +338,11 @@ out vec4 pixel;
 ${receiver}
 ${haze}
 ${trial?`${leafFragment}
+${foliageShader}
+${foliageShaderFine.replace("vec3 foliageGrade(","vec3 foliageWarm(")}
+uniform bool foliageStudy;
+uniform bool warmerTips;
+${airShader}
 `:""}void main(){
  vec3 v=xyz-eye;
 ${trial?` vec4 leaf=fineBlades?vec4(.357,.409,.158,1.):uv.y<0.?vec4(.254,.206,.153,1.):sward?texture(blades,uv):texture(leaves,uv);
@@ -313,7 +354,8 @@ ${trial?` vec4 leaf=fineBlades?vec4(.357,.409,.158,1.):uv.y<0.?vec4(.254,.206,.1
  float cover=sward?smoothstep(.045,.265,leaf.a):natural?smoothstep(.08,.59,leaf.a):smoothstep(.10,.71,leaf.a);
  cover*=alpha;
  if(cover<.01||(!aa&&cover<.5))discard;
- float light=visibility(xyz+lightAxis*.095,v);
+ float light=visibility(xyz+lightAxis*.095,v);${trial?`
+ light=coveredSun(light);`:""}
  vec3 rgb=leaf.rgb;
 ${trial?` float wrinkle=0.;
  if(sward&&!fineBlades){
@@ -328,7 +370,11 @@ ${trial?` if(scatterLeaves&&gl_FragCoord.x>=divider&&uv.y>=0.&&(!natural||uv.y<.
    rgb=transmitted(rgb*colour*tone,normalize(v),light,wrinkle);
  }else
 `:""} rgb*=colour*tone*mix(shade,vec3(1.),light);
- pixel=vec4(atmosphere(rgb,length(v)),aa?cover:1.);
+${trial?` if(foliageStudy&&natural&&uv.y>=0.&&uv.y<.75&&gl_FragCoord.x>=divider)
+   rgb=warmerTips?foliageWarm(rgb,xyz,v,light,foliageSun):foliageGrade(rgb,xyz,v,light,foliageSun);
+`:""} pixel=vec4(atmosphere(rgb,length(v)),aa?cover:1.);${trial?`
+ if(weatherMode>0&&gl_FragCoord.x>=divider)
+   pixel.rgb=weatherPath(weatherLight(pixel.rgb,light),v);`:""}
 }`;
 }
 export const plantFragment=plantFragmentSource(true);

@@ -1,6 +1,7 @@
 // Immutable packet and view contracts for the local Skyline Detailed review.
 import {camera,clamp} from "./stage-model.mjs";
 import {matching} from "./art-stream.mjs";
+import {weatherModes} from "./sky-weather.mjs";
 import {conversion,planes} from "./art-pass-model.mjs";
 
 export const root="generated/projects/skyline/growth/";
@@ -75,13 +76,26 @@ export function viewState(query,hasStudy,hasHabitat=false){
     blades:hasStudy&&q.get("blades")==="1",
     verge:hasStudy&&q.get("verge")==="1",
     clouds:hasStudy&&q.get("clouds")==="1",
+    horizon:hasStudy&&q.get("horizon")==="1",
+    sectors:hasStudy&&q.get("sectors")==="1",
+    bank:hasStudy&&q.get("bank")==="1",
+    shelf:hasStudy&&q.get("shelf")==="1",
+    weather:hasStudy&&weatherModes.includes(q.get("weather"))?q.get("weather"):"",
+    mirror:hasStudy&&q.get("mirror")==="1",
+    rain:hasStudy&&q.get("rain")==="1"&&q.get("weather")==="shower",
+    cutface:hasStudy&&q.get("cutface")==="1",
+    foliage:hasStudy&&q.get("foliage")==="1",
     bamboo:hasStudy&&q.get("bamboo")==="1"&&q.get("broad")!=="1"&&q.get("edge")!=="1",
     broad:hasStudy&&q.get("broad")==="1"&&q.get("edge")!=="1",
     edge:hasStudy&&q.get("edge")==="1",
     sun:hasStudy&&["overhead","low"].includes(q.get("sun"))?q.get("sun"):"",
     wind:hasStudy?num("wind",0,0,1):0,phase:num("phase",0,0,64),
-    animate:hasStudy&&!q.has("phase")&&num("wind",0,0,1)>0,
+    animate:hasStudy&&!q.has("phase")&&(num("wind",0,0,1)>0||(q.get("rain")==="1"&&q.get("weather")==="shower")),
     habitat:hasHabitat&&q.get("habitat")==="thickets"&&!["before","bare"].includes(wanted),
+    tips:hasStudy&&q.get("tips")==="1",
+    grain:hasStudy&&q.get("grain")==="1",
+    asphalt:hasStudy&&q.get("asphalt")==="1",
+    flank:hasStudy&&q.get("flank")==="1",
     shadows:q.get("shade")!=="0",resolution:num("width",1440,720,2560)};
 }
 export function viewURL(state){
@@ -103,12 +117,25 @@ export function viewURL(state){
   if(state.blades)q.set("blades","1");
   if(state.verge)q.set("verge","1");
   if(state.clouds)q.set("clouds","1");
+  if(state.horizon)q.set("horizon","1");
+  if(state.sectors)q.set("sectors","1");
+  if(state.bank)q.set("bank","1");
+  if(state.shelf)q.set("shelf","1");
+  if(state.weather)q.set("weather",state.weather);
+  if(state.mirror)q.set("mirror","1");
+  if(state.rain&&state.weather==="shower")q.set("rain","1");
+  if(state.cutface)q.set("cutface","1");
+  if(state.foliage)q.set("foliage","1");
+  if(state.tips)q.set("tips","1");
+  if(state.grain)q.set("grain","1");
+  if(state.asphalt)q.set("asphalt","1");
+  if(state.flank)q.set("flank","1");
   if(state.bamboo)q.set("bamboo","1");
   if(state.broad)q.set("broad","1");
   if(state.edge)q.set("edge","1");
   if(state.sun)q.set("sun",state.sun);
   if(state.wind)q.set("wind",state.wind);
-  if(!state.animate&&(state.wind||state.phase))q.set("phase",+state.phase.toFixed(3));
+  if(!state.animate&&(state.wind||state.phase||state.rain))q.set("phase",+state.phase.toFixed(3));
   if(showHabitat(state))q.set("habitat","thickets");
   if(state.filter){
     q.set("decisions",state.filter);

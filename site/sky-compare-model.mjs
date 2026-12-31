@@ -7,7 +7,10 @@ const settings={
   trees:["1","0"],air:["1","0"],woods:["1","0"],fields:["1","0"],paving:["1","0"],
   ridge:["1","0"],botany:["1","0"],sun:["overhead","low"],ref:["v9","base"],
   leaf:["1","0"],distance:["1","0"],bamboo:["1","0"],broad:["1","0"],edge:["1","0"],
-  verge:["1","0"],blades:["1","0"],water:["1","0"],clouds:["1","0"]
+  verge:["1","0"],blades:["1","0"],water:["1","0"],clouds:["1","0"],horizon:["1","0"],
+  bank:["1","0"],shelf:["1","0"],weather:["damp","mist","shower"],sectors:["1","0"],
+  cutface:["1","0"],mirror:["1","0"],foliage:["1","0"],tips:["1","0"],grain:["1","0"],
+  flank:["1","0"],asphalt:["1","0"],rain:["1","0"]
 };
 
 export function query(input=""){
@@ -23,7 +26,8 @@ export function query(input=""){
   }
   if(result.get("habitat")==="thickets"&&result.get("mode")!=="after")throw Error("Habitat requires candidate mode");
   if(["bamboo","broad","edge"].filter(k=>result.get(k)==="1").length>1)throw Error("Choose one shrub profile");
-  if(+result.get("wind")>0&&!result.has("phase"))result.set("phase","0");
+  if(result.get("rain")==="1"&&result.get("weather")!=="shower")throw Error("Falling rain requires a shower");
+  if((+result.get("wind")>0||result.get("rain")==="1")&&!result.has("phase"))result.set("phase","0");
   result.sort();
   return result.toString();
 }

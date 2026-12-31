@@ -141,3 +141,58 @@ test("options are explicit and store only one active hedge",()=>{
   assert.equal(state.broad||state.bamboo,false);
   assert.deepEqual(viewState(viewURL(state),true),state);
 });
+
+import {checkSectors} from "./sky-sectors.mjs";
+import {pavementWeather,weatherCode} from "./sky-weather.mjs";
+test("extra plants, terrain, lighting and weather are independent preview choices",()=>{
+  const keys=["sectors","horizon","bank","cutface","foliage","mirror","shelf","grain","tips","asphalt","flank"];
+  for(const name of ["damp","mist","shower"]){
+    const q="?mode=split&ref=v9&woods=1&fields=1&weather="+name+"&"+keys.map(k=>k+"=1").join("&");
+    const a=viewState(q,true);
+    assert.equal(a.weather,name);
+    assert.ok(keys.every(k=>a[k]));
+    assert.deepEqual(viewState(viewURL(a),true),a);
+    const b=viewState(q,false);
+    assert.equal(b.weather,"");
+    assert.ok(keys.every(k=>!b[k]));
+  }
+  assert.equal(weatherCode("unexpected"),0);
+  assert.equal(viewState("?weather=unknown",true).weather,"");
+  assert.match(pavementWeather,/bool paint=slot==6;/);
+  assert.match(pavementWeather,/bool asphalt=slot==2\|\|slot==11;/);
+  assert.doesNotMatch(pavementWeather,/slot==3\b/);
+});
+
+test("sector packets require compatible frames, byte stride, clearances and owners",()=>{
+  const meta={id:"bceeb93f22d4a11d",frame:"abc"};
+  const section={name:"c",total:2,data:{size:72},cells:[[-2,-3,2]]};
+  const doc={version:1,parent:"fb16ee2a6eb64389104ea90506624cf9659ac975854082bb333393a409a9ed03",
+    clearance:{to_existing:.25,among_proposals:.17},frame:"abc",sections:[section],total:2};
+  checkSectors(doc,meta);
+  for(const delta of [{frame:"bad"},{total:3},{clearance:{to_existing:.13,among_proposals:1}},
+      {sections:[{...section,data:{size:70}}]},{sections:[{...section,cells:[[1,1,3]]}]},
+      {sections:[section,section],total:4}]){
+    assert.throws(()=>checkSectors({...doc,...delta},meta));
+  }
+});
+
+test("rain plays only in showers, and a paused phase of zero survives a copy",()=>{
+  for(const phase of ["","&phase=0","&phase=21"]){
+    const view=viewState("?mode=after&rain=1&weather=shower"+phase,true);
+    assert.equal(view.rain,true);
+    assert.equal(view.animate,!phase);
+    assert.deepEqual(viewState(viewURL(view),true),view);
+  }
+  assert.equal(viewState("?rain=1&weather=damp",true).rain,false);
+  assert.equal(viewState("?rain=1&weather=shower",false).rain,false);
+});
+
+test("road detail and the second material tests leave archive strings alone",()=>{
+  for(const key of ["cutFaceFine(","asphaltDetail(","skyFlank("]){
+    assert.ok(groundFragment.includes(key));
+    assert.ok(!control.groundFragment.includes(key));
+  }
+  assert.ok(plantFragment.includes("foliageWarm("));
+  assert.ok(!control.plantFragment.includes("foliageWarm("));
+  assert.ok(groundFragment.indexOf("rgb=asphaltDetail(")<groundFragment.indexOf("rgb*=brightness"));
+});

@@ -49,6 +49,7 @@ function evidence(meta,report,state){
  $("why").textContent="Unknown reports the terrain survey at guide "+Math.round(window.from)+"–"+Math.round(window.to)+
    " m. "+window.flagged+" flagged road samples remain. This evidence is separate from the root count.";
 }
+import {weatherCode,weatherLabel} from "./sky-weather.mjs";
 async function start(){
  const response=await fetch(root+"index.json",{cache:"no-store"});
  check(response.ok,"Build the local vegetation comparison first.");
@@ -60,7 +61,13 @@ async function start(){
  const stable=new Promise(ok=>{resolve=ok;});
  function invalidate(){if(!ended&&app&&!requested)requested=requestAnimationFrame(frame);}
  app=await engine(canvas,meta,invalidate,fail,t=>$("wait").textContent=t);
- for(const key of ["woods","fields","paving","botany","verge","clouds"]){
+ const optionalLoads={};
+ const dependencies={bank:"fields",cutface:"fields",grain:"fields",shelf:"woods",flank:"woods"};
+ if(state.tips)state.foliage=true;
+ if(state.grain)state.cutface=true;
+ if(!state.ridge)state.shelf=false;
+ for(const [effect,source] of Object.entries(dependencies))if(state[effect])state[source]=true;
+ for(const key of ["woods","fields","paving","botany","verge","clouds","horizon","sectors"]){
    const control=$(key),label=$(key+"-detail"),caption=label.textContent;
    const allowed=key==="woods"||(key==="botany"?!!meta.hedges:!!meta.ticket);
    async function toggle(enabled){
@@ -82,12 +89,17 @@ async function start(){
        control.checked=state[key];
      }
    }
+   optionalLoads[key]=()=>allowed&&toggle(true);
    await toggle(state[key]&&allowed);
    control.onchange=async()=>{
      if(bench){control.checked=state[key];return;}
-     await toggle(control.checked);modeUI();invalidate();sync();
+     await toggle(control.checked);
+     if(!state[key])for(const [effect,source] of Object.entries(dependencies))if(key===source)state[effect]=false;
+     modeUI();invalidate();sync();
    };
  }
+ for(const [effect,source] of Object.entries(dependencies))if(!state[source])state[effect]=false;
+ const labChecks=["leaf","distance","water","blades","bank","shelf","mirror","rain","cutface","foliage","tips","grain","asphalt","flank"];
  const hedgeKeys=["bamboo","broad","edge"];
  async function changeHedge(key){
    const select=$("hedge"),caption=$("hedge-detail");
@@ -175,28 +187,41 @@ async function start(){
  if(reduced.matches)state.animate=false;
  let breezeTime=0;
  const comparing=()=>state.ref==="v9"&&state.mode==="split";
- const moving=()=>state.animate&&state.wind>0&&["after","split"].includes(state.mode);
+ const moving=()=>state.animate&&(state.wind>0||state.rain)&&["after","split"].includes(state.mode);
  function labUI(){
    const effects=[state.sun&& (state.sun==="low"?"Low sun":"High sun"),state.clouds&&"Clouds",state.leaf&&"Leaf light",
+     state.horizon&&"Distant terrain",state.shelf&&"Lake slopes",state.bank&&"Bank soil",state.weather&&weatherLabel[weatherCode(state.weather)],
+     state.sectors&&"Section planting",state.flank&&"Fuji slope",state.rain&&"Falling rain",
+     state.mirror&&"Reflections",state.asphalt&&"Asphalt",state.cutface&&(state.grain?"Fine bank relief":"Bank relief"),state.foliage&&(state.tips?"Warm tips":"Crown light"),
      state.distance&&"Layered hills",state.water&&"Lake",state.verge&&"Verge",state.bamboo&&"Hedges",state.broad&&"Broad hedge",
      state.edge&&"Staggered hedge",state.blades&&"Fine grass",state.wind&&"Wind "+Math.round(100*state.wind)+"%"].filter(Boolean);
    $("light-study").hidden=!meta.proposal;
    $("lab-summary").textContent=effects.join(" · ")||"Compare the same planting in different light";
-   for(const k of ["sun","ref","wind"])$(k).value=state[k];
-   for(const k of ["leaf","distance","water","blades"])$(k).checked=state[k];
+   $("weather-detail").hidden=!state.weather;
+   for(const k of ["sun","ref","wind","weather"])$(k).value=state[k];
+   for(const k of labChecks)$(k).checked=state[k];
+   $("shelf").disabled=!state.ridge;
    $("windOut").value=Math.round(state.wind*100)+"%";
-   $("animate").disabled=!state.wind;
-   $("animate").textContent=state.animate?"Pause wind":"Play wind";
+   $("animate").disabled=!state.wind&&!state.rain;
+   $("animate").textContent=(state.animate?"Pause ":"Play ")+(state.rain?(state.wind?"motion":"rain"):"wind");
    return effects.length>0;
  }
  if(labUI()||comparing())$("light-study").open=true;
- for(const k of ["ref","sun","leaf","distance","water","blades","wind","animate"]){
-   const change=()=>{
+ for(const k of ["ref","sun","wind","animate","weather",...labChecks]){
+   const change=async()=>{
      if(bench){labUI();return;}
+     const source=dependencies[k];
+     if(source&&$(k).checked&&!state[source]){
+       if($(source).disabled){labUI();return;}
+       $(k).disabled=true;
+       await optionalLoads[source]();
+       $(k).disabled=false;
+       if(!state[source]){labUI();return;}
+     }
      if(k==="animate")state.animate=!state.animate;
      else if(k==="wind"){
        const speed=Number($("wind").value);
-       if(!speed)state.animate=false;
+       if(!speed&&!state.rain)state.animate=false;
        else if(!state.wind&&!reduced.matches)state.animate=true;
        state.wind=speed;
      }else if($(k).type==="checkbox")state[k]=$(k).checked;
@@ -204,6 +229,16 @@ async function start(){
      if(k==="ref")state.mode="split";
      if(!["split","after"].includes(state.mode))state.mode="after";
      if(k==="distance"&&state.distance)state.air=$("air").checked=true;
+     if(k==="rain"&&state.rain){
+       state.weather="shower";
+       if(!reduced.matches)state.animate=true;
+     }
+     if(k==="weather"&&state.weather!=="shower")state.rain=false;
+     if(!state.rain&&!state.wind)state.animate=false;
+     if(k==="tips"&&state.tips)state.foliage=true;
+     if(k==="grain"&&state.grain)state.cutface=true;
+     if(k==="cutface"&&!state.cutface)state.grain=false;
+     if(k==="foliage"&&!state.foliage)state.tips=false;
      breezeTime=0;modeUI();invalidate();sync();
    };
    $(k)[k==="wind"?"oninput":k==="animate"?"onclick":"onchange"]=change;
@@ -226,7 +261,7 @@ async function start(){
      b.disabled=!meta.proposal&&["after","split"].includes(b.dataset.mode);
      b.setAttribute("aria-pressed",b.dataset.mode===state.mode);
    }
-   $("first").textContent=comparing()?"V9 · same roots":lab&&state.mode==="after"?"Scenery lab":modeLabels[state.mode];
+   $("first").textContent=comparing()?(state.sectors?"V9 · original planting":"V9 · same roots"):lab&&state.mode==="after"?"Scenery lab":modeLabels[state.mode];
    $("second").textContent=lab?"Scenery lab":"Candidate";
    $("first").dataset.kind=state.mode;
    for(const id of ["second","divider","split-row"])$(id).hidden=state.mode!=="split";
@@ -252,9 +287,15 @@ async function start(){
    $("station").value=row<0?"":row;
    $("baseline").textContent=state.mode==="bare"?"All placed vegetation hidden":"4.201 · "+number(report.plants[0])+" submitted";
    $("extra").textContent=state.mode==="after"||state.mode==="split"?
-      "+"+number(report.plants[1])+" proposals submitted":meta.proposal?"":"Candidate pending";
+      "+"+number(report.plants[1])+" proposals submitted"+(report.additions?" including "+number(report.additions)+" new":""):meta.proposal?"":"Candidate pending";
    $("study").textContent=showHabitat(state)?"+"+number(report.plants[2]||0)+" thickets under review":"";
    $("telemetry").textContent=number(report.triangles)+" triangles · "+number(report.calls)+" draws";
+   $("mirror-detail").hidden=!state.mirror;
+   $("rain-detail").hidden=!state.rain;
+   $("rain-detail").textContent=report.rain?"Drops stop at roofs and exposed surfaces. Pause motion before copying a view.":"Falling rain requires the Rain cloud candidate and depth support.";
+   $("mirror-detail").textContent=report.mirror==="traced"?"Wet asphalt reflects the visible scene using camera depth. Objects outside the frame are absent.":
+     report.mirror==="projected"?"Using a projected scene reflection. Depth tracing is unavailable.":
+     ["shower","damp"].includes(state.weather)?"No wet asphalt in the candidate view.":"Select Clearing rain or Rain cloud to see reflections.";
    $("pending").textContent=report.pending?"Streaming "+report.pending:"";
    $("tiles").hidden=!report.pending;$("tiles").textContent="Loading "+report.pending;
    $("cost").textContent=canvas.width+" × "+canvas.height+" · "+mib(report.resident)+" in current assets. "+
@@ -321,7 +362,7 @@ async function start(){
      if(bench&&timer&&bench.step>=15&&bench.step<111){
         query=gl.createQuery();gl.beginQuery(timer.TIME_ELAPSED_EXT,query);
      }
-     report=app.draw(state);
+     report=app.draw({...state,driving:playing});
      if(query){gl.endQuery(timer.TIME_ELAPSED_EXT);bench.queries.push(query);}
      if(!report.pending&&!settled){
         check(gl.getError()===gl.NO_ERROR,"A display layer failed to render.");

@@ -26,3 +26,21 @@ test("reject swapped shoulders, mismatched packets and malformed status",()=>{
     const doc=sample();Object.assign(doc.rows[0],change);assert.throws(()=>check(doc));
   }
 });
+
+import {findChange} from "./sky-review.mjs";
+
+test("a follow-up needs every pair and navigates only visually changed frames",()=>{
+  const doc=sample();
+  doc.runs={sectors:digest};
+  for(const r of doc.rows)r.sectors={images:[...r.images],count:0,changed:false};
+  const rows=check(doc);
+  assert.equal(findChange(rows,0,"sectors"),null);
+  rows[5].sectors.count=40;
+  rows[6].sectors={count:12,changed:true,images:[rows[6].images[0],"lab/"+"1".repeat(64)+".jpg"]};
+  assert.equal(findChange(check(doc),543,"sectors"),6);
+  assert.equal(findChange(rows,6,"sectors"),null);
+  rows[6].sectors.changed=false;
+  assert.throws(()=>check(doc));
+  delete rows[6].sectors;
+  assert.throws(()=>check(doc));
+});
