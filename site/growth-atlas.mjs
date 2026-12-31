@@ -174,7 +174,7 @@ function display(data){
   new ResizeObserver(chart).observe(canvas);
 }
 
-if(typeof document!=="undefined"){
+if(typeof document!=="undefined" && $("study")){
   fetch("generated/projects/skyline/growth/atlas.json",{cache:"no-store"}).then(res=>res.json()).then(prepare).then(display).catch(error=>{
     $("intro").textContent="This private survey comparison needs matching Skyline preview data. Rebuild with python -m scripts.growth_preview --build.";
     console.error(error);

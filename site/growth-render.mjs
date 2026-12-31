@@ -2,7 +2,7 @@ import {skyVertex,skyFragment} from "./art-pass-shaders.mjs";
 import {visible} from "./art-pass-model.mjs";
 import {compileScene} from "./stage-render.js";
 import {sprigs} from "./verge-atlas.mjs";
-import {groundVertex,groundFragment,plantVertex,plantFragment} from "./growth-shaders.mjs";
+import {groundVertex,groundFragment,plantVertex,plantFragment,control} from "./growth-shaders.mjs";
 import {makeBins,plantShapes,authoringMesh} from "./growth-plants.mjs";
 import {check,drive,packet,viewpoint,sideDistance,showHabitat} from "./growth-model.mjs";
 import {streaming,textures} from "./growth-assets.mjs";
@@ -12,11 +12,18 @@ import {study} from "./growth-woods.mjs";
 import {fieldMap} from "./growth-surface.mjs";
 import {stationsMap} from "./growth-paving.mjs";
 import {botanicalMaps} from "./growth-botany.mjs";
+import {directional,solarFrame,bindSolar} from "./sky-shadow.mjs";
+import {windFrame,windKey,bindWind} from "./sky-wind.mjs";
+import {vergeMap} from "./sky-verge.mjs";
+import {atmosphere,cloudy} from "./sky-atmosphere.mjs";
+import {hedgeOption} from "./sky-bamboo.mjs";
+import {bladeTuft,nearTufts} from "./sky-blades.mjs";
 
 const SIDE=1536;
+const originalSun=[.29,-.51,.805].map(x=>x/Math.hypot(.29,-.51,.805));
 function program(gl,vs,fs,units={}){
   const p=compileScene(gl,vs,fs);
-  const names="eye forward right up focal depthOnly lightOrigin divider shadows aa sward clearRidge natural woodland fields paving nearRidge";
+  const names="eye forward right up focal depthOnly lightOrigin divider shadows aa sward clearRidge natural woodland fields paving nearRidge scatterLeaves foliageSun distanceStudy vergeStudy waterStudy fineBlades";
   const u=Object.fromEntries(names.split(" ").map(k=>[k,gl.getUniformLocation(p,k)]));
   for(const [key,no] of Object.entries(units))gl.uniform1i(gl.getUniformLocation(p,key),no);
   return {p,u};
@@ -24,6 +31,7 @@ function program(gl,vs,fs,units={}){
 
 function set(gl,program,view,lighting,depthOnly){
   gl.useProgram(program.p);
+  bindSolar(gl,program.p,lighting.solar);
   const u=program.u;
   for(const k of ["eye","forward","right","up"])gl.uniform3fv(u[k],view[k]);
   gl.uniform2f(u.focal,1/view.tx,1/view.ty);
@@ -35,6 +43,11 @@ function set(gl,program,view,lighting,depthOnly){
   gl.uniform1i(u.fields,+lighting.fields);
   gl.uniform1i(u.paving,+lighting.paving);
   gl.uniform1i(u.nearRidge,+lighting.nearRidge);
+  gl.uniform1i(u.scatterLeaves,+lighting.leaf);
+  gl.uniform1i(u.distanceStudy,+lighting.distance);
+  gl.uniform1i(u.vergeStudy,+lighting.verge);
+  gl.uniform1i(u.waterStudy,+lighting.water);
+  gl.uniform3fv(u.foliageSun,lighting.sunAxis);
   gl.uniform1f(u.divider,lighting.wipe);
 }
 
@@ -102,23 +115,40 @@ function upload(gl,{vertices,indices}){
 export async function engine(canvas,meta,notify,fail,status){
   const gl=canvas.getContext("webgl2",{alpha:false,antialias:true,preserveDrawingBuffer:false});
   check(gl,"The drive comparison requires WebGL 2.");
-  const scene=program(gl,groundVertex,groundFragment,{tile:0,baseShade:1,trialShade:2,forest:3,soil:4,straw:5,rock:6,
-    maskAshi:11,contactOld:12,contactNew:13,fieldPage:14,fieldRGB:15,plaza0:8,plaza1:9});
-  const foliage=program(gl,plantVertex,plantFragment,{leaves:7,blades:8,detail:9,spec:10,baseShade:1,trialShade:2});
-  const sky=program(gl,skyVertex,skyFragment);
+  const groundUnits={tile:0,baseShade:1,trialShade:2,forest:3,soil:4,straw:5,rock:6,
+    maskAshi:11,contactOld:12,contactNew:13,fieldPage:14,fieldRGB:15,plaza0:8,plaza1:9,vergeMap:7};
+  const plantUnits={leaves:7,blades:8,detail:9,spec:10,baseShade:1,trialShade:2};
+  const lab={
+    scene:program(gl,...directional(groundVertex,groundFragment,"ground"),groundUnits),
+    foliage:program(gl,...directional(plantVertex,plantFragment,"plant"),plantUnits),
+    sky:program(gl,...directional(skyVertex,cloudy(skyFragment),"sky"),{cloudMap:0})};
+  const clouds=atmosphere(gl,meta,lab.sky.p);
+  const original={
+    scene:program(gl,control.groundVertex,control.groundFragment,groundUnits),
+    foliage:program(gl,control.plantVertex,control.plantFragment,plantUnits),
+    sky:program(gl,skyVertex,skyFragment)};
+  let {scene,foliage,sky}=original;
   const aa=gl.getParameter(gl.SAMPLES)>1;
   const shadow=[makeDepth(gl,SIDE),makeDepth(gl,SIDE)],dummy=makeDepth(gl,1);
   const available=shadow.every(s=>s.ok)&&dummy.ok;
   const ranges=[...meta.proposal?.ranges||[],...meta.habitat?.ranges||[]];
-  if(ranges.length){
+  if(ranges.length)for(const {foliage} of [original,lab]){
     gl.useProgram(foliage.p);
     gl.uniform2fv(gl.getUniformLocation(foliage.p,"fades[0]"),ranges.flat());
   }
   const layers=new Map();
+  const shrubs=new Map();
+  async function shrubLoad(id){
+    if(shrubs.has(id))return 0;
+    const variant=await hedgeOption(meta,id,mesh=>upload(gl,mesh));
+    shrubs.set(id,variant);
+    return variant.bytes;
+  }
   const stream=streaming(gl,meta,notify,fail);
   const optional=study(gl,meta);
   const field=fieldMap(gl,meta);
-  const stations=stationsMap(gl,meta,scene.p);
+  const stations=stationsMap(gl,meta,scene.p,lab.scene.p);
+  const verge=vergeMap(gl,meta);
   let staticBytes=0;
   const load=async record=>{const data=await packet(record);staticBytes+=record.bytes;return data;};
   const path=drive(await load(meta.drive));
@@ -129,6 +159,7 @@ export async function engine(canvas,meta,notify,fail,status){
   status("Checking the terrain atlas");
   const maps=await textures(gl,meta.textures,load);
   const materials=shapes.map(()=>maps);
+  let skirtModel,tuft;
   // Three consecutive detail levels per binding. Reserving family addresses
   // allows an independent test of the verge kit without loading the shrubs.
   for(const [family,start,count] of [[meta.hedges,36,2],[meta.mats,42,3]]){
@@ -136,6 +167,7 @@ export async function engine(canvas,meta,notify,fail,status){
     const groups=JSON.parse(new TextDecoder().decode(await load(family.lod)));
     check(groups.length===count&&groups.every(g=>g.length===3),"Missing plant LODs");
     const material=await textures(gl,family.maps,load);
+    if(start===42)skirtModel=groups[0][0];
     for(const [i,mesh] of groups.flat().entries()){
       shapes[start+i]=upload(gl,authoringMesh(mesh));materials[start+i]=material;
     }
@@ -163,6 +195,7 @@ export async function engine(canvas,meta,notify,fail,status){
   let report,light,marks;
   function paint(view,cast){
     stations.bind();
+    if(light.verge)verge.bind();
     set(gl,scene,view,light,cast);
     let last=-1;
     const [x,y]=view.eye;
@@ -193,33 +226,53 @@ export async function engine(canvas,meta,notify,fail,status){
     }
   }
   function grow(view,layer,cast){
-    const name=cast?-layer:layer;
-    if(!layers.has(name))layers.set(name,makeBins(ranges));
+    const hedge=layer!==1&&light.bamboo?shrubs.get(light.bamboo):null;
+    const freeze=foliage===lab.foliage&&layer!==1;
+    const name=(cast?-layer:layer)+(hedge?light.bamboo:"")+(freeze?"trial":"");
+    if(!layers.has(name))layers.set(name,makeBins(ranges,hedge?.holds,freeze));
     const plants=layers.get(name);
     const count=plants.gather(view,stream.active[layer],cast,light.trees,light.pose);
     if(!count)return;
     set(gl,foliage,view,light,cast);
+    bindWind(gl,foliage.p,layer===1?null:light.wind,cast);
     gl.uniform1i(foliage.u.aa,+aa);
     if(aa&&!cast)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     let material=null;
     for(const [i,b] of plants.bins.entries()){
       if(!b.count)continue;
-      const source=materials[i];
+      const binding=i>=75?i-39:i;
+      const source=materials[binding];
       if(source!==material){
         bind(gl,8,light.botany?botany.colour(source):source.color);
         bind(gl,9,source.normal);bind(gl,10,source.spec);
         material=source;
       }
-      const detailed=i>=speciesFirst*3;
+      const detailed=binding>=speciesFirst*3;
       bind(gl,7,detailed?woodland:leaves);
       gl.uniform1i(foliage.u.sward,+(i<24||i>=36&&!detailed));
       gl.uniform1i(foliage.u.natural,+detailed);
-      report.triangles+=shapes[i](b,report);report.calls++;
+      const draw=i>=75?hedge.shapes[i-75]:shapes[i];
+      report.triangles+=draw(b,report);report.calls++;
       if(!cast){
         const k=layer===4?2:layer-1;
         report.lods[k][i%3]+=b.count;
         report.plants[k]+=b.count;
-        report.strata[k][detailed?(i>=69?1:2):i>=42?0:i>=36?1:i>=30?2:i>=27?1:0]+=b.count;
+        report.strata[k][detailed?(i>=69?1:2):binding>=42?0:i>=36?1:i>=30?2:i>=27?1:0]+=b.count;
+      }
+    }
+    if(!cast&&layer===2&&light.blades&&skirtModel){
+      tuft??=upload(gl,bladeTuft(skirtModel));
+      const strands=plants.strands??={count:0,data:new Float32Array(0),version:0};
+      if(strands.key!==light.pose){
+        nearTufts(view,plants.bins,strands);
+        strands.key=light.pose;
+      }
+      if(strands.count){
+        gl.uniform1i(foliage.u.sward,1);gl.uniform1i(foliage.u.natural,0);
+        gl.uniform1i(foliage.u.fineBlades,1);
+        report.triangles+=tuft(strands,report);report.calls++;
+        gl.uniform1i(foliage.u.fineBlades,0);
+        report.tufts=strands.count;
       }
     }
     if(aa&&!cast)gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
@@ -230,18 +283,23 @@ export async function engine(canvas,meta,notify,fail,status){
     // shadows on the control, including during a split or camera jump.
     gl.viewport(0,0,SIDE,SIDE);
     bind(gl,1,dummy.tex);bind(gl,2,dummy.tex);
-    const key=light.center.join("/")+"/"+stream.stats.version+"/"+light.trees;
-    const kinds=mode==="split"?[0,1]:mode==="after"?[1]:[0];
+    const key=stream.stats.version+"/"+light.trees;
+    const kinds=light.reference?[0]:mode==="split"?[0,1]:mode==="after"?[1]:[0];
+    const solar=light.solar;
     for(const index of kinds){
       const target=shadow[index];
-      const id=key+"/"+(mode==="bare"?"bare":index===1&&light.habitat?"study":"full");
+      const proposed=index===1||light.reference;
+      light.solar=index===1?solar:null;
+      const id=[key,scene===lab.scene,mode==="bare"?"bare":proposed?light.habitat?"study":"full":"base",
+        light.solar?.key??light.center.join("/"),index===1?light.bamboo:"",
+        index===1?windKey(light.wind):""].join("/");
       if(target.key===id)continue;
       gl.bindFramebuffer(gl.FRAMEBUFFER,target.fb);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       paint(view,true);
       if(mode!=="bare"){
         grow(view,1,true);
-        if(index===1){
+        if(proposed){
           grow(view,2,true);
           if(light.habitat)grow(view,4,true);
         }
@@ -249,20 +307,35 @@ export async function engine(canvas,meta,notify,fail,status){
       target.key=id;
       report.maps++;
     }
+    light.solar=solar;
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-    bind(gl,1,shadow[0].tex);bind(gl,2,shadow[1].tex);
+    bind(gl,1,shadow[0].tex);bind(gl,2,shadow[light.reference?0:1].tex);
   }
-  function draw(state){
+  function experiment(s){
+    return !!(s.wind||s.leaf||s.sun||s.verge||s.water||s.distance||s.blades||s.bamboo||s.broad||s.edge||s.clouds);
+  }
+  function pass(state,clip=null,reference=false){
     const width=canvas.width,height=canvas.height;
     const view=viewpoint(path,state,width/height);
     const evidence=!!state.filter;
     const habitat=showHabitat(state)&&!!meta.habitat;
-    stream.update(view.eye,evidence,habitat);
+    stream.update(view.eye,evidence,habitat||!!clip&&!!state.habitat);
     const wipe=Math.round(width*(state.mode==="after"?0:state.mode==="split"?state.split*.01:1));
     if(state.trees&&!woodland)prepareWoodland();
     const pose=[...view.eye,...view.forward,view.tx,view.ty,state.trees,stream.stats.version].join("/");
     light={enabled:available&&state.shadows,center:view.eye.map(x=>Math.round(x/6)*6),wipe,air:!!state.air,trees:!!state.trees,habitat,pose,woodland:!!state.woods};
     const proposed=!!meta.proposal&&["split","after"].includes(state.mode);
+    ({scene,foliage,sky}=proposed&&!reference&&experiment(state)?lab:original);
+    light.reference=reference;
+    light.wind=proposed&&!reference?windFrame(state.phase??0,state.wind??0):null;
+    light.leaf=proposed&&!reference&&!!state.leaf;
+    light.distance=proposed&&!reference&&!!state.distance;
+    light.verge=proposed&&!reference&&!!state.verge;
+    light.water=proposed&&!reference&&!!state.water;
+    light.blades=proposed&&!reference&&!!state.blades;
+    light.bamboo=proposed&&!reference?(state.edge?"edge":state.broad?"broad":state.bamboo?"bamboo":""):"";
+    light.solar=proposed&&!reference?solarFrame(view.eye,state.sun,SIDE):null;
+    light.sunAxis=light.solar?.basis.slice(6)??originalSun;
     light.fields=proposed&&!!state.fields;
     light.paving=proposed&&!!state.paving;
     light.botany=!!state.botany;
@@ -275,30 +348,53 @@ export async function engine(canvas,meta,notify,fail,status){
     if(!light.enabled){bind(gl,1,dummy.tex);bind(gl,2,dummy.tex);}
     castSun(view,state.mode);
     gl.viewport(0,0,width,height);
+    if(clip){
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(clip[0],0,clip[1],height);
+    }
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.bindVertexArray(null);
     set(gl,sky,view,light,false);gl.disable(gl.DEPTH_TEST);
+    if(sky===lab.sky)clouds.apply(state,maps.rock);
     gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
     report.calls++;
     paint(view,false);
     if(state.mode!=="bare"){
       grow(view,1,false);
       if(wipe<width){
-        gl.enable(gl.SCISSOR_TEST);
-        gl.scissor(wipe,0,width-wipe,height);
+        if(!clip){
+          gl.enable(gl.SCISSOR_TEST);
+          gl.scissor(wipe,0,width-wipe,height);
+        }
         grow(view,2,false);
         if(habitat)grow(view,4,false);
-        gl.disable(gl.SCISSOR_TEST);
+        if(!clip)gl.disable(gl.SCISSOR_TEST);
       }
     }
     if(evidence){
       marks??=overlay(gl);
       marks(view,stream.active[3],state,report);
     }
+    if(clip)gl.disable(gl.SCISSOR_TEST);
     gl.bindVertexArray(null);
     return report;
   }
-  const loads={woods:optional.load,fields:field,paving:stations.load,botany:botany.load};
+  function draw(state){
+    if(state.mode!=="split"||(state.ref!=="v9"&&!experiment(state)))return pass(state);
+    // Both halves share one selection of cells, camera and plant bins.
+    // Each side needs its own complete shadow map before screen clipping.
+    const cut=Math.round(canvas.width*state.split*.01);
+    const variant={...state,mode:"after"};
+    if(cut===0)return pass(variant);
+    const same=state.ref==="v9",left=same?variant:{...state,mode:"before"};
+    if(cut===canvas.width)return pass(left,null,same);
+    const old=pass(left,[0,cut],same);
+    const result=pass(variant,[cut,canvas.width-cut]);
+    for(const key of ["triangles","calls","uploads","maps"])result[key]+=old[key];
+    return result;
+  }
+  const loads={woods:optional.load,fields:field,paving:stations.load,botany:botany.load,verge:verge.load,clouds:clouds.load,
+    bamboo:()=>shrubLoad("bamboo"),broad:()=>shrubLoad("broad"),edge:()=>shrubLoad("edge")};
   async function loadStudy(key,state){
     const bytes=await loads[key](state.ridge);
     staticBytes+=bytes;

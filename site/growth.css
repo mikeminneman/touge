@@ -87,6 +87,15 @@ output{text-align:right;font-variant-numeric:tabular-nums}
 #evidence p{margin:4px auto}
 footer{border-top:1px solid var(--rule);padding:13px 0;font-size:13px}
 #release{font-weight:600}
+#light-study{border-block:1px solid var(--rule);margin:12px 0;background:#e8eee6}
+#light-study summary{cursor:pointer;padding:9px 12px;font-weight:700}
+#lab-summary{font-weight:400;font-size:13px;color:var(--muted);padding-left:12px}
+.lab-controls,.lab-controls label{display:flex;gap:8px;align-items:center}
+.lab-controls{flex-wrap:wrap;gap:10px 20px;padding:3px 12px}
+.lab-controls input[type=range]{width:94px}
+#windOut{font-variant-numeric:tabular-nums;min-width:4ch}
+#light-study p{font-size:13px;margin:7px 12px 11px;color:var(--muted)}
+.expanded #light-study{display:none}
 .expanded{max-width:none;padding:0;background:var(--dark)}
 .expanded header,.expanded .context,.expanded .track,.expanded footer,.expanded .strip,.expanded h1,.expanded #link,.expanded #decisions{display:none}
 .expanded #frame{width:min(100vw,calc((100svh - 119px) * 1.778));margin:auto}

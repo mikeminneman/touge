@@ -3,6 +3,7 @@
 import {visibleRoot} from "./growth-model.mjs";
 import {species} from "./growth-crown.mjs";
 import {visible} from "./art-pass-model.mjs";
+import {windPins} from "./sky-wind-pins.mjs";
 
 export function authoringMesh(model){
   const vertices=[];
@@ -108,8 +109,8 @@ export function selection(view,root,i,shadow=false,ranges=[],natural=false,radiu
   return 3*shape+(shadow&&tree?1:lod);
 }
 
-export function makeBins(ranges=[]){
-  const bins=Array.from({length:75},()=>({count:0,data:new Float32Array(16*64),version:0}));
+export function makeBins(ranges=[],holds=null,freezeWind=false){
+  const bins=Array.from({length:holds?81:75},()=>({count:0,data:new Float32Array(16*64),version:0}));
   let lastKey,total;
   function gather(view,tiles,shadow,natural=false,key){
     if(key!==undefined&&key===lastKey)return total;
@@ -119,15 +120,21 @@ export function makeBins(ranges=[]){
       if(tile.bounds&&!shadow&&view.clip&&!visible(tile.bounds.box,view.clip))continue;
       if(tile.bounds&&shadow&&tile.dist>170)continue;
       const data=tile.data;
+      const keep=holds?.get(tile.record.file);
+      const frozen=freezeWind?windPins.get(tile.record?.file):null;
       for(let i=0;i<data.length;i+=16){
-        const index=selection(view,data,i,shadow,ranges,natural,tile.bounds?.radii[i/16]);
+        let index=selection(view,data,i,shadow,ranges,natural,tile.bounds?.radii[i/16]);
         if(index<0)continue;
+        if(holds&&index>=36&&index<42&&!keep?.has(i/16))index+=39;
         const b=bins[index];
         if(b.count*16===b.data.length){
           const a=new Float32Array(b.data.length*2);
           a.set(b.data);b.data=a;
         }
         for(let j=0;j<16;j++)b.data[16*b.count+j]=data[i+j];
+        // Use the sign bit only in the GPU copy. The immutable tile stays
+        // unsigned for culling, the root ledger and the ground shade mask.
+        if(frozen?.has(i/16))b.data[16*b.count+11]*=-1;
         b.count++;n++;
       }
     }

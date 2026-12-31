@@ -397,9 +397,46 @@
     "4.224": "done",
     "4.225": "done",
     "4.226": "done",
-    "4.227": "done"
+    "4.227": "done",
+    "4.228": "done",
+    "4.229": "active",
+    "4.230": "active",
+    "4.231": "done",
+    "4.232": "done",
+    "4.233": "done",
+    "4.234": "active",
+    "4.235": "active",
+    "4.236": "active",
+    "4.237": "active",
+    "4.238": "active",
+    "4.239": "active",
+    "4.240": "active",
+    "4.241": "done",
+    "4.242": "active",
+    "4.243": "active",
+    "4.244": "done",
+    "4.245": "active",
+    "4.246": "todo"
   },
   "updates": [
+    {
+      "milestone": 4,
+      "date": "2026-12-31",
+      "title": "544 of 544 reviewed · 4.228–244",
+      "text": "Six section passes found 79 high priority views and another 141 worth checking. The notes distinguish real openings from suspected gaps. Staggered bamboo preserved the checked road targets at both resolutions. Try Summer clouds under three sun angles in Scenery lab. These are local preview settings."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-31",
+      "title": "Both shoulders · 4.235–242",
+      "text": "Compare 544 paired views with a slider. Select a section, then use Next flagged view to find problems. Both treatments show daylight through some distant hills. We traced this to the preview loading distance. New vegetation will stay clear of the visible wall defects near 1.35 km and the cable buried in the bank near 13.15 km."
+    },
+    {
+      "milestone": 4,
+      "date": "2026-12-31",
+      "title": "Scenery lab · 4.228–234",
+      "text": "Drag the divider at Minami to see two treatments of exactly the same plants. Five driver views matched the independent renders on both halves, including the wind paused at the same second. The low sun gives bamboo more depth but puts the S bends in deep shade. These are local lighting experiments. The road, placement records and installed game remain unchanged."
+    },
     {
       "milestone": 4,
       "date": "2026-12-31",
@@ -1368,6 +1405,32 @@
     }
   ],
   "demos": [
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "key": "sky-review",
+      "short": "Both shoulders",
+      "order": 0.468,
+      "title": "Both sides of the Skyline",
+      "label": "Compare the route",
+      "src": "sky-review.html",
+      "requires": "generated/projects/skyline/sky-review/index.json",
+      "tasks": ["4.235", "4.236", "4.237", "4.238", "4.239", "4.240", "4.241", "4.242"],
+      "caption": "One pair per shoulder every 50 m. The six reviewers flag exposed ground, protected views and geometry issues separately. The initial sweep stays available as a record of what we found."
+    },
+    {
+      "milestone": 4,
+      "type": "iframe",
+      "key": "scenery-lab",
+      "short": "Scenery lab",
+      "order": 0.469,
+      "title": "How does the light change the bend?",
+      "label": "Compare the lighting",
+      "src": "growth.html?m=11222&yaw=-39&pitch=-10&mode=split&ref=v9&woods=1&fields=1&paving=1&leaf=1&sun=low&wind=0.7&phase=4",
+      "requires": "generated/projects/skyline/growth/index.json",
+      "tasks": ["4.228", "4.229", "4.230", "4.231", "4.232", "4.233", "4.234"],
+      "caption": "V9 on the left and trial lighting on the right. The wind is paused. Try Play wind, then choose the same moment again with Copy view. For the cost of one scene, select Candidate before measuring."
+    },
     {
       "milestone": 4,
       "type": "iframe",

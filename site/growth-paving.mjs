@@ -56,7 +56,7 @@ export function checkLines(doc,bytes){
   return lines;
 }
 
-export function stationsMap(gl,meta,program){
+export function stationsMap(gl,meta,...programs){
   const t=gl.TEXTURE_2D;
   function upload(unit,w,h,bytes){
     gl.activeTexture(gl.TEXTURE0+unit);
@@ -83,16 +83,18 @@ export function stationsMap(gl,meta,program){
       return data;
     }));
     const lines=checkLines(doc,maps[1]);
-    gl.useProgram(program);
-    if(lines){
-      gl.uniform4fv(gl.getUniformLocation(program,"paint0"),lines[0]);
-      gl.uniform4fv(gl.getUniformLocation(program,"paint1"),lines[1]);
-      gl.uniform1f(gl.getUniformLocation(program,"paintWidth"),doc.halfWidth);
+    for(const program of programs){
+      gl.useProgram(program);
+      if(lines){
+        gl.uniform4fv(gl.getUniformLocation(program,"paint0"),lines[0]);
+        gl.uniform4fv(gl.getUniformLocation(program,"paint1"),lines[1]);
+        gl.uniform1f(gl.getUniformLocation(program,"paintWidth"),doc.halfWidth);
+      }
+      for(let i=0;i<2;i++)gl.uniform4fv(gl.getUniformLocation(program,"plazaBox"+i),boxes[i]);
     }
     for(let i=0;i<2;i++){
       gl.deleteTexture(handles[i]);
       handles[i]=upload(8+i,...doc.areas[i].size,maps[i]);
-      gl.uniform4fv(gl.getUniformLocation(program,"plazaBox"+i),boxes[i]);
     }
     loaded=true;
     return doc.areas.reduce((a,row)=>a+row.packet.bytes,0);

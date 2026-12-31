@@ -68,6 +68,19 @@ export function viewState(query,hasStudy,hasHabitat=false){
     ridge:q.get("ridge")!=="0",
     paving:hasStudy&&q.get("paving")==="1",
     botany:hasStudy&&q.get("botany")==="1",
+    ref:hasStudy&&q.get("ref")==="v9"?"v9":"base",
+    leaf:hasStudy&&q.get("leaf")==="1",
+    distance:hasStudy&&q.get("distance")==="1",
+    water:hasStudy&&q.get("water")==="1",
+    blades:hasStudy&&q.get("blades")==="1",
+    verge:hasStudy&&q.get("verge")==="1",
+    clouds:hasStudy&&q.get("clouds")==="1",
+    bamboo:hasStudy&&q.get("bamboo")==="1"&&q.get("broad")!=="1"&&q.get("edge")!=="1",
+    broad:hasStudy&&q.get("broad")==="1"&&q.get("edge")!=="1",
+    edge:hasStudy&&q.get("edge")==="1",
+    sun:hasStudy&&["overhead","low"].includes(q.get("sun"))?q.get("sun"):"",
+    wind:hasStudy?num("wind",0,0,1):0,phase:num("phase",0,0,64),
+    animate:hasStudy&&!q.has("phase")&&num("wind",0,0,1)>0,
     habitat:hasHabitat&&q.get("habitat")==="thickets"&&!["before","bare"].includes(wanted),
     shadows:q.get("shade")!=="0",resolution:num("width",1440,720,2560)};
 }
@@ -83,6 +96,19 @@ export function viewURL(state){
   if(state.fields)q.set("fields","1");
   if(state.paving)q.set("paving","1");
   if(state.botany)q.set("botany","1");
+  if(state.ref==="v9")q.set("ref","v9");
+  if(state.leaf)q.set("leaf","1");
+  if(state.distance)q.set("distance","1");
+  if(state.water)q.set("water","1");
+  if(state.blades)q.set("blades","1");
+  if(state.verge)q.set("verge","1");
+  if(state.clouds)q.set("clouds","1");
+  if(state.bamboo)q.set("bamboo","1");
+  if(state.broad)q.set("broad","1");
+  if(state.edge)q.set("edge","1");
+  if(state.sun)q.set("sun",state.sun);
+  if(state.wind)q.set("wind",state.wind);
+  if(!state.animate&&(state.wind||state.phase))q.set("phase",+state.phase.toFixed(3));
   if(showHabitat(state))q.set("habitat","thickets");
   if(state.filter){
     q.set("decisions",state.filter);

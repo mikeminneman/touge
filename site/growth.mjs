@@ -60,7 +60,7 @@ async function start(){
  const stable=new Promise(ok=>{resolve=ok;});
  function invalidate(){if(!ended&&app&&!requested)requested=requestAnimationFrame(frame);}
  app=await engine(canvas,meta,invalidate,fail,t=>$("wait").textContent=t);
- for(const key of ["woods","fields","paving","botany"]){
+ for(const key of ["woods","fields","paving","botany","verge","clouds"]){
    const control=$(key),label=$(key+"-detail"),caption=label.textContent;
    const allowed=key==="woods"||(key==="botany"?!!meta.hedges:!!meta.ticket);
    async function toggle(enabled){
@@ -88,6 +88,31 @@ async function start(){
      await toggle(control.checked);modeUI();invalidate();sync();
    };
  }
+ const hedgeKeys=["bamboo","broad","edge"];
+ async function changeHedge(key){
+   const select=$("hedge"),caption=$("hedge-detail");
+   select.disabled=true;
+   try{
+     if(key)await app.loadStudy(key,state);
+     for(const name of hedgeKeys)state[name]=name===key;
+     caption.hidden=!key;
+     caption.textContent=(key==="edge"?"829":"2,692")+" shrubs keep the original shape to protect road views. Counts include the optional thicket study.";
+   }catch(e){
+     caption.hidden=false;caption.textContent=e.message;
+   }finally{
+     select.value=hedgeKeys.find(k=>state[k])||"";
+     select.disabled=false;
+   }
+ }
+ const selected=hedgeKeys.find(k=>state[k]);
+ for(const name of hedgeKeys)state[name]=false;
+ await changeHedge(selected);
+ $("hedge").onchange=async e=>{
+   if(bench){e.target.value=hedgeKeys.find(k=>state[k])||"";return;}
+   await changeHedge(e.target.value);
+   if(!["split","after"].includes(state.mode))state.mode="after";
+   modeUI();sync();invalidate();
+ };
  const gl=app.gl;
  let screening=null;
  function setDecision(name,index=0){
@@ -146,7 +171,45 @@ async function start(){
    if(w>0&&h>0&&(canvas.width!==w||canvas.height!==h)){canvas.width=w;canvas.height=h;invalidate();}
  }
  new ResizeObserver(size).observe(canvas);size();
+ const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+ if(reduced.matches)state.animate=false;
+ let breezeTime=0;
+ const comparing=()=>state.ref==="v9"&&state.mode==="split";
+ const moving=()=>state.animate&&state.wind>0&&["after","split"].includes(state.mode);
+ function labUI(){
+   const effects=[state.sun&& (state.sun==="low"?"Low sun":"High sun"),state.clouds&&"Clouds",state.leaf&&"Leaf light",
+     state.distance&&"Layered hills",state.water&&"Lake",state.verge&&"Verge",state.bamboo&&"Hedges",state.broad&&"Broad hedge",
+     state.edge&&"Staggered hedge",state.blades&&"Fine grass",state.wind&&"Wind "+Math.round(100*state.wind)+"%"].filter(Boolean);
+   $("light-study").hidden=!meta.proposal;
+   $("lab-summary").textContent=effects.join(" · ")||"Compare the same planting in different light";
+   for(const k of ["sun","ref","wind"])$(k).value=state[k];
+   for(const k of ["leaf","distance","water","blades"])$(k).checked=state[k];
+   $("windOut").value=Math.round(state.wind*100)+"%";
+   $("animate").disabled=!state.wind;
+   $("animate").textContent=state.animate?"Pause wind":"Play wind";
+   return effects.length>0;
+ }
+ if(labUI()||comparing())$("light-study").open=true;
+ for(const k of ["ref","sun","leaf","distance","water","blades","wind","animate"]){
+   const change=()=>{
+     if(bench){labUI();return;}
+     if(k==="animate")state.animate=!state.animate;
+     else if(k==="wind"){
+       const speed=Number($("wind").value);
+       if(!speed)state.animate=false;
+       else if(!state.wind&&!reduced.matches)state.animate=true;
+       state.wind=speed;
+     }else if($(k).type==="checkbox")state[k]=$(k).checked;
+     else state[k]=$(k).value;
+     if(k==="ref")state.mode="split";
+     if(!["split","after"].includes(state.mode))state.mode="after";
+     if(k==="distance"&&state.distance)state.air=$("air").checked=true;
+     breezeTime=0;modeUI();invalidate();sync();
+   };
+   $(k)[k==="wind"?"oninput":k==="animate"?"onclick":"onchange"]=change;
+ }
  function modeUI(){
+   const lab=labUI()&&["after","split"].includes(state.mode);
    const active=[];
    if(state.woods)active.push("Woodland light");
    if(state.fields&&["split","after"].includes(state.mode))active.push("Candidate field");
@@ -163,7 +226,9 @@ async function start(){
      b.disabled=!meta.proposal&&["after","split"].includes(b.dataset.mode);
      b.setAttribute("aria-pressed",b.dataset.mode===state.mode);
    }
-   $("first").textContent=modeLabels[state.mode];$("first").dataset.kind=state.mode;
+   $("first").textContent=comparing()?"V9 · same roots":lab&&state.mode==="after"?"Scenery lab":modeLabels[state.mode];
+   $("second").textContent=lab?"Scenery lab":"Candidate";
+   $("first").dataset.kind=state.mode;
    for(const id of ["second","divider","split-row"])$(id).hidden=state.mode!=="split";
    document.documentElement.style.setProperty("--split",state.split+"%");
    $("split").value=state.split;
@@ -244,6 +309,10 @@ async function start(){
  function frame(now){
    requested=0;
    try{
+     if(moving()&&!document.hidden){
+        if(breezeTime&&!report?.blocked)state.phase=(state.phase+Math.min(.08,(now-breezeTime)*.001))%64;
+        breezeTime=now;
+     }else breezeTime=0;
      if(playing&&!document.hidden){
         if(last&&!report?.blocked)travel(state.m+Math.min(.08,(now-last)/1000)*state.speed/3.6);
         last=now;if(state.m>=length)play(false);
@@ -258,11 +327,12 @@ async function start(){
         check(gl.getError()===gl.NO_ERROR,"A display layer failed to render.");
         settled=true;$("wait").hidden=true;resolve();
      }else if(!settled)$("wait").textContent="Preparing the view · "+report.pending+" packets";
-     if(now-update>120||(!playing&&!bench)||!settled){updateInfo();update=now;}
+     if(now-update>120||(!playing&&!bench&&!moving())||!settled){updateInfo();update=now;}
      if(bench)record(now);
-     if(playing||bench)invalidate();
+     if(playing||bench||moving()&&!document.hidden)invalidate();
    }catch(err){fail(err);}
  }
+ document.addEventListener("visibilitychange",()=>{breezeTime=0;if(!document.hidden&&moving())invalidate();});
  for(const [i,[name,m]] of stations.entries())$("station").add(new Option(name+" · "+number(Math.round(m))+" m",i));
  $("station").add(new Option("Jump to…",""),0);
  for(const b of $("modes").children)b.onclick=()=>{

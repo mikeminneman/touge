@@ -1,0 +1,144 @@
+import {prepare, bandRow} from "./growth-atlas.mjs";
+
+const root="generated/projects/skyline/", path=root+"sky-review/";
+const sectors=[0,2200,4500,6800,9050,11300,13600];
+const kinds={growing:"Growing",thin:"Thin cover",bare:"Exposed ground",open:"Open area",uncertain:"Uncertain"};
+const $=id=>document.getElementById(id);
+const distance=m=>(m/1000).toFixed(3);
+const letter=m=>"ABCDEF"[sectors.findIndex(x=>x>m)-1];
+const end=(m)=>Math.min(13596.883,m+50);
+
+export function check(doc){
+  if(doc.schema!==1||doc.rows?.length!==544||doc.control!=="fb16ee2a6eb64389104ea90506624cf9659ac975854082bb333393a409a9ed03"||
+      !/^[0-9a-f]{64}$/.test(doc.sweep)) throw Error("Unexpected scene");
+  doc.rows.forEach(({side,m,section,images,review:r},i)=>{
+    if(side!=="LR"[i%2]||m!==50*Math.floor(i/2)||section!==letter(m)||images.length!==2||
+       !/^v9\/[a-f0-9]{64}\.jpg$/.test(images[0])||!/^lab\/[a-f0-9]{64}\.jpg$/.test(images[1]))
+      throw Error("Unexpected pair");
+    if(r!==null&&(!Object.hasOwn(kinds,r.kind)||![0,1,2,3].includes(r.priority)||
+       ![r.action,r.note].every(x=>typeof x==="string"&&x.trim().length)))throw Error("Invalid observation");
+  });
+  return doc.rows;
+}
+export function address(hash){
+  const match=/^#(\d{1,5})-([LR])$/.exec(hash);
+  return match&&Number(match[1])<=13550&&Number(match[1])%50===0?
+    Number(match[1])/25+Number(match[2]==="R"):185;
+}
+export function nextIssue(rows,cursor){
+  for(let n=1;n<rows.length;n++){
+    const i=(cursor+n)%rows.length;
+    if(rows[i].review?.priority>=2)return i;
+  }
+  return null;
+}
+function strip(rows,current){
+  const c=$("strip"),ctx=c.getContext("2d");
+  ctx.clearRect(0,0,c.width,c.height);
+  rows.forEach(({review:r},i)=>{
+    const x=Math.floor(i/2)*6,y=i%2*35;
+    ctx.fillStyle=r?["#488569","#488569","#e2a84b","#cb512c"][r.priority]:"#d2d9d2";
+    ctx.fillRect(x,y,6,33);
+  });
+  for(const x of sectors.slice(1,-1)){ctx.fillStyle="#fffefa";ctx.fillRect(x/50*6-1,0,2,68)}
+  const x=Math.floor(current/2)*6+3,y=current%2*35;
+  ctx.fillStyle="#0c211b";ctx.fillRect(x-6,y,12,33);
+  ctx.fillStyle="#fffefa";ctx.fillRect(x-2,y+4,4,25);
+}
+function bars(atlas,index){
+  const container=$("bands");container.replaceChildren();
+  for(let b=0;b<5;b++){
+    const r=atlas.table.get(Math.floor(index/2)*10+bandRow(index%2,b));
+    const fraction=r[4]?100*r[6]/r[4]:null;
+    const box=document.createElement("div");box.className="band";
+    box.append(atlas.offsets[b]+"–"+atlas.offsets[b+1]+" m");
+    const track=document.createElement("span"),fill=document.createElement("i"),value=document.createElement("b");
+    fill.style.width=(fraction??0)+"%";track.append(fill);
+    value.textContent=fraction===null?"—":+fraction.toFixed(1)+"%";
+    box.title=r[6]+" of "+r[4]+" visible points";
+    box.append(track,value);container.append(box);
+  }
+}
+function reveal(cut){
+  $("split").value=cut;
+  $("pair").style.setProperty("--cut",cut+"%");
+  $("wipe").hidden=cut===0||cut===100;
+  $("stamp-left").style.visibility=cut<12?"hidden":"visible";
+  $("stamp-right").style.visibility=cut>85?"hidden":"visible";
+  $("flip").textContent=cut===0?"Show V9":cut===100?"Split view":"Show trial";
+}
+function render(rows,atlas){
+  let current=-1,token=0;
+  const checked=rows.filter(r=>r.review).length;
+  $("counts").textContent=checked+" of 544 reviewed · "+rows.filter(r=>r.review?.priority>=2).length+" flagged";
+  $("complete").value=checked;
+  $("content").hidden=false;
+  for(const [i,start] of sectors.slice(0,-1).entries()){
+    const button=document.createElement("button"),text=document.createElement("span");
+    button.textContent="ABCDEF"[i];
+    text.textContent=" · "+start/1000+" km";button.append(text);
+    button.style.width=(sectors[i+1]-start)/136+"%";
+    button.onclick=()=>go(start/25+current%2);
+    $("sectors").append(button);
+  }
+  async function go(index){
+    if(index<0||index>=rows.length||index===current)return;
+    current=index;
+    const ticket=++token;
+    const {m,side,images,section,review:r}=rows[index];
+    const right=side==="R";
+    history.replaceState(null,"","#"+m+"-"+side);
+    $("km").textContent=distance(m)+" km";
+    $("left").setAttribute("aria-pressed",!right);$("right").setAttribute("aria-pressed",right);
+    for(const [i,b] of [...$("sectors").children].entries())b.setAttribute("aria-pressed",section==="ABCDEF"[i]);
+    $("back").disabled=index<2;$("next").disabled=index>=542;
+    $("sector").textContent="Section "+section+" · "+(right?"Right":"Left")+" shoulder";
+    $("section").textContent=distance(m)+"–"+distance(end(m))+" km";
+    $("kind").textContent=r?kinds[r.kind]+[""," · Reviewed"," · Check"," · Priority"][r.priority]:"Awaiting review";
+    $("note").textContent=r?.note||"Both frames are ready. The section review is still in progress.";
+    $("action").textContent=r?.action||"";
+    $("drive").href="growth.html?ref=v9&mode=split&woods=1&fields=1&paving=1&broad=1&leaf=1&sun=overhead&water=1&distance=1&m="+m+"&yaw="+(right?31:-31)+"&pitch=-7&fov=94";
+    $("audit").href="growth-atlas.html#"+m/50+"-"+index%2+"-0-0-1";
+    const issue=nextIssue(rows,index);
+    $("flag").hidden=issue===null;$("flag").onclick=()=>go(issue);
+    strip(rows,index);bars(atlas,index);
+    $("busy").hidden=false;$("busy").textContent="Loading the matching pair…";
+    try{
+      const pair=await Promise.all(images.map(async name=>{
+        const img=new Image();img.src=path+name;await img.decode();
+        if(img.naturalWidth!==982||img.naturalHeight!==552)throw Error("Unmatched size");
+        return img;
+      }));
+      if(ticket!==token)return;
+      pair.forEach((img,i)=>{const old=$(i?"trial":"base");img.id=old.id;img.alt=old.alt;img.draggable=false;old.replaceWith(img)});
+      $("busy").hidden=true;
+      for(const name of rows[index+2]?.images||[])new Image().src=path+name;
+    }catch{if(ticket===token)$("busy").textContent="Pair unavailable. Rebuild the local sweep."}
+  }
+  $("split").oninput=()=>reveal(+$("split").value);
+  $("flip").onclick=()=>reveal(({0:100,100:50})[$("split").value]??0);
+  $("back").onclick=()=>go(current-2);$("next").onclick=()=>go(current+2);
+  $("left").onclick=()=>go(current&~1);$("right").onclick=()=>go(current|1);
+  function pick(e){
+    const {left,top,width,height}=$("strip").getBoundingClientRect();
+    const station=Math.min(271,Math.max(0,Math.floor(272*(e.clientX-left)/width)));
+    go(station*2+Number(e.clientY-top>height/2));
+  }
+  $("strip").onpointerdown=e=>{$("strip").setPointerCapture(e.pointerId);pick(e)};
+  $("strip").onpointermove=e=>{if($("strip").hasPointerCapture(e.pointerId))pick(e)};
+  window.addEventListener("keydown",e=>{
+    if(e.altKey||e.metaKey||e.ctrlKey||e.target===$("split"))return;
+    const button=({ArrowLeft:"back",ArrowRight:"next",ArrowUp:"left",ArrowDown:"right"})[e.key];
+    if(button){e.preventDefault();$(button).click()}
+  });
+  window.addEventListener("hashchange",()=>go(address(location.hash)));
+  go(address(location.hash));
+}
+async function get(url){
+  const res=await fetch(url,{cache:"no-store"});if(!res.ok)throw Error("Missing private review");return res.json();
+}
+if(typeof document!=="undefined")Promise.all([get(path+"index.json").then(check),get(root+"growth/atlas.json").then(prepare)])
+  .then(([rows,atlas])=>render(rows,atlas)).catch(error=>{
+    $("counts").textContent="Matching local data is required. Run python -m scripts.sky_review.";
+    console.error(error);
+  });

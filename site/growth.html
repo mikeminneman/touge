@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="growth.css">
 </head><body>
 <header><a class="brand" href="index.html#m/4">TOUGE</a><span>HAKONE <b>／</b> ASHINOKO</span>
-<nav><a href="growth-atlas.html">Coverage</a><a href="art-pass.html">Terrain</a><a href="grass.html#studio">Plant studio</a><a href="index.html#m/4">Workboard</a></nav></header>
+<nav><a href="sky-review.html">Both shoulders</a><a href="growth-atlas.html">Coverage</a><a href="art-pass.html">Terrain</a><a href="grass.html#studio">Plant studio</a><a href="index.html#m/4">Workboard</a></nav></header>
 <main>
 <section class="bar">
 <h1>Skyline vegetation</h1>
@@ -38,6 +38,26 @@
 <button id="reset">Driver</button>
 <label id="split-row" hidden>Split <input id="split" aria-label="Comparison divider" type="range" min="0" max="100" value="50"></label>
 </section>
+<details id="light-study">
+<summary>Scenery lab <span id="lab-summary">Compare the same planting in different light</span></summary>
+<div class="lab-controls">
+<label>Compare with <select id="ref"><option value="base">Detailed 4.201</option><option value="v9">V9 · same plants</option></select></label>
+<label>Sun <select id="sun"><option value="">Original</option><option value="overhead">High</option><option value="low">Low</option></select></label>
+<label><input type="checkbox" id="leaf">Through-leaf light</label>
+<label><input type="checkbox" id="distance">Layered hills</label>
+<label><input type="checkbox" id="water">Lake ripples</label>
+<label><input type="checkbox" id="clouds">Summer clouds</label>
+<label><input type="checkbox" id="blades">Fine grass</label>
+<label><input type="checkbox" id="verge">Verge texture</label>
+<label>Hedges <select id="hedge"><option value="">Original</option><option value="bamboo">Irregular</option><option value="broad">Broad</option><option value="edge">Staggered</option></select></label>
+<label>Wind <input id="wind" type="range" min="0" max="1" step=".05"><output id="windOut"></output></label>
+<button id="animate" disabled>Play wind</button>
+</div>
+<p id="verge-detail" hidden>Nagao start and Hakone service bank only. The possible drainage hollow at 21 m and its approach are still under review and are excluded.</p>
+<p id="hedge-detail" hidden></p>
+<p id="clouds-detail" hidden>A fixed cloud field lit from the selected sun angle. This experiment changes the sky only.</p>
+<p id="lab-help">In Split, V9 uses the same placements on both sides. The right side shows the selected experiments. Pause the wind to save a single moment with Copy view. Use Candidate for single-view performance.</p>
+</details>
 <section id="decisions" hidden>
 <div class="fields"><b>First pass</b><select id="filter" aria-label="Decision filter"><option value="all">All decisions</option></select>
 <select id="constraint" aria-label="Clearance constraint" hidden></select>

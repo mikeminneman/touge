@@ -4,6 +4,11 @@ import {receiver} from "./fuji-shadow.js";
 import {noise} from "./art-pass-shaders.mjs";
 import {fieldShader} from "./growth-surface.mjs";
 import {plazaShader} from "./growth-paving.mjs";
+import {leafVertex,leafFragment} from "./sky-leaf.mjs";
+import {windGLSL} from "./sky-wind.mjs";
+import {distanceShader} from "./sky-distance.mjs";
+import {vergeShader} from "./sky-verge.mjs";
+import {waterShader} from "./sky-water.mjs";
 
 const camera=`
 uniform vec3 eye,forward,right,up;
@@ -59,7 +64,8 @@ vec3 atmosphere(vec3 rgb,float d){
  return mix(rgb,air,min(.85,fog));
 }
 `;
-export const groundFragment=`#version 300 es
+function groundFragmentSource(trial){
+ return `#version 300 es
 precision highp float;
 precision highp int;
 uniform bool depthOnly;
@@ -67,7 +73,10 @@ uniform vec3 eye;
 uniform sampler2D tile,forest,straw,soil,rock;
 uniform sampler2D maskAshi,contactOld,contactNew;
 uniform bool woodland,nearRidge;
-in vec3 xyz,n;
+${trial?`uniform bool distanceStudy;
+uniform bool waterStudy;
+uniform vec3 foliageSun;
+`:""}in vec3 xyz,n;
 in vec2 uv;
 in vec4 shares;
 flat in int slot;
@@ -75,8 +84,11 @@ out vec4 pixel;
 ${receiver}
 ${haze}
 ${noise}
-${fieldShader}
-${plazaShader}
+${trial?`${distanceShader}
+${waterShader}
+`:""}${fieldShader}
+${trial?`${vergeShader}
+`:""}${plazaShader}
 vec3 rockTone(vec3 normal){
  vec3 w=pow(abs(normal),vec3(3.5));
  w/=max(.01,dot(w,vec3(1.)));
@@ -90,7 +102,8 @@ void main(){
  float shade=visibility(xyz+norm*.058,xyz-eye);
  float brightness=.61+.42*max(0.,direct);
  float stand=0.;
- mat2 pixelStep=mat2(dFdx(xyz.xy),dFdy(xyz.xy));
+${trial?` vec3 distanceSource=vec3(0.);
+`:""} mat2 pixelStep=mat2(dFdx(xyz.xy),dFdy(xyz.xy));
  vec3 rgb;
  if(slot==1||slot==5||slot==12||slot==13||slot==14){
    vec2 p=xyz.xy+xyz.z*vec2(.12,.11);
@@ -111,7 +124,9 @@ void main(){
      float cover=1.-smoothstep(.08,.60,max(shares.r,shares.a));
      rgb=floorTint(rgb,xyz.xy,dist,cover);
    }
-   if(woodland&&(slot==1||slot==12)&&dist<65.){
+${trial?`   if(vergeStudy&&(slot==1||slot==12)&&dist<36.&&gl_FragCoord.x>=divider)
+     rgb=vergeDetail(rgb,xyz.xy,pixelStep,dist);
+`:""}   if(woodland&&(slot==1||slot==12)&&dist<65.){
      vec2 q=.5+(xyz.xy-lightOrigin.xy)/144.;
      float contact=gl_FragCoord.x<divider?texture(contactOld,q).r:texture(contactNew,q).r;
      rgb*=1.-contact*(1.-smoothstep(45.,65.,dist));
@@ -135,7 +150,8 @@ void main(){
    rgb=vec3(.31,.314,.302);
  }else{
    rgb=texture(tile,uv).rgb;
-   if(slot==38||slot==15){
+${trial?`   distanceSource=rgb;
+`:""}   if(slot==38||slot==15){
      // Independent Minami support. The original east shore uses RG below.
      if(woodland&&nearRidge&&slot==38&&uv.x<.5&&gl_FragCoord.x>=divider&&dist>100.&&dist<950.){
        vec2 p=xyz.xy+xyz.z*vec2(.12,-.13);
@@ -183,9 +199,16 @@ void main(){
  }
  rgb*=brightness*mix(vec3(.58,.67,.78),vec3(1.),shade);
  pixel=vec4(atmosphere(rgb,dist)+stand*vec3(.938,1.,.845),1.);
-}`;
+${trial?` if(distanceStudy&&slot==38&&gl_FragCoord.x>=divider&&dist>230.)
+   pixel.rgb=skyDistance(pixel.rgb,distanceSource,xyz,norm,dist,uv,foliageSun);
+ if(waterStudy&&slot==21&&gl_FragCoord.x>=divider)
+   pixel.rgb=skyWater(pixel.rgb,xyz,dist,foliageSun);
+`:""}}`;
+}
+export const groundFragment=groundFragmentSource(true);
 
-export const plantVertex=`#version 300 es
+function plantVertexSource(trial){
+ return `#version 300 es
 precision highp float;
 layout(location=0) in vec3 point;
 layout(location=1) in vec2 tile;
@@ -196,19 +219,23 @@ layout(location=5) in vec4 sz;
 layout(location=6) in vec4 type;
 ${camera}
 uniform bool sward,natural,woodland;
-uniform vec2 fades[64];
+${trial?`uniform bool fineBlades;
+`:""}uniform vec2 fades[64];
 out vec2 uv;
 out vec3 xyz;
 out float tone;
 flat out float alpha;
 flat out vec3 colour;
-void main(){
+${trial?`${leafVertex}
+${windGLSL}
+`:""}void main(){
  float seed=root.w;
  float d=length(root.xyz-eye);
  int model=int(type.y+.5);
  bool tree=type.z>1.5;
- float r=sz.w;
- float h=type.x;
+${trial?` float r=abs(sz.w);
+`:` float r=sz.w;
+`} float h=type.x;
  uv=tile;
  if(sward){
    vec3 p=point*sz.xyz;
@@ -243,15 +270,28 @@ void main(){
      colour*=mix(vec3(.77,.86,.94),vec3(1.09,1.02,.93),clump);
    }
  }
- vec2 range=tree?vec2(500.,700.):model>=26?vec2(70.,105.):model>=24?vec2(140.,205.):type.z>.5?vec2(160.,240.):sward?vec2(100.,150.):vec2(110.,155.);
+${trial?` growthProfile(xyz-root.xyz,r,h,tree,seed);
+ if(fineBlades){
+   float tip=1.-tile.y/.49;
+   colour*=mix(vec3(.65,.78,.87),vec3(1.12,1.02,.89),tile.x);
+   tone*=mix(.61,1.31,tip)*weight;
+ }
+ if(sz.w>0.)xyz=skyWind(xyz,root,point,tile,sz,type);
+`:""} vec2 range=tree?vec2(500.,700.):model>=26?vec2(70.,105.):model>=24?vec2(140.,205.):type.z>.5?vec2(160.,240.):sward?vec2(100.,150.):vec2(110.,155.);
  if(type.w>=0.)range=fades[int(type.w+.5)];
  alpha=1.-smoothstep(range.x,range.y,d);
- gl_Position=project(xyz);
+${trial?` if(fineBlades)alpha*=1.-smoothstep(6.,12.,d);
+`:""} gl_Position=project(xyz);
 }`;
-export const plantFragment=`#version 300 es
+}
+export const plantVertex=plantVertexSource(true);
+
+function plantFragmentSource(trial){
+ return `#version 300 es
 precision highp float;
 uniform bool depthOnly,sward,aa,natural;
-uniform sampler2D leaves,blades,detail,spec;
+${trial?`uniform bool fineBlades;
+`:""}uniform sampler2D leaves,blades,detail,spec;
 uniform vec3 eye;
 in vec2 uv;
 in vec3 xyz;
@@ -261,10 +301,12 @@ flat in vec3 colour;
 out vec4 pixel;
 ${receiver}
 ${haze}
-void main(){
+${trial?`${leafFragment}
+`:""}void main(){
  vec3 v=xyz-eye;
- vec4 leaf=uv.y<0.?vec4(.254,.206,.153,1.):sward?texture(blades,uv):texture(leaves,uv);
- if(depthOnly){
+${trial?` vec4 leaf=fineBlades?vec4(.357,.409,.158,1.):uv.y<0.?vec4(.254,.206,.153,1.):sward?texture(blades,uv):texture(leaves,uv);
+`:` vec4 leaf=uv.y<0.?vec4(.254,.206,.153,1.):sward?texture(blades,uv):texture(leaves,uv);
+`} if(depthOnly){
    if(leaf.a<(sward?.1:natural?.29:.46))discard;
    pixel=vec4(1.);return;
  }
@@ -273,12 +315,25 @@ void main(){
  if(cover<.01||(!aa&&cover<.5))discard;
  float light=visibility(xyz+lightAxis*.095,v);
  vec3 rgb=leaf.rgb;
- if(sward){
-   vec4 fold=texture(detail,uv);
-   float specular=texture(spec,uv).r*(1.-fold.a);
+${trial?` float wrinkle=0.;
+ if(sward&&!fineBlades){
+`:` if(sward){
+`}   vec4 fold=texture(detail,uv);
+${trial?`   wrinkle=dot(fold.xy*2.-1.,vec2(.69,.71));
+`:""}   float specular=texture(spec,uv).r*(1.-fold.a);
    rgb=rgb*(1.+dot(fold.xy*2.-1.,vec2(-.11,.13)))+vec3(.12,.105,.09)*specular;
  }else if(uv.y>=0.)rgb/=max(.03,leaf.a);
  vec3 shade=natural&&uv.y>=.75?vec3(.77,.81,.84):vec3(.57,.68,.76);
- rgb*=colour*tone*mix(shade,vec3(1.),light);
+${trial?` if(scatterLeaves&&gl_FragCoord.x>=divider&&uv.y>=0.&&(!natural||uv.y<.75)){
+   rgb=transmitted(rgb*colour*tone,normalize(v),light,wrinkle);
+ }else
+`:""} rgb*=colour*tone*mix(shade,vec3(1.),light);
  pixel=vec4(atmosphere(rgb,length(v)),aa?cover:1.);
 }`;
+}
+export const plantFragment=plantFragmentSource(true);
+
+// Keep the archived V9 program text identical even when an experiment
+// would otherwise shift vertex interpolation by a fraction of a pixel.
+export const control={groundVertex,groundFragment:groundFragmentSource(false),
+  plantVertex:plantVertexSource(false),plantFragment:plantFragmentSource(false)};

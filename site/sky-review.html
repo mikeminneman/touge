@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Touge · Review both shoulders</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="sky-review.css">
+<script type="module" src="sky-review.mjs"></script>
+</head>
+<body>
+<header><a href="index.html#m/4" class="brand">TOUGE <b lang="ja">峠</b></a>
+<div>HAKONE <i>/</i> ASHINOKO</div>
+<nav><a href="growth-atlas.html">Coverage</a><a href="growth.html">Scenery lab</a><a href="index.html#m/4">Workboard</a></nav></header>
+<main>
+<div class="title">
+<div><div class="kicker">13.60 km · 272 intervals · 544 paired views</div><h1>Both sides of the Skyline</h1></div>
+<div class="status"><span id="counts">Loading the review…</span><progress id="complete" max="544" value="0"></progress></div>
+</div>
+<div id="content" hidden>
+<section class="route" aria-label="Review position">
+<div id="sectors" aria-label="Route sections"></div>
+<canvas id="strip" width="1632" height="68" tabindex="0" aria-label="Both shoulders from start to finish. Left side in the upper row. Use the arrow keys to navigate."></canvas>
+<div class="tracknote"><span>Nagao · 0 km</span><div><span class="key">Awaiting review</span><span class="key ok">Reviewed</span><span class="key held">Check</span><span class="key urgent">Priority</span></div><span>13.60 · Finish</span></div>
+</section>
+<div class="desk">
+<div class="primary">
+<div class="tools"><button id="back" aria-label="Previous 50 metres">←</button><b id="km"></b><button id="next" aria-label="Next 50 metres">→</button>
+<div class="sides"><button id="left">Left</button><button id="right">Right</button></div>
+<button id="flip">Show trial</button></div>
+<figure id="pair">
+<img id="base" alt="V9 roadside treatment" draggable="false">
+<img id="trial" alt="Same location with high sun, leaf lighting and broader hedges" draggable="false">
+<div class="marks"><span id="stamp-left">V9</span><span id="stamp-right">Trial</span></div>
+<div id="wipe"></div>
+<input id="split" type="range" min="0" max="100" step=".1" value="50" aria-label="Reveal more of the original scene">
+<div id="busy">Loading the matching pair…</div>
+</figure>
+<div class="legend">Drag to compare the same plants under high sun with broader hedges, light through leaves and revised water and hills. Use ← → to move 50 m and ↑ ↓ to switch sides.</div>
+</div>
+<aside>
+<div class="kicker" id="sector"></div><h2 id="section"></h2>
+<div class="info" aria-live="polite"><strong id="kind"></strong><p id="note"></p><p id="action"></p></div>
+<div class="numbers"><div class="kicker">Main proposal · gaps by distance</div><div id="bands"></div>
+<small>Share of visible sample points with no low plant in reach. Leaves can leave smaller gaps inside a plant’s footprint.</small></div>
+<div class="open"><a id="drive">Explore this view in 3D ↗</a><a id="audit">Check the ground samples →</a></div>
+<button id="flag" hidden>Next flagged view →</button>
+</aside>
+</div>
+<details><summary>What this review covers</summary>
+<p>One camera looks along each shoulder every 50 timed metres. The final section is just under 47 m long. This is a screening pass. Tight bends and hidden surfaces need closer inspection. Each frame uses the main planting, a 1.4 m eye height, a 94° field of view and the same driver seat. It excludes the optional thickets. Sky gaps or missing vegetation remain visible in the original pairs, even after later work.</p>
+<p>Review notes reflect visual judgment and local survey evidence. A higher priority means a closer look is warranted. The pictures are private WebGL previews with simplified trees, separate from the installed game.</p></details>
+</div>
+</main>
+<footer>Shizuoka Prefecture FY2019 via AIGID · Ministry of the Environment vegetation map 2024 · Copernicus Sentinel data, 2023 · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></footer>
+</body></html>

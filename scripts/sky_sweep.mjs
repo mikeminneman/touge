@@ -1,0 +1,109 @@
+// Matched local review for both sides of every timed Skyline interval.
+import {createRequire} from "node:module";
+import {fileURLToPath} from "node:url";
+import {dirname,join,resolve} from "node:path";
+import {homedir} from "node:os";
+import {createHash} from "node:crypto";
+import {mkdirSync,existsSync,writeFileSync,renameSync} from "node:fs";
+import {localFiles} from "./sky_compare.mjs";
+import {length} from "../site/growth-model.mjs";
+
+const project=resolve(dirname(fileURLToPath(import.meta.url)),"..");
+const first=[0,2200,4500,6800,9050,11300];
+export function positions(){
+  const all=Array.from({length:Math.ceil(length/50)},(_,i)=>i*50);
+  return [...new Set([...first,...all])];
+}
+export function camera(m,side){
+  if(!Number.isInteger(m)||m%50||m<0||m>=length||!["L","R"].includes(side))throw Error("Invalid bin");
+  return {m,yaw:side==="L"?-31:31,pitch:-7,lateral:-1.45,height:1.4,fov:94};
+}
+function store(path,body){
+  const temp=path+".tmp";
+  writeFileSync(temp,body);
+  renameSync(temp,path);
+}
+async function capture({at,flags}){
+  const a=window.sweep,gl=a.app.gl;
+  Object.assign(a.state,at);
+  a.invalidate();
+  for(let i=0;i<900;i++){
+    await new Promise(requestAnimationFrame);
+    if(i>0&&!a.app.stream.pending)break;
+  }
+  if(a.app.stream.pending||gl.isContextLost())throw Error("Unfinished view");
+  const result=[];
+  for(const options of flags){
+    const state={...a.state,...options};
+    const info=a.app.draw(state);
+    if(info.pending||gl.getError()!==gl.NO_ERROR)throw Error("Incomplete camera render");
+    const jpeg=gl.canvas.toDataURL("image/jpeg",.93).split(",")[1];
+    if(!jpeg)throw Error("Empty driver view");
+    result.push({jpeg,plants:info.plants,strata:info.strata,guide:info.guide,
+      w:gl.canvas.width,h:gl.canvas.height,tufts:info.tufts||0});
+  }
+  return result;
+}
+
+async function main(){
+  const label=process.argv[2]||"sweep";
+  if(!/^[a-z][a-z0-9-]{0,31}$/.test(label))throw Error("Use a new short local review name");
+  const dest=join(project,".work","skyline","lab",label);
+  if(existsSync(dest))throw Error("Review folder already exists");
+  const flags=[{leaf:false,distance:false,water:false,broad:false,sun:""},
+    {leaf:true,distance:true,water:true,broad:true,sun:"overhead"}];
+  const folders=["v9","lab"];
+  for(const folder of folders)mkdirSync(join(dest,folder),{recursive:true});
+  const require=createRequire(import.meta.url);
+  let pw;
+  try{pw=require("playwright");}
+  catch{pw=require(join(homedir(),".cache","codex-runtimes","codex-primary-runtime","dependencies","node","node_modules","playwright"));}
+  const browser=await pw.chromium.launch({channel:"chrome",headless:true,
+    args:["--enable-gpu","--use-angle=d3d11","--ignore-gpu-blocklist","--disable-background-networking",
+      "--disable-background-timer-throttling","--disable-renderer-backgrounding"]});
+  const errors=[],sources={},frames=[];
+  const srv=await localFiles(join(project,"site"),new Map(),new Map(),sources,errors);
+  try{
+    const page=await browser.newPage({viewport:{width:1050,height:780},extraHTTPHeaders:{"x-sky-preview":srv.key}});
+    page.on("pageerror",e=>errors.push(e.message));
+    page.on("console",m=>{if(m.type()==="error")errors.push(m.text().slice(0,240));});
+    const query="mode=after&width=982&woods=1&fields=1&paving=1&broad=1";
+    await page.goto(srv.local+"/growth.html?"+query);
+    const id=await page.evaluate(async()=>{
+      const a=window.sweep=await (await import("./growth.mjs")).ready;
+      if(!a||!a.state.broad||!a.state.woods||!a.state.paving||!a.state.fields||a.state.habitat)
+        throw Error("Study input unavailable");
+      return a.meta.id;
+    });
+    if(id!=="bceeb93f22d4a11d")throw Error("Different base registration");
+    const report={id,query,flags,length,version:browser.version(),frames,sources};
+    for(const m of positions()){
+      for(const side of ["L","R"]){
+        const at=camera(m,side),file=m+"-"+side+".jpg";
+        const pair=await page.evaluate(capture,{at,flags});
+        if(errors.length)throw Error(errors.join("\n"));
+        if(JSON.stringify(pair[0].plants)!==JSON.stringify(pair[1].plants))throw Error("Changed roots at "+m);
+        const views=pair.map(({jpeg,...info},i)=>{
+          const bytes=Buffer.from(jpeg,"base64");
+          if(bytes.length<2000||bytes[0]!==255||bytes[1]!==216)throw Error("Unexpected camera format");
+          store(join(dest,folders[i],file),bytes);
+          return {...info,sha256:createHash("sha256").update(bytes).digest("hex")};
+        });
+        frames.push({...at,side,file,views});
+      }
+      if(frames.length%16===0||frames.length<=12) {
+        store(join(dest,"progress.json"),JSON.stringify(report));
+        console.log(frames.length,m,new Date().toISOString());
+      }
+    }
+    if(frames.length!==544)throw Error("Incomplete sweep");
+    store(join(dest,"report.json"),JSON.stringify(report));
+    console.log("Review complete",frames.length,frames.length*2);
+  }finally{
+    srv.server.close();
+    await browser.close();
+  }
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  main().catch(e=>{console.error(e);process.exitCode=1;});
+}
