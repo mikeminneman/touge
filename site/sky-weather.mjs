@@ -62,6 +62,8 @@ vec3 weatherSky(vec3 rgb,vec3 ray){
 }
 `;
 export const pavementWeather=`
+float inkAmount=-1.;
+vec3 inkGrey,inkWhite;
 // A water film suppresses diffuse response in porous asphalt. Grazing light
 // is brighter on smooth areas. Stable world texture and broad slopes drive
 // variation, without inventing drains, puddle positions or water depth.
@@ -107,11 +109,24 @@ vec3 rainSurface(vec3 rgb,vec3 pos,vec3 normal,vec3 ray,float beam,mat2 stepXY){
   float reflectivity=(.069+.61*fresnel)*wet*(.62+.38*slope);
   if(cycling()&&cycleWeather.z<1.)
     reflectivity*=residualWater(cycleWeather.z,beam,pools,aggregate);
+  // Shade both surfaces under the same film before resolving their areas.
+  // Wet grain belongs to the pavement endpoint only.
+  if(inkAmount>=0.){
+    rgb=inkGrey;
+    paint=false;
+    asphalt=true;
+  }
   vec3 diffuse=rgb*(1.-damp*(paint?.098:.355+.104*wet));
   vec3 film=weatherAir()*(.28+.60*skyAccess+.11*aggregate);
   float breakup=.80+.20*mid*noise(p*1.83);
   float reflection=reflectivity*breakup*(paint?.41:1.);
   if(runoffStudy)reflection*=1.+.27*pocket;
+  if(inkAmount>=0.){
+    float gloss=reflectivity*breakup*.41;
+    if(runoffStudy)gloss*=1.+.27*pocket;
+    vec3 stripe=mix(inkWhite*(1.-damp*.098),film,gloss);
+    return mix(mix(diffuse,film,reflection),stripe,inkAmount);
+  }
   return mix(rgb,mix(diffuse,film,reflection),1.-smoothstep(180.,510.,d));
 }
 `;

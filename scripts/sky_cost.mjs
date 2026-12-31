@@ -19,7 +19,7 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const sha=b=>createHash("sha256").update(b).digest("hex");
 // No placement, terrain replacement, LOD, streaming, projection or animation switches.
 // The wire study alone submits extra coverage triangles. Its original depth pass stays.
-const materials=new Set(("wire shoulder shoulder2 air woods fields ridge paving botany leaf distance water "+
+const materials=new Set(("wire shoulder shoulder2 landmark ink glass footing threshold gain brush soilface valley autumnVista wetGrain impacts lake air woods fields ridge paving botany leaf distance water "+
   "cover feather verge soil radiance clouds cloudLight cloudDome mikuni mikuniChip relief reliefFine reliefJoin reliefEdge "+
   "litter litterFine bank shelf meadow meadowSoft second stand autumn autumnZones atlasEdges cardEdges wetAprons runoff "+
   "mirror rain veil cutface foliage tips grain small asphalt flank round aggregate wetTips").split(" "));

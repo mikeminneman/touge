@@ -1,5 +1,6 @@
 // Illustrative camera-local atmospheric paths on the passing shower.
 // No surface, radiance, shadow, weather or precipitation controls are written.
+import {inversionGLSL} from "./sky-mist.mjs";
 import {airShader,skyWeather} from "./sky-weather.mjs";
 
 const locations=new WeakMap();
@@ -26,6 +27,7 @@ export function bindVeil(gl,program,frame){
 // When the deck is gone all moving shower haze has lifted, even though
 // the verge and road may still be wet. No second fade to a denser fog.
 const pathSource=`
+${inversionGLSL}
 uniform highp vec4 showerView;
 vec4 veilSegment(vec3 direction,float distanceM){
   float phaseTime=showerView.x;
@@ -52,6 +54,7 @@ vec4 veilSegment(vec3 direction,float distanceM){
   return vec4(air,1.-exp(-min(12.,depth)));
 }
 vec3 weatherPath(vec3 rgb,vec3 delta){
+  if(weatherMode==2&&inversionEye.w>0.)return mistColour(rgb,delta,regularPath(rgb,delta));
   if(showerView.x<=0.||!cycling()||dot(delta,delta)<=10000.)return regularPath(rgb,delta);
   float rangeM=length(delta);
   vec4 segment=veilSegment(delta/rangeM,rangeM);
@@ -64,6 +67,10 @@ vec3 weatherPath(vec3 rgb,vec3 delta){
 const skySource=`
 vec3 weatherSky(vec3 rgb,vec3 ray){
   vec3 original=regularSky(rgb,ray);
+  if(weatherMode==2&&inversionEye.w>0.){
+    vec4 f=cloudLayer(ray,24000.);
+    return mix(mix(rgb,f.rgb,f.a),mix(original,rgb,.25),smoothstep(.045,.30,ray.z));
+  }
   if(showerView.x<=0.||!cycling()||ray.z>=.34)return original;
   // The input already includes radiance and lit cloud colour. Retain its
   // structure above the low bank and match distant terrain at the horizon.

@@ -25,6 +25,7 @@
 <div class="desk">
 <div class="primary">
 <div class="modes" id="modes" role="group" aria-label="Comparison">
+<button hidden data-mode="weather">Dry vs storm</button>
 <button data-mode="trial" aria-pressed="true">First trial</button>
 <button hidden data-mode="drive">Daylight</button>
 <button hidden data-mode="tour">Tour</button>
@@ -53,7 +54,7 @@
 <div class="info" aria-live="polite"><strong id="kind"></strong><p id="note"></p><p id="action"></p></div>
 <div class="numbers"><div class="kicker">V9 · gaps by distance</div><div id="bands"></div>
 <small>Share of visible sample points with no low plant in reach. Leaves can leave smaller gaps inside a plant’s footprint.</small></div>
-<div class="open"><a id="drive">Explore this view in 3D ↗</a><a id="audit">Check the ground samples →</a></div>
+<div class="open"><a hidden id="dry">Explore daylight in 3D ↗</a><a id="drive">Explore this view in 3D ↗</a><a id="audit">Check the ground samples →</a></div>
 <button id="flag" hidden>Next flagged view →</button>
 </aside>
 </div>

@@ -619,6 +619,8 @@ RIDGE_KIT = "7699d4e536645745f59616250fb779cc170afe01a42cfc8333f0f8091beedd68"
 RIDGE_SELECT = "f7293b2e4e8d0e3733e86d001394fdb5dc3af2348819c0f8b467e166e180725e"
 SHOULDER2 = "77838e2bcf6c2aa720d9bac00c02a61c6019502e7c5ef98ee449e3b2e57ff1ab"
 SHOULDER = "6de2e16175a618a2b813a2eb8948c87e123a1fbad41af3ee650c1380a8f53c58"
+LANDMARK = "efb994a55fd7d3b33806246d489274b72384863ec208d670f5b1c482d3a6b223"
+AUTUMN_VISTA = "4d8af9b907b7b024260ec05e617eba0810fe95db31d4184bf49b662ae2f025fd"
 AUTUMN = "f9a122814fcd83568faa1fbe6b147cac6da072f0130ea2f5d30195b238cd4e3d"
 SECOND = "9d9860ffdca6ee4ad0644f90407e579d623b04ba766c70d31dff8a1ff6642842"
 STAND = "17b8ead8536cc698e6401f92b3cb1b90313256337f31efb329e58d5cac87eec0"
@@ -665,6 +667,8 @@ def material(meta, name, src, pin):
     sidecars = {
         "litter": "lab-litter.json",
         "autumn": "lab-autumn.json",
+        "autumn-vista": "lab-autumn-vista.json",
+        "landmark": "lab-landmark.json",
         "shoulder": "index.json",
         "shoulder2": "index.json",
     }
@@ -699,6 +703,33 @@ def material(meta, name, src, pin):
                 and doc["origin"] == meta["origin"],
                 "Unexpected shoulder registration",
             )
+    elif name == "landmark":
+        packet = doc["packet"]
+        _require(
+            doc["version"] == 1
+            and doc["control"] == CONTROL
+            and doc["id"] == meta["id"]
+            and doc["slots"] == [22, 23, 24]
+            and doc["original"]
+            == [meta["textures"][str(s)]["file"] for s in doc["slots"]]
+            and packet["file"]
+            == "2db26e3a4fa8f9d0d7e7a1458708c0d1e9fe3a21ff033fdd3b84aa8986e905e7.dds"
+            and packet["size"] == packet["bytes"] == 699192
+            and packet["compressed"] is False,
+            "Unexpected building registration",
+        )
+    elif name == "autumn-vista":
+        packet = doc["packet"]
+        _require(
+            doc["control"] == meta["id"]
+            and doc["vista"] == meta["textures"]["38"]["file"]
+            and doc["cell"] == 4
+            and doc["origin"] == [-320, -6720]
+            and doc["size"] == [620, 1800]
+            and packet["size"] == 620 * 1800
+            and doc["nonzero"] == 30578,
+            "Unexpected autumn extent",
+        )
     elif name == "second":
         packet = doc["packet"]
         _require(
@@ -726,8 +757,10 @@ def material(meta, name, src, pin):
             and doc["cell"] == 20,
             "Wrong relief transform",
         )
-    unpacked(src, packet)
+    if name != "landmark":
+        unpacked(src, packet)
     source = gv.checked(src / packet["file"], packet["file"][:64])
+    _require(len(source) == packet["bytes"], "Changed material size")
     target = gv.SITE / packet["file"]
     if not target.exists():
         target.write_bytes(source)
@@ -750,6 +783,10 @@ def main():
         "bench": bench,
         "terrace": lambda meta: bench(meta, terrace=True),
         "ridge-hedge": ridge_hedge,
+        "autumn-vista": lambda meta: material(
+            meta, "autumn-vista", LAB / "season", AUTUMN_VISTA
+        ),
+        "landmark": lambda meta: material(meta, "landmark", LAB / "landmark", LANDMARK),
         "autumn": lambda meta: material(meta, "autumn", LAB / "season", AUTUMN),
         "shoulder2": lambda meta: material(
             meta, "shoulder2", LAB / "shoulder2", SHOULDER2

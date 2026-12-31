@@ -1,5 +1,6 @@
 // Original folded foliage volumes. Model space for the reference shapes
 // is radius, radius, height. The eight sward meshes retain their native cm.
+import {branchcutMark} from "./sky-branchcut.mjs";
 import {visibleRoot} from "./growth-model.mjs";
 import {species} from "./growth-crown.mjs";
 import {visible} from "./art-pass-model.mjs";
@@ -109,7 +110,7 @@ export function selection(view,root,i,shadow=false,ranges=[],natural=false,radiu
   return 3*shape+(shadow&&tree?1:lod);
 }
 
-export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null,allLevels=false,ridgeRows=null){
+export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null,allLevels=false,ridgeRows=null,cuts=null){
   const bins=Array.from({length:ridgeRows?105:crownIndex?(allLevels?99:87):holds?81:75},()=>({count:0,data:new Float32Array(16*64),version:0}));
   let lastKey,lastSeasons,total;
   function gather(view,tiles,shadow,natural=false,key,seasonRows=null){
@@ -124,6 +125,7 @@ export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null,a
       const zones=seasons?.get(tile.record.file);
       const keep=holds?.get(tile.record.file);
       const ridge=ridgeRows?.get(tile.record.file);
+      const picks=cuts?.get(tile.record.file);
       const frozen=freezeWind?windPins.get(tile.record?.file):null;
       for(let i=0;i<data.length;i+=16){
         let index=selection(view,data,i,shadow,ranges,natural,tile.bounds?.radii[i/16]);
@@ -144,6 +146,10 @@ export function makeBins(ranges=[],holds=null,freezeWind=false,crownIndex=null,a
         // unsigned for culling, the root ledger and the ground shade mask.
         // GPU copy only. The integer part still describes the tree layer.
         // Compact return packets use the corresponding parent row.
+        if(picks&&(index===75||index===76)){
+          const bits=picks.get(sourceRow);
+          if(bits)b.data[16*b.count+14]=branchcutMark(index,bits,data[i+13],data[i+14]);
+        }
         if(zones&&data[i+14]===2)b.data[16*b.count+14]=2+zones[sourceRow]/16;
         if(frozen?.has(sourceRow))b.data[16*b.count+11]*=-1;
         b.count++;n++;

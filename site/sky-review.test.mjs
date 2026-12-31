@@ -134,3 +134,22 @@ test("Tour and Storm keep exact camera and weather settings while switching side
     row[mode]=before;
   }
 });
+
+test("direct daylight to storm wipe requires all matching control cameras and restores the right exposure",()=>{
+  const {rows}=sample();
+  assert.equal(comparison(rows,"weather"),"trial");
+  for(const r of rows)for(const key of ["tour","storm"])
+    r[key]={images:[...r.images],count:1,extended:0,crests:0};
+  assert.equal(comparison(rows,"weather"),"weather");
+  for(const patch of [{count:2},{crests:1},{extended:1},{images:["v9/"+"a".repeat(64)+".jpg",rows[0].images[1]]}]){
+    const old=rows[542].storm;
+    rows[542].storm={...old,...patch};
+    assert.equal(comparison(rows,"weather"),"trial");
+    rows[542].storm=old;
+  }
+  const q=new URL(explore("weather",4400,"R"),"http://localhost/").searchParams;
+  assert.equal(q.get("mode"),"after");
+  assert.equal(q.get("weather"),"shower");
+  assert.equal(q.get("phase"),"10");
+  assert.equal(q.get("yaw"),"31");
+});

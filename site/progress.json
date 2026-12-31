@@ -462,13 +462,30 @@
     "4.289": "done",
     "4.290": "active",
     "4.291": "done",
-    "4.292": "active",
+    "4.292": "done",
     "4.293": "done",
     "4.294": "done",
-    "4.295": "active",
-    "4.296": "active",
+    "4.295": "done",
+    "4.296": "done",
     "4.297": "done",
-    "4.298": "done"
+    "4.298": "done",
+    "4.299": "done",
+    "4.300": "done",
+    "4.301": "done",
+    "4.302": "done",
+    "4.303": "done",
+    "4.304": "done",
+    "4.305": "done",
+    "4.306": "active",
+    "4.307": "done",
+    "4.308": "done",
+    "4.309": "done",
+    "4.310": "done",
+    "4.311": "done",
+    "4.312": "done",
+    "4.313": "active",
+    "4.314": "active",
+    "4.315": "active"
   },
   "updates": [
     {
@@ -1491,8 +1508,8 @@
       "label": "Drive the scenery preview",
       "src": "growth.html?scene=tour&m=4400&yaw=31&pitch=-7&fov=94",
       "requires": "generated/projects/skyline/growth/lab-crest.json",
-      "tasks": ["4.250", "4.251", "4.254", "4.255", "4.256", "4.257", "4.258", "4.261", "4.262", "4.263", "4.264", "4.265", "4.266", "4.267", "4.269", "4.271", "4.272", "4.275", "4.280", "4.281", "4.282", "4.283", "4.285", "4.286", "4.287", "4.288", "4.291", "4.293", "4.294"],
-      "caption": "Choose Ridge drive, Autumn, Late light or Moving storm. Press Driver to face the road, then Drive. Split keeps V9 on the left. The scenery lab includes a setting search and separate controls for the unverified roadside shapes."
+      "tasks": ["4.250", "4.251", "4.254", "4.255", "4.256", "4.257", "4.258", "4.261", "4.262", "4.263", "4.264", "4.265", "4.266", "4.267", "4.269", "4.271", "4.272", "4.275", "4.280", "4.281", "4.282", "4.283", "4.285", "4.286", "4.287", "4.288", "4.291", "4.293", "4.294", "4.300", "4.301", "4.305", "4.306", "4.307", "4.308", "4.309", "4.310", "4.311", "4.312", "4.313", "4.314", "4.315"],
+      "caption": "Choose Ridge drive, Autumn, Valley mist, Late light or Moving storm. Press Driver to face the road, then Drive. Split keeps V9 on the left. The scenery lab includes a setting search and separate controls for the unverified roadside shapes."
     },
     {
       "milestone": 4,
@@ -1504,8 +1521,8 @@
       "label": "Compare forest colours",
       "src": "growth.html?scene=autumn&m=2000&yaw=31&pitch=-7&fov=94&phase=7",
       "requires": "generated/projects/skyline/growth/lab-autumn.json",
-      "tasks": ["4.289"],
-      "caption": "Select Ridge drive and Autumn from the same seat. The colour study preserves mapped conifer stands and softens the change on bamboo. The original summer canopy stays in place."
+      "tasks": ["4.289", "4.296"],
+      "caption": "Select Ridge drive and Autumn from the same seat. The colour study preserves mapped conifer stands and softens the change on bamboo. The distant pass uses only mapped broadleaf woodland with recorded height support."
     },
     {
       "milestone": 4,
@@ -1517,7 +1534,7 @@
       "label": "Compare road conditions",
       "src": "growth.html?scene=storm&m=9537&yaw=-19&pitch=-12&mode=split&phase=10",
       "requires": "generated/projects/skyline/growth/index.json",
-      "tasks": ["4.243", "4.244", "4.245", "4.246", "4.247", "4.249", "4.250", "4.251", "4.276", "4.284"],
+      "tasks": ["4.243", "4.244", "4.245", "4.246", "4.247", "4.249", "4.250", "4.251", "4.276", "4.284", "4.292", "4.295", "4.302", "4.303", "4.304"],
       "caption": "Dry on the left. The moving shower reaches this bend before Hakone. Select Candidate and play the cycle to watch the reflections recede as the road dries. Grip stays unchanged."
     },
     {
@@ -1528,10 +1545,10 @@
       "order": 0.468,
       "title": "Both sides of the Skyline",
       "label": "Compare the route",
-      "src": "sky-review.html?pass=tour#10200-L",
+      "src": "sky-review.html?pass=weather#11450-L",
       "requires": "generated/projects/skyline/sky-review/index.json",
-      "tasks": ["4.235", "4.236", "4.237", "4.238", "4.239", "4.240", "4.241", "4.242", "4.248", "4.270", "4.274", "4.298"],
-      "caption": "Choose Tour or Storm to compare the same 544 views with V9. Switch shoulders or step 50 m at a time. Six section reviews flag protected openings and ground issues. Earlier passes are still available."
+      "tasks": ["4.235", "4.236", "4.237", "4.238", "4.239", "4.240", "4.241", "4.242", "4.248", "4.270", "4.274", "4.298", "4.299"],
+      "caption": "Drag across the image to compare daylight and rain in 544 views. Choose Tour or Storm to compare either with V9. Switch shoulders or step 50 m at a time. Six section reviews flag protected openings and ground issues. Earlier passes are still available."
     },
     {
       "milestone": 4,

@@ -38,13 +38,17 @@ test("a missing registration and legacy links bypass the scene shortcuts",()=>{
 import {matchSetting} from "./sky-controls.mjs";
 test("the extended drives agree on coverage, while the storm alone wets the road",()=>{
   const camera=initialView("scene=daylight&m=8968&yaw=32&pitch=-8",true);
-  for(const key of ["tour","storm","sunset","autumn"]){
+  for(const key of ["tour","storm","sunset","autumn","inversion"]){
     const scene=recallView(key,camera,true);
     assert.equal(activeScene(scene),key);
-    for(const name of ["returnTrees","horizonCache","reliefJoin","trim","meadowSoft","cardEdges","stand","cloudDome","second","shoulder2","sprays","atlasEdges"])
+    for(const name of ["returnTrees","horizonCache","reliefJoin","trim","meadowSoft","cardEdges","stand","cloudDome","second","shoulder2","sprays","atlasEdges","lake","landmark","gain","glass","soilface","rim","brush","threshold","footing"])
       assert.ok(scene[name],name);
     assert.equal(scene.cover,1);
     assert.equal(scene.autumnZones,key==="autumn");
+    assert.equal(scene.autumnVista,key==="autumn");
+    assert.equal(scene.valley,key==="inversion");
+    assert.equal(scene.wetGrain,key==="storm");
+    assert.equal(scene.impacts,key==="storm");
     assert.ok(!scene.wire&&!scene.hollow&&!scene.edge&&!scene.ridgeHedge);
     for(const name of ["front","veil","cycle","mirror","wetAprons","runoff","rain"])assert.equal(scene[name],key==="storm");
     assert.equal(scene.yaw,32);

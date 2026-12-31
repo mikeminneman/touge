@@ -171,3 +171,23 @@ test("No draw when dry and no state leak on interrupted shelter generation",()=>
   assert.equal(gl.inspect(),before);
   study.dispose();
 });
+
+test("rain lends the current shelter to a reflection and closes it on either exit",()=>{
+  const gl=fake(),study=createRain(gl),before=gl.inspect();
+  let calls=0;
+  const options={version:7,wind:.65,phase:10,onShelter:({texture,frame})=>{
+    assert.deepEqual(gl.inspect(),before);
+    assert.ok(texture);
+    assert.deepEqual(frame,rainFrame(pose.eye,10,.65));
+    calls++;
+  }};
+  const report={maps:0,calls:0,triangles:0};
+  study.draw(pose,[tile],report,options);
+  assert.equal(report.rainMaps,1);
+  study.draw(pose,[tile],report,options);
+  assert.equal(report.rainMaps,0);
+  assert.equal(calls,2);
+  assert.throws(()=>study.draw(pose,[tile],report,{...options,onShelter(){throw Error("inner");}}),/inner/);
+  assert.deepEqual(gl.inspect(),before);
+  study.dispose();
+});

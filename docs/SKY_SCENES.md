@@ -26,3 +26,14 @@ Open [Ridge drive at 4.4 km](http://127.0.0.1:8711/growth.html?scene=tour&m=4400
 Ridge drive combines the [stand and treeline](SKY_STAND.md), [soft meadow colour](SKY_MEADOW.md), [grass foot](SKY_COVER.md), [leaf edge correction](SKY_CARD_EDGES.md) and [horizon cache](SKY_HORIZON_CACHE.md). The extra trees on the far return have the same roots as before and remain visible farther away. The cache can increase initial loading time when jumping to a new view.
 
 The moving storm uses a shared clock for the [rain front](SKY_FRONT.md), road water, reflections and [distant rain](SKY_VEIL.md). Pick the same phase and two stations to see the shower arrive at different points along the road. [Runoff](SKY_RUNOFF.md) varies across the road and the parking areas. This is an original local rendering experiment. It makes no change to vehicle grip or the game's weather.
+
+## Full-course presets
+
+* [Ridge drive at Hakone](http://127.0.0.1:8711/growth.html?scene=tour&m=450&yaw=-31&pitch=-7&fov=94) shows the [registered buildings](SKY_LANDMARK.md), [window reflections and facade colour](SKY_GLASS.md). Check the edge of the grass against the white lane stripe.
+* [Valley mist](http://127.0.0.1:8711/growth.html?scene=inversion&m=13540&yaw=-50&pitch=-7&phase=14) adds [height-dependent haze](SKY_MIST.md). Low cloud remains available for comparison.
+* [Autumn near 6.8 km](http://127.0.0.1:8711/growth.html?scene=autumn&m=6800&yaw=31&pitch=-7&fov=94) carries the surveyed [broadleaf colour](SKY_SEASON.md) onto distant slopes. [Late light](http://127.0.0.1:8711/growth.html?scene=sunset&m=13540&yaw=-50&pitch=-7&fov=94) is also a useful [lake reflection](SKY_LAKE.md) check.
+* [Moving storm at 7.35 km](http://127.0.0.1:8711/growth.html?scene=storm&m=7350&yaw=31&pitch=-13&fov=94&phase=10) uses [wet aggregate](SKY_WETGRAIN.md) and [rain impacts](SKY_IMPACT.md). The impacts require both visible rain and a reflective road.
+
+The driving presets also use [entrance surfaces](SKY_THRESHOLD.md), [contact shade](SKY_FOOTING.md), [shrub shading](SKY_BRUSH.md), [steep soil textures](SKY_SOILFACE.md) and [aligned terrain seams](SKY_RIM.md). The wire, wall geometry, Nagao exceptions and [three sparse clumps](SKY_BRANCHCUT.md) stay separate.
+
+The [gallery](SKY_GALLERY.md) keeps the exact settings used to make each pair. Its fixed images are independent of later adjustments to the live driving buttons.

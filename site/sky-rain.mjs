@@ -280,6 +280,7 @@ function preserve(gl){
     caps.forEach((k,i)=>toggle(k,enabled[i]));
     gl.useProgram(program);
     gl.bindVertexArray(vao);
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D,tex);
     gl.activeTexture(active);
   }
@@ -345,7 +346,7 @@ export function createRain(gl){
     }
     report.rainMaps=1;
   }
-  function draw(view,tiles,report,{phase=0,wind=0,strength=1,version,previous,drops=true,splashes=true}={}){
+  function draw(view,tiles,report,{phase=0,wind=0,strength=1,version,previous,drops=true,splashes=true,onShelter=null}={}){
     report.rain=false;
     report.rainCalls=report.rainMaps=report.rainTriangles=0;
     report.rainBytes=tex?bytes:0;
@@ -363,6 +364,15 @@ export function createRain(gl){
       if(key!==cached||version==null){
         capture(tiles,frame,report);
         cached=key;
+      }
+      // Borrow the already resolved shelter between the road draw and the
+      // air pass. Restore the caller's state before tracing the reflection.
+      if(onShelter){
+        saved.restore();
+        onShelter({texture:tex,frame,strength});
+        gl.activeTexture(gl.TEXTURE0);
+        gl.disable(gl.CULL_FACE);
+        gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       }
       saved.target();
       gl.depthMask(false);

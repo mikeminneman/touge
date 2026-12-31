@@ -69,6 +69,7 @@ export function viewState(query,hasStudy,hasHabitat=false){
     fields:hasStudy&&q.get("fields")==="1",
     ridge:q.get("ridge")!=="0",
     paving:hasStudy&&q.get("paving")==="1",
+    threshold:hasStudy&&q.get("paving")==="1"&&q.get("threshold")==="1",
     mikuni:hasStudy&&(q.get("mikuni")==="1"||q.get("mikuniChip")==="1"),
     mikuniChip:hasStudy&&q.get("mikuniChip")==="1",
     botany:hasStudy&&q.get("botany")==="1",
@@ -76,6 +77,8 @@ export function viewState(query,hasStudy,hasHabitat=false){
     leaf:hasStudy&&q.get("leaf")==="1",
     distance:hasStudy&&q.get("distance")==="1",
     water:hasStudy&&q.get("water")==="1",
+    lake:hasStudy&&q.get("water")==="1"&&q.get("lake")==="1",
+    wetGrain:hasStudy&&q.get("wetGrain")==="1",
     blades:hasStudy&&q.get("blades")==="1"&&q.get("tufts")!=="1"&&q.get("fineTufts")!=="1"&&q.get("roll")!=="1",
     canopy:hasStudy&&q.get("trees")!=="0"&&(q.get("canopy")==="1"||q.get("canopyFine")==="1"||q.get("taper")==="1"||q.get("trim")==="1"),
     canopyFine:hasStudy&&q.get("trees")!=="0"&&(q.get("canopyFine")==="1"||q.get("taper")==="1"||q.get("trim")==="1"),
@@ -102,6 +105,8 @@ export function viewState(query,hasStudy,hasHabitat=false){
     sectors:hasStudy&&(q.get("sectors")==="1"||q.get("hakone")==="1"),
     hakone:hasStudy&&q.get("hakone")==="1",
     crest:hasStudy&&q.get("crest")==="1",
+    ink:hasStudy&&q.get("ink")==="1",
+    rim:hasStudy&&q.get("rim")==="1",
     returnTrees:hasStudy&&q.get("returnTrees")==="1",
     terrace:hasStudy&&q.get("terrace")==="1",
     ledge:hasStudy&&q.get("ledge")==="1"&&q.get("terrace")!=="1",
@@ -122,6 +127,13 @@ export function viewState(query,hasStudy,hasHabitat=false){
     meadowSoft:hasStudy&&q.get("meadowSoft")==="1",
     second:hasStudy&&q.get("second")==="1",
     stand:hasStudy&&q.get("stand")==="1",
+    brush:hasStudy&&q.get("brush")==="1",
+    soilface:hasStudy&&q.get("soilface")==="1",
+    footing:hasStudy&&q.get("landmark")==="1"&&q.get("footing")==="1",
+    glass:hasStudy&&q.get("landmark")==="1"&&q.get("glass")==="1",
+    gain:hasStudy&&q.get("landmark")==="1"&&q.get("gain")==="1",
+    landmark:hasStudy&&q.get("landmark")==="1",
+    autumnVista:hasStudy&&q.get("autumnVista")==="1"&&q.get("autumnZones")==="1",
     hollow:hasStudy&&q.get("hollow")==="1",
     shoulder2:hasStudy&&q.get("shoulder2")==="1",
     shoulder:hasStudy&&q.get("shoulder2")!=="1"&&q.get("shoulder")==="1",
@@ -132,15 +144,18 @@ export function viewState(query,hasStudy,hasHabitat=false){
     cardEdges:hasStudy&&q.get("cardEdges")==="1",
     wetAprons:hasStudy&&q.get("wetAprons")==="1",
     runoff:hasStudy&&q.get("runoff")==="1",
+    impacts:hasStudy&&q.get("impacts")==="1"&&q.get("mirror")==="1"&&q.get("rain")==="1"&&q.get("weather")==="shower",
     mirror:hasStudy&&q.get("mirror")==="1",
     rain:hasStudy&&q.get("rain")==="1"&&q.get("weather")==="shower",
     cycle:hasStudy&&q.get("cycle")==="1"&&q.get("weather")==="shower",
+    valley:hasStudy&&q.get("valley")==="1"&&q.get("weather")==="mist",
     veil:hasStudy&&q.get("veil")==="1"&&q.get("front")==="1"&&q.get("cycle")==="1"&&q.get("weather")==="shower",
     front:hasStudy&&q.get("front")==="1"&&q.get("cycle")==="1"&&q.get("weather")==="shower",
     cutface:hasStudy&&q.get("cutface")==="1",
     foliage:hasStudy&&q.get("foliage")==="1",
     bamboo:hasStudy&&q.get("sprays")!=="1"&&q.get("bamboo")==="1"&&q.get("broad")!=="1"&&q.get("edge")!=="1"&&q.get("ridgeHedge")!=="1",
     broad:hasStudy&&q.get("sprays")!=="1"&&q.get("broad")==="1"&&q.get("edge")!=="1"&&q.get("ridgeHedge")!=="1",
+    branchcut:hasStudy&&q.get("sprays")==="1"&&q.get("branchcut")==="1",
     sprays:hasStudy&&q.get("sprays")==="1",
     ridgeHedge:hasStudy&&q.get("sprays")!=="1"&&q.get("ridgeHedge")==="1",
     edge:hasStudy&&q.get("sprays")!=="1"&&q.get("edge")==="1"&&q.get("ridgeHedge")!=="1",
@@ -168,6 +183,7 @@ export function viewURL(state){
   if(state.ridge===false)q.set("ridge","0");
   if(state.fields)q.set("fields","1");
   if(state.paving)q.set("paving","1");
+  if(state.paving&&state.threshold)q.set("threshold","1");
   if(state.mikuni)q.set("mikuni","1");
   if(state.mikuni&&state.mikuniChip)q.set("mikuniChip","1");
   if(state.botany)q.set("botany","1");
@@ -175,6 +191,8 @@ export function viewURL(state){
   if(state.leaf)q.set("leaf","1");
   if(state.distance)q.set("distance","1");
   if(state.water)q.set("water","1");
+  if(state.water&&state.lake)q.set("lake","1");
+  if(state.wetGrain)q.set("wetGrain","1");
   if(state.damped)q.set("damped","1");
   if(state.trim&&state.canopy&&state.canopyFine&&state.trees)q.set("trim","1");
   if(state.taper&&state.canopy&&state.canopyFine&&state.trees)q.set("taper","1");
@@ -202,6 +220,8 @@ export function viewURL(state){
   if(state.sectors)q.set("sectors","1");
   if(state.hakone)q.set("hakone","1");
   if(state.crest)q.set("crest","1");
+  if(state.ink)q.set("ink","1");
+  if(state.rim)q.set("rim","1");
   if(state.returnTrees)q.set("returnTrees","1");
   if(state.terrace)q.set("terrace","1");
   else if(state.ledge)q.set("ledge","1");
@@ -222,6 +242,13 @@ export function viewURL(state){
   if(state.weather)q.set("weather",state.weather);
   if(state.second)q.set("second","1");
   if(state.stand)q.set("stand","1");
+  if(state.landmark)q.set("landmark","1");
+  if(state.landmark&&state.footing)q.set("footing","1");
+  if(state.landmark&&state.glass)q.set("glass","1");
+  if(state.landmark&&state.gain)q.set("gain","1");
+  if(state.brush)q.set("brush","1");
+  if(state.soilface)q.set("soilface","1");
+  if(state.autumnZones&&state.autumnVista)q.set("autumnVista","1");
   if(state.hollow)q.set("hollow","1");
   if(state.shoulder2)q.set("shoulder2","1");
   if(state.shoulder)q.set("shoulder","1");
@@ -234,7 +261,9 @@ export function viewURL(state){
   if(state.runoff)q.set("runoff","1");
   if(state.meadow)q.set("meadow","1");
   if(state.meadow&&state.meadowSoft)q.set("meadowSoft","1");
+  if(state.valley&&state.weather==="mist")q.set("valley","1");
   if(state.mirror)q.set("mirror","1");
+  if(state.mirror&&state.impacts&&state.rain&&state.weather==="shower")q.set("impacts","1");
   if(state.rain&&state.weather==="shower")q.set("rain","1");
   if(state.cycle&&state.weather==="shower"){
     q.set("cycle","1");
@@ -252,6 +281,7 @@ export function viewURL(state){
   if(state.aggregate)q.set("aggregate","1");
   if(state.bamboo)q.set("bamboo","1");
   if(state.broad)q.set("broad","1");
+  if(state.sprays&&state.branchcut)q.set("branchcut","1");
   if(state.sprays)q.set("sprays","1");
   if(state.ridgeHedge)q.set("ridgeHedge","1");
   else if(state.edge)q.set("edge","1");

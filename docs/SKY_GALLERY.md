@@ -68,3 +68,7 @@ The sweep starts with a fixed copy of viewer sources for that run. It records th
 uv run --frozen pytest -q tests/test_sky_review.py
 node --test site/sky-review.test.mjs site/sky-scenes.test.mjs
 ```
+
+## Compare the two weather passes directly
+
+[Dry vs storm at Lake Ashi](http://127.0.0.1:8711/sky-review.html?pass=weather#11450-L) puts the daylight candidate on the left and the storm candidate on the right. The button appears only if all 544 pairs have matching V9 references and matching counts for the additional plants, crest and distant trees. The gallery reuses the registered images. At the two clock settings both the wind and rainfall differ. The storm reaches different parts of the road at different times. Use the separate 3D links to inspect each exposure or drag the divider to compare. These fixed snapshots retain their own settings even as the live presets evolve.

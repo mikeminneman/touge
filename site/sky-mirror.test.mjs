@@ -38,7 +38,7 @@ test("Clip protects a reference half and forbids sampling a partial frame",()=>{
 // A strict state machine instead of an emulated rasterizer. The actual
 // projection and coverage were exercised separately in WebGL 2 on the laptop.
 function mock({depth=24,stencil=8,complete=true,fade}={}){
-  const active=new Set(["DEPTH_TEST","BLEND"]),bindings=new Map([[0,10],[1,11]]);
+  const active=new Set(["DEPTH_TEST","BLEND"]),bindings=new Map([[0,10],[1,11],[2,12]]);
   const parameters={CURRENT_PROGRAM:21,VERTEX_ARRAY_BINDING:22,ACTIVE_TEXTURE:9,
     DEPTH_WRITEMASK:true,DEPTH_FUNC:"GEQUAL",READ_FRAMEBUFFER_BINDING:null,
     DRAW_FRAMEBUFFER_BINDING:null,DEPTH_BITS:depth,STENCIL_BITS:stencil,
@@ -48,7 +48,7 @@ function mock({depth=24,stencil=8,complete=true,fade}={}){
   const noop=()=>{};
   const gl={
     calls,drawingBufferWidth:320,drawingBufferHeight:180,
-    TEXTURE0:0,TEXTURE1:1,TEXTURE_BINDING_2D:"TEX",BLEND:"BLEND",
+    TEXTURE0:0,TEXTURE1:1,TEXTURE2:2,TEXTURE_BINDING_2D:"TEX",BLEND:"BLEND",
     SCISSOR_TEST:"SCISSOR_TEST",DEPTH_TEST:"DEPTH_TEST",EQUAL:"EQUAL",
     FRAMEBUFFER_COMPLETE:0,DEPTH_BUFFER_BIT:256,NEAREST:9728,
     isContextLost:()=>false,isEnabled:x=>active.has(x),
@@ -95,7 +95,7 @@ function mock({depth=24,stencil=8,complete=true,fade}={}){
   };
   for(const k of Object.keys(parameters))gl[k]=k;
   for(const k of ["shaderSource","compileShader","attachShader","deleteShader",
-    "linkProgram","getUniformLocation","uniform1i","uniform3fv","uniform2f","uniform1f",
+    "linkProgram","getUniformLocation","uniform1i","uniform3fv","uniform2f","uniform1f","uniform4f",
     "texStorage2D","texParameteri","drawBuffers","framebufferTexture2D",
     "deleteFramebuffer","deleteProgram"])gl[k]=noop;
   return gl;
@@ -151,4 +151,20 @@ test("A surface resize releases the previous pair and a failed draw restores sta
   assert.equal(mirror.resident,320*200*8);
   mirror.dispose();
   assert.equal(gl.calls.freed,4);
+});
+
+test("a borrowed shelter uses unit two only inside the wet trace and survives interruption",()=>{
+  const gl=mock({}),before=gl.state(),mirror=createMirror(gl);
+  const options={strength:.82,impact:{texture:84,strength:.9,frame:{centre:[0,4,0],drift:[.1,.03],clock:19}}};
+  const checkBinding=()=>{
+    gl.activeTexture(gl.TEXTURE2);
+    assert.equal(gl.getParameter(gl.TEXTURE_BINDING_2D),84);
+  };
+  gl.drawElements=checkBinding;
+  mirror.draw(view,[tile],{triangles:0,calls:0},options);
+  assert.equal(gl.state(),before);
+  gl.drawElements=()=>{checkBinding();throw Error("wet draw failure");};
+  assert.throws(()=>mirror.draw(view,[tile],{},options),/wet draw failure/);
+  assert.equal(gl.state(),before);
+  mirror.dispose();
 });

@@ -79,6 +79,8 @@
 </div>
 <div class="lab-option"><label><input type="checkbox" id="distance">Layered hills</label>
 </div>
+<div class="lab-option"><label><input type="checkbox" id="lake">Shore reflections</label>
+<p>Use the shape of the surrounding ridges to soften the light on Lake Ashi.</p></div>
 <div class="lab-option"><label><input type="checkbox" id="water">Lake ripples</label>
 </div>
 </div>
@@ -93,6 +95,8 @@
 </div>
 <div class="lab-option"><label title="Rain and drying reach each part of the stage at different times. The slider sets the route clock."><input type="checkbox" id="front">Moving shower</label>
 </div>
+<div class="lab-option"><label><input type="checkbox" id="valley">Mist in the valleys</label>
+<p>Low cloud settles in hollows and thins on higher ground. Use wind to move the mist.</p></div>
 <div class="lab-option"><label><input type="checkbox" id="veil">Rain haze across valleys</label>
 </div>
 <div class="lab-option"><label><input type="checkbox" id="runoff">Follow road drainage</label>
@@ -100,6 +104,10 @@
 </div>
 <div class="lab-option"><label><input type="checkbox" id="wetAprons">Rain on parking areas</label>
 </div>
+<div class="lab-option"><label><input type="checkbox" id="impacts">Raindrop ripples</label>
+<p>Falling drops disturb the reflected view on exposed wet asphalt.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="wetGrain">Wet asphalt texture</label>
+<p>Keep the grain of the road through a thin layer of water and soften bright glints.</p></div>
 <div class="lab-option"><label><input type="checkbox" id="mirror">Wet reflections</label>
 <p id="mirror-detail" hidden></p>
 </div>
@@ -149,6 +157,8 @@
 <details class="lab-set">
 <summary><span>Hedges and trees</span><small></small></summary>
 <div class="lab-items">
+<div class="lab-option"><label><input type="checkbox" id="branchcut">Three sparse bamboo crowns</label>
+<p id="branchcut-detail" hidden>Thin selected clusters near 9.35 km. Uses Varied stands across the route.</p></div>
 <div class="lab-option"><label>Hedges <select id="hedge"><option value="">Original</option><option value="bamboo">Irregular</option><option value="broad">Broad</option><option value="edge">Staggered</option><option value="ridgeHedge">Ridge variation at 4–7 km</option><option value="sprays">Varied stands across the route</option></select></label>
 <p id="hedge-detail" hidden></p>
 </div>
@@ -187,6 +197,20 @@
 <p id="hollow-detail" hidden>Review only. These 33 static grass patches are inside the protected start area. The depression and possible crossing remain unresolved.</p></div>
 <div class="lab-option"><label><input type="checkbox" id="autumn">Early autumn foliage</label>
 <p id="autumn-detail" hidden>Vary the colour of stands and low plants while keeping the pines green. Seasonal study using the summer canopy.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="brush">Shrub shading</label>
+<p>Shade overlapping branches inside bamboo and woody shrubs.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="soilface">Steep dirt banks</label>
+<p>Reduce stretching of the existing soil texture on steep faces.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="footing">Shade under doorsteps</label>
+<p>Shade the ground near surveyed toll buildings and their entrance steps.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="gain">Facade brightness</label>
+<p>Recover the original building colours before applying shade.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="glass">Window reflections</label>
+<p>Let the windows catch the light as the view changes.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="landmark">Toll buildings</label>
+<p id="landmark-detail" hidden>Restore the doors, glass and roofs on the three existing buildings.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="autumnVista">Autumn hills</label>
+<p id="autumnVista-detail" hidden>Extend autumn into distant deciduous stands with measured tree cover.</p></div>
 <div class="lab-option"><label><input type="checkbox" id="autumnZones">Autumn by forest type</label>
 <p id="autumnZones-detail" hidden>Keep mapped conifer stands green. Reduce colour shifts in bamboo and areas without clear habitat evidence.</p></div>
 <div class="lab-option"><label><input type="checkbox" id="atlasEdges">Isolate grass textures</label>
@@ -240,6 +264,10 @@
 <div class="lab-option"><label><input type="checkbox" id="stand">Wooded slopes at 4 km</label>
 <p id="stand-detail" hidden>Survey heights guide the colour of distant stands across terrain boundaries at 4–4.4 km. The number of trees stays the same.</p>
 </div>
+<div class="lab-option"><label><input type="checkbox" id="ink">Distant white lines</label>
+<p id="ink-detail" hidden>Estimate the visible paint fraction along straight, continuous lines. Nearby markings and junctions retain their original sampling.</p></div>
+<div class="lab-option"><label><input type="checkbox" id="rim">Hillside seams</label>
+<p id="rim-detail" hidden>Close gaps between matched terrain edges at the same map coordinates. The road and original ground stay in place.</p></div>
 <div class="lab-option"><label><input type="checkbox" id="returnTrees">Longer treeline visibility</label>
 <p id="returnTrees-detail" hidden>The returning ridge keeps 192 existing tree crowns visible out to 2.14 km. The change is easiest to see looking right near 4.4 km.</p>
 </div>
@@ -321,6 +349,8 @@
 <div><label class="check"><input type="checkbox" id="mikuni">Mikuni turnouts</label></div>
 <div><label class="check"><input type="checkbox" id="mikuniChip">Worn aggregate at Mikuni</label></div>
 <p id="mikuni-detail" hidden>Two paved parking areas and their access near 6.84 km, traced from 2019 survey images. Road geometry and grip stay unchanged.</p>
+<div><label class="check"><input type="checkbox" id="threshold">Worn ground at the toll stations</label></div>
+<p id="threshold-detail" hidden>Soften the colour of three measured clear patches outside the marked pavement. Requires plaza paving.</p>
 <p id="paving-detail" hidden>Candidate only. Survey masks mark the pavement and any supported paint inside the two stations. This changes appearance only.</p>
 <div><label class="check"><input type="checkbox" id="botany">Experimental plant colour</label></div>
 <p id="botany-detail" hidden>Both sides use the trial palette for Touge silver grass and shrubs. Every level of detail keeps the same transparency. Original tree proxies and low verge mats remain unchanged.</p>

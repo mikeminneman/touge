@@ -2,6 +2,8 @@
 // physical grip, shadows or the sky. Render the full candidate before any wipe.
 import {visible} from "./art-pass-model.mjs";
 import {noise} from "./art-pass-shaders.mjs";
+import {impactShader} from "./sky-impact.mjs";
+import {wetGrainMirror} from "./sky-wetgrain.mjs";
 import {compileScene} from "./stage-render.js";
 import {groundVertex,groundFragment} from "./growth-shaders.mjs";
 import {directional} from "./sky-shadow.mjs";
@@ -23,6 +25,8 @@ uniform float strength;
 out vec4 frag;
 ${noise}
 ${runoffGLSL}
+uniform bool impactLive;
+${impactShader}
 
 vec2 screen(vec3 p,float z) {
   return .5+.5*focal*vec2(dot(p,right),dot(p,up))/max(.001,z);
@@ -83,6 +87,7 @@ void main(){
   if(N.z<0.)N=-N;
   vec2 p=xyz.xy;
   float footprint=max(length(dFdx(p)),length(dFdy(p)));
+  vec3 rippleDx=dFdx(xyz),rippleDy=dFdy(xyz);
   if(abs(N.z)<.7||dist>102.)discard;
   float near=1.-smoothstep(.02,.115,footprint);
   float mid=1.-smoothstep(.11,.48,footprint);
@@ -102,7 +107,9 @@ void main(){
   vec3 rayIn=normalize(v);
   float facing=clamp(-dot(N,rayIn),0.,1.);
   if(facing<.001)discard;
-  vec3 ray=reflect(rayIn,normalize(N+vec3(.013*aggregate,.018*grain,0.)));
+  vec3 offset=vec3(.013*aggregate,.018*grain,0.);
+  if(impactLive)offset.xy+=surfaceWave(xyz,dist,footprint,wet,rippleDx,rippleDy);
+  vec3 ray=reflect(rayIn,normalize(N+offset));
   vec3 hit=trace(v,ray);
   if(hit.z<.001)discard;
   // A vertical smear follows the projected reflected ray. The footprint
@@ -190,7 +197,7 @@ export function createMirror(gl){
     }
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
   }
-  function draw(view,tiles,report,{strength=0,depth=true,runoff=false}={}){
+  function draw(view,tiles,report,{strength=0,depth=true,runoff=false,wetGrain=false,impact=null}={}){
     report.mirror=false;
     report.mirrorTriangles=report.mirrorCalls=0;
     report.mirrorBytes=bytes();
@@ -225,10 +232,11 @@ export function createMirror(gl){
     const unit1=gl.getParameter(gl.TEXTURE_BINDING_2D);
     gl.activeTexture(gl.TEXTURE0);
     const unit0=gl.getParameter(gl.TEXTURE_BINDING_2D);
+    let unit2;
     try{
       if(!program){
-        program=compileScene(gl,vertex,fragment);
-        const names="eye forward right up focal photo rangeMap ranges strength runoffStudy";
+        program=compileScene(gl,vertex,wetGrainMirror(fragment));
+        const names="eye forward right up focal photo rangeMap ranges strength runoffStudy wetGrain impactLive impactMap impactCentre impactDrift";
         u=Object.fromEntries(names.split(" ").map(k=>[k,gl.getUniformLocation(program,k)]));
         gl.uniform1i(u.photo,0);
         gl.uniform1i(u.rangeMap,1);
@@ -249,6 +257,17 @@ export function createMirror(gl){
       gl.uniform2f(u.focal,1/view.tx,1/view.ty);
       gl.uniform1f(u.strength,strength);
       gl.uniform1i(u.runoffStudy,+!!runoff);
+      gl.uniform1i(u.wetGrain,+!!wetGrain);
+      gl.uniform1i(u.impactLive,+!!impact);
+      gl.uniform1i(u.impactMap,impact?2:0);
+      if(impact){
+        gl.activeTexture(gl.TEXTURE2);
+        unit2=gl.getParameter(gl.TEXTURE_BINDING_2D);
+        gl.bindTexture(gl.TEXTURE_2D,impact.texture);
+        const {centre,clock,drift}=impact.frame;
+        gl.uniform4f(u.impactCentre,...centre,clock);
+        gl.uniform4f(u.impactDrift,...drift,impact.strength,0);
+      }
       gl.uniform1i(u.ranges,+(depth&&!!fb));
       gl.depthMask(false);
       gl.depthFunc(gl.EQUAL);
@@ -282,6 +301,7 @@ export function createMirror(gl){
       }else if(blend)gl.enable(gl.BLEND);
       gl.useProgram(previous);
       gl.bindVertexArray(vao);
+      if(unit2!==undefined){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,unit2);}
       gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,unit1);
       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,unit0);
       gl.activeTexture(active);

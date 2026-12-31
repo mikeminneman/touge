@@ -6,7 +6,8 @@ import {homedir} from "node:os";
 import {createHash} from "node:crypto";
 import {mkdirSync,existsSync,writeFileSync,renameSync,readFileSync,readdirSync,realpathSync} from "node:fs";
 import {localFiles} from "./sky_compare.mjs";
-import {initialView,sceneOptions} from "../site/sky-scenes.mjs";
+import {initialView} from "../site/sky-scenes.mjs";
+import {snapshots} from "../site/sky-review.mjs";
 import {length} from "../site/growth-model.mjs";
 
 const project=resolve(dirname(fileURLToPath(import.meta.url)),"..");
@@ -25,9 +26,8 @@ function store(path,body){
   renameSync(temp,path);
 }
 export function sweepQuery(run){
-  const name=run==="drive"?"daylight":run;
-  if(["daylight","tour","storm"].includes(name))
-    return sceneOptions(name)+"&width=982&phase="+(name==="storm"?10:7);
+  if(run==="daylight")return snapshots.drive;
+  if(Object.hasOwn(snapshots,run))return snapshots[run];
   if(!["light","horizon","horizon2","horizon3","sectors"].includes(run))throw Error("Unknown sweep");
   return "mode=after&width=982&woods=1&fields=1&paving=1&"+(run==="light"?"broad":run)+"=1";
 }

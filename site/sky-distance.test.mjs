@@ -33,7 +33,7 @@ test("the two studies are gated independently after the original landscape pass"
   const main=shader.slice(shader.indexOf("void main(){")).replace(/\s+/g,"");
   assert.ok(main.indexOf("distanceSource=rgb;")>main.indexOf("rgb=texture(tile,uv).rgb;"));
   assert.match(main,/if\(distanceStudy&&slot==38&&gl_FragCoord.x>=divider&&dist>230\.\)pixel.rgb=skyDistance\(pixel.rgb,distanceSource,xyz,norm,dist,uv,foliageSun\);/);
-  assert.match(main,/if\(waterStudy&&slot==21&&gl_FragCoord.x>=divider\)pixel.rgb=skyWater\(pixel.rgb,xyz,dist,foliageSun\);/);
+  assert.match(main,/if\(waterStudy&&slot==21&&gl_FragCoord.x>=divider\)pixel.rgb=lakeStudy\?skyLake\(pixel.rgb,xyz,dist,foliageSun\):skyWater\(pixel.rgb,xyz,dist,foliageSun\);/);
   assert.match(distanceShader,/if\(!clearRidge\|\|d<=585\.\)return original;/);
   assert.ok(distanceShader.includes("woodland&&chart.x<.5&&d>950.&&d<5000."));
   assert.ok(distanceShader.includes("textureLod(maskAshi,t,0.).rg"));
